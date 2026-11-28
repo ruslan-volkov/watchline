@@ -4,11 +4,69 @@ A personal tracker for the movies and series a user watches, shared quietly with
 
 ## Language
 
-### Watch
+### Media
 
 **Media**:
-A movie or a series that a user can track. (To be defined fully with the Media area.)
+A **Movie** or a **Series** as the **Catalogue** knows it. There is one per movie or series, shared by every user who tracks it; what a user thinks of it lives in their **Watch Entry**, not on the Media.
 _Avoid_: Title, show, item, work
+
+**Movie**:
+A **Media** watched in one sitting, with a **Release Date**.
+_Avoid_: Film
+
+**Series**:
+A **Media** made of seasons and episodes, with a **Premiere** and a **Run**.
+_Avoid_: Show, TV, programme
+
+**Catalogue**:
+The outside source all **Media** details come from. A **Media**'s details always reflect the Catalogue.
+_Avoid_: Provider, database, TMDB
+
+**Release Date**:
+The day a **Movie** comes out. UI: « Sortie le ».
+_Avoid_: Air date, launch, out date
+
+**Premiere**:
+The airing of a **Series**' first episode. UI: « Première le ».
+_Avoid_: Air date, launch, debut
+
+**Unannounced**:
+A **Media** with no **Release Date** or **Premiere** yet. It isn't late, just undated. UI: « Date non annoncée ».
+_Avoid_: TBA, undated, unknown
+
+**Run**:
+Where a **Series** stands in its own life: **Unreleased**, **Running**, **Ended** or **Canceled**. A **Movie** has no Run.
+_Avoid_: State, series status, airing status
+
+**Unreleased**:
+The **Run** of a **Series** that hasn't had its **Premiere**.
+_Avoid_: Upcoming, in production, planned
+
+**Running**:
+The **Run** of a **Series** that is on air, or between seasons with more to come. UI, when nothing is dated: « Suite non datée ».
+_Avoid_: Returning series, ongoing, airing
+
+**Ended**:
+The **Run** of a **Series** that finished as planned. UI: « Terminée ».
+_Avoid_: Finished, over, concluded
+
+**Canceled**:
+The **Run** of a **Series** that was stopped early. UI: « Annulée ».
+_Avoid_: Axed, cut
+
+**Return**:
+A **Series**' next season starting after a break. UI: « Reprise ».
+_Avoid_: Comeback, renewal, revival
+
+**Media Search**:
+Finding a **Media** in the **Catalogue** by name. Searching for users belongs to Friends.
+_Avoid_: Lookup, find, browse
+
+**Trending**:
+The **Media** most popular in the **Catalogue** this week, shown when **Media Search** is empty.
+_Avoid_: Discover, popular, explore
+
+### Watch
 
 **Watch Entry**:
 A user's relationship to one **Media**: where they are with it and what they thought of it. A user has at most one per **Media**.
@@ -35,7 +93,7 @@ The **Status** of a **Watch Entry** the user stopped before the end and doesn't 
 _Avoid_: Abandoned, quit, cancelled
 
 **Returning**:
-A **Completed** series that has gained a new season dated after the user finished it. A Returning series is reopened: its entry goes back to **Watching**. A **Dropped** series is never reopened.
+A **Completed** **Series** whose **Return** is dated after the user finished it. A Returning series is reopened: its entry goes back to **Watching**. A **Dropped** series is never reopened.
 _Avoid_: Comeback, renewed, resurfaced
 
 **Paused**:
