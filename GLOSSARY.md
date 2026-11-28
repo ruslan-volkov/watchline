@@ -165,3 +165,45 @@ _Avoid_: Completion, percent
 **Next Episode**:
 The first unwatched **Episode** after the furthest one the user has **Marked**, whether or not it has **Aired**. Episodes the user skipped don't come back as the Next Episode.
 _Avoid_: Up next, upcoming episode
+
+### Friends
+
+**Friend**:
+One of two users who have accepted a **Friend Request** between them. Friendship goes both ways: each sees the other's **Activity**, unless it's **Hidden Activity**.
+_Avoid_: Follower, contact, connection
+
+**Friend Request**:
+An offer of friendship from one user to another, pending until the recipient answers. UI: « Demande ».
+_Avoid_: Invite, follow request
+
+**Accept**:
+The recipient saying yes to a **Friend Request**, which makes the two users **Friends**. Only the recipient can Accept. Sending a request to someone who has already sent you one Accepts theirs.
+_Avoid_: Approve, confirm
+
+**Decline**:
+The recipient saying no to a **Friend Request**. The sender isn't told and can ask again.
+_Avoid_: Reject, refuse, ignore
+
+**Cancel**:
+The sender withdrawing a **Friend Request** before it's answered.
+_Avoid_: Withdraw, revoke
+
+**Unfriend**:
+Either **Friend** ending the friendship. Neither is told, and either can send a new **Friend Request** later.
+_Avoid_: Remove, block, delete friend
+
+**Activity**:
+What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it.
+_Avoid_: Feed, history, profile
+
+**Hidden Activity**:
+A user's choice to show none of their **Activity** to any **Friend**. It applies to all Friends at once. UI: « Activité masquée ».
+_Avoid_: Private mode, invisible
+
+**Username**:
+The name other users find someone by. A user without one can't be found by **User Search**.
+_Avoid_: Handle, pseudo, nickname
+
+**User Search**:
+Finding other users by part of their **Username**, to send them a **Friend Request**. It never returns yourself.
+_Avoid_: Find friends, lookup
