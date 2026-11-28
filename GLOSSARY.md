@@ -85,7 +85,7 @@ The **Status** of a **Watch Entry** the user has started and not yet finished. U
 _Avoid_: In progress, ongoing
 
 **Completed**:
-The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a movie watched to the end, or every episode of a series released so far. UI: « Vu ».
+The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a **Movie** watched to the end, or every **Episode** of a **Series** the **Catalogue** lists. UI: « Vu ».
 _Avoid_: Done, finished, watched
 
 **Dropped**:
@@ -93,7 +93,7 @@ The **Status** of a **Watch Entry** the user stopped before the end and doesn't 
 _Avoid_: Abandoned, quit, cancelled
 
 **Returning**:
-A **Completed** **Series** whose **Return** is dated after the user finished it. A Returning series is reopened: its entry goes back to **Watching**. A **Dropped** series is never reopened.
+A **Completed** **Series** whose **Return** is dated after the user finished it. A Returning series is reopened: its entry goes back to **Watching**. A **Dropped** series is never reopened automatically; the user can still **Mark** an **Episode** to resume it.
 _Avoid_: Comeback, renewed, resurfaced
 
 **Paused**:
@@ -123,3 +123,45 @@ _Avoid_: Backlog, overdue, missed
 **Remove**:
 Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been tracked. Unlike **Dropped**, nothing is kept.
 _Avoid_: Delete, untrack
+
+### Episodes
+
+**Season**:
+A numbered part of a **Series**, made of **Episodes**.
+_Avoid_: Volume
+
+**Episode**:
+One numbered instalment of a **Season**.
+_Avoid_: Chapter, part, instalment
+
+**Special**:
+An **Episode** outside the numbered **Seasons**, such as a holiday episode or a one-off. It can be **Marked** like any Episode, but it's optional: it never counts toward **Progress**, **Completed** or **Returning**, and it's never part of a **Cascade**, the **Next Episode**, the **Timeline** or **Catch-up**. UI: « Épisodes spéciaux ».
+_Avoid_: Bonus, extra, season 0
+
+**Air Date**:
+The day an **Episode** is first broadcast or released.
+_Avoid_: Release date, drop date
+
+**Aired**:
+An **Episode** whose **Air Date** is today or earlier. An Episode with no Air Date hasn't Aired.
+_Avoid_: Released, out, available
+
+**Mark**:
+Recording that the user has watched an **Aired** **Episode**, once per Episode, with the day it was watched. Rewatches aren't counted. Marking an Episode of an untracked, **Plan to Watch** or **Dropped** **Series** makes it **Watching**. UI: « vu ».
+_Avoid_: Check, tick, log, scrobble
+
+**Unmark**:
+Taking back a **Mark**. Unmarking an Episode of a **Completed** **Series** returns it to **Watching**.
+_Avoid_: Uncheck, undo
+
+**Cascade**:
+Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents »); marking a whole **Season** at once isn't a Cascade and isn't asked.
+_Avoid_: Bulk mark, backfill
+
+**Progress**:
+How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. UI: « 12/20 ».
+_Avoid_: Completion, percent
+
+**Next Episode**:
+The first unwatched **Episode** after the furthest one the user has **Marked**, whether or not it has **Aired**. Episodes the user skipped don't come back as the Next Episode.
+_Avoid_: Up next, upcoming episode
