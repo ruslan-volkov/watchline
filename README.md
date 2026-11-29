@@ -48,9 +48,8 @@ Recherche multi (films + séries), fiche film, fiche série avec saisons/épisod
   locale de chaque utilisateur à son `digest_time`, donc un seul tir quotidien ne
   toucherait que ceux dont l'heure choisie coïncide.
 - **Secrets** de la fonction (`TMDB_ACCESS_TOKEN`, `CRON_SECRET`) : dans `supabase/functions/.env`
-  (local, non commité — voir `.env.example`). Les pousser vers la fonction déployée avec :
-  `supabase secrets set --env-file supabase/functions/.env --project-ref <ref>`. Sans
-  `TMDB_ACCESS_TOKEN`, le digest saute la détection d'épisodes mais fonctionne pour les films.
+  (local, non commité — voir `.env.example`). Sans `TMDB_ACCESS_TOKEN`, le digest saute la
+  détection d'épisodes mais fonctionne pour les films.
 - **La réception se teste sur un development build** (le push distant est inactif dans Expo Go).
 
 ### Téléchargements vers un NAS (fait)
@@ -76,12 +75,6 @@ Depuis la fiche d'un film ou d'une série, Watchline demande à **Radarr** (film
   Sonarr, affichée dans l'écran NAS : elle porte un jeton personnel (table `nas_webhook_tokens`,
   créé à la première ouverture de l'écran, remplaçable par un bouton si elle fuit), pas d'en-tête ni de secret à régler. Optionnelle :
   sans elle, l'app suit quand même l'état tant qu'elle est ouverte.
-
-  ```bash
-  # 0013_nas_webhook_tokens.sql part par `supabase db push` (voir la note sur les
-  # migrations plus bas), puis déployer la fonction :
-  supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
-  ```
 - **Essayer sans NAS** : `node scripts/fake-arr.mjs` simule Radarr (:7878) et Sonarr (:8989),
   clé API `test-key`. Le parcours est couvert par `.maestro/nas-download.yaml`.
 
@@ -98,13 +91,6 @@ filtrable en reçues ou envoyées.
   moi » (table `recommendation_inbox`, lisible par le seul destinataire), et une relance
   après ce refus répond pareil sans rien envoyer. Il voit « Ajouté » uniquement si le
   destinataire ajoute le titre depuis la recommandation.
-- **Mise en production** :
-
-  ```bash
-  # 0014 et 0015 (droits) partent par `supabase db push` (voir la note sur les
-  # migrations plus bas), puis déployer la fonction, avec vérification du JWT cette fois :
-  supabase functions deploy recommend-media --project-ref <ref>
-  ```
 
 ### Analytics (Phase 2 — fait)
 
@@ -145,38 +131,9 @@ Le dépôt ne nomme aucun projet Supabase : `.env` (non commité) décide vers l
 parle, `.env.local` le surcharge, et `scripts/use-local-backend.sh` écrit ce dernier pour
 pointer sur la stack locale. Copie `.env.example` → `.env` et remplis les deux variables.
 
-En revanche, **un build EAS ne lit pas ces fichiers** : les `EXPO_PUBLIC_*` y viennent des
-environnements EAS, et `eas.json` associe chaque profil au sien (`development`, `preview`,
-`production`). Changer d'environnement est donc un changement de build, pas de fichier —
-voir `FORMATION-DEPLOIEMENT.md`, palier 3.
-
-Aujourd'hui `production` pointe sur le projet de prod et `preview` sur staging.
-`development` est volontairement vide : ces profils chargent le JS depuis Metro, qui lit
-`.env` en local. Inspecter avec `eas env:list --environment <env>`.
-
-> ⚠️ `eas env:pull` écrit par défaut dans `.env.local` — le fichier dont
-> `scripts/use-local-backend.sh` se sert pour pointer sur la stack locale. Passe toujours
-> `--path`, sinon ton dev local repart vers la prod sans rien dire.
-
-Il existe deux projets Supabase — production et staging — et le dépôt n'en nomme aucun.
-Une migration passe par staging avant d'atteindre la prod ; la procédure est dans
-`FORMATION-DEPLOIEMENT.md`, palier 3.
-
-Le schéma est versionné dans [`supabase/migrations/`](supabase/migrations). Être sur
-`master` ne veut pas dire être appliqué : rien n'automatise encore le déploiement.
-Le dépôt en porte 19, et staging comme la prod les portent toutes (`supabase migration
-list`, 2026-11-29). Leurs historiques ont été réparés les 2026-11-26/27 pour correspondre
-aux noms de fichiers, donc une migration part par **`supabase db push`** : staging
-d'abord, puis la prod, chacun précédé d'un `--dry-run` qui doit lister exactement les
-nouveaux fichiers. Le détail est dans `.claude/skills/database-migrations/SKILL.md`.
-
-### ⚠️ Étape manuelle : confirmation e-mail
-
-Par défaut, Supabase exige une confirmation par e-mail à l'inscription (pas de session
-immédiate). Pour un usage perso fluide, désactive-la :
-**Dashboard Supabase → Authentication → Sign In / Providers → Email → décocher « Confirm email ».**
-Sans ça, après inscription il faut cliquer le lien reçu par mail avant de pouvoir se connecter
-(l'app gère ce cas et affiche un message).
+Le schéma est versionné dans [`supabase/migrations/`](supabase/migrations). Tout ce qui
+touche aux projets hébergés (migrations, Edge Functions, secrets, builds EAS, confirmation
+e-mail) est dans [`docs/deploiement.md`](docs/deploiement.md).
 
 ## Lancer
 
@@ -192,7 +149,7 @@ Le schéma et la fonction tournent en local, sans jamais toucher au projet cloud
 
 ```bash
 supabase start                      # Postgres + Auth + Storage + Edge runtime (Docker)
-supabase db reset                   # rejoue les 10 migrations sur une base vierge
+supabase db reset                   # rejoue toutes les migrations sur une base vierge
 ./scripts/use-local-backend.sh      # écrit .env.local (prioritaire sur .env)
 npx expo start                      # l'app parle au backend local
 ```
@@ -204,16 +161,13 @@ erreur sur une base vide. Ce qu'il faut savoir :
   objets de `public`. Sans `0010_api_grants.sql`, les 6 tables remontent à froid sans
   `SELECT` et toute requête échoue en `42501`. Les droits y sont alignés sur les
   policies RLS de chaque table ; `anon` n'en reçoit aucun, volontairement.
-  ⚠️ Cette migration n'est pas encore appliquée sur le projet cloud (qui porte les
-  droits hérités de l'ancien défaut) — voir `FORMATION-DEPLOIEMENT.md`, palier 3.
 - **Planification** — `0018_digest_schedule.sql` déclare le job `pg_cron`, qui lit son
   secret et son URL de base dans Vault au moment de l'appel. Ces deux valeurs sont de
   la configuration, pas du schéma : `supabase/seed.sql` les pose pour le local (et y
   désactive le job — le digest poste vers `exp.host`, donc un stack de dev avec de vrais
   jetons atteindrait de vrais appareils). Pour l'exercer quand même :
   `select cron.alter_job((select jobid from cron.job where jobname = 'watchline-daily-digest'), active := true);`
-  Sur un projet déployé, il faut poser les deux valeurs une fois — sinon le job échoue au
-  tir et la raison apparaît dans `cron.job_run_details`.
+  Sur un projet déployé, voir [`docs/deploiement.md`](docs/deploiement.md).
 - **Fonction** — `supabase functions serve --env-file supabase/functions/.env`.
   Les secrets sont lus dans ce fichier (non commité) ; le conteneur ne les recharge
   qu'au (re)démarrage de `serve`.
