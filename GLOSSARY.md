@@ -225,3 +225,13 @@ _Avoid_: Accept, save
 **Not for Me**:
 The recipient setting a **Recommendation** aside for good. The sender is never told, and later **Nudges** arrive silently. UI: « Pas pour moi ».
 _Avoid_: Dismiss, reject, decline
+
+### Notifications
+
+**Notification**:
+A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a finished NAS download. Each kind has its own switch. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+_Avoid_: Push, alert, ping
+
+**Daily Digest**:
+One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », including a **Returning** **Series** whose new **Season** starts that day. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien ».
+_Avoid_: Daily summary, briefing, newsletter
