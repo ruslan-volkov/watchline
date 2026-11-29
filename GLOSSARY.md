@@ -229,9 +229,37 @@ _Avoid_: Dismiss, reject, decline
 ### Notifications
 
 **Notification**:
-A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a finished NAS download. Each kind has its own switch. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
 One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », including a **Returning** **Series** whose new **Season** starts that day. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien ».
 _Avoid_: Daily summary, briefing, newsletter
+
+### NAS
+
+**NAS**:
+The user's own home server, which downloads **Media** for them. It runs **Radarr** for **Movies** and **Sonarr** for **Series**. It's set up on each device separately, and it's independent of the user's lists: tracking, **Marking**, **Completed** or **Remove** never touch it.
+_Avoid_: Server, seedbox, media server
+
+**Radarr**:
+The service on the **NAS** that downloads **Movies**.
+
+**Sonarr**:
+The service on the **NAS** that downloads **Series**.
+
+**Download Request**:
+Asking the **NAS** to fetch a **Movie**, or a **Series**, **Season** or **Episode**. A whole-Series request leaves out **Specials**. UI: « Télécharger sur le NAS ».
+_Avoid_: Grab, fetch, queue
+
+**Quality Profile**:
+The quality a **Download Request** asks the **NAS** for. Each service has a default; a single request can use another.
+_Avoid_: Quality, preset
+
+**Download State**:
+Where a **Media**, **Season** or **Episode** stands on the **NAS**: **Wanted** (« En attente d'une source »), **Queued** (« En file d'attente »), **Downloading** (« Téléchargement · N % »), **On the NAS** (« Sur le NAS ») or **Partly on the NAS** (« N/M sur le NAS »). Unrelated to a **Status**.
+_Avoid_: Downloaded, available, ready
+
+**Download Notification**:
+The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Watchline. Upgrades of a file already there say nothing. UI: « Téléchargement terminé ».
+_Avoid_: Download alert, import notice
