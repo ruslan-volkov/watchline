@@ -189,7 +189,7 @@ The sender withdrawing a **Friend Request** before it's answered.
 _Avoid_: Withdraw, revoke
 
 **Unfriend**:
-Either **Friend** ending the friendship. Neither is told, and either can send a new **Friend Request** later.
+Either **Friend** ending the friendship. Neither is told, and either can send a new **Friend Request** later. Their **Recommendations** are hidden, and come back if they become Friends again.
 _Avoid_: Remove, block, delete friend
 
 **Activity**:
@@ -207,3 +207,21 @@ _Avoid_: Handle, pseudo, nickname
 **User Search**:
 Finding other users by part of their **Username**, to send them a **Friend Request**. It never returns yourself.
 _Avoid_: Find friends, lookup
+
+### Recommendations
+
+**Recommendation**:
+A **Media** one user suggests to a **Friend**, optionally with a short message. There's at most one per sender, recipient and Media; recommending it again is a **Nudge**. It's sent whether or not the recipient already tracks the Media. Whether the recipient has seen it is never shown to the sender. Once sent, it can't be withdrawn. UI: « te recommande ».
+_Avoid_: Suggestion, share, tip
+
+**Nudge**:
+The sender reminding the recipient of a **Recommendation**, at most three times and once a day, optionally with a new message. It shows the Recommendation as new again. UI: « Relancer ».
+_Avoid_: Reminder, ping, bump, resend
+
+**Add to Watchlist**:
+The recipient answering a **Recommendation** by tracking its **Media** as **Plan to Watch**. The sender is told, even when the recipient has **Hidden Activity**. UI: « Ajouter à ma liste ».
+_Avoid_: Accept, save
+
+**Not for Me**:
+The recipient setting a **Recommendation** aside for good. The sender is never told, and later **Nudges** arrive silently. UI: « Pas pour moi ».
+_Avoid_: Dismiss, reject, decline
