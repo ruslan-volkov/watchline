@@ -1,7 +1,6 @@
 # Watchline
 
 Personal Movie & Series tracking — "a lighter TV Time". React Native (Expo) + Supabase.
-See [PLAN.md](PLAN.md) for the full product vision.
 
 ## Stack
 
