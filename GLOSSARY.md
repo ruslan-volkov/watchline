@@ -239,7 +239,7 @@ _Avoid_: Daily summary, briefing, newsletter
 ### NAS
 
 **NAS**:
-The user's own home server, which downloads **Media** for them. It runs **Radarr** for **Movies** and **Sonarr** for **Series**. It's set up on each device separately, and it's independent of the user's lists: tracking, **Marking**, **Completed** or **Remove** never touch it.
+The user's own home server, which downloads **Media** for them. It runs **Radarr** for **Movies** and **Sonarr** for **Series**. Its settings follow the **User** to every device, but each service's API key is entered on each device and never leaves it. It's independent of the user's lists: tracking, **Marking**, **Completed** or **Remove** never touch it.
 _Avoid_: Server, seedbox, media server
 
 **Radarr**:
