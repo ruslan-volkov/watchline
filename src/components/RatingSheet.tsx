@@ -46,11 +46,18 @@ export function RatingSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onSkip}>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onSkip}>
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+        onPress={onSkip}
+        accessible={false}
+      >
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Pressable
             style={[styles.sheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
+            // Only there to swallow taps; as an accessible parent it would hide the
+            // stars and the note field from VoiceOver (and from UI tests).
+            accessible={false}
           >
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
@@ -64,6 +71,7 @@ export function RatingSheet({
               placeholder="Une note ? (optionnel)"
               placeholderTextColor={colors.textMeta}
               multiline
+              testID="rating-notes"
               style={[
                 styles.notes,
                 { backgroundColor: colors.surfaceAlt, color: colors.textPrimary },

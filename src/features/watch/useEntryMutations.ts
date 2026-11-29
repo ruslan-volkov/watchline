@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { track, type Surface } from '@/lib/analytics';
 import type { MediaSummary, WatchStatus } from '@/media/types';
-import { addEntry, deleteEntry, updateEntry, type WatchEntryRow } from './api';
+import { addEntry, deleteEntry, type EntryPatch, updateEntry } from './api';
 import { entriesKey } from './useWatchEntries';
 
 /**
@@ -38,15 +38,7 @@ export function useEntryMutations(surface: Surface) {
   });
 
   const update = useMutation({
-    mutationFn: (vars: {
-      entryId: string;
-      patch: Partial<
-        Pick<
-          WatchEntryRow,
-          'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'
-        >
-      >;
-    }) => updateEntry(vars),
+    mutationFn: (vars: { entryId: string; patch: EntryPatch }) => updateEntry(vars),
     onSuccess: (_data, vars) => {
       invalidate();
       // One patch can carry several kinds of change (the rating sheet writes
