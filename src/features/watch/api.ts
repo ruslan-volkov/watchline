@@ -94,11 +94,14 @@ export async function addEntry({ userId, summary, status }: AddParams): Promise<
   return toEntry(data as PostgrestEntryRow);
 }
 
+/** The entry fields a user can edit; update_entry (0021) reads exactly these keys. */
+export type EntryPatch = Partial<
+  Pick<EntryWithMedia, 'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'>
+>;
+
 interface UpdateParams {
   entryId: string;
-  patch: Partial<
-    Pick<EntryWithMedia, 'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'>
-  >;
+  patch: EntryPatch;
 }
 
 /** One update_entry call (0021), so a Rating and its notes save together or not at all. */
