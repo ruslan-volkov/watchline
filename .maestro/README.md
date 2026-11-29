@@ -35,6 +35,8 @@ pas écraser une vraie installation de « Watchline ».
 - `recommendations.yaml` : l'ami recommande une série (via l'Edge Function `recommend-media`,
   que `scripts/e2e-ios.sh` sert le temps du test), ajout à la liste, envoi d'un titre en
   retour, puis relance.
+- `rating-notes.yaml` : note d'un titre vu avec un commentaire, visible sur la fiche, puis
+  l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent
