@@ -321,7 +321,6 @@ export type Database = {
           finished_at: string | null
           id: string
           media_id: string
-          notes: string | null
           rating: number | null
           snoozed: boolean
           started_at: string | null
@@ -334,7 +333,6 @@ export type Database = {
           finished_at?: string | null
           id?: string
           media_id: string
-          notes?: string | null
           rating?: number | null
           snoozed?: boolean
           started_at?: string | null
@@ -347,7 +345,6 @@ export type Database = {
           finished_at?: string | null
           id?: string
           media_id?: string
-          notes?: string | null
           rating?: number | null
           snoozed?: boolean
           started_at?: string | null
@@ -368,6 +365,29 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watch_entry_notes: {
+        Row: {
+          entry_id: string
+          notes: string | null
+        }
+        Insert: {
+          entry_id: string
+          notes?: string | null
+        }
+        Update: {
+          entry_id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watch_entry_notes_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: true
+            referencedRelation: "watch_entries"
             referencedColumns: ["id"]
           },
         ]

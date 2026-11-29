@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { track, type Surface } from '@/lib/analytics';
 import type { MediaSummary, WatchStatus } from '@/media/types';
-import { addEntry, deleteEntry, updateEntry, type WatchEntryRow } from './api';
+import { addEntry, deleteEntry, updateEntry, type EntryWithMedia } from './api';
 import { entriesKey } from './useWatchEntries';
 
 /**
@@ -42,7 +42,7 @@ export function useEntryMutations(surface: Surface) {
       entryId: string;
       patch: Partial<
         Pick<
-          WatchEntryRow,
+          EntryWithMedia,
           'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'
         >
       >;

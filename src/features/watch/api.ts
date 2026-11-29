@@ -5,20 +5,35 @@ import type { Tables } from '@/types/db';
 export type MediaRow = Tables<'media'>;
 export type WatchEntryRow = Tables<'watch_entries'>;
 
-/** A watch entry with its joined media row — the app's core list unit. */
+/**
+ * A watch entry with its joined media row — the app's core list unit. `notes` are
+ * the owner's Rating notes, kept in the owner-only watch_entry_notes table (0020).
+ */
 export interface EntryWithMedia extends WatchEntryRow {
   media: MediaRow;
+  notes: string | null;
+}
+
+const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
+
+type EntryRow = WatchEntryRow & {
+  media: MediaRow;
+  watch_entry_notes: { notes: string | null } | null;
+};
+
+function toEntry({ watch_entry_notes, ...entry }: EntryRow): EntryWithMedia {
+  return { ...entry, notes: watch_entry_notes?.notes ?? null };
 }
 
 /** All of a user's entries (with media), newest first. */
 export async function fetchEntries(userId: string): Promise<EntryWithMedia[]> {
   const { data, error } = await supabase
     .from('watch_entries')
-    .select('*, media(*)')
+    .select(ENTRY_SELECT)
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as EntryWithMedia[];
+  return ((data ?? []) as EntryRow[]).map(toEntry);
 }
 
 /**
@@ -72,28 +87,35 @@ export async function addEntry({ userId, summary, status }: AddParams): Promise<
       },
       { onConflict: 'user_id,media_id' },
     )
-    .select('*, media(*)')
+    .select(ENTRY_SELECT)
     .single();
   if (error) throw error;
-  return data as EntryWithMedia;
+  return toEntry(data as EntryRow);
 }
 
 interface UpdateParams {
   entryId: string;
   patch: Partial<
-    Pick<WatchEntryRow, 'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'>
+    Pick<EntryWithMedia, 'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'>
   >;
 }
 
 export async function updateEntry({ entryId, patch }: UpdateParams): Promise<EntryWithMedia> {
+  const { notes, ...entryPatch } = patch;
+  if (notes !== undefined) {
+    const { error: notesError } = await supabase
+      .from('watch_entry_notes')
+      .upsert({ entry_id: entryId, notes });
+    if (notesError) throw notesError;
+  }
   const { data, error } = await supabase
     .from('watch_entries')
-    .update(patch)
+    .update(entryPatch)
     .eq('id', entryId)
-    .select('*, media(*)')
+    .select(ENTRY_SELECT)
     .single();
   if (error) throw error;
-  return data as EntryWithMedia;
+  return toEntry(data as EntryRow);
 }
 
 export async function deleteEntry(entryId: string): Promise<void> {
