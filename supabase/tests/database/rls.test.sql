@@ -1,7 +1,7 @@
 -- Row-level security end to end: who can see / change whose data.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(28);
+select plan(34);
 
 -- ============ Fixtures (as the table owner, RLS bypassed) ============
 -- alice <-> bob: accepted friends. alice -> carol: request still pending. dave: stranger.
@@ -37,6 +37,9 @@ insert into public.watch_entries (id, user_id, media_id) values
 insert into public.episode_progress (entry_id, season_number, episode_number) values
   ('22222222-2222-2222-2222-22222222222b', 1, 1);
 
+insert into public.watch_entry_notes (entry_id, notes) values
+  ('22222222-2222-2222-2222-22222222222b', 'bob private note');
+
 -- ============ alice ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
@@ -45,6 +48,21 @@ select is((select count(*)::int from public.watch_entries where user_id = '00000
   1, 'alice sees her own entries');
 select is((select count(*)::int from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000b'),
   1, 'alice sees an accepted friend''s entries');
+-- Rating notes are never part of Activity (GLOSSARY.md): seeing the entry is not seeing them.
+select is((select count(*)::int from public.watch_entries e where to_jsonb(e)::text like '%bob private note%'),
+  0, 'alice cannot read an accepted friend''s rating notes');
+select is((select count(*)::int from public.watch_entry_notes),
+  0, 'alice cannot read an accepted friend''s rating notes from the notes table either');
+select throws_ok(
+  $$ insert into public.watch_entry_notes (entry_id, notes)
+     values ('22222222-2222-2222-2222-22222222222b', 'alice was here') $$,
+  '42501', null, 'alice cannot write notes on a friend''s entry');
+update public.watch_entry_notes set notes = 'alice was here'
+ where entry_id = '22222222-2222-2222-2222-22222222222b';
+insert into public.watch_entry_notes (entry_id, notes)
+  values ('22222222-2222-2222-2222-22222222222a', 'alice note');
+select is((select notes from public.watch_entry_notes where entry_id = '22222222-2222-2222-2222-22222222222a'),
+  'alice note', 'alice can write and read back notes on her own entry');
 select is((select count(*)::int from public.episode_progress),
   1, 'alice sees an accepted friend''s episode progress');
 select is((select count(*)::int from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000c'),
@@ -82,6 +100,17 @@ insert into public.nas_webhook_tokens (user_id) values ('00000000-0000-0000-0000
 select isnt((select token from public.nas_webhook_tokens), (select token from old_nas_token),
   'alice can replace her NAS webhook token with a new one');
 
+reset role;
+
+-- ============ bob, the owner of the notes ============
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+set local role authenticated;
+select is((select notes from public.watch_entry_notes),
+  'bob private note', 'bob reads his own notes, untouched by alice''s update');
+update public.watch_entry_notes set notes = 'bob edited note'
+ where entry_id = '22222222-2222-2222-2222-22222222222b';
+select is((select notes from public.watch_entry_notes),
+  'bob edited note', 'bob can edit his own notes');
 reset role;
 
 -- ============ bob hides his activity ============
@@ -140,7 +169,7 @@ select is(
       and table_schema = 'public'
       and table_name in ('profiles', 'friendships', 'media',
                          'watch_entries', 'episode_progress', 'push_tokens',
-                         'nas_webhook_tokens')),
+                         'nas_webhook_tokens', 'watch_entry_notes')),
   '',
   'anon holds no privilege at all on the tables this schema owns (0016)'
 );
