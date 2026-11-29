@@ -1,195 +1,195 @@
 # Watchline
 
-Tracking perso de films & séries — « TV Time allégé ». React Native (Expo) + Supabase.
-Voir [PLAN.md](PLAN.md) pour la vision produit complète.
+Personal movie & series tracking — "a lighter TV Time". React Native (Expo) + Supabase.
+See [PLAN.md](PLAN.md) for the full product vision.
 
 ## Stack
 
-- **Expo** (SDK 54, compatible avec l'Expo Go installé) + **expo-router** + TypeScript
-- **Supabase** (Postgres, Auth e-mail, RLS)
-- **TanStack Query** pour l'état serveur
-- **PostHog** pour l’analytics produit (`src/lib/analytics.ts`), no-op sans `EXPO_PUBLIC_POSTHOG_KEY`
-- Données média : **TMDB** (`src/media/tmdb.ts`) derrière l'interface `MediaProvider`. Bascule automatiquement sur le mock (`src/media/mock.ts`) si `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` est absent.
+- **Expo** (SDK 54, compatible with the installed Expo Go) + **expo-router** + TypeScript
+- **Supabase** (Postgres, e-mail Auth, RLS)
+- **TanStack Query** for server state
+- **PostHog** for product analytics (`src/lib/analytics.ts`), a no-op without `EXPO_PUBLIC_POSTHOG_KEY`
+- Media data: **TMDB** (`src/media/tmdb.ts`) behind the `MediaProvider` interface. Falls back to the mock (`src/media/mock.ts`) automatically when `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` is missing.
 
-## Périmètre implémenté (Phase 1 — cœur)
+## Implemented scope (Phase 1 — core)
 
-Auth e-mail + onboarding, recherche & ajout, statuts (à voir / en cours / vu), progression
-épisode par épisode avec **cascade** (toast ≤ 5, dialogue > 5, re-tap décoche), notation
-5 étoiles + note, timeline groupée par échéance, watchlist filtrable, bibliothèque
-(compteurs + tris + grille), profil (thème, densité, notifications, déconnexion).
+E-mail auth + onboarding, search & add, statuses (Plan to Watch / Watching / Completed),
+episode-by-episode progress with **Cascade** (toast ≤ 5, dialog > 5, tapping again
+unmarks), 5-star rating + note, Timeline grouped by how soon, filterable Watchlist, library
+(counters + sorting + grid), Profile (theme, density, notifications, sign out).
 
-Thème (système/clair/sombre) et densité (confort/dense) partagent les mêmes composants via
-des tokens qui basculent automatiquement (`src/theme/tokens.ts`).
+Theme (system/light/dark) and density (comfortable/dense) share the same components through
+tokens that switch automatically (`src/theme/tokens.ts`).
 
-Bouton d'ajout en **bouton flottant (FAB)** sur l'accueil et la watchlist.
+The add button is a **floating action button (FAB)** on Home and the Watchlist.
 
-### Amis (Phase 2 — fait)
+### Friends (Phase 2 — done)
 
-Recherche par pseudo (RPC `search_profiles`), demande / acceptation / refus, liste d'amis
-avec activité passive une ligne (« Regarde … »), respect de `activity_visible`. RLS testée
-de bout en bout (privé, ami visible, ami masqué, visibilité des demandes en attente).
+Search by Username (RPC `search_profiles`), Friend Request / Accept / Decline, Friends list
+with one-line passive Activity (« Regarde … »), honouring `activity_visible`. RLS tested end
+to end (private, visible Friend, hidden Friend, visibility of pending requests).
 
-### TMDB (Phase 2 — fait)
+### TMDB (Phase 2 — done)
 
-Recherche multi (films + séries), fiche film, fiche série avec saisons/épisodes réels
-(titres + dates en français) alimentant la cascade. Jeton dans `EXPO_PUBLIC_TMDB_ACCESS_TOKEN`.
+Multi search (movies + series), movie page, series page with real seasons/episodes (titles +
+dates in French) feeding the Cascade. Token in `EXPO_PUBLIC_TMDB_ACCESS_TOKEN`.
 
-> ⚠️ Les variables `EXPO_PUBLIC_*` sont injectées au build : après modif de `.env`,
-> relance Metro en vidant le cache — `npx expo start --clear`.
+> ⚠️ `EXPO_PUBLIC_*` variables are inlined at build time: after editing `.env`, restart
+> Metro with a cleared cache — `npx expo start --clear`.
 
-### Digest de notifications (Phase 2 — backend fait)
+### Daily Digest (Phase 2 — backend done)
 
-- Table `push_tokens` (RLS par utilisateur) + enregistrement du token côté client
-  (`src/features/notifications/`, no-op silencieux hors development build).
-- Edge Function `daily-digest` (`supabase/functions/daily-digest/`) : calcule les sorties
-  du jour par utilisateur (films de la watchlist sortant aujourd'hui + épisodes du jour via
-  TMDB `next/last_episode_to_air`) et envoie un push Expo groupé. Protégée par `x-cron-secret`.
-- Planifiée par `pg_cron` toutes les heures (`0 * * * *`) : la fonction compare l'heure
-  locale de chaque utilisateur à son `digest_time`, donc un seul tir quotidien ne
-  toucherait que ceux dont l'heure choisie coïncide.
-- **Secrets** de la fonction (`TMDB_ACCESS_TOKEN`, `CRON_SECRET`) : dans `supabase/functions/.env`
-  (local, non commité — voir `.env.example`). Sans `TMDB_ACCESS_TOKEN`, le digest saute la
-  détection d'épisodes mais fonctionne pour les films.
-- **La réception se teste sur un development build** (le push distant est inactif dans Expo Go).
+- `push_tokens` table (per-user RLS) + client-side token registration
+  (`src/features/notifications/`, a silent no-op outside a development build).
+- Edge Function `daily-digest` (`supabase/functions/daily-digest/`): works out each user's
+  releases of the day (Watchlist movies releasing today + today's episodes via TMDB
+  `next/last_episode_to_air`) and sends one grouped Expo push. Protected by `x-cron-secret`.
+- Scheduled by `pg_cron` every hour (`0 * * * *`): the function compares each user's local
+  time with their `digest_time`, so a single daily run would only reach users whose chosen
+  time matches it.
+- Function **secrets** (`TMDB_ACCESS_TOKEN`, `CRON_SECRET`): in `supabase/functions/.env`
+  (local, not committed — see `.env.example`). Without `TMDB_ACCESS_TOKEN`, the digest skips
+  episode detection but still works for movies.
+- **Receiving is tested on a development build** (remote push is inactive in Expo Go).
 
-### Téléchargements vers un NAS (fait)
+### Downloads to a NAS (done)
 
-Depuis la fiche d'un film ou d'une série, Watchline demande à **Radarr** (films) ou **Sonarr**
-(séries, saisons, épisodes) de télécharger le titre. La qualité, les langues et les indexeurs
-(c411…) restent réglés sur le NAS : l'app envoie seulement « télécharge ce titre ».
+From a movie or series page, Watchline asks **Radarr** (movies) or **Sonarr** (series,
+seasons, episodes) to download the title. Quality, languages and indexers (c411…) stay
+configured on the NAS: the app only says "download this title".
 
-- **Config** : Profil → NAS (`app/nas.tsx`). Adresse + clé API de chaque service, testées avant
-  d'être enregistrées ; le profil de qualité et le dossier par défaut sont choisis parmi ceux que
-  le NAS déclare. Les clés vont dans le trousseau (`expo-secure-store`), jamais dans le cache
-  React Query (persisté en clair) ni dans Supabase. La config reste sur l'appareil.
-- **Fiche média** : ligne « Télécharger » (film / série), icône par saison et par épisode. Un
-  **appui long** choisit un autre profil de qualité pour ce téléchargement. L'état (en file,
-  téléchargement x %, sur le NAS) se rafraîchit tant que quelque chose est en cours.
-- **Séries** : TMDB → TVDB via `/tv/{id}/external_ids` ; une série neuve est ajoutée sans rien
-  surveiller, puis seuls les épisodes demandés sont surveillés et cherchés.
-- **Réseau** : le NAS doit être joignable depuis le téléphone (Wi-Fi maison, Tailscale…). iOS
-  n'autorise le HTTP clair que pour une IP ou un nom `.local` ; pour un nom Tailscale, passer en
-  HTTPS (`tailscale serve`). Android n'est pas géré (HTTP clair bloqué par défaut).
-- **Notification de fin** : l'Edge Function `nas-download-complete` reçoit le webhook
-  Radarr/Sonarr (« On Import ») et envoie un push. Une seule adresse à coller dans Radarr et
-  Sonarr, affichée dans l'écran NAS : elle porte un jeton personnel (table `nas_webhook_tokens`,
-  créé à la première ouverture de l'écran, remplaçable par un bouton si elle fuit), pas d'en-tête ni de secret à régler. Optionnelle :
-  sans elle, l'app suit quand même l'état tant qu'elle est ouverte.
-- **Essayer sans NAS** : `node scripts/fake-arr.mjs` simule Radarr (:7878) et Sonarr (:8989),
-  clé API `test-key`. Le parcours est couvert par `.maestro/nas-download.yaml`.
+- **Config**: Profile → NAS (`app/nas.tsx`). Address + API key for each service, tested
+  before being saved; the Quality Profile and default folder are picked from the ones the NAS
+  reports. Keys go to the keychain (`expo-secure-store`), never to the React Query cache
+  (persisted in plain text) nor to Supabase. The config stays on the device.
+- **Media page**: a « Télécharger » row (movie / series), an icon per season and per
+  episode. A **long press** picks another Quality Profile for that download. The Download
+  State (queued, downloading x %, on the NAS) refreshes while something is in progress.
+- **Series**: TMDB → TVDB via `/tv/{id}/external_ids`; a new series is added with nothing
+  monitored, then only the requested episodes are monitored and searched.
+- **Network**: the NAS must be reachable from the phone (home Wi-Fi, Tailscale…). iOS only
+  allows plain HTTP for an IP or a `.local` name; for a Tailscale name, switch to HTTPS
+  (`tailscale serve`). Android isn't supported (plain HTTP is blocked by default).
+- **Download Notification**: the Edge Function `nas-download-complete` receives the
+  Radarr/Sonarr webhook ("On Import") and sends a push. A single address to paste into Radarr
+  and Sonarr, shown on the NAS screen: it carries a personal token (`nas_webhook_tokens`
+  table, created the first time the screen opens, replaceable with a button if it leaks), no
+  header or secret to configure. Optional: without it, the app still tracks the state while
+  it's open.
+- **Trying it without a NAS**: `node scripts/fake-arr.mjs` simulates Radarr (:7878) and
+  Sonarr (:8989), API key `test-key`. The flow is covered by `.maestro/nas-download.yaml`.
 
-### Recommandations
+### Recommendations
 
-Recommander un titre à des amis depuis sa fiche (avion en papier), avec un mot optionnel.
-Tout arrive dans une liste unique (`app/recommendations.tsx`, ouverte depuis Profil),
-filtrable en reçues ou envoyées.
+Recommend a title to Friends from its page (paper plane), with an optional message.
+Everything lands in a single list (`app/recommendations.tsx`, opened from Profile),
+filterable into received or sent.
 
-- **Relance** : 3 maximum par recommandation, espacées de 24 h. Ces limites, comme le lien
-  d'amitié, sont vérifiées par l'Edge Function `recommend-media`, seule à écrire les
-  recommandations (`rules.ts` est partagé avec l'app).
-- **Discrétion** : l'expéditeur ne sait ni si le titre a été vu ni si on a répondu « Pas pour
-  moi » (table `recommendation_inbox`, lisible par le seul destinataire), et une relance
-  après ce refus répond pareil sans rien envoyer. Il voit « Ajouté » uniquement si le
-  destinataire ajoute le titre depuis la recommandation.
+- **Nudge**: at most 3 per Recommendation, 24 h apart. These limits, like the friendship
+  check, are enforced by the Edge Function `recommend-media`, the only writer of
+  Recommendations (`rules.ts` is shared with the app).
+- **Discretion**: the sender never learns whether the title was watched or whether the
+  recipient answered Not for Me (« Pas pour moi ») (`recommendation_inbox` table, readable
+  by the recipient only), and a Nudge after that answers the same while sending nothing. The
+  sender sees « Ajouté » only if the recipient adds the title from the Recommendation.
 
-### Analytics (Phase 2 — fait)
+### Analytics (Phase 2 — done)
 
-Tout passe par `src/lib/analytics.ts` : les noms d'événements et leurs propriétés y sont
-typés, donc renommer un événement casse le build au lieu de couper un funnel en deux.
-`src/contexts/AnalyticsContext.tsx` branche la couche sur le cycle de vie de l'app —
-consentement, compte identifié, vues d'écran. Expo Router n'a pas d'intégration de screen
-tracking : on suit `usePathname()` depuis le layout racine, comme le recommande la doc Expo.
+Everything goes through `src/lib/analytics.ts`: event names and their properties are typed
+there, so renaming an event breaks the build instead of splitting a funnel in two.
+`src/contexts/AnalyticsContext.tsx` wires the layer into the app lifecycle — consent,
+identified account, screen views. Expo Router has no screen-tracking integration: we follow
+`usePathname()` from the root layout, as the Expo docs recommend.
 
-- **Clé** : `EXPO_PUBLIC_POSTHOG_KEY` (+ `EXPO_PUBLIC_POSTHOG_HOST`, cloud EU par défaut).
-  Sans clé la couche est un **no-op** — et en dev elle logge les événements dans la console,
-  de quoi vérifier l'instrumentation sans projet PostHog.
-- **Opt-out** : interrupteur « Partager les statistiques d'usage » dans Profil →
-  Confidentialité, persisté en AsyncStorage. Rien n'est envoyé avant que le consentement
-  stocké ait été relu au démarrage, donc un utilisateur désinscrit ne fuite pas d'événement
-  de lancement.
-- **Builds dev** : les événements partent dans le même projet, marqués
-  `app_env=development` — filtre là-dessus dans PostHog plutôt que de les jeter, sinon
-  l'instrumentation n'est vérifiable nulle part.
-- **Jamais envoyé** : e-mail, texte des recherches, contenu des notes, titres en clair.
-  Un titre voyage en `tmdb_id`, une recherche en longueur + nombre de résultats.
-- **Événements** : `signed_up` / `signed_in` / `signed_out`, `onboarding_completed`,
+- **Key**: `EXPO_PUBLIC_POSTHOG_KEY` (+ `EXPO_PUBLIC_POSTHOG_HOST`, EU cloud by default).
+  Without a key the layer is a **no-op** — and in dev it logs events to the console, enough
+  to check the instrumentation without a PostHog project.
+- **Opt-out**: the « Partager les statistiques d'usage » switch in Profile → Confidentialité,
+  persisted in AsyncStorage. Nothing is sent before the stored consent has been read back at
+  startup, so an opted-out user doesn't leak a launch event.
+- **Dev builds**: events go to the same project, tagged `app_env=development` — filter on
+  that in PostHog rather than dropping them, otherwise the instrumentation can't be checked
+  anywhere.
+- **Never sent**: e-mail, search text, note content, plain-text titles. A title travels as
+  `tmdb_id`, a search as its length + result count.
+- **Events**: `signed_up` / `signed_in` / `signed_out`, `onboarding_completed`,
   `entry_added`, `entry_status_changed`, `entry_rated`, `entry_snooze_toggled`,
   `entry_removed`, `episode_marked` (`next` / `manual` / `cascade`), `episode_unmarked`,
   `media_opened`, `search_performed`, `friend_request_sent` / `_accepted`,
-  `download_requested` / `download_failed`, `push_registration`, `setting_changed` — plus `$screen` et le cycle de vie applicatif
-  capturés par le SDK. Les gestes sur une entrée portent une propriété `source`
-  (`home`, `search`, `media_detail`, `watchlist`…) : le même geste se compare selon
-  l'endroit d'où il est offert.
+  `download_requested` / `download_failed`, `push_registration`, `setting_changed` — plus
+  `$screen` and the app lifecycle captured by the SDK. Gestures on an entry carry a `source`
+  property (`home`, `search`, `media_detail`, `watchlist`…): the same gesture can be compared
+  by where it's offered.
 
-### Reste de la Phase 2 (prérequis externes)
+### Rest of Phase 2 (external prerequisites)
 
-- **Auth Apple/Google** : nécessite un development build + config native OAuth.
+- **Apple/Google auth**: needs a development build + native OAuth config.
 
 ## Configuration
 
-Le dépôt ne nomme aucun projet Supabase : `.env` (non commité) décide vers lequel l'app
-parle, `.env.local` le surcharge, et `scripts/use-local-backend.sh` écrit ce dernier pour
-pointer sur la stack locale. Copie `.env.example` → `.env` et remplis les deux variables.
+The repo names no Supabase project: `.env` (not committed) decides which one the app talks
+to, `.env.local` overrides it, and `scripts/use-local-backend.sh` writes the latter to point
+at the local stack. Copy `.env.example` → `.env` and fill in both variables.
 
-Le schéma est versionné dans [`supabase/migrations/`](supabase/migrations). Tout ce qui
-touche aux projets hébergés (migrations, Edge Functions, secrets, builds EAS, confirmation
-e-mail) est dans [`docs/deploiement.md`](docs/deploiement.md).
+The schema is versioned in [`supabase/migrations/`](supabase/migrations). Everything about the
+hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirmation) is in
+[`docs/deployment.md`](docs/deployment.md).
 
-## Lancer
+## Run
 
 ```bash
 npm install --legacy-peer-deps
 npx expo start
 ```
-Puis `i` (simulateur iOS), `a` (Android) ou scanne le QR avec Expo Go.
+Then `i` (iOS simulator), `a` (Android) or scan the QR code with Expo Go.
 
-## Développement local (backend jetable)
+## Local development (disposable backend)
 
-Le schéma et la fonction tournent en local, sans jamais toucher au projet cloud.
+The schema and the function run locally, without ever touching the cloud project.
 
 ```bash
 supabase start                      # Postgres + Auth + Storage + Edge runtime (Docker)
-supabase db reset                   # rejoue toutes les migrations sur une base vierge
-./scripts/use-local-backend.sh      # écrit .env.local (prioritaire sur .env)
-npx expo start                      # l'app parle au backend local
+supabase db reset                   # replays every migration on an empty database
+./scripts/use-local-backend.sh      # writes .env.local (takes precedence over .env)
+npx expo start                      # the app talks to the local backend
 ```
 
-`supabase db reset` est le test de reproductibilité du schéma : il doit passer sans
-erreur sur une base vide. Ce qu'il faut savoir :
+`supabase db reset` is the schema's reproducibility test: it must pass without errors on an
+empty database. What to know:
 
-- **Droits API** — Supabase n'accorde plus automatiquement le DML sur les nouveaux
-  objets de `public`. Sans `0010_api_grants.sql`, les 6 tables remontent à froid sans
-  `SELECT` et toute requête échoue en `42501`. Les droits y sont alignés sur les
-  policies RLS de chaque table ; `anon` n'en reçoit aucun, volontairement.
-- **Planification** — `0018_digest_schedule.sql` déclare le job `pg_cron`, qui lit son
-  secret et son URL de base dans Vault au moment de l'appel. Ces deux valeurs sont de
-  la configuration, pas du schéma : `supabase/seed.sql` les pose pour le local (et y
-  désactive le job — le digest poste vers `exp.host`, donc un stack de dev avec de vrais
-  jetons atteindrait de vrais appareils). Pour l'exercer quand même :
+- **API grants** — Supabase no longer grants DML automatically on new objects in `public`.
+  Without `0010_api_grants.sql`, the 6 tables come up cold without `SELECT` and every query
+  fails with `42501`. The grants there match each table's RLS policies; `anon` gets none, on
+  purpose.
+- **Scheduling** — `0018_digest_schedule.sql` declares the `pg_cron` job, which reads its
+  secret and base URL from Vault at call time. Those two values are configuration, not
+  schema: `supabase/seed.sql` sets them locally (and disables the job there — the digest
+  posts to `exp.host`, so a dev stack with real tokens would reach real devices). To
+  exercise it anyway:
   `select cron.alter_job((select jobid from cron.job where jobname = 'watchline-daily-digest'), active := true);`
-  Sur un projet déployé, voir [`docs/deploiement.md`](docs/deploiement.md).
-- **Fonction** — `supabase functions serve --env-file supabase/functions/.env`.
-  Les secrets sont lus dans ce fichier (non commité) ; le conteneur ne les recharge
-  qu'au (re)démarrage de `serve`.
-- **Confirmation e-mail** — désactivée par `config.toml` en local, alors qu'elle exige
-  un clic au tableau de bord sur le cloud. Les mails restent dans le serveur de test
-  local au lieu de partir chez le destinataire.
-- **URL et ports** — demande-les à `supabase status`, ne les écris pas en dur : ils
-  viennent de `config.toml`, et un `supabase start -x <service>` peut laisser Studio
-  ou le serveur de mail de côté (les tests e2e le font).
-- **⚠️ La stack est partagée** — le `project_id` étant dans un fichier versionné, tous
-  les worktrees du dépôt pilotent _les mêmes_ conteneurs. Un `supabase db reset` fait
-  donc échouer le run e2e de quelqu'un d'autre, et un `supabase stop` le coupe net.
-  Vérifie avec `docker ps --filter name=watchline` avant de réinitialiser.
-- **Hôtes** — le simulateur iOS partage le `localhost` de la machine. Un émulateur
-  Android veut `10.0.2.2`, un appareil physique l'IP du réseau local :
+  For a deployed project, see [`docs/deployment.md`](docs/deployment.md).
+- **Function** — `supabase functions serve --env-file supabase/functions/.env`. Secrets are
+  read from that file (not committed); the container only reloads them when `serve`
+  (re)starts.
+- **E-mail confirmation** — disabled by `config.toml` locally, whereas the cloud needs a
+  click in the dashboard. E-mails stay in the local test mail server instead of reaching the
+  recipient.
+- **URLs and ports** — ask `supabase status` for them, don't hardcode them: they come from
+  `config.toml`, and `supabase start -x <service>` can leave Studio or the mail server out
+  (the e2e tests do).
+- **⚠️ The stack is shared** — since `project_id` is in a versioned file, every worktree of
+  the repo drives _the same_ containers. A `supabase db reset` therefore fails someone
+  else's e2e run, and a `supabase stop` kills it outright. Check with
+  `docker ps --filter name=watchline` before resetting.
+- **Hosts** — the iOS simulator shares the machine's `localhost`. An Android emulator wants
+  `10.0.2.2`, a physical device the LAN IP:
   `./scripts/use-local-backend.sh 192.168.1.20`.
 
-Revenir au cloud : supprimer `.env.local`.
+Back to the cloud: delete `.env.local`.
 
-## Vérifs
+## Checks
 
 ```bash
 npx tsc --noEmit              # typecheck
-npx expo export --platform ios --output-dir /tmp/wl-export   # bundle de contrôle
+npx expo export --platform ios --output-dir /tmp/wl-export   # sanity-check bundle
 ```

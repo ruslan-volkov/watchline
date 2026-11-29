@@ -1,0 +1,70 @@
+# Deployment
+
+There are two hosted Supabase projects, staging and production, and the repo names neither:
+`<ref>` stands for the target project's ID. Everything goes through staging before
+production, and nothing is automated: being on `master` doesn't mean being deployed.
+
+## Migrations
+
+```bash
+supabase link --project-ref <ref>
+supabase db push --dry-run   # must list exactly the new files
+supabase db push
+supabase migration list      # every migration under Local and Remote
+```
+
+Staging first, check the change, then production. If the dry run lists anything other than
+the new files, stop. A free project pauses after 7 days of low activity: restore it before
+pushing.
+
+- After the push, the CLI may print `Warning: failed to cache migrations catalog`
+  (certificate `pgdelta-target-ca.crt` not found). That's its local cache, not the
+  migration: `supabase migration list` is what counts.
+- The CLI stays linked to the last project: link back to staging after a production push,
+  so the next `db push` doesn't go straight there.
+
+## Edge Functions
+
+```bash
+supabase secrets set --env-file supabase/functions/.env --project-ref <ref>
+supabase functions deploy recommend-media --project-ref <ref>
+supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
+```
+
+`nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
+webhook address carries a personal token instead (`nas_webhook_tokens` table).
+
+## Scheduled digest
+
+`0018_digest_schedule.sql` declares the `pg_cron` job, which reads two values from Vault at
+call time. Set them once per project, in the SQL editor:
+
+```sql
+select vault.create_secret('<project base URL>', 'project_url');
+select vault.create_secret('<CRON_SECRET of the deployed function>', 'digest_cron_secret');
+```
+
+Without them, the job fails when it fires, and the reason shows up in
+`cron.job_run_details`.
+
+## EAS environments
+
+An EAS build doesn't read `.env`: its `EXPO_PUBLIC_*` values come from EAS environments, and
+`eas.json` maps each profile to its own (`development`, `preview`, `production`). Switching
+environment is therefore a build change, not a file change.
+
+`production` points at the production project and `preview` at staging. `development` is
+empty on purpose: those profiles load JS from Metro, which reads `.env` locally. Inspect with
+`eas env:list --environment <env>`.
+
+> ⚠️ `eas env:pull` writes to `.env.local` by default, the file
+> `scripts/use-local-backend.sh` uses to point at the local stack. Always pass `--path`,
+> otherwise your local dev silently goes back to production.
+
+## E-mail confirmation
+
+By default, Supabase requires e-mail confirmation at sign-up (no immediate session). For
+smooth personal use, turn it off:
+**Supabase Dashboard → Authentication → Sign In / Providers → Email → uncheck "Confirm email".**
+Without that, after signing up you have to click the link in the e-mail before you can sign
+in (the app handles this case and shows a message).
