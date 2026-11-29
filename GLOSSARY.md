@@ -201,8 +201,8 @@ A user's choice to show none of their **Activity** to any **Friend**. It applies
 _Avoid_: Private mode, invisible
 
 **Username**:
-The name other users find someone by. A user without one can't be found by **User Search**.
-_Avoid_: Handle, pseudo, nickname
+The name other **Users** find someone by, unique regardless of case. Every User picks one when they join and can change it at any time. UI: « Pseudo ».
+_Avoid_: Handle, nickname
 
 **User Search**:
 Finding other users by part of their **Username**, to send them a **Friend Request**. It never returns yourself.
@@ -263,3 +263,21 @@ _Avoid_: Downloaded, available, ready
 **Download Notification**:
 The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Watchline. Upgrades of a file already there say nothing. UI: « Téléchargement terminé ».
 _Avoid_: Download alert, import notice
+
+### Profile
+
+**User**:
+A person with a Watchline account. Their email is private and never shown to anyone.
+_Avoid_: Account, member
+
+**Profile**:
+What other **Users** see of a User: their **Username** and **Avatar**. Settings aren't part of it.
+_Avoid_: User page, bio
+
+**Avatar**:
+The optional photo on a **Profile**. Without one, the **Username**'s initial is shown instead. Anyone can see it.
+_Avoid_: Picture, photo, icon
+
+**Delete Account**:
+A **User** erasing their account and everything that belongs to it, for good.
+_Avoid_: Remove, close account, deactivate
