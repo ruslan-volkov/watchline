@@ -7,13 +7,15 @@
 -- their behalf. Accepting is the app's only update (Decline, Cancel and Unfriend are
 -- deletes), so the grant narrows to `status`.
 --
--- Considered and rejected: a trigger checking the old and new status. It would say the
--- same thing as the policy and the grant, in a place a reader of the permissions misses.
+-- The policy also pins the transition: `using` sees only pending rows and `with check`
+-- admits only accepted ones, so the recipient cannot move an accepted Friendship back to
+-- pending. Considered and rejected: a trigger checking the old and new status. The policy
+-- predicate already says it, where a reader of the permissions looks.
 
 drop policy "friendships_update_involved" on public.friendships;
 create policy "friendships_update_recipient" on public.friendships
-  for update using (friend_id = auth.uid())
-  with check (friend_id = auth.uid());
+  for update using (friend_id = auth.uid() and status = 'pending')
+  with check (friend_id = auth.uid() and status = 'accepted');
 
 revoke update on public.friendships from authenticated;
 grant update (status) on public.friendships to authenticated;

@@ -1,7 +1,7 @@
 -- Who can Accept a Friend Request (see Accept in GLOSSARY.md): only the recipient.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(4);
+select plan(6);
 
 -- ============ Fixtures (as the table owner, RLS bypassed) ============
 -- alice -> bob: request still pending. dave: stranger.
@@ -30,12 +30,24 @@ select throws_ok(
   $$ update public.friendships set user_id = '00000000-0000-0000-0000-00000000000d'
       where id = '33333333-3333-3333-3333-333333333333' $$,
   '42501', null, 'the recipient cannot change who sent the request');
+select throws_ok(
+  $$ update public.friendships set friend_id = '00000000-0000-0000-0000-00000000000d'
+      where id = '33333333-3333-3333-3333-333333333333' $$,
+  '42501', null, 'the recipient cannot change who the request is for');
 update public.friendships set status = 'accepted' where id = '33333333-3333-3333-3333-333333333333';
 reset role;
 select is((select status::text from public.friendships where id = '33333333-3333-3333-3333-333333333333'),
   'accepted', 'the recipient can Accept a Friend Request');
 select is((select user_id::text from public.friendships where id = '33333333-3333-3333-3333-333333333333'),
   '00000000-0000-0000-0000-00000000000a', 'the request still comes from alice');
+
+-- Accepting is one-way: pending to accepted, never back.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+set local role authenticated;
+update public.friendships set status = 'pending' where id = '33333333-3333-3333-3333-333333333333';
+reset role;
+select is((select status::text from public.friendships where id = '33333333-3333-3333-3333-333333333333'),
+  'accepted', 'the recipient cannot move an accepted Friendship back to pending');
 
 select * from finish();
 rollback;
