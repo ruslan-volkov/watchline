@@ -7,10 +7,30 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -151,8 +171,8 @@ export type Database = {
           created_at: string
           density_preference: Database["public"]["Enums"]["density_pref"]
           digest_enabled: boolean
-          friend_requests_enabled: boolean
           digest_time: string
+          friend_requests_enabled: boolean
           id: string
           recommendations_enabled: boolean
           theme_preference: Database["public"]["Enums"]["theme_pref"]
@@ -165,8 +185,8 @@ export type Database = {
           created_at?: string
           density_preference?: Database["public"]["Enums"]["density_pref"]
           digest_enabled?: boolean
-          friend_requests_enabled?: boolean
           digest_time?: string
+          friend_requests_enabled?: boolean
           id: string
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
@@ -179,8 +199,8 @@ export type Database = {
           created_at?: string
           density_preference?: Database["public"]["Enums"]["density_pref"]
           digest_enabled?: boolean
-          friend_requests_enabled?: boolean
           digest_time?: string
+          friend_requests_enabled?: boolean
           id?: string
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
@@ -405,6 +425,10 @@ export type Database = {
           username: string
         }[]
       }
+      update_entry: {
+        Args: { p_entry_id: string; p_patch: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       density_pref: "comfortable" | "compact"
@@ -537,6 +561,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       density_pref: ["comfortable", "compact"],
@@ -547,3 +574,4 @@ export const Constants = {
     },
   },
 } as const
+
