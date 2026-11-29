@@ -1,35 +1,35 @@
-# Watchline (nom de travail) — Plan produit & technique
+# Watchline (working name) — Product & technical plan
 
 ## Vision
 
-Un "TV Time allégé" : tracking personnel des films/séries regardés, sans le bruit social. Usage principal : perso + partage passif avec quelques proches.
+"A lighter TV Time": personal tracking of the Movies and Series you watch, without the social noise. Main use: personal, plus passive sharing with a few close Friends.
 
-## Périmètre MVP
+## MVP scope
 
-### Fonctionnalités incluses
+### Included features
 
-- Tracker de progression épisode par épisode pour les séries
-- Historique films vus + notes (5 étoiles)
-- Watchlist ("à voir")
-- Timeline : sorties à venir (épisodes + films) groupées par proximité temporelle (Aujourd'hui / Demain / Dans X jours)
-- Amis : liste simple + activité passive (pas de fil d'actu, pas de likes/commentaires)
-- Digest de notifications quotidien groupé (pas de push par titre en temps réel)
-- Réglages : densité d'affichage (confort/dense), thème (système/clair/sombre), confidentialité activité
+- Episode-by-episode Progress tracking for Series
+- History of Completed Movies + Ratings (5 stars)
+- Watchlist (« À voir »)
+- Timeline: upcoming releases (Episodes + Movies) grouped by how soon (Aujourd'hui / Demain / Dans X jours)
+- Friends: a simple list + passive Activity (no feed, no likes/comments)
+- Daily Digest: one grouped Notification a day (no real-time Notification per Media)
+- Settings: display density (comfortable/dense), theme (system/light/dark), Activity privacy
 
-### Hors périmètre v1
+### Out of scope for v1
 
-- Fil d'activité social, commentaires, likes
-- Import depuis Trakt/Letterboxd
-- Recommandations personnalisées
+- Social activity feed, comments, likes
+- Import from Trakt/Letterboxd
+- Personalised, algorithmic recommendations
 
-## Stack technique
+## Tech stack
 
-- **Frontend** : React Native + Expo (expo-router), TypeScript
-- **Backend** : Supabase (Postgres, Auth, RLS)
-- **Données médias** : TMDB API (films + séries + épisodes + dates de sortie, source unique)
-- **Notifications** : Supabase Edge Function (cron) + Expo push, digest quotidien
+- **Frontend**: React Native + Expo (expo-router), TypeScript
+- **Backend**: Supabase (Postgres, Auth, RLS)
+- **Media data**: TMDB API (Movies + Series + Episodes + release dates, single source)
+- **Notifications**: Supabase Edge Function (cron) + Expo push, Daily Digest
 
-## Modèle de données (Supabase)
+## Data model (Supabase)
 
 ```
 USERS
@@ -47,7 +47,7 @@ FRIENDSHIPS
   friend_id uuid FK
   status enum('pending','accepted')
 
-MEDIA (cache TMDB)
+MEDIA (TMDB cache)
   id uuid PK
   tmdb_id int
   media_type enum('movie','tv')
@@ -73,115 +73,115 @@ EPISODE_PROGRESS
   watched_at date
 ```
 
-RLS : un user voit ses propres `watch_entries` + celles de ses amis acceptés avec `activity_visible = true`, en lecture seule.
+RLS: a User sees their own `watch_entries` + those of their accepted Friends with `activity_visible = true`, read-only.
 
 ## Design system
 
-### Direction visuelle retenue
+### Chosen visual direction
 
-"V1 confort" : cartes espacées, palette pastel douce, un statut clairement identifiable par écran. Densité (confort/dense) et thème (clair/sombre) doivent cohabiter sur les mêmes composants — pas de composants dupliqués par mode.
+"V1 comfortable": spaced-out cards, a soft pastel palette, one clearly identifiable Status per screen. Density (comfortable/dense) and theme (light/dark) must live on the same components — no components duplicated per mode.
 
-### Typographie
+### Typography
 
-Sentence case partout. Hiérarchie simple : titre d'écran, titre de section (discret), corps de texte, métadonnées (encore plus discret). Pas besoin de plus de précision ici — à ajuster visuellement une fois l'app qui tourne.
+Sentence case everywhere. A simple hierarchy: screen title, section title (subtle), body text, metadata (even more subtle). No need for more precision here — to be tuned visually once the app runs.
 
-### Couleurs
+### Colours
 
-- Chaque média affiche une couleur de "poster placeholder" tant qu'on n'a pas l'affiche réelle de TMDB, assignée arbitrairement pour distinguer les items dans une liste
-- Les badges de statut utilisent une paire fond clair + texte de la même teinte (jamais de texte noir sur fond coloré)
-- Les barres de progression utilisent une teinte plus soutenue de la couleur du média concerné
+- Each Media shows a "placeholder poster" colour until the real TMDB poster is available, assigned arbitrarily to tell items apart in a list
+- Status badges use a light background + text of the same hue (never black text on a coloured background)
+- Progress bars use a stronger shade of the Media's colour
 
-### Composants réutilisables (sans dimensions précises — à ajuster à l'usage)
+### Reusable components (no exact dimensions — to be tuned in use)
 
-- **Ligne de liste** (timeline, watchlist) : poster + titre + sous-texte toujours contextualisé (jamais une date brute seule — "sort demain", "S3E7 disponible", etc.)
-- **Carte "en cours"** : poster avec barre de progression fine en bas + bouton check en overlay (jamais de swipe)
-- **Badge de statut** : pilule discrète
-- **Notation** : 5 étoiles tap-to-rate, jamais pré-remplies, jamais obligatoires
-- **Empty state** : icône → titre contextuel → une phrase qui explique la valeur → un bouton d'action
-- **Tab bar** : 4 icônes (accueil, watchlist, bibliothèque, profil)
+- **List row** (Timeline, Watchlist): poster + Media name + subtitle that always gives context (never a bare date on its own — « sort demain », « S3E7 disponible », etc.)
+- **Now Watching card**: poster with a thin Progress bar at the bottom + a Mark button overlaid (never a swipe)
+- **Status badge**: a subtle pill
+- **Rating**: 5 tap-to-rate stars, never prefilled, never required
+- **Empty state**: icon → contextual title → one sentence explaining the value → an action button
+- **Tab bar**: 4 icons (Home, Watchlist, Library, « Profil »)
 
-## Décisions UX validées
+## Validated UX decisions
 
-### Marquer un épisode vu
+### Marking an Episode
 
-- Action = **tap direct** sur un bouton check (jamais de swipe — conflit d'axe avec le scroll horizontal du carrousel "En cours")
-- Accessible depuis la fiche détaillée ET depuis un bouton check en overlay sur le poster à l'accueil
-- **Cascade automatique** : marquer un épisode marque aussi tous les épisodes non vus avant lui
-  - Écart ≤ 5 épisodes : toast non-bloquant "Épisodes X-Y marqués vus aussi · Annuler"
-  - Écart > 5 épisodes : dialogue de confirmation bloquant (probable erreur de tap)
-- Re-tap sur un épisode vu le décoche
+- Action = **direct tap** on a Mark button (never a swipe — it would clash with the horizontal scroll of the Now Watching carousel)
+- Available from the Media page AND from a Mark button overlaid on the poster on Home
+- **Automatic Cascade**: Marking an Episode also Marks every unwatched Episode before it
+  - Gap ≤ 5 Episodes: a non-blocking toast « Épisodes X-Y marqués vus aussi · Annuler »
+  - Gap > 5 Episodes: a blocking confirmation dialog (probably a mis-tap)
+- Tapping a Marked Episode again Unmarks it
 
-### Recherche & ajout
+### Media Search & adding
 
-- Recherche TMDB, tap sur résultat → choix de statut immédiat (à voir/en cours/vu)
-- Passer à "vu" déclenche la notation (optionnelle, "Passer" toujours disponible)
+- TMDB search, tap on a result → immediate Status choice (Plan to Watch / Watching / Completed)
+- Moving to Completed triggers the Rating (optional, « Passer » always available)
 
-### Statut & notation
+### Status & Rating
 
-- 3 statuts : à voir / en cours / vu
-- Notation 5 étoiles + note texte libre, uniquement proposée au passage en "vu", jamais obligatoire
+- 3 Statuses: Plan to Watch / Watching / Completed
+- 5-star Rating + free-text notes, only offered when moving to Completed, never required
 
-### Amis
+### Friends
 
-- Demande d'ami (pas d'ajout direct), activité invisible tant que non acceptée
-- Toggle global `activity_visible` dans le profil pour masquer son activité de tous ses amis
+- Friend Request (no direct add), Activity invisible until Accepted
+- A global `activity_visible` toggle in the « Profil » settings for Hidden Activity, from all Friends at once
 
 ### Notifications
 
-- Digest quotidien groupé (sorties du jour/lendemain), pas de notification par titre en temps réel
+- Daily Digest, grouped (releases of the day / next day), no real-time Notification per Media
 
-### Réglages d'affichage
+### Display settings
 
-- Densité (confort/dense) et thème (système/clair/sombre) : deux réglages indépendants, même mécanique technique (préférence stockée sur `USERS`, appliquée via contexte React)
-- Palette construite sur des tokens de couleur qui basculent clair/sombre automatiquement (pas de palette dark séparée à maintenir)
+- Density (comfortable/dense) and theme (system/light/dark): two independent settings, same technical mechanism (preference stored on `USERS`, applied through a React context)
+- Palette built on colour tokens that switch light/dark automatically (no separate dark palette to maintain)
 
 ### Onboarding
 
-- Écran 1 : proposition de valeur en une phrase + 3 boutons auth (Apple / Google / e-mail via Supabase Auth)
-- Écran 2 : un seul champ obligatoire (pseudo), photo de profil optionnelle — pas de questionnaire
-- Écran 3 : confirmation qui pousse directement vers l'action "Ajouter un titre" (pas d'accueil vide sans guidance)
+- Screen 1: the value proposition in one sentence + 3 auth buttons (Apple / Google / e-mail via Supabase Auth)
+- Screen 2: a single required field (Username), optional Avatar — no questionnaire
+- Screen 3: a confirmation that pushes straight to the « Ajouter un titre » action (no empty Home without guidance)
 
-### États vides
+### Empty states
 
-- Chaque écran vide (timeline/watchlist/bibliothèque) a : icône → titre contextuel → une phrase qui explique la valeur (pas une excuse) → un bouton d'action
-- Exemples de ton : "Rien à l'horizon" (timeline), "Ta watchlist est vide" (watchlist), "Aucun historique pour l'instant" (bibliothèque) — jamais de "Rien ici" générique
+- Every empty screen (Timeline / Watchlist / Library) has: icon → contextual title → one sentence explaining the value (not an apology) → an action button
+- Examples of tone: « Rien à l'horizon » (Timeline), « Ta watchlist est vide » (Watchlist), « Aucun historique pour l'instant » (Library) — never a generic « Rien ici »
 
-## Écrans du MVP
+## MVP screens
 
-### 1. Accueil / timeline
+### 1. Home / Timeline
 
-- Sections groupées par proximité temporelle : "Aujourd'hui", "Demain", "Dans X jours" (pas de dates calendaires brutes)
-- Chaque ligne distingue épisode dispo (pas de badge) vs film qui sort (badge "à voir")
-- Section "En cours" en dessous : scroll horizontal de cartes avec progression + bouton check
+- Sections grouped by how soon: « Aujourd'hui », « Demain », « Dans X jours » (no bare calendar dates)
+- Each row tells an Aired Episode (no badge) apart from a Movie coming out (« À voir » badge)
+- A Now Watching section below: horizontal scroll of cards with Progress + Mark button
 
-### 2. Fiche média
+### 2. Media page
 
-- Bouton de statut principal (à voir/en cours/vu) + bouton "Noter"
-- Si série en cours : progression saison (compteur + barre)
-- Liste d'épisodes cochables un par un, avec logique de cascade (voir Flows)
+- Main Status button (Plan to Watch / Watching / Completed) + « Noter » button
+- For a Series being Watched: Season Progress (counter + bar)
+- List of Episodes to Mark one by one, with the Cascade logic (see Flows)
 
 ### 3. Watchlist
 
-- Filtres : Tout / Films / Séries
-- Sous-texte contextuel par item ("sort demain", "disponible", "S3 dès le 20 juillet")
-- Ajout via recherche
+- Filters: All / Movies / Series
+- Contextual subtitle per item (« sort demain », « disponible », « S3 dès le 20 juillet »)
+- Adding through Media Search
 
-### 4. Bibliothèque
+### 4. Library
 
-- Compteurs simples en haut (épisodes vus, films vus, en cours) — pas de graphiques
-- Tri : Récent / Mieux notés / A-Z
-- Vue grille de posters avec note
+- Simple counters at the top (Marked Episodes, Completed Movies, Watching) — no charts
+- Sort: Recent / Top rated / A-Z
+- Poster grid view with Rating
 
-### 5. Profil
+### 5. « Profil » tab
 
-- Liste d'amis avec activité passive en une ligne ("Regarde Slow horses") — respecte `activity_visible`
-- Réglages : densité, thème, notifications, compte, déconnexion
+- Friends list with one-line passive Activity (« Regarde Slow horses ») — honours `activity_visible`
+- Settings: density, theme, Notifications, account, sign out
 
-## Flows validés
+## Validated flows
 
-1. Marquer un épisode vu (avec cascade)
-2. Recherche & ajout d'un titre
-3. Onboarding (auth Apple/Google/email → pseudo → premier ajout)
-4. Changement de statut + notation
-5. Ajout d'ami (demande → acceptation → activité visible)
-6. États vides
+1. Marking an Episode (with Cascade)
+2. Media Search & adding a Media
+3. Onboarding (Apple/Google/e-mail auth → Username → first add)
+4. Status change + Rating
+5. Adding a Friend (Friend Request → Accept → Activity visible)
+6. Empty states

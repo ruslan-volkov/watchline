@@ -1,6 +1,6 @@
 # Watchline
 
-Personal movie & series tracking — "a lighter TV Time". React Native (Expo) + Supabase.
+Personal Movie & Series tracking — "a lighter TV Time". React Native (Expo) + Supabase.
 See [PLAN.md](PLAN.md) for the full product vision.
 
 ## Stack
@@ -13,10 +13,10 @@ See [PLAN.md](PLAN.md) for the full product vision.
 
 ## Implemented scope (Phase 1 — core)
 
-E-mail auth + onboarding, search & add, statuses (Plan to Watch / Watching / Completed),
-episode-by-episode progress with **Cascade** (toast ≤ 5, dialog > 5, tapping again
-unmarks), 5-star rating + note, Timeline grouped by how soon, filterable Watchlist, library
-(counters + sorting + grid), Profile (theme, density, notifications, sign out).
+E-mail auth + onboarding, Media Search & add, Statuses (Plan to Watch / Watching / Completed),
+Episode-by-Episode Progress with **Cascade** (toast ≤ 5, dialog > 5, tapping again
+Unmarks), 5-star Rating + notes, Timeline grouped by how soon, filterable Watchlist, library
+(counters + sorting + grid), « Profil » tab (theme, density, Notifications, sign out).
 
 Theme (system/light/dark) and density (comfortable/dense) share the same components through
 tokens that switch automatically (`src/theme/tokens.ts`).
@@ -25,14 +25,14 @@ The add button is a **floating action button (FAB)** on Home and the Watchlist.
 
 ### Friends (Phase 2 — done)
 
-Search by Username (RPC `search_profiles`), Friend Request / Accept / Decline, Friends list
+User Search by Username (RPC `search_profiles`), Friend Request / Accept / Decline, Friends list
 with one-line passive Activity (« Regarde … »), honouring `activity_visible`. RLS tested end
 to end (private, visible Friend, hidden Friend, visibility of pending requests).
 
 ### TMDB (Phase 2 — done)
 
-Multi search (movies + series), movie page, series page with real seasons/episodes (titles +
-dates in French) feeding the Cascade. Token in `EXPO_PUBLIC_TMDB_ACCESS_TOKEN`.
+Multi search (Movies + Series), Movie page, Series page with real Seasons/Episodes (names +
+Air Dates in French) feeding the Cascade. Token in `EXPO_PUBLIC_TMDB_ACCESS_TOKEN`.
 
 > ⚠️ `EXPO_PUBLIC_*` variables are inlined at build time: after editing `.env`, restart
 > Metro with a cleared cache — `npx expo start --clear`.
@@ -42,36 +42,37 @@ dates in French) feeding the Cascade. Token in `EXPO_PUBLIC_TMDB_ACCESS_TOKEN`.
 - `push_tokens` table (per-user RLS) + client-side token registration
   (`src/features/notifications/`, a silent no-op outside a development build).
 - Edge Function `daily-digest` (`supabase/functions/daily-digest/`): works out each user's
-  releases of the day (Watchlist movies releasing today + today's episodes via TMDB
-  `next/last_episode_to_air`) and sends one grouped Expo push. Protected by `x-cron-secret`.
+  releases of the day (Watchlist Movies releasing today + today's Episodes via TMDB
+  `next/last_episode_to_air`) and sends one grouped Notification through Expo push.
+  Protected by `x-cron-secret`.
 - Scheduled by `pg_cron` every hour (`0 * * * *`): the function compares each user's local
   time with their `digest_time`, so a single daily run would only reach users whose chosen
   time matches it.
 - Function **secrets** (`TMDB_ACCESS_TOKEN`, `CRON_SECRET`): in `supabase/functions/.env`
-  (local, not committed — see `.env.example`). Without `TMDB_ACCESS_TOKEN`, the digest skips
-  episode detection but still works for movies.
+  (local, not committed — see `.env.example`). Without `TMDB_ACCESS_TOKEN`, the Daily Digest
+  skips Episode detection but still works for Movies.
 - **Receiving is tested on a development build** (remote push is inactive in Expo Go).
 
 ### Downloads to a NAS (done)
 
-From a movie or series page, Watchline asks **Radarr** (movies) or **Sonarr** (series,
-seasons, episodes) to download the title. Quality, languages and indexers (c411…) stay
-configured on the NAS: the app only says "download this title".
+From a Movie or Series page, Watchline sends a Download Request to **Radarr** (Movies) or
+**Sonarr** (Series, Seasons, Episodes). Quality, languages and indexers (c411…) stay
+configured on the NAS: the app only says "download this Media".
 
-- **Config**: Profile → NAS (`app/nas.tsx`). Address + API key for each service, tested
+- **Config**: « Profil » → NAS (`app/nas.tsx`). Address + API key for each service, tested
   before being saved; the Quality Profile and default folder are picked from the ones the NAS
   reports. Keys go to the keychain (`expo-secure-store`), never to the React Query cache
   (persisted in plain text) nor to Supabase. The config stays on the device.
-- **Media page**: a « Télécharger » row (movie / series), an icon per season and per
-  episode. A **long press** picks another Quality Profile for that download. The Download
+- **Media page**: a « Télécharger » row (Movie / Series), an icon per Season and per
+  Episode. A **long press** picks another Quality Profile for that download. The Download
   State (queued, downloading x %, on the NAS) refreshes while something is in progress.
-- **Series**: TMDB → TVDB via `/tv/{id}/external_ids`; a new series is added with nothing
-  monitored, then only the requested episodes are monitored and searched.
+- **Series**: TMDB → TVDB via `/tv/{id}/external_ids`; a new Series is added with nothing
+  monitored, then only the requested Episodes are monitored and searched.
 - **Network**: the NAS must be reachable from the phone (home Wi-Fi, Tailscale…). iOS only
   allows plain HTTP for an IP or a `.local` name; for a Tailscale name, switch to HTTPS
   (`tailscale serve`). Android isn't supported (plain HTTP is blocked by default).
 - **Download Notification**: the Edge Function `nas-download-complete` receives the
-  Radarr/Sonarr webhook ("On Import") and sends a push. A single address to paste into Radarr
+  Radarr/Sonarr webhook ("On Import") and sends the Notification. A single address to paste into Radarr
   and Sonarr, shown on the NAS screen: it carries a personal token (`nas_webhook_tokens`
   table, created the first time the screen opens, replaceable with a button if it leaks), no
   header or secret to configure. Optional: without it, the app still tracks the state while
@@ -81,17 +82,17 @@ configured on the NAS: the app only says "download this title".
 
 ### Recommendations
 
-Recommend a title to Friends from its page (paper plane), with an optional message.
-Everything lands in a single list (`app/recommendations.tsx`, opened from Profile),
+Recommend a Media to Friends from its page (paper plane), with an optional message.
+Everything lands in a single list (`app/recommendations.tsx`, opened from « Profil »),
 filterable into received or sent.
 
 - **Nudge**: at most 3 per Recommendation, 24 h apart. These limits, like the friendship
   check, are enforced by the Edge Function `recommend-media`, the only writer of
   Recommendations (`rules.ts` is shared with the app).
-- **Discretion**: the sender never learns whether the title was watched or whether the
+- **Discretion**: the sender never learns whether the Media was watched or whether the
   recipient answered Not for Me (« Pas pour moi ») (`recommendation_inbox` table, readable
   by the recipient only), and a Nudge after that answers the same while sending nothing. The
-  sender sees « Ajouté » only if the recipient adds the title from the Recommendation.
+  sender sees « Ajouté » only if the recipient adds the Media from the Recommendation.
 
 ### Analytics (Phase 2 — done)
 
@@ -104,20 +105,20 @@ identified account, screen views. Expo Router has no screen-tracking integration
 - **Key**: `EXPO_PUBLIC_POSTHOG_KEY` (+ `EXPO_PUBLIC_POSTHOG_HOST`, EU cloud by default).
   Without a key the layer is a **no-op** — and in dev it logs events to the console, enough
   to check the instrumentation without a PostHog project.
-- **Opt-out**: the « Partager les statistiques d'usage » switch in Profile → Confidentialité,
+- **Opt-out**: the « Partager les statistiques d'usage » switch in « Profil » → Confidentialité,
   persisted in AsyncStorage. Nothing is sent before the stored consent has been read back at
   startup, so an opted-out user doesn't leak a launch event.
 - **Dev builds**: events go to the same project, tagged `app_env=development` — filter on
   that in PostHog rather than dropping them, otherwise the instrumentation can't be checked
   anywhere.
-- **Never sent**: e-mail, search text, note content, plain-text titles. A title travels as
+- **Never sent**: e-mail, search text, Rating notes, Media names in plain text. A Media travels as
   `tmdb_id`, a search as its length + result count.
 - **Events**: `signed_up` / `signed_in` / `signed_out`, `onboarding_completed`,
   `entry_added`, `entry_status_changed`, `entry_rated`, `entry_snooze_toggled`,
   `entry_removed`, `episode_marked` (`next` / `manual` / `cascade`), `episode_unmarked`,
   `media_opened`, `search_performed`, `friend_request_sent` / `_accepted`,
   `download_requested` / `download_failed`, `push_registration`, `setting_changed` — plus
-  `$screen` and the app lifecycle captured by the SDK. Gestures on an entry carry a `source`
+  `$screen` and the app lifecycle captured by the SDK. Gestures on a Watch Entry carry a `source`
   property (`home`, `search`, `media_detail`, `watchlist`…): the same gesture can be compared
   by where it's offered.
 
