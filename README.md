@@ -78,9 +78,8 @@ Depuis la fiche d'un film ou d'une série, Watchline demande à **Radarr** (film
   sans elle, l'app suit quand même l'état tant qu'elle est ouverte.
 
   ```bash
-  # Pas de `supabase db push` : l'historique des migrations de la prod (horodatages) ne
-  # correspond pas aux fichiers 000N. Appliquer 0013_nas_webhook_tokens.sql à la main
-  # (éditeur SQL du tableau de bord) puis déployer la fonction :
+  # 0013_nas_webhook_tokens.sql part par `supabase db push` (voir la note sur les
+  # migrations plus bas), puis déployer la fonction :
   supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
   ```
 - **Essayer sans NAS** : `node scripts/fake-arr.mjs` simule Radarr (:7878) et Sonarr (:8989),
@@ -102,8 +101,8 @@ filtrable en reçues ou envoyées.
 - **Mise en production** :
 
   ```bash
-  # Appliquer 0014 et 0015 (droits) à la main (voir la note sur les migrations plus
-  # haut), puis déployer la fonction, avec vérification du JWT cette fois :
+  # 0014 et 0015 (droits) partent par `supabase db push` (voir la note sur les
+  # migrations plus bas), puis déployer la fonction, avec vérification du JWT cette fois :
   supabase functions deploy recommend-media --project-ref <ref>
   ```
 
@@ -165,16 +164,11 @@ Une migration passe par staging avant d'atteindre la prod ; la procédure est da
 
 Le schéma est versionné dans [`supabase/migrations/`](supabase/migrations). Être sur
 `master` ne veut pas dire être appliqué : rien n'automatise encore le déploiement.
-Le dépôt en porte 18. Staging en porte 16 : il lui manque les deux migrations de
-recommandations (`0014`, `0015`), arrivées depuis par `master`. La prod en porte 14 : il
-lui manque celles-là, `0017`, et `0018_digest_schedule` — ce dernier ne devant pas partir
-avant que ses deux valeurs Vault soient posées, sinon le digest s'envoie avec un en-tête
-nul. L'état des deux migrations de recommandations sur les projets déployés n'a pas été
-vérifié ici ; elles viennent d'un autre chantier. Et **`supabase db push`
-n'est pas utilisable sur ces projets** : leur historique porte des versions horodatées qui
-ne correspondent pas aux noms de fichiers, donc la CLI ne reconnaîtrait aucune migration
-comme appliquée et rejouerait tout. Les migrations se posent par l'API de management ou le
-tableau de bord.
+Le dépôt en porte 19, et staging comme la prod les portent toutes (`supabase migration
+list`, 2026-11-29). Leurs historiques ont été réparés les 2026-11-26/27 pour correspondre
+aux noms de fichiers, donc une migration part par **`supabase db push`** : staging
+d'abord, puis la prod, chacun précédé d'un `--dry-run` qui doit lister exactement les
+nouveaux fichiers. Le détail est dans `.claude/skills/database-migrations/SKILL.md`.
 
 ### ⚠️ Étape manuelle : confirmation e-mail
 
