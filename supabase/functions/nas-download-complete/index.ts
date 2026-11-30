@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { notifier } from '../_shared/push.ts';
 import { describeEvent } from './event.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,8 +13,8 @@ function json(obj: unknown, status = 200): Response {
 }
 
 /**
- * Receives Radarr / Sonarr webhooks and pushes "finished downloading" to the
- * user who owns the token in the URL (`?token=<uuid>`, shown in the app's NAS
+ * Receives Radarr / Sonarr webhooks and sends the Download Notification to
+ * the user who owns the token in the URL, if their Download switch is on (`?token=<uuid>`, shown in the app's NAS
  * screen). verify_jwt is off, because the NAS has no Supabase session: the token
  * is the credential.
  */
@@ -30,35 +31,24 @@ Deno.serve(async (req: Request) => {
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
-  const { data: owner } = await admin
+  const { data: owner, error: ownerError } = await admin
     .from('nas_webhook_tokens')
     .select('user_id')
     .eq('token', token)
     .maybeSingle();
+  if (ownerError) {
+    console.error('nas-download-complete: could not read the webhook token', ownerError);
+    return json({ error: 'internal error' }, 500);
+  }
   if (!owner) return json({ error: 'unauthorized' }, 401);
 
   const message = describeEvent(event);
-  if (!message) return json({ sent: 0, reason: 'ignored' });
+  if (!message) return json({ sent: 0, failed: 0, forgotten: 0, reason: 'ignored' });
 
-  const { data: tokens } = await admin
-    .from('push_tokens')
-    .select('token')
-    .eq('user_id', owner.user_id);
-  if (!tokens || tokens.length === 0) return json({ sent: 0, reason: 'no tokens' });
-
-  const push = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(
-      tokens.map((t) => ({
-        to: t.token,
-        sound: 'default',
-        title: message.title,
-        body: message.body,
-        data: { type: 'download_complete' },
-      })),
-    ),
-  });
-  const result = await push.json().catch(() => null);
-  return json({ sent: tokens.length, result });
+  try {
+    return json(await notifier(admin)([owner.user_id], 'download', message));
+  } catch (error) {
+    console.error('nas-download-complete: could not read recipients', error);
+    return json({ error: 'could not read recipients' }, 500);
+  }
 });

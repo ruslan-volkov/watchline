@@ -11,7 +11,7 @@ describe('pushRoute', () => {
   });
 
   it('stays put on a push with no screen of its own, or an unknown one', () => {
-    expect(pushRoute({ type: 'download_complete' })).toBeNull();
+    expect(pushRoute({ type: 'download' })).toBeNull();
     expect(pushRoute({ type: 'from-a-newer-version' })).toBeNull();
     expect(pushRoute({ type: 42 })).toBeNull();
     expect(pushRoute({})).toBeNull();
