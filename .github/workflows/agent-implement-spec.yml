@@ -16,10 +16,10 @@ name: Agent — Implement A Spec
 #     a reviewer can check. Nothing is built. The output is tickets.
 #
 #   LOOP TWO — CHAIN.  Runs once per ticket. Take the frontier ticket — the
-#     lowest open position whose dependencies are all closed — build it, open
-#     a draft PR, then start this workflow again. Finishing one ticket is what
-#     triggers the next. That is the chain, and it is four lines at the bottom
-#     of this file.
+#     lowest open position whose dependencies are all closed (merged) — build
+#     it, open a draft PR, then start this workflow again. Finishing one ticket
+#     is what triggers the next. That is the chain, and it is four lines at the
+#     bottom of this file.
 #
 # THE SHAPE, AS A PICTURE
 #
@@ -44,22 +44,30 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
-# WHAT IT IS POINTED AT: ADMIN PLATFORM ANALYTICS
+# WHAT IT IS POINTED AT
 #
-#   The spec this was built for is the admin platform analytics rollup: revenue
-#   and enrolment reporting for the whole platform, over a date range, over the
-#   `purchases`, `refunds`, `courses` and `enrollments` tables that are already
-#   there. Per-course revenue net of refunds, per-instructor rollups, and a
-#   month-by-month trend, read by an admin and nobody else.
+#   A Watchline spec issue, as /to-spec writes it: a problem statement, a
+#   solution and user stories. The decompose agent cuts it into tickets with
+#   the rules of the repo's to-tickets skill; the build agent works each ticket
+#   test-first with the tdd skill (and database-migrations when the schema
+#   changes), and runs the AGENTS.md checks before every commit. Both prompts
+#   sit next to their scripts in .sandcastle/agent-workflows/implement-spec/.
 #
-#   ⚠ `purchases.created_at` and `courses.instructor_id` have NO INDEX, and
-#   this workflow is not allowed to add one. Every date-ranged report the queue
-#   builds is therefore a full scan, and it gets slower with every seeded row.
-#   That is not an oversight and it is not yours to tidy up: the slow-query
-#   detector later in this section is supposed to find it, file its own ticket
-#   about it, and hand that ticket back to this same queue. Fix it now and you
-#   have nothing for the detector to find. The prompt below says so to the
-#   agent, in as many words.
+#   ⚠ The queue is this workflow's own: issues labelled `spec:<n>`, with
+#   `Position:` and `Depends on:` lines in their bodies. It does NOT read the
+#   sub-issues and native "blocked by" links /to-tickets creates. Label a spec
+#   that has not been ticketed yet. Label one /to-tickets already cut and this
+#   workflow cuts it a second time.
+#
+# WHEN A TICKET COUNTS AS DONE
+#
+#   When its pull request MERGES, not when it opens. Every ticket builds on a
+#   fresh branch off the default branch, so a ticket that depends on another
+#   needs that one's code merged first. The PR says `Closes #<ticket>`, so the
+#   merge closes the ticket; until then it carries `agent:pr-open` and stays out
+#   of the frontier. The chain therefore builds every ticket it can, then stops
+#   with the rest waiting on a merge — and the next cron tick after you merge
+#   picks the queue up again.
 #
 # WHAT IT NEEDS
 #
@@ -106,7 +114,10 @@ on:
   # 2. The clock. Every fifteen minutes it looks at the queue and moves it on
   #    one ticket, whether or not anyone asked. This is the trigger that makes
   #    the factory a thing that runs rather than a thing you run: the queue
-  #    drains overnight and you read pull requests in the morning.
+  #    drains overnight and you read pull requests in the morning. It is also
+  #    what restarts a chain that stopped to wait for a merge (see WHEN A
+  #    TICKET COUNTS AS DONE). With no spec labelled, a tick is one `gh` call
+  #    in a job that exits in seconds.
   #
   #    Two honest caveats, because they will bite you on the day:
   #      • GitHub schedules are best-effort. A `*/15` cron on a busy hour can
@@ -213,7 +224,8 @@ jobs:
 
           # 3. The frontier. The lowest open position whose `Depends on:`
           #    positions are all closed. Ticket bodies carry both lines,
-          #    written by the decompose loop.
+          #    written by the decompose loop. A ticket closes when its pull
+          #    request merges (`Closes #n`), so closed means merged.
           jq -r '
             [ .[]
               | { number,
@@ -232,30 +244,46 @@ jobs:
           # must not drain silently out of the queue — so without this filter
           # every cron tick picks the same broken ticket, forever. Parked means
           # out of the frontier until a person takes the label off.
+          #
+          # `agent:pr-open` is the label it puts on a ticket it built. That
+          # ticket stays open until its pull request merges, and is not built
+          # again in the meantime.
           ticket=$(jq -r --argjson closed "$closed_positions" '
             [ .[]
               | select(.state=="OPEN")
               | select(.labels | index("agent:blocked") | not)
+              | select(.labels | index("agent:pr-open") | not)
               | select(all(.depends[]; . as $d | $closed | index($d) != null))
             ] | .[0].number // empty
           ' /tmp/queue-sorted.json)
 
           parked_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked")) ] | length' /tmp/queue-sorted.json)
-          open_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked") | not) ] | length' /tmp/queue-sorted.json)
+          review_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:pr-open")) ] | length' /tmp/queue-sorted.json)
+          open_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked") | not) | select(.labels | index("agent:pr-open") | not) ] | length' /tmp/queue-sorted.json)
           echo "remaining=$open_count" >> "$GITHUB_OUTPUT"
           if [ "$parked_count" -gt 0 ]; then
             echo "::notice::Spec #$spec has $parked_count ticket(s) parked for a person. Take \`agent:blocked\` off one to put it back in the queue."
           fi
+          if [ "$review_count" -gt 0 ]; then
+            echo "::notice::Spec #$spec has $review_count ticket(s) built, with a pull request waiting to merge."
+          fi
 
           if [ -z "$ticket" ]; then
             if [ "$open_count" -eq 0 ]; then
-              echo "Queue for spec #$spec is drained."
+              echo "Nothing left to build for spec #$spec."
               echo "mode=drained" >> "$GITHUB_OUTPUT"
+              # Every ticket merged: take the label off, so the cron stops
+              # surveying this spec and moves to the next one labelled.
+              if [ "$review_count" -eq 0 ] && [ "$parked_count" -eq 0 ]; then
+                gh issue edit "$spec" --remove-label "agent:implement-spec"
+                gh issue comment "$spec" --body \
+                  "Every ticket in \`spec:${spec}\` is closed. Took \`agent:implement-spec\` off. <!-- factory:status -->"
+              fi
             else
-              # Open tickets exist but every one is blocked. That is a cycle
-              # or a ticket waiting on a human, and either way looping on it
-              # would burn a run every fifteen minutes forever.
-              echo "::warning::Spec #$spec has $open_count open tickets and none are unblocked."
+              # Open tickets exist but none can start: each waits on a pull
+              # request to merge, on a parked ticket, or on a cycle. The chain
+              # stops here; a cron tick after the next merge starts it again.
+              echo "::notice::Spec #$spec has $open_count ticket(s) still to build, all waiting on a merge or a person."
               echo "mode=drained" >> "$GITHUB_OUTPUT"
             fi
             exit 0
@@ -301,23 +329,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        # Same flag as ci.yml: the Expo dependency tree needs it.
+        run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
-
-      - name: Cache agent-browser's Chrome
-        uses: actions/cache@v4
-        with:
-          path: ~/.agent-browser/browsers
-          key: agent-browser-0.27.0-${{ runner.os }}
-
-      - name: Install agent-browser
-        # The agent drives the app with it for screenshots and checks. Without
-        # it here, each run installs it mid-session.
-        run: |
-          npm install -g agent-browser@0.27.0
-          agent-browser install
 
       - name: Decompose the spec into a queue
         env:
@@ -345,16 +361,11 @@ jobs:
           total=$(jq '.tickets | length' /tmp/queue.json)
           echo "Writing $total tickets for spec #${SPEC}."
 
-          # A ticket's screenshots are /tmp/evidence/<position>-*.png. --attach
-          # uploads them and swaps each path in the body for its URL.
-          # nullglob: none means no --attach.
-          shopt -s nullglob
-
           for i in $(seq 0 $((total - 1))); do
             title=$(jq -r ".tickets[$i].title" /tmp/queue.json)
             position=$(jq -r ".tickets[$i].position" /tmp/queue.json)
             shape=$(jq -r ".tickets[$i].shape" /tmp/queue.json)
-            depends=$(jq -r ".tickets[$i].depends_on | join(\", \")" /tmp/queue.json)
+            depends=$(jq -r ".tickets[$i].depends_on | map(tostring) | join(\", \")" /tmp/queue.json)
 
             # The two machine-read lines. `survey` parses these out of the
             # body on every single run — they are the queue's real state, and
@@ -371,15 +382,11 @@ jobs:
               jq -r ".tickets[$i].body" /tmp/queue.json
             } > /tmp/ticket-body.md
 
-            attach=()
-            for png in /tmp/evidence/"${position}"-*.png; do attach+=(--attach "$png"); done
-
             gh issue create \
               --title "$title" \
               --body-file /tmp/ticket-body.md \
               --label "spec:${SPEC}" \
-              --label "agent:queued" \
-              "${attach[@]}"
+              --label "agent:queued"
           done
 
           gh issue comment "$SPEC" --body \
@@ -387,8 +394,10 @@ jobs:
 
   # ── LOOP TWO: implement one ticket ────────────────────────────────────────
   # Identical in spirit to agent-implement.yml, with one difference that makes
-  # it a queue rather than a one-off: it closes the ticket it finished, which
-  # is what lets the next run's `survey` step move the frontier forward.
+  # it a queue rather than a one-off: it labels the ticket it built
+  # `agent:pr-open`, which takes it out of the next run's frontier. Its pull
+  # request closes it on merge, and that is what makes the tickets depending
+  # on it buildable.
   #
   # Like agent-implement.yml, every run pushes to a branch of its own: the run
   # id is in the name. A parked ticket that a person puts back in the queue is
@@ -420,28 +429,22 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        # Same flag as ci.yml: the Expo dependency tree needs it.
+        run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
-      - name: Cache agent-browser's Chrome
-        uses: actions/cache@v4
+      - uses: supabase/setup-cli@v1
         with:
-          path: ~/.agent-browser/browsers
-          key: agent-browser-0.27.0-${{ runner.os }}
+          version: 2.109.1
 
-      - name: Install agent-browser
-        # The agent drives the app with it for screenshots and checks. Without
-        # it here, each run installs it mid-session.
-        run: |
-          npm install -g agent-browser@0.27.0
-          agent-browser install
-
-      - name: Migrate and seed the database
-        run: |
-          npm run db:migrate
-          npm run db:seed
+      - name: Start local Supabase
+        # The agent gets a real database, as ci.yml's `database` job does: a
+        # fresh Postgres with every migration and supabase/seed.sql applied,
+        # so `npm run test:db` and `supabase gen types --local` work. Same
+        # services left out as in ci.yml.
+        run: supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
 
       - name: Claim the ticket
         # Moving the label first is what stops a cron tick that lands during a
@@ -491,10 +494,14 @@ jobs:
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # Same as agent-implement.yml: the agent commits through the repo's
-          # pre-commit hook, which `npm ci` installed. Fail if it did not.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          # The agent commits through the repo's lefthook pre-commit hook
+          # (Biome and the typecheck, see lefthook.yml). `npm ci` installs it
+          # through the `prepare` script; install it again here so a skipped
+          # lifecycle script cannot leave it out, and fail if it is not there.
+          npx lefthook install
+          hook="$(git rev-parse --git-path hooks)/pre-commit"
+          if [ -n "$(git config core.hooksPath)" ] || ! grep -q lefthook "$hook" 2>/dev/null; then
+            echo "::error::The lefthook pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)', hook file $hook)."
             exit 1
           fi
 
@@ -555,19 +562,16 @@ jobs:
             echo "Built unattended by [this run](${RUN_URL}); nobody has read it yet."
           } >> /tmp/pr-body.md
 
-          # Uploads the agent's screenshots and swaps each /tmp/evidence path
-          # in the body for its URL. nullglob: none means no --attach.
-          shopt -s nullglob
-          attach=()
-          for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
+          # Asked, not read from the event: a cron run's payload carries no
+          # repository, and this repo's default branch is not `main`.
+          base="$(gh repo view "$GH_REPO" --json defaultBranchRef --jq .defaultBranchRef.name)"
 
           url="$(gh pr create \
             --draft \
-            --base "${{ github.event.repository.default_branch || 'main' }}" \
+            --base "$base" \
             --head "$BRANCH" \
             --title "$title" \
-            --body-file /tmp/pr-body.md \
-            "${attach[@]}")"
+            --body-file /tmp/pr-body.md)"
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "shipped=true" >> "$GITHUB_OUTPUT"
@@ -593,7 +597,7 @@ jobs:
           # a chain that ended is worse than a red one.
           gh pr edit "$BRANCH" --add-label "agent:review"
 
-      - name: Close the ticket and move the queue on
+      - name: Mark the ticket built and move the queue on
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -603,11 +607,15 @@ jobs:
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
-            # Closing it is what advances the frontier: the next run's survey
-            # sees this position as satisfied, and whatever depended on it
-            # becomes buildable.
-            gh issue close "$TICKET" \
-              --comment "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Closing so the queue moves on; the pull request is where the review happens. <!-- factory:status -->"
+            # Not closed: the pull request's `Closes #` closes it when it
+            # merges, and only then do the tickets that depend on it become
+            # buildable. `agent:pr-open` keeps the next survey from building it
+            # again in the meantime.
+            gh label create "agent:pr-open" --color 0E8A16 \
+              --description "Built by implement-spec. Closes when its pull request merges" || true
+            gh issue edit "$TICKET" --add-label "agent:pr-open"
+            gh issue comment "$TICKET" --body \
+              "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Merging it closes this ticket and unblocks the tickets that depend on it. If you close the PR unmerged, take \`agent:pr-open\` off to have it built again. <!-- factory:status -->"
           else
             # Left open on purpose. A failed ticket must not silently drain
             # out of the queue, and it must not be retried forever either — so
