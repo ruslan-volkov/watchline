@@ -19,7 +19,7 @@ user, decide yourself and record the decision in your summary.
   summary.
 - `docs/adr/`: the ADRs that touch the area you work in. If the ticket asks for
   something that contradicts one, say so in your summary.
-- `CODING_STANDARD.md`: the review workflow checks your diff against it.
+- `CODING_STANDARDS.md`: the review workflow checks your diff against it.
 
 ## Build it test-first
 

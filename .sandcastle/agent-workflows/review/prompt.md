@@ -10,7 +10,7 @@ and no others:
    on the base since the branch was cut are not blamed on it), and its commits,
    `git log origin/{{BASE_REF}}..HEAD --oneline`. The pull request's branch is
    checked out at its head.
-2. **The standards**: `CODING_STANDARD.md` at the repo root, plus `AGENTS.md`,
+2. **The standards**: `CODING_STANDARDS.md` at the repo root, plus `AGENTS.md`,
    `GLOSSARY.md` and the ADRs in `docs/adr/` that touch the code changed.
 3. **The spec**: `/tmp/review-spec.md`, the ticket this pull request closes.
    When it says "No spec available", there is no ticket.
@@ -27,7 +27,7 @@ questions:
 - The fixed point is `origin/{{BASE_REF}}`.
 - The spec source is `/tmp/review-spec.md`. Do not look for another. When it
   says "No spec available", skip the Spec axis and report `no spec`.
-- The standards sources must include `CODING_STANDARD.md`.
+- The standards sources must include `CODING_STANDARDS.md`.
 
 ## 2. Fix what you can
 
@@ -69,7 +69,7 @@ but `<promise>COMPLETE</promise>`:
 {
   "standards": { "verdict": "pass", "findings": "" },
   "spec": { "verdict": "fail", "findings": "- Missing: ... (spec: \"...\")" },
-  "fixed": ["src/features/x/api.ts returned an error shape; it now throws (CODING_STANDARD.md, Fail by throwing)"],
+  "fixed": ["src/features/x/api.ts returned an error shape; it now throws (CODING_STANDARDS.md, Fail by throwing)"],
   "comments": [{ "path": "src/features/x/api.ts", "line": 42, "body": "..." }]
 }
 </review>
