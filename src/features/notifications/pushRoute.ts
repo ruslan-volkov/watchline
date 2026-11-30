@@ -9,9 +9,8 @@ const ROUTES: Record<string, Href> = {
   friend_accepted: '/friends',
 };
 
-/** Where tapping a push leads, from the `type` its Edge Function set. The Daily Digest
- *  opens Home, where the Timeline is. `null` keeps the app where it opens, for pushes
- *  that have no screen of their own (downloads). */
+/** Where tapping a push leads, from the `type` its Edge Function set. `null` keeps the
+ *  app where it opens, for pushes that have no screen of their own (downloads). */
 export function pushRoute(data: Record<string, unknown> | null | undefined): Href | null {
   const type = data?.type;
   return (typeof type === 'string' && ROUTES[type]) || null;

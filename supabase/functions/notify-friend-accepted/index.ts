@@ -61,7 +61,8 @@ Deno.serve(async (req: Request) => {
 
   const requesterId = friendship.user_id as string;
 
-  // Without the accepter's username the message still goes out, naming « Quelqu’un ».
+  // A missing username shouldn't cost the requester their Notification, so a failed read
+  // is logged and the message goes out anyway.
   const { data: accepter, error: accepterError } = await admin
     .from('profiles')
     .select('username')
@@ -71,7 +72,6 @@ Deno.serve(async (req: Request) => {
     console.error('notify-friend-accepted: could not read the accepter', accepterError);
   }
 
-  // The Accepted Notification shares the Friend Request switch.
   try {
     const message = friendAcceptedMessage(accepter?.username);
     return json(await notifier(admin)([requesterId], 'friend_request', message));

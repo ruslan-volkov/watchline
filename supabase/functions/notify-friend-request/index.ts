@@ -58,7 +58,8 @@ Deno.serve(async (req: Request) => {
   }
   if (!friendship) return json({ error: 'no pending request' }, 403);
 
-  // Without the sender's username the message still goes out, naming « Quelqu’un ».
+  // A missing username shouldn't cost the addressee their Notification, so a failed read
+  // is logged and the message goes out anyway.
   const { data: sender, error: senderError } = await admin
     .from('profiles')
     .select('username')
