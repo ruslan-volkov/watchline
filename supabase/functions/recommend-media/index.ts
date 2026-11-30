@@ -11,13 +11,14 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
-/** The caller's accepted friends. */
+/** The caller's accepted friends; none when they can't be read. */
 async function friendIds(admin: SupabaseClient, userId: string): Promise<Set<string>> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from('friendships')
     .select('user_id, friend_id')
     .eq('status', 'accepted')
     .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+  if (error) console.error('recommend-media: could not read the friends', error);
   return new Set((data ?? []).map((f) => (f.user_id === userId ? f.friend_id : f.user_id)));
 }
 
@@ -53,11 +54,12 @@ Deno.serve(async (req: Request) => {
   );
 
   const friends = await friendIds(admin, user.id);
-  const { data: sender } = await admin
+  const { data: sender, error: senderError } = await admin
     .from('profiles')
     .select('username')
     .eq('id', user.id)
     .maybeSingle();
+  if (senderError) console.error('recommend-media: could not read the sender', senderError);
   const username = (sender?.username as string | null) ?? null;
 
   if (typeof body?.recommendationId === 'string') {
@@ -88,10 +90,13 @@ Deno.serve(async (req: Request) => {
       .select('id');
     if (!claimed || claimed.length === 0) return json({ error: 'cooldown' }, 429);
 
-    await admin
+    const { error: inboxError } = await admin
       .from('recommendation_inbox')
       .update({ seen_at: null })
       .eq('recommendation_id', rec.id);
+    if (inboxError) {
+      console.error('recommend-media: could not mark the Nudge unseen', inboxError);
+    }
 
     // A dismissed title stays quiet. The response is the same either way: the sender
     // must not be able to tell "Pas pour moi" from a delivered nudge.
