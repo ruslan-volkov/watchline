@@ -3,7 +3,7 @@ import { run } from '@ai-hero/sandcastle';
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox';
 import { claudeAgent } from '../shared/common';
 
-// LOOP TWO of agent-implement-spec.yml: build one ticket. The workflow has
+// The implement job of agent-implement-spec.yml: build one ticket. The workflow has
 // already saved the ticket to /tmp/ticket.md and its spec to /tmp/spec.md, and
 // checked out a fresh branch. The agent edits and commits on that branch,
 // through the repo's lefthook pre-commit hook, and writes its pull request
