@@ -85,7 +85,7 @@ The **Status** of a **Watch Entry** the user has started and not yet finished. U
 _Avoid_: In progress, ongoing
 
 **Completed**:
-The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a **Movie** watched to the end, or every **Episode** of a **Series** the **Catalogue** lists. UI: « Vu ».
+The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a **Movie** watched to the end, or every **Episode** of a **Series** the **Catalogue** lists. Setting a Series Completed by hand **Marks** every Episode not yet Marked, so it's only possible once every Episode has **Aired**. **Marking** never takes a Series out of Completed; only **Unmark** does. UI: « Vu ».
 _Avoid_: Done, finished, watched
 
 **Dropped**:
@@ -113,11 +113,11 @@ The series the user is **Watching** and hasn't **Paused**, each shown with its p
 _Avoid_: In progress, current shows
 
 **Timeline**:
-What's coming up, or just came out in the last few days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours).
+What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show.
 _Avoid_: Upcoming, calendar, schedule
 
 **Catch-up**:
-Things from the **Watchlist** and **Now Watching** that came out more than a few days ago and are still unwatched, the ones that have aged out of the **Timeline**. UI: « À rattraper ».
+Things from the **Watchlist** and **Now Watching** that came out more than 14 days ago and are still unwatched, the ones that have aged out of the **Timeline**. UI: « À rattraper ».
 _Avoid_: Backlog, overdue, missed
 
 **Remove**:
@@ -151,7 +151,7 @@ Recording that the user has watched an **Aired** **Episode**, once per Episode, 
 _Avoid_: Check, tick, log, scrobble
 
 **Unmark**:
-Taking back a **Mark**. Unmarking an Episode of a **Completed** **Series** returns it to **Watching**.
+Taking back a **Mark**. Unmarking an Episode of a **Completed** **Series** returns it to **Watching**. Unmarking every Episode leaves it Watching.
 _Avoid_: Uncheck, undo
 
 **Cascade**:
@@ -159,7 +159,7 @@ Marking an **Episode** together with every earlier unwatched one. The user is al
 _Avoid_: Bulk mark, backfill
 
 **Progress**:
-How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. UI: « 12/20 ».
+How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. A Mark on an Episode the Catalogue no longer lists is kept, but doesn't count. UI: « 12/20 ».
 _Avoid_: Completion, percent
 
 **Next Episode**:
@@ -193,7 +193,7 @@ Either **Friend** ending the friendship. Neither is told, and either can send a 
 _Avoid_: Remove, block, delete friend
 
 **Activity**:
-What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it.
+What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it; unpausing an entry brings it back as it is now. The most recent Activity is the latest **Mark** or **Status** change, not any edit.
 _Avoid_: Feed, history, profile
 
 **Hidden Activity**:
@@ -229,11 +229,11 @@ _Avoid_: Dismiss, reject, decline
 ### Notifications
 
 **Notification**:
-A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
-One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », including a **Returning** **Series** whose new **Season** starts that day. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien ».
+One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », and nothing else: the same titles, by the same rules, with "today" being the day in the user's time zone. A **Returning** **Series** is in it when its new **Season** starts that day, because its first **Episode** is then the **Next Episode**. Being behind on a **Series** means an **Episode** airing today isn't in it. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien ».
 _Avoid_: Daily summary, briefing, newsletter
 
 ### NAS
