@@ -219,6 +219,8 @@ jobs:
           #    is closed — compared against `totalCount`, so a blocker beyond
           #    the first page still holds the ticket back. A blocker may live
           #    outside this spec; it must be closed all the same.
+          # The $variables below are GraphQL's, not the shell's.
+          # shellcheck disable=SC2016
           gh api graphql \
             -F owner="${GH_REPO%%/*}" -F name="${GH_REPO#*/}" -F number="$spec" \
             -f query='
