@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import type { PushText } from '../_shared/notify.ts';
-import { notifier } from '../_shared/push.ts';
+import { notifier, supabaseStore } from '../_shared/push.ts';
 
 // Shared secret so only the scheduled cron job (not the public internet) can
 // trigger the digest. verify_jwt is disabled, so this header is the only gate:
@@ -90,11 +90,23 @@ Deno.serve(async (req: Request) => {
   }
 
   // Runs hourly; a user is due when the current hour in their timezone matches
-  // their chosen digest_time hour. Their Digest switch is checked by notify().
+  // their chosen digest_time hour.
   const now = new Date();
-  const userIds = (profiles ?? [])
+  const dueIds = (profiles ?? [])
     .filter((p) => hourInTz(now, p.timezone) === digestHour(p.digest_time))
     .map((p) => p.id);
+  if (dueIds.length === 0) return json({ sent: 0, failed: 0, forgotten: 0 });
+
+  // Only users the Digest can reach (switch on, a device) are worth reading entries and
+  // asking TMDB for. notify() asks again when sending.
+  let userIds: string[];
+  try {
+    const reachable = await supabaseStore(supabase).recipients(dueIds, 'digest');
+    userIds = [...new Set(reachable.map((r) => r.user_id))];
+  } catch (error) {
+    console.error('daily-digest: could not read recipients', error);
+    return json({ error: 'could not read recipients' }, 500);
+  }
   if (userIds.length === 0) return json({ sent: 0, failed: 0, forgotten: 0 });
 
   const { data: entries, error: entriesError } = await supabase
