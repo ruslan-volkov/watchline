@@ -172,6 +172,7 @@ export type Database = {
           density_preference: Database["public"]["Enums"]["density_pref"]
           digest_enabled: boolean
           digest_time: string
+          downloads_enabled: boolean
           friend_requests_enabled: boolean
           id: string
           recommendations_enabled: boolean
@@ -186,6 +187,7 @@ export type Database = {
           density_preference?: Database["public"]["Enums"]["density_pref"]
           digest_enabled?: boolean
           digest_time?: string
+          downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id: string
           recommendations_enabled?: boolean
@@ -200,6 +202,7 @@ export type Database = {
           density_preference?: Database["public"]["Enums"]["density_pref"]
           digest_enabled?: boolean
           digest_time?: string
+          downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id?: string
           recommendations_enabled?: boolean
@@ -417,6 +420,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
+      push_recipients: {
+        Args: {
+          kind: Database["public"]["Enums"]["notification_kind"]
+          user_ids: string[]
+        }
+        Returns: {
+          token: string
+          user_id: string
+        }[]
+      }
       search_profiles: {
         Args: { q: string }
         Returns: {
@@ -434,6 +448,11 @@ export type Database = {
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
       media_type: "movie" | "tv"
+      notification_kind:
+        | "digest"
+        | "friend_request"
+        | "recommendation"
+        | "download"
       theme_pref: "system" | "light" | "dark"
       watch_status: "plan_to_watch" | "watching" | "completed"
     }
@@ -569,6 +588,12 @@ export const Constants = {
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
       media_type: ["movie", "tv"],
+      notification_kind: [
+        "digest",
+        "friend_request",
+        "recommendation",
+        "download",
+      ],
       theme_pref: ["system", "light", "dark"],
       watch_status: ["plan_to_watch", "watching", "completed"],
     },

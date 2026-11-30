@@ -314,6 +314,27 @@ export default function Profile() {
         </Row>
         <Row>
           <View style={{ flex: 1 }}>
+            <Text style={[styles.label, { color: colors.textPrimary }]}>
+              Téléchargements terminés
+            </Text>
+            <Text style={[styles.hint, { color: colors.textMeta }]}>
+              Être prévenu quand un téléchargement du NAS est terminé.
+            </Text>
+          </View>
+          <Switch
+            value={profile?.downloads_enabled ?? true}
+            onValueChange={(v) =>
+              changeSetting(
+                'downloads',
+                String(v),
+                () => void updateProfile({ downloads_enabled: v }),
+              )
+            }
+            trackColor={{ true: colors.accent }}
+          />
+        </Row>
+        <Row>
+          <View style={{ flex: 1 }}>
             <Text style={[styles.label, { color: colors.textPrimary }]}>Activité visible</Text>
             <Text style={[styles.hint, { color: colors.textMeta }]}>
               Autorise tes amis à voir ce que tu regardes.

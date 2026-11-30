@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy, type PushCopy } from './rules.ts';
+import { notifier } from '../_shared/push.ts';
+import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules.ts';
+import { sendNudge, sendRecommendation } from './send.ts';
 
 function json(obj: unknown, status = 200): Response {
   return new Response(JSON.stringify(obj), {
@@ -9,42 +11,15 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
-/** The caller's accepted friends. */
+/** The caller's accepted friends; none when they can't be read. */
 async function friendIds(admin: SupabaseClient, userId: string): Promise<Set<string>> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from('friendships')
     .select('user_id, friend_id')
     .eq('status', 'accepted')
     .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+  if (error) console.error('recommend-media: could not read the friends', error);
   return new Set((data ?? []).map((f) => (f.user_id === userId ? f.friend_id : f.user_id)));
-}
-
-/** Best effort: the row is already written, and opted-out recipients are skipped. */
-async function push(admin: SupabaseClient, recipientIds: string[], copy: PushCopy): Promise<void> {
-  const { data: optedIn } = await admin
-    .from('profiles')
-    .select('id')
-    .in('id', recipientIds)
-    .eq('recommendations_enabled', true);
-  const ids = (optedIn ?? []).map((p) => p.id as string);
-  if (ids.length === 0) return;
-
-  const { data: tokens } = await admin.from('push_tokens').select('token').in('user_id', ids);
-  if (!tokens || tokens.length === 0) return;
-
-  await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(
-      tokens.map((t) => ({
-        to: t.token,
-        sound: 'default',
-        title: copy.title,
-        body: copy.body,
-        data: { type: 'recommendation' },
-      })),
-    ),
-  }).catch(() => null);
 }
 
 /**
@@ -79,11 +54,12 @@ Deno.serve(async (req: Request) => {
   );
 
   const friends = await friendIds(admin, user.id);
-  const { data: sender } = await admin
+  const { data: sender, error: senderError } = await admin
     .from('profiles')
     .select('username')
     .eq('id', user.id)
     .maybeSingle();
+  if (senderError) console.error('recommend-media: could not read the sender', senderError);
   const username = (sender?.username as string | null) ?? null;
 
   if (typeof body?.recommendationId === 'string') {
@@ -114,18 +90,23 @@ Deno.serve(async (req: Request) => {
       .select('id');
     if (!claimed || claimed.length === 0) return json({ error: 'cooldown' }, 429);
 
-    await admin
+    const { error: inboxError } = await admin
       .from('recommendation_inbox')
       .update({ seen_at: null })
       .eq('recommendation_id', rec.id);
+    if (inboxError) {
+      console.error('recommend-media: could not mark the Nudge unseen', inboxError);
+    }
 
     // A dismissed title stays quiet. The response is the same either way: the sender
     // must not be able to tell "Pas pour moi" from a delivered nudge.
     const inbox = rec.inbox as unknown as { dismissed_at: string | null } | null;
-    if (!inbox?.dismissed_at) {
-      const media = rec.media as unknown as { title: string };
-      await push(admin, [rec.recipient_id], nudgeCopy(username, media.title, message));
-    }
+    const media = rec.media as unknown as { title: string };
+    await sendNudge(
+      notifier(admin),
+      { recipient_id: rec.recipient_id, inbox },
+      nudgeCopy(username, media.title, message),
+    );
     return json({ ok: true });
   }
 
@@ -157,7 +138,11 @@ Deno.serve(async (req: Request) => {
 
   const newRecipients = (created ?? []).map((r) => r.recipient_id as string);
   if (newRecipients.length > 0) {
-    await push(admin, newRecipients, recommendationCopy(username, media.title, message));
+    await sendRecommendation(
+      notifier(admin),
+      newRecipients,
+      recommendationCopy(username, media.title, message),
+    );
   }
   return json({ ok: true });
 });

@@ -1,5 +1,7 @@
 // Shared by the Edge Function, which enforces these rules, and the app, which uses them
-// to show why "Relancer" is unavailable. No imports, so that both runtimes can load it.
+// to show why "Relancer" is unavailable. Type imports only, so that both runtimes can load it.
+
+import type { PushText } from '../_shared/notify.ts';
 
 /** Same limit as the `recommendations.message` check constraint. */
 export const MESSAGE_MAX_LENGTH = 140;
@@ -26,16 +28,11 @@ export function cleanMessage(raw: unknown): string | null {
   return raw.trim().slice(0, MESSAGE_MAX_LENGTH).trim() || null;
 }
 
-export interface PushCopy {
-  title: string;
-  body: string;
-}
-
 export function recommendationCopy(
   username: string | null,
   mediaTitle: string,
   message: string | null,
-): PushCopy {
+): PushText {
   return {
     title: `${who(username)} te recommande ${mediaTitle}`,
     body: message ?? 'Un titre à ajouter à ta liste ?',
@@ -46,7 +43,7 @@ export function nudgeCopy(
   username: string | null,
   mediaTitle: string,
   message: string | null,
-): PushCopy {
+): PushText {
   return {
     title: `${who(username)} te relance pour ${mediaTitle}`,
     body: message ?? 'Tu y as jeté un œil ?',

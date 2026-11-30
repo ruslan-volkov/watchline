@@ -1,10 +1,7 @@
 // What a Radarr / Sonarr webhook means for the user, as a push message. Kept free
 // of Deno APIs so Jest can test it.
 
-export interface PushText {
-  title: string;
-  body: string;
-}
+import type { PushText } from '../_shared/notify.ts';
 
 interface WebhookEvent {
   eventType?: string;
