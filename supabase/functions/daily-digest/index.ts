@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
   if (recipients.length === 0) return json({ sent: 0, failed: 0, forgotten: 0 });
 
   try {
-    return json(await notifier(supabase)(recipients, 'digest', { title: '', body: '', perUser }));
+    return json(await notifier(supabase)(recipients, 'digest', { perUser }));
   } catch (error) {
     console.error('daily-digest: could not read recipients', error);
     return json({ error: 'could not read recipients' }, 500);

@@ -2,7 +2,13 @@
 // what, and hands it to notify(). Kept free of Deno APIs so Jest can test it; the
 // Supabase and Expo adapters live in ./push.ts.
 
-/** The four kinds of Notification. Each has its own switch, mapped in push_recipients. */
+/**
+ * The four kinds of Notification. Each has its own switch, mapped in push_recipients.
+ * Mirrors the `notification_kind` enum (0022), i.e. `Enums<'notification_kind'>` in
+ * src/types/db.ts. A copy, because the edge functions are bundled for Deno from
+ * supabase/functions and an import reaching into src/ isn't known to bundle. Change both
+ * together.
+ */
 export type NotificationKind = 'digest' | 'friend_request' | 'recommendation' | 'download';
 
 /** One device of one user, whose switch for the kind is on. */
@@ -33,13 +39,15 @@ export interface PushText {
   body: string;
 }
 
-/** What to send. */
-export interface NotifyMessage extends PushText {
-  /** `data.type` of every message; the kind by default. The Accepted message keeps `friend_accepted`. */
+/**
+ * What to send: one wording for everyone, or only each user's own wording, in which case
+ * a user without one gets nothing. `perUser` alongside a shared wording overrides it for
+ * those users' devices.
+ */
+export type NotifyMessage = {
+  /** `data.type` of every message; the kind by default. */
   type?: string;
-  /** A user's own wording, in place of title and body, for that user's devices only. */
-  perUser?: Record<string, PushText>;
-}
+} & ((PushText & { perUser?: Record<string, PushText> }) | { perUser: Record<string, PushText> });
 
 /**
  * What a run did. `sent`: messages Expo accepted. `failed`: messages in a failed request,
@@ -82,15 +90,19 @@ export type Notify = (
 export function createNotify({ store, push }: { store: PushStore; push: PushService }): Notify {
   return async function notify(userIds, kind, message) {
     const recipients = await store.recipients(userIds, kind);
-    const messages: PushMessage[] = recipients.map((r) => {
-      const text = message.perUser?.[r.user_id] ?? message;
-      return {
-        to: r.token,
-        sound: 'default',
-        title: text.title,
-        body: text.body,
-        data: { type: message.type ?? kind },
-      };
+    const shared = 'title' in message ? message : undefined;
+    const messages: PushMessage[] = recipients.flatMap((r) => {
+      const text = message.perUser?.[r.user_id] ?? shared;
+      if (!text) return [];
+      return [
+        {
+          to: r.token,
+          sound: 'default' as const,
+          title: text.title,
+          body: text.body,
+          data: { type: message.type ?? kind },
+        },
+      ];
     });
     const result: NotifyResult = { sent: 0, failed: 0, forgotten: 0 };
     const dead: string[] = [];

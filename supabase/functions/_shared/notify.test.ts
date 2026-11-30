@@ -1,14 +1,6 @@
-import {
-  createNotify,
-  type NotificationKind,
-  type PushMessage,
-  type PushService,
-  type PushStore,
-  type PushTicket,
-  type Recipient,
-} from './notify';
+import { createNotify, type PushStore, type PushTicket, type Recipient } from './notify';
+import { fakePush, fakeStore, ok } from './notifyTesting';
 
-const ok: PushTicket = { status: 'ok' };
 const gone: PushTicket = {
   status: 'error',
   message: 'not registered',
@@ -18,36 +10,6 @@ const gone: PushTicket = {
 /** Devices registered in the fake database: `count` devices, one per user. */
 function devices(count: number): Recipient[] {
   return Array.from({ length: count }, (_, i) => ({ user_id: `user-${i}`, token: `token-${i}` }));
-}
-
-function fakeStore(recipients: Recipient[]) {
-  const forgotten: string[] = [];
-  const asked: { userIds: string[]; kind: NotificationKind }[] = [];
-  const store: PushStore = {
-    async recipients(userIds, kind) {
-      asked.push({ userIds, kind });
-      return recipients.filter((r) => userIds.includes(r.user_id));
-    },
-    async forget(tokens) {
-      forgotten.push(...tokens);
-      return tokens.length;
-    },
-  };
-  return { store, forgotten, asked };
-}
-
-/** Answers every message `ok`, unless `answer` says otherwise for its token. */
-function fakePush(answer: (message: PushMessage) => PushTicket | 'reject' = () => ok) {
-  const batches: PushMessage[][] = [];
-  const push: PushService = {
-    async send(messages) {
-      batches.push(messages);
-      const tickets = messages.map(answer);
-      if (tickets.includes('reject')) throw new Error('Expo is down');
-      return tickets as PushTicket[];
-    },
-  };
-  return { push, batches };
 }
 
 const message = { title: 'Téléchargement terminé', body: 'Dune est sur le NAS.' };
@@ -122,6 +84,22 @@ describe('notify', () => {
       ['alice-phone', 'Rien de spécial'],
       ['alice-tablet', 'Rien de spécial'],
       ['bob-phone', 'Severance S02E03 sort aujourd’hui.'],
+    ]);
+  });
+
+  it('sends nothing to a user without their own message when there is no shared one', async () => {
+    const { store } = fakeStore([
+      { user_id: 'alice', token: 'alice-phone' },
+      { user_id: 'bob', token: 'bob-phone' },
+    ]);
+    const { push, batches } = fakePush();
+
+    await createNotify({ store, push })(['alice', 'bob'], 'digest', {
+      perUser: { bob: { title: 'Une sortie aujourd’hui', body: 'Dune' } },
+    });
+
+    expect(batches.flat().map((m) => [m.to, m.title, m.body])).toEqual([
+      ['bob-phone', 'Une sortie aujourd’hui', 'Dune'],
     ]);
   });
 
