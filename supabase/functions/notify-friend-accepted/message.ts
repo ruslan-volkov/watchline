@@ -1,13 +1,12 @@
 // The Accepted Notification, as handed to notify(). Kept free of Deno APIs so Jest can
 // test it.
 
-import type { NotifyMessage } from '../_shared/notify.ts';
+import type { PushText } from '../_shared/notify.ts';
 
-/**
- * Tells the requester who accepted their Friend Request. Sent with the kind
- * `friend_request` (same switch), but keeps `data.type: friend_accepted`.
- */
-export function friendAcceptedMessage(accepterUsername: string | null | undefined): NotifyMessage {
+/** Tells the requester who accepted their Friend Request. */
+export function friendAcceptedMessage(
+  accepterUsername: string | null | undefined,
+): PushText & { type: 'friend_accepted' } {
   const who = accepterUsername ? `@${accepterUsername}` : 'Quelqu’un';
   return {
     title: 'Demande acceptée',
