@@ -1,6 +1,6 @@
 -- 0020 moved Rating notes into watch_entry_notes, so saving a Rating became two writes:
 -- an upsert of the notes and an update of watch_entries. The client has no transactions
--- (CODING_STANDARD.md, "Wrap related writes in one database function"): if the second
+-- (CODING_STANDARDS.md, "Wrap related writes in one database function"): if the second
 -- request failed, the notes stayed saved against the old Rating. A notes-only patch also
 -- sent an empty update, and a notes change has to bump watch_entries.updated_at, which
 -- orders the list.

@@ -1,0 +1,5 @@
+{
+  "//": "ES modules, so the scripts can use top-level await and import.meta.dirname under tsx. The app's own package.json stays CommonJS.",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,4 @@
+# Written by Sandcastle at run time. Never commit them.
+.env
+logs/
+worktrees/
