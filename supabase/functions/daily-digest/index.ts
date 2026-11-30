@@ -1,5 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import type { PushText } from '../_shared/notify.ts';
+import { notifier } from '../_shared/push.ts';
+
 // Shared secret so only the scheduled cron job (not the public internet) can
 // trigger the digest. verify_jwt is disabled, so this header is the only gate:
 // without the secret the function must refuse to boot rather than fall back to a
@@ -78,43 +81,30 @@ Deno.serve(async (req: Request) => {
   );
   const today = todayIso();
 
-  const [{ data: tokens }, { data: profiles }] = await Promise.all([
-    supabase.from('push_tokens').select('user_id, token'),
-    supabase.from('profiles').select('id, digest_enabled, digest_time, timezone'),
-  ]);
+  const { data: profiles, error: profilesError } = await supabase
+    .from('profiles')
+    .select('id, digest_time, timezone');
+  if (profilesError) {
+    console.error('daily-digest: could not read profiles', profilesError);
+    return json({ error: 'could not read profiles' }, 500);
+  }
 
   // Runs hourly; a user is due when the current hour in their timezone matches
-  // their chosen digest_time hour.
+  // their chosen digest_time hour. Their Digest switch is checked by notify().
   const now = new Date();
-  const digestUsers = new Set(
-    (profiles ?? [])
-      .filter((p) => p.digest_enabled)
-      .filter((p) => hourInTz(now, p.timezone) === digestHour(p.digest_time))
-      .map((p) => p.id),
-  );
-  // Users who asked for the digest but have no device registered are skipped
-  // below without a trace. Count them so the gap shows up in the function logs
-  // instead of needing a query against the database.
-  const tokenOwners = new Set((tokens ?? []).map((t) => t.user_id));
-  const missingTokens = (profiles ?? []).filter(
-    (p) => p.digest_enabled && !tokenOwners.has(p.id),
-  ).length;
+  const userIds = (profiles ?? [])
+    .filter((p) => hourInTz(now, p.timezone) === digestHour(p.digest_time))
+    .map((p) => p.id);
+  if (userIds.length === 0) return json({ sent: 0, failed: 0, forgotten: 0 });
 
-  const tokensByUser = new Map<string, string[]>();
-  for (const t of tokens ?? []) {
-    if (!digestUsers.has(t.user_id)) continue;
-    const arr = tokensByUser.get(t.user_id) ?? [];
-    arr.push(t.token);
-    tokensByUser.set(t.user_id, arr);
-  }
-  if (tokensByUser.size === 0)
-    return json({ sent: 0, missingTokens, reason: 'no eligible tokens' });
-
-  const userIds = [...tokensByUser.keys()];
-  const { data: entries } = await supabase
+  const { data: entries, error: entriesError } = await supabase
     .from('watch_entries')
     .select('user_id, status, media(media_type, tmdb_id, title, release_date)')
     .in('user_id', userIds);
+  if (entriesError) {
+    console.error('daily-digest: could not read watch entries', entriesError);
+    return json({ error: 'could not read watch entries' }, 500);
+  }
 
   const watchingShows = new Set<number>();
   for (const e of entries ?? []) {
@@ -128,7 +118,7 @@ Deno.serve(async (req: Request) => {
     }),
   );
 
-  const messages: { to: string; sound: string; title: string; body: string }[] = [];
+  const perUser: Record<string, PushText> = {};
   for (const uid of userIds) {
     const titles: string[] = [];
     for (const e of (entries ?? []).filter((x) => x.user_id === uid)) {
@@ -148,18 +138,16 @@ Deno.serve(async (req: Request) => {
         : `${titles.slice(0, 2).join(', ')} +${titles.length - 2}`;
     const title =
       titles.length > 1 ? `${titles.length} sorties aujourd'hui` : 'Une sortie aujourd’hui';
-    for (const to of tokensByUser.get(uid)!) {
-      messages.push({ to, sound: 'default', title, body });
-    }
+    perUser[uid] = { title, body };
   }
 
-  if (messages.length === 0) return json({ sent: 0, missingTokens });
+  const recipients = Object.keys(perUser);
+  if (recipients.length === 0) return json({ sent: 0, failed: 0, forgotten: 0 });
 
-  const push = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(messages),
-  });
-  const result = await push.json().catch(() => null);
-  return json({ sent: messages.length, missingTokens, result });
+  try {
+    return json(await notifier(supabase)(recipients, 'digest', { title: '', body: '', perUser }));
+  } catch (error) {
+    console.error('daily-digest: could not read recipients', error);
+    return json({ error: 'could not read recipients' }, 500);
+  }
 });
