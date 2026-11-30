@@ -1,6 +1,10 @@
 import { pushRoute } from './pushRoute';
 
 describe('pushRoute', () => {
+  it('opens Home, where the Timeline is, on a Daily Digest push', () => {
+    expect(pushRoute({ type: 'digest' })).toBe('/(tabs)');
+  });
+
   it('opens the recommendations on a recommendation push', () => {
     expect(pushRoute({ type: 'recommendation' })).toBe('/recommendations');
   });
