@@ -1,5 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { notifier } from '../_shared/push.ts';
+import { friendRequestMessage } from './message.ts';
+
 function json(obj: unknown, status = 200): Response {
   return new Response(JSON.stringify(obj), {
     status,
@@ -42,43 +45,32 @@ Deno.serve(async (req: Request) => {
   // The push is only legitimate if that pending request really exists and was
   // sent by the caller. Without this check the endpoint would be a way to ping
   // any user at will.
-  const { data: friendship } = await admin
+  const { data: friendship, error: friendshipError } = await admin
     .from('friendships')
     .select('id')
     .eq('user_id', user.id)
     .eq('friend_id', addresseeId)
     .eq('status', 'pending')
     .maybeSingle();
+  if (friendshipError) {
+    console.error('notify-friend-request: could not read the friendship', friendshipError);
+    return json({ error: 'internal error' }, 500);
+  }
   if (!friendship) return json({ error: 'no pending request' }, 403);
 
-  const [{ data: recipient }, { data: sender }] = await Promise.all([
-    admin.from('profiles').select('friend_requests_enabled').eq('id', addresseeId).maybeSingle(),
-    admin.from('profiles').select('username').eq('id', user.id).maybeSingle(),
-  ]);
-  if (recipient && recipient.friend_requests_enabled === false) {
-    return json({ sent: 0, reason: 'opted out' });
+  // Without the sender's username the message still goes out, naming « Quelqu’un ».
+  const { data: sender, error: senderError } = await admin
+    .from('profiles')
+    .select('username')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (senderError) console.error('notify-friend-request: could not read the sender', senderError);
+
+  try {
+    const message = friendRequestMessage(sender?.username);
+    return json(await notifier(admin)([addresseeId], 'friend_request', message));
+  } catch (error) {
+    console.error('notify-friend-request: could not read recipients', error);
+    return json({ error: 'could not read recipients' }, 500);
   }
-
-  const { data: tokens } = await admin
-    .from('push_tokens')
-    .select('token')
-    .eq('user_id', addresseeId);
-  if (!tokens || tokens.length === 0) return json({ sent: 0, reason: 'no tokens' });
-
-  const who = sender?.username ? `@${sender.username}` : 'Quelqu’un';
-  const messages = tokens.map((t) => ({
-    to: t.token,
-    sound: 'default',
-    title: 'Nouvelle demande d’ami',
-    body: `${who} veut t’ajouter sur Watchline.`,
-    data: { type: 'friend_request' },
-  }));
-
-  const push = await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(messages),
-  });
-  const result = await push.json().catch(() => null);
-  return json({ sent: messages.length, result });
 });
