@@ -7,9 +7,9 @@
 --
 -- A column per kind rather than a table of kinds and switches: with four kinds, columns
 -- are simpler, and push_recipients is the one place a kind is mapped to its column, so a
--- kind can never be sent without its switch being checked. An unknown kind raises instead
--- of returning nothing, so a typo in a caller fails loudly rather than silently sending
--- nobody anything.
+-- kind can never be sent without its switch being checked. The kind is an enum, so an
+-- unknown kind is refused before the function runs instead of returning nothing: a typo
+-- in a caller fails loudly rather than silently sending nobody anything.
 --
 -- push_recipients takes a list of users, so no caller ever reads every profile or every
 -- device, which would run into the Data API's 1000-row cap.
@@ -22,34 +22,29 @@
 alter table public.profiles
   add column if not exists downloads_enabled boolean not null default true;
 
-create or replace function public.push_recipients(user_ids uuid[], kind text)
+create type public.notification_kind as enum ('digest', 'friend_request', 'recommendation', 'download');
+
+create or replace function public.push_recipients(user_ids uuid[], kind public.notification_kind)
 returns table (user_id uuid, token text)
-language plpgsql
+language sql
 security definer
 set search_path = public
 stable
 as $$
-begin
-  if kind not in ('digest', 'friend_request', 'recommendation', 'download') then
-    raise exception 'unknown notification kind: %', kind using errcode = '22023';
-  end if;
-
-  return query
-    select t.user_id, t.token
-    from public.push_tokens t
-    join public.profiles p on p.id = t.user_id
-    where t.user_id = any (user_ids)
-      and case kind
-            when 'digest'         then p.digest_enabled
-            when 'friend_request' then p.friend_requests_enabled
-            when 'recommendation' then p.recommendations_enabled
-            when 'download'       then p.downloads_enabled
-          end;
-end;
+  select t.user_id, t.token
+  from public.push_tokens t
+  join public.profiles p on p.id = t.user_id
+  where t.user_id = any (user_ids)
+    and case kind
+          when 'digest'         then p.digest_enabled
+          when 'friend_request' then p.friend_requests_enabled
+          when 'recommendation' then p.recommendations_enabled
+          when 'download'       then p.downloads_enabled
+        end;
 $$;
 
-revoke execute on function public.push_recipients(uuid[], text) from public, anon, authenticated;
-grant execute on function public.push_recipients(uuid[], text) to service_role;
+revoke execute on function public.push_recipients(uuid[], public.notification_kind) from public, anon, authenticated;
+grant execute on function public.push_recipients(uuid[], public.notification_kind) to service_role;
 
 -- Called with the tokens Expo answered DeviceNotRegistered. Returns how many devices were
 -- removed, so the sender can report it.

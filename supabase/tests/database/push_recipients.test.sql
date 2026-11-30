@@ -45,6 +45,8 @@ select is(
   array(select token from public.push_recipients((select ids from everyone), 'digest') order by token),
   array['alice-phone', 'alice-tablet', 'carol-phone', 'erin-phone', 'fred-phone'],
   'the Daily Digest reaches only users whose Digest switch is on');
+-- The Accepted Notification is sent with this same kind, so the database can't tell the
+-- two apart; that it does is checked in notify-friend-accepted/message.test.ts.
 select is(
   array(select token from public.push_recipients((select ids from everyone), 'friend_request') order by token),
   array['alice-phone', 'alice-tablet', 'bob-phone', 'erin-phone', 'fred-phone'],
@@ -74,7 +76,7 @@ select is(
   array['bob-phone'], 'only the given users are returned');
 select throws_ok(
   $$ select * from public.push_recipients(array['00000000-0000-0000-0000-00000000000a']::uuid[], 'nudge') $$,
-  '22023', null, 'an unknown kind is an error');
+  '22P02', null, 'an unknown kind is an error');
 
 -- ============ The Edge Functions' role forgets devices Expo says are gone ============
 select is(public.forget_push_tokens(array['alice-tablet', 'no-such-token']), 1,

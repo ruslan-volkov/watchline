@@ -422,7 +422,10 @@ export type Database = {
     Functions: {
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       push_recipients: {
-        Args: { kind: string; user_ids: string[] }
+        Args: {
+          kind: Database["public"]["Enums"]["notification_kind"]
+          user_ids: string[]
+        }
         Returns: {
           token: string
           user_id: string
@@ -445,6 +448,11 @@ export type Database = {
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
       media_type: "movie" | "tv"
+      notification_kind:
+        | "digest"
+        | "friend_request"
+        | "recommendation"
+        | "download"
       theme_pref: "system" | "light" | "dark"
       watch_status: "plan_to_watch" | "watching" | "completed"
     }
@@ -580,6 +588,12 @@ export const Constants = {
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
       media_type: ["movie", "tv"],
+      notification_kind: [
+        "digest",
+        "friend_request",
+        "recommendation",
+        "download",
+      ],
       theme_pref: ["system", "light", "dark"],
       watch_status: ["plan_to_watch", "watching", "completed"],
     },
