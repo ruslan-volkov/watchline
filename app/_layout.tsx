@@ -15,7 +15,7 @@ import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
-import { QUERY_CACHE_MAX_AGE, queryPersister } from '@/lib/queryPersist';
+import { queryPersistOptions } from '@/lib/queryPersist';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
 const SPLASH_LIGHT = '#F5C518';
@@ -112,15 +112,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
-          persistOptions={{
-            persister: queryPersister,
-            maxAge: QUERY_CACHE_MAX_AGE,
-            // Only successful queries are worth restoring; a failed fetch should
-            // retry on the next launch, not come back as stale truth.
-            dehydrateOptions: {
-              shouldDehydrateQuery: (query) => query.state.status === 'success',
-            },
-          }}
+          persistOptions={queryPersistOptions}
         >
           <AuthProvider>
             <ThemeProvider>
