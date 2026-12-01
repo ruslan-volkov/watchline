@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { syncMedia } from '@/features/media/syncMedia';
-import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { useTrack } from '@/features/watch/useTrack';
 import { track } from '@/lib/analytics';
 import type { MediaSummary } from '@/media/types';
 import {
@@ -18,7 +18,7 @@ import { recommendationKeys } from './recommendationKeys';
 /** Send, nudge, add and dismiss; all refresh the feed. */
 export function useRecommendationMutations() {
   const qc = useQueryClient();
-  const { add } = useEntryMutations('recommendations');
+  const { add } = useTrack('recommendations');
 
   const invalidate = useCallback(
     () => qc.invalidateQueries({ queryKey: recommendationKeys.all }),
@@ -58,7 +58,8 @@ export function useRecommendationMutations() {
 
   const addToList = useMutation({
     mutationFn: async (item: RecommendationItem) => {
-      await add.mutateAsync({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' });
+      // A Media already tracked keeps its Status.
+      await add({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' });
       await markAdded(item.rec.id);
     },
     onSuccess: invalidate,

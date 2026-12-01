@@ -25,7 +25,9 @@ import { DownloadIcon, DownloadRow } from '@/features/nas/DownloadControls';
 import { useDownloads, type DownloadScope } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
-import { markErrorMessage } from '@/features/watch/markError';
+import type { EntryChange } from '@/features/watch/api';
+import { entryErrorMessage } from '@/features/watch/entryError';
+import { justCompleted } from '@/features/watch/justCompleted';
 import type { MarkRef } from '@/features/watch/seriesProgress';
 import { useMedia } from '@/features/watch/useMedia';
 import { mediaProvider } from '@/media/provider';
@@ -46,7 +48,7 @@ export default function MediaDetail() {
   const tmdbId = Number(params.id);
   const mediaType = (params.type as MediaType) ?? 'movie';
 
-  const { add, update, remove } = useEntryMutations('media_detail');
+  const { update, remove } = useEntryMutations('media_detail');
   const media = useMedia({ mediaType, tmdbId });
   const entry = media.entry ?? undefined;
   // Seasons and Episodes come from Watchline's copy of the Catalogue. Specials are stored
@@ -79,49 +81,35 @@ export default function MediaDetail() {
 
   const seed = `${tmdbId}`;
 
-  const ensureEntryId = async (status: WatchStatus): Promise<string | undefined> => {
-    if (entry) return entry.id;
-    if (!details) return undefined;
-    const created = await add.mutateAsync({ summary: details, status });
-    return created.id;
+  // The entry the Rating sheet rates: the one that has just become Completed, which may not
+  // be in the entries list yet when the action created it.
+  const [ratedEntryId, setRatedEntryId] = useState<string | null>(null);
+  const offerRating = (change: EntryChange) => {
+    if (!justCompleted(change)) return;
+    setRatedEntryId(change.entry.id);
+    setRatingOpen(true);
   };
 
-  // Holds the entry id when we just created one, so rating/status can target it
-  // before the entries query has refetched.
-  const [activeEntryId, setActiveEntryId] = useState<string | undefined>(undefined);
-  const resolvedEntryId = entry?.id ?? activeEntryId;
-
   const changeStatus = async (status: WatchStatus) => {
-    const id = resolvedEntryId ?? (await ensureEntryId(status));
-    if (id) {
-      setActiveEntryId(id);
-      await update.mutateAsync({ entryId: id, patch: { status } });
+    try {
+      offerRating(await media.setStatus(status));
+    } catch (e) {
+      Alert.alert('Statut non enregistré', entryErrorMessage(e));
     }
-    if (status === 'completed') setRatingOpen(true);
   };
 
   const submitRating = async (rating: number | null, notes: string | null) => {
-    const id = resolvedEntryId;
-    if (id) {
-      await update.mutateAsync({
-        entryId: id,
-        patch: {
-          status: 'completed',
-          rating,
-          notes,
-          finished_at: new Date().toISOString().slice(0, 10),
-        },
-      });
-    }
+    const id = entry?.id ?? ratedEntryId;
+    if (id) await update.mutateAsync({ entryId: id, patch: { rating, notes } });
     setRatingOpen(false);
   };
 
   // A refused Mark or Unmark has already been rolled back on screen; say why.
-  const saveMarks = async (save: Promise<unknown>) => {
+  const saveMarks = async (save: Promise<EntryChange>) => {
     try {
-      await save;
+      offerRating(await save);
     } catch (e) {
-      Alert.alert('Épisodes non enregistrés', markErrorMessage(e));
+      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
     }
   };
 
@@ -147,15 +135,17 @@ export default function MediaDetail() {
     // forcing the cascade.
     const markAll = async () => {
       tapHaptic();
+      let change: EntryChange;
       try {
-        await media.mark(plan.toMark, 'cascade');
+        change = await media.mark(plan.toMark, 'cascade');
       } catch (e) {
-        Alert.alert('Épisodes non enregistrés', markErrorMessage(e));
+        Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
         return;
       }
+      offerRating(change);
       setToast({
         message: `${plan.toMark.length} épisodes marqués vus`,
-        onUndo: () => void saveMarks(media.unmark(plan.toMark)),
+        onUndo: () => void undoCascade(plan.toMark, change),
       });
     };
     Alert.alert(
@@ -169,6 +159,24 @@ export default function MediaDetail() {
         { text: 'Celui-ci + les précédents', onPress: () => void markAll() },
       ],
     );
+  };
+
+  // Undo puts back the Status from before the Cascade too: Unmarking alone leaves a Series
+  // Watching, and a title the Cascade started tracking is removed again. A Series that was
+  // Completed stays as the Unmark leaves it: setting Completed again would re-Mark the
+  // Episodes just taken back.
+  const undoCascade = async (refs: MarkRef[], cascade: EntryChange) => {
+    const before = cascade.previousStatus;
+    try {
+      if (before === null) {
+        await remove.mutateAsync(cascade.entry.id);
+        return;
+      }
+      const after = await media.unmark(refs);
+      if (before !== 'completed' && before !== after.entry.status) await media.setStatus(before);
+    } catch (e) {
+      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
+    }
   };
 
   const toggleSeason = async (episodes: MarkRef[]) => {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
@@ -18,7 +18,10 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { UpcomingCalendar, type CalendarItem } from '@/components/UpcomingCalendar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { entryErrorMessage } from '@/features/watch/entryError';
+import { justCompleted } from '@/features/watch/justCompleted';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { useTrack } from '@/features/watch/useTrack';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
@@ -53,8 +56,8 @@ interface UpcomingItem {
   isMovie: boolean;
   tmdbId: number;
   mediaType: MediaType;
-  /** Set for a released movie: enables the inline "mark seen" check + rating. */
-  movieEntryId?: string;
+  /** Set for a released movie, its media id: enables the inline "mark seen" check + rating. */
+  movieMediaId?: string;
   /** Set for a series row: its Next Episode. */
   episode?: { seasonNumber: number; episodeNumber: number };
   /** Set for a series row whose Next Episode has Aired: the inline "mark watched" check. */
@@ -66,9 +69,12 @@ export default function Timeline() {
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
-  const { cards } = useNowWatching();
-  const { update } = useEntryMutations('home');
   const [ratingFor, setRatingFor] = useState<{ entryId: string; title: string } | null>(null);
+  const { cards } = useNowWatching((change, entry) =>
+    setRatingFor({ entryId: change.entry.id, title: entry.media.title }),
+  );
+  const { update } = useEntryMutations('home');
+  const { setStatus } = useTrack('home');
   const [toast, setToast] = useState<ToastState | null>(null);
   const [backlogOpen, setBacklogOpen] = useState(false);
   const [undatedOpen, setUndatedOpen] = useState(false);
@@ -109,12 +115,13 @@ export default function Timeline() {
     });
   };
 
-  const markMovieSeen = (entryId: string, title: string) => {
-    update.mutate({
-      entryId,
-      patch: { status: 'completed', finished_at: new Date().toISOString().slice(0, 10) },
-    });
-    setRatingFor({ entryId, title });
+  const markMovieSeen = async (mediaId: string, title: string) => {
+    try {
+      const change = await setStatus({ mediaId, status: 'completed' });
+      if (justCompleted(change)) setRatingFor({ entryId: change.entry.id, title });
+    } catch (e) {
+      Alert.alert('Statut non enregistré', entryErrorMessage(e));
+    }
   };
   const submitRating = (rating: number | null, notes: string | null) => {
     if (ratingFor) update.mutate({ entryId: ratingFor.entryId, patch: { rating, notes } });
@@ -152,7 +159,7 @@ export default function Timeline() {
           isMovie,
           tmdbId: e.media.tmdb_id,
           mediaType: e.media.media_type,
-          movieEntryId: isMovie ? e.id : undefined,
+          movieMediaId: isMovie ? e.media_id : undefined,
         });
       }
     }
@@ -214,8 +221,8 @@ export default function Timeline() {
       mediaType: MediaType;
       /** The watch entry id — used to snooze (set aside) the title. */
       entryId: string;
-      /** Set for released movies: enables the inline "mark seen" check + rating. */
-      movieEntryId?: string;
+      /** Set for released movies, their media id: enables the inline "mark seen" check + rating. */
+      movieMediaId?: string;
       /** Set for series rows: their Next Episode. */
       episode?: { seasonNumber: number; episodeNumber: number };
       /** Set for series rows whose Next Episode has Aired: the inline "mark watched" check. */
@@ -238,7 +245,7 @@ export default function Timeline() {
             tmdbId: e.media.tmdb_id,
             mediaType: e.media.media_type,
             entryId: e.id,
-            movieEntryId: isMovie ? e.id : undefined,
+            movieMediaId: isMovie ? e.media_id : undefined,
           });
         }
       }
@@ -479,8 +486,8 @@ export default function Timeline() {
                           onMark={
                             item.episode
                               ? item.markNext
-                              : item.movieEntryId
-                                ? () => markMovieSeen(item.movieEntryId!, item.title)
+                              : item.movieMediaId
+                                ? () => void markMovieSeen(item.movieMediaId!, item.title)
                                 : undefined
                           }
                         />
@@ -498,8 +505,8 @@ export default function Timeline() {
                       // row's card knows whether its Next Episode has Aired.
                       const onMark = item.episode
                         ? item.markNext
-                        : item.movieEntryId && daysFromToday(item.date) <= 0
-                          ? () => markMovieSeen(item.movieEntryId!, item.title)
+                        : item.movieMediaId && daysFromToday(item.date) <= 0
+                          ? () => void markMovieSeen(item.movieMediaId!, item.title)
                           : undefined;
                       return (
                         <CardRow

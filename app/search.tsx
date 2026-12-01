@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Keyboard,
   Pressable,
@@ -22,7 +23,10 @@ import { Toast, type ToastState } from '@/components/Toast';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMediaSearch, useTrending } from '@/features/media/useMediaSearch';
+import { entryErrorMessage } from '@/features/watch/entryError';
+import { justCompleted } from '@/features/watch/justCompleted';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { useTrack } from '@/features/watch/useTrack';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
@@ -44,7 +48,8 @@ export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
-  const { add, update, remove } = useEntryMutations('search');
+  const { update, remove } = useEntryMutations('search');
+  const { add } = useTrack('search');
 
   const { data: entries } = useWatchEntries();
   const trackedEntry = useMemo(() => {
@@ -79,14 +84,16 @@ export default function Search() {
   const chooseStatus = async (summary: MediaSummary, status: WatchStatus) => {
     setBusy(true);
     try {
-      const entry = await add.mutateAsync({ summary, status });
+      const change = await add({ summary, status });
       setSelected(null);
       tapHaptic();
       // Stay in search so you can keep adding — the result row now shows its
       // status badge. Passing to "vu" still offers the optional rating.
-      if (status === 'completed') {
-        setRatingFor({ entryId: entry.id, title: summary.title });
+      if (justCompleted(change)) {
+        setRatingFor({ entryId: change.entry.id, title: summary.title });
       }
+    } catch (e) {
+      Alert.alert('Titre non ajouté', entryErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -119,7 +126,10 @@ export default function Search() {
     remove.mutate(entryId);
     setToast({
       message: 'Retiré de ton suivi',
-      onUndo: () => add.mutate({ summary: item, status }),
+      onUndo: () =>
+        void add({ summary: item, status }).catch((e: unknown) =>
+          Alert.alert('Titre non ajouté', entryErrorMessage(e)),
+        ),
     });
   };
 
