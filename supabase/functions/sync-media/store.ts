@@ -20,7 +20,8 @@ const toStored = (row: MediaRow): StoredMedia => ({
   syncError: row.sync_error,
 });
 
-/** The snapshot in the shape apply_media_snapshot reads (0023, Seasons since 0024). */
+/** The snapshot in the shape apply_media_snapshot reads (0023, Seasons since 0024; the
+ * database flags Season 0 as Specials itself). */
 const toJson = (s: MediaSnapshot) => ({
   tmdb_id: s.ref.tmdbId,
   media_type: s.ref.mediaType,
@@ -32,7 +33,6 @@ const toJson = (s: MediaSnapshot) => ({
   seasons: s.seasons.map((season) => ({
     season_number: season.seasonNumber,
     name: season.name,
-    is_special: season.isSpecial,
     episodes: season.episodes.map((e) => ({
       episode_number: e.episodeNumber,
       title: e.title,
