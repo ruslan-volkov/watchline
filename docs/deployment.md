@@ -27,12 +27,22 @@ pushing.
 
 ```bash
 supabase secrets set --env-file supabase/functions/.env --project-ref <ref>
+supabase functions deploy daily-digest --project-ref <ref>
+supabase functions deploy notify-friend-request --project-ref <ref>
+supabase functions deploy notify-friend-accepted --project-ref <ref>
 supabase functions deploy recommend-media --project-ref <ref>
 supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
 ```
 
+Deploy every function whose folder changed, and every function when `supabase/functions/_shared/`
+changed: all of them bundle it. Push the migrations first, because the functions call database
+functions they add (`push_recipients`, `forget_push_tokens`).
+
 `nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
 webhook address carries a personal token instead (`nas_webhook_tokens` table).
+`daily-digest` skips it too, through `verify_jwt = false` in `supabase/config.toml`: `pg_cron`
+has no session, and the `x-cron-secret` header is its gate. After deploying, check in the
+dashboard that both still show JWT verification off.
 
 ## Scheduled digest
 
