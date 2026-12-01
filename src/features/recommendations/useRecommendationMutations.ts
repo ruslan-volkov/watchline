@@ -13,7 +13,7 @@ import {
   sendRecommendation,
 } from './api';
 import { mediaSummary, type RecommendationItem } from './feed';
-import { recommendationsKey } from './useRecommendations';
+import { recommendationKeys } from './recommendationKeys';
 
 /** Send, nudge, add and dismiss; all refresh the feed. */
 export function useRecommendationMutations() {
@@ -21,7 +21,7 @@ export function useRecommendationMutations() {
   const { add } = useEntryMutations('recommendations');
 
   const invalidate = useCallback(
-    () => qc.invalidateQueries({ queryKey: recommendationsKey }),
+    () => qc.invalidateQueries({ queryKey: recommendationKeys.all }),
     [qc],
   );
 

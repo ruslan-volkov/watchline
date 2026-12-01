@@ -19,9 +19,11 @@ import { UpcomingCalendar, type CalendarItem } from '@/components/UpcomingCalend
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMarkNext } from '@/features/episodes/useMarkNext';
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
@@ -125,11 +127,7 @@ export default function Timeline() {
     if (ratingFor) update.mutate({ entryId: ratingFor.entryId, patch: { rating, notes } });
     setRatingFor(null);
   };
-  const { refreshing, onRefresh } = usePullRefresh([
-    ['watch_entries'],
-    ['progress_all'],
-    ['media_details'],
-  ]);
+  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all, mediaKeys.details()]);
   const tabBarClearance = useTabBarClearance();
 
   const openMedia = (tmdbId: number, type: MediaType) => {

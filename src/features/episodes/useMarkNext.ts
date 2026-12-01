@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { updateEntry } from '@/features/watch/api';
-import { entriesKey } from '@/features/watch/useWatchEntries';
+import { watchKeys } from '@/features/watch/watchKeys';
 import { track } from '@/lib/analytics';
 import { markEpisodes } from './api';
 import type { EpisodeRef } from './cascade';
@@ -31,9 +31,7 @@ export function useMarkNext() {
         count: 1,
         completed_entry: total > 0 && watchedBefore + 1 >= total,
       });
-      qc.invalidateQueries({ queryKey: entriesKey });
-      qc.invalidateQueries({ queryKey: ['episode_progress'] });
-      qc.invalidateQueries({ queryKey: ['progress_all'] });
+      qc.invalidateQueries({ queryKey: watchKeys.all });
     },
   });
 }

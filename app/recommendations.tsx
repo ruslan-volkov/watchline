@@ -21,6 +21,7 @@ import {
   type RecommendationItem,
 } from '@/features/recommendations/feed';
 import { NudgeSheet } from '@/features/recommendations/NudgeSheet';
+import { recommendationKeys } from '@/features/recommendations/recommendationKeys';
 import { RecommendationRow } from '@/features/recommendations/RecommendationRow';
 import { useRecommendationMutations } from '@/features/recommendations/useRecommendationMutations';
 import { useRecommendations } from '@/features/recommendations/useRecommendations';
@@ -44,7 +45,7 @@ export default function Recommendations() {
   const router = useRouter();
   const { isLoading, items } = useRecommendations();
   const { addToList, dismiss, markSeen } = useRecommendationMutations();
-  const { refreshing, onRefresh } = usePullRefresh([['recommendations']]);
+  const { refreshing, onRefresh } = usePullRefresh([recommendationKeys.all]);
 
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [nudging, setNudging] = useState<RecommendationItem | null>(null);

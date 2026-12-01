@@ -4,10 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { track, type Surface } from '@/lib/analytics';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 import { addEntry, deleteEntry, type EntryPatch, updateEntry } from './api';
-import { entriesKey } from './useWatchEntries';
+import { watchKeys } from './watchKeys';
 
 /**
- * Add/move, update, and delete entries; all invalidate the entries list.
+ * Add/move, update, and delete entries; all refresh the user's watch data.
  *
  * `surface` is where the hook is mounted ("search", "home", …). It rides along
  * on every analytics event from here, so the same action can be compared
@@ -18,10 +18,7 @@ export function useEntryMutations(surface: Surface) {
   const qc = useQueryClient();
   const userId = session?.user.id;
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: entriesKey });
-    qc.invalidateQueries({ queryKey: ['episode_progress'] });
-  };
+  const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
 
   const add = useMutation({
     mutationFn: (vars: { summary: MediaSummary; status: WatchStatus }) =>

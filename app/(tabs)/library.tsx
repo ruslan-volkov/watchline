@@ -20,6 +20,7 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { fetchProgressForEntries } from '@/features/episodes/api';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
@@ -49,12 +50,12 @@ export default function Library() {
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const [sort, setSort] = useState<Sort>('recent');
-  const { refreshing, onRefresh } = usePullRefresh([['watch_entries'], ['progress_all']]);
+  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
 
   const allIds = useMemo(() => (entries ?? []).map((e) => e.id), [entries]);
   const { data: progressRows } = useQuery({
-    queryKey: ['progress_all', allIds],
+    queryKey: watchKeys.progressAll(allIds),
     queryFn: () => fetchProgressForEntries(allIds),
     enabled: allIds.length > 0,
   });
