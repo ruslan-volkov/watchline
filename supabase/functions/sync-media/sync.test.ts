@@ -1,6 +1,14 @@
 import { type Catalogue, CatalogueError, type CatalogueRef, type MediaSnapshot } from './catalogue';
 import { fixtureCatalogue } from './fixtureCatalogue';
-import { createSync, type MediaStore, readSyncRequest, SyncFailed, type StoredMedia } from './sync';
+import {
+  createScheduledSync,
+  createSync,
+  type MediaStore,
+  readCadence,
+  readSyncRequest,
+  SyncFailed,
+  type StoredMedia,
+} from './sync';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000).toISOString();
@@ -8,7 +16,10 @@ const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000).toISOStri
 const comete: CatalogueRef = { mediaType: 'movie', tmdbId: 100002 };
 
 /** The copy as the database keeps it (0023): apply stamps and clears, a failure keeps. */
-function memoryStore(rows: (StoredMedia & { snapshot?: MediaSnapshot })[] = []) {
+function memoryStore(
+  rows: (StoredMedia & { snapshot?: MediaSnapshot })[] = [],
+  due: Partial<Record<'nightly' | 'weekly', string[]>> = {},
+) {
   const copy = new Map(rows.map((r) => [`${r.ref.mediaType}:${r.ref.tmdbId}`, { ...r }]));
   const key = (ref: CatalogueRef) => `${ref.mediaType}:${ref.tmdbId}`;
   const store: MediaStore = {
@@ -32,6 +43,9 @@ function memoryStore(rows: (StoredMedia & { snapshot?: MediaSnapshot })[] = []) 
       if (!row) return null;
       row.syncError = error;
       return row;
+    },
+    async due(cadence) {
+      return due[cadence] ?? [];
     },
   };
   return { store, copy: (ref: CatalogueRef) => copy.get(key(ref)) ?? null };
@@ -143,6 +157,129 @@ describe('sync', () => {
       kind: 'not_found',
     });
   });
+});
+
+describe('scheduled sync', () => {
+  const bureau: CatalogueRef = { mediaType: 'tv', tmdbId: 200002 };
+  const veilleurs: CatalogueRef = { mediaType: 'tv', tmdbId: 200005 };
+  const old = (id: string, ref: CatalogueRef): StoredMedia => ({
+    id,
+    ref,
+    syncedAt: hoursAgo(48),
+    syncError: null,
+  });
+
+  /** Fails for one Media only, answers from the fixtures for the rest. */
+  const failingFor = (bad: CatalogueRef, how: () => never): Catalogue => ({
+    fetch: async (ref) => (ref.tmdbId === bad.tmdbId ? how() : fixtures.fetch(ref)),
+  });
+
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('refreshes every Media due for the cadence, and only those', async () => {
+    const { store, copy } = memoryStore(
+      [old('m1', comete), old('m2', bureau), old('m3', veilleurs)],
+      { nightly: ['m1', 'm3'], weekly: ['m2'] },
+    );
+    const run = createScheduledSync({ store, catalogue: fixtures, now: () => NOW });
+
+    await expect(run('nightly')).resolves.toEqual({
+      cadence: 'nightly',
+      due: 2,
+      refreshed: 2,
+      failed: [],
+    });
+    expect(copy(comete)?.syncedAt).toBe(NOW.toISOString());
+    expect(copy(veilleurs)?.syncedAt).toBe(NOW.toISOString());
+    expect(copy(bureau)?.syncedAt).toBe(hoursAgo(48));
+  });
+
+  it.each([
+    [
+      'the Catalogue is unavailable for it',
+      () => {
+        throw new CatalogueError('unavailable', 'TMDB is down');
+      },
+      'unavailable',
+    ],
+    [
+      'the fetch crashes',
+      () => {
+        throw new TypeError('boom');
+      },
+      'unavailable',
+    ],
+  ])('keeps going when %s, and reports that Media', async (_label, how, error) => {
+    const { store, copy } = memoryStore(
+      [old('m1', comete), old('m2', bureau), old('m3', veilleurs)],
+      { weekly: ['m1', 'm2', 'm3'] },
+    );
+    const run = createScheduledSync({
+      store,
+      catalogue: failingFor(bureau, how as () => never),
+      now: () => NOW,
+    });
+
+    await expect(run('weekly')).resolves.toEqual({
+      cadence: 'weekly',
+      due: 3,
+      refreshed: 2,
+      failed: [{ mediaId: 'm2', error }],
+    });
+    expect(copy(comete)?.syncedAt).toBe(NOW.toISOString());
+    expect(copy(veilleurs)?.syncedAt).toBe(NOW.toISOString());
+    expect(copy(bureau)).toMatchObject({ syncedAt: hoursAgo(48), syncError: expect.any(String) });
+  });
+
+  it('keeps going when writing one Media fails', async () => {
+    const { store } = memoryStore([old('m1', comete), old('m2', bureau)], {
+      nightly: ['m1', 'm2'],
+    });
+    const apply = store.apply;
+    store.apply = async (snapshot) => {
+      if (snapshot.ref.tmdbId === comete.tmdbId) throw new Error('apply_media_snapshot failed');
+      return apply(snapshot);
+    };
+    const run = createScheduledSync({ store, catalogue: fixtures, now: () => NOW });
+
+    await expect(run('nightly')).resolves.toEqual({
+      cadence: 'nightly',
+      due: 2,
+      refreshed: 1,
+      failed: [{ mediaId: 'm1', error: 'internal' }],
+    });
+  });
+
+  it('leaves a copy refreshed in the last few hours alone', async () => {
+    const { store } = memoryStore(
+      [{ id: 'm1', ref: comete, syncedAt: hoursAgo(1), syncError: null }],
+      { nightly: ['m1'] },
+    );
+    const run = createScheduledSync({ store, catalogue: untouchable, now: () => NOW });
+
+    await expect(run('nightly')).resolves.toEqual({
+      cadence: 'nightly',
+      due: 1,
+      refreshed: 0,
+      failed: [],
+    });
+  });
+});
+
+describe('readCadence', () => {
+  it.each(['nightly', 'weekly'])('accepts %s', (cadence) => {
+    expect(readCadence({ cadence })).toBe(cadence);
+  });
+
+  it.each([[null], [{}], [{ cadence: 'hourly' }], [{ ref: { mediaType: 'tv', tmdbId: 1 } }]])(
+    'refuses %j',
+    (body) => {
+      expect(readCadence(body)).toBeNull();
+    },
+  );
 });
 
 describe('readSyncRequest', () => {

@@ -31,23 +31,26 @@ supabase functions deploy daily-digest --project-ref <ref>
 supabase functions deploy notify-friend-request --project-ref <ref>
 supabase functions deploy notify-friend-accepted --project-ref <ref>
 supabase functions deploy recommend-media --project-ref <ref>
-supabase functions deploy sync-media --project-ref <ref>
+supabase functions deploy sync-media --no-verify-jwt --project-ref <ref>
 supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
 ```
 
 Deploy every function whose folder changed, and every function when `supabase/functions/_shared/`
 changed: all of them bundle it. Push the migrations first, because the functions call database
 functions they add (`push_recipients`, `forget_push_tokens`, `apply_media_snapshot`,
-`record_media_sync_failure`). Since `0023` the app can't write `media` itself, so adding a title
+`record_media_sync_failure`, `due_media`). Since `0023` the app can't write `media` itself, so adding a title
 fails until `sync-media` is deployed: deploy it right after pushing `0023`. Likewise, deploy
 `sync-media` right after pushing `0024`: until then the old function applies Series snapshots
-without Seasons, which empties their Episode lists until the next sync.
+without Seasons, which empties their Episode lists until the next sync. Deploy `sync-media`
+right after pushing `0027` too: the scheduled jobs post `{ cadence }`, which the old function
+rejects, and it would keep JWT verification on.
 
 `nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
 webhook address carries a personal token instead (`nas_webhook_tokens` table).
-`daily-digest` skips it too, through `verify_jwt = false` in `supabase/config.toml`: `pg_cron`
-has no session, and the `x-cron-secret` header is its gate. After deploying, check in the
-dashboard that both still show JWT verification off.
+`daily-digest` and `sync-media` skip it too, through `verify_jwt = false` in
+`supabase/config.toml`: `pg_cron` has no session, and the `x-cron-secret` header is its gate.
+`sync-media` checks a signed-in user's token itself for every other call. After deploying,
+check in the dashboard that all three still show JWT verification off.
 
 ## Scheduled digest
 
@@ -61,6 +64,16 @@ select vault.create_secret('<CRON_SECRET of the deployed function>', 'digest_cro
 
 Without them, the job fails when it fires, and the reason shows up in
 `cron.job_run_details`.
+
+## Scheduled Catalogue sync
+
+`0027_scheduled_sync.sql` adds two more `pg_cron` jobs that post to `sync-media`:
+`watchline-sync-nightly` (`0 2 * * *`, UTC) and `watchline-sync-weekly` (`0 3 * * 1`). They read
+the same two Vault secrets as the digest, so a project that already runs the digest needs
+nothing new; check both secrets exist before pushing `0027`. `sync-media` compares the header
+with its `CRON_SECRET` and refuses scheduled runs when that secret isn't set. Each run's
+summary (`{ cadence, due, refreshed, failed }`) is in `net._http_response` and the function's
+logs.
 
 ## EAS environments
 

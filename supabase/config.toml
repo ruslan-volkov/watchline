@@ -402,6 +402,13 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# sync-media is called by signed-in users and by pg_cron (0027), which has no session. With
+# verification off, the function checks each itself: the x-cron-secret header for a
+# scheduled run, the user's token (auth.getUser) for everything else.
+[functions.sync-media]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

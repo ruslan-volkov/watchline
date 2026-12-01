@@ -1,9 +1,9 @@
-// The copy in the database, through the service-role functions of 0023. Needs a
+// The copy in the database, through the service-role functions of 0023 and 0027. Needs a
 // service-role client: signed-in users can only read `media`.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import type { CatalogueRef, MediaSnapshot } from './catalogue.ts';
-import type { MediaStore, StoredMedia } from './sync.ts';
+import type { Cadence, MediaStore, StoredMedia } from './sync.ts';
 
 interface MediaRow {
   id: string;
@@ -69,6 +69,11 @@ export function supabaseMediaStore(admin: SupabaseClient): MediaStore {
       if (error) throw new Error(`record_media_sync_failure failed: ${error.message}`);
       const row = data as MediaRow | null;
       return row?.id ? toStored(row) : null;
+    },
+    async due(cadence: Cadence) {
+      const { data, error } = await admin.rpc('due_media', { p_cadence: cadence });
+      if (error) throw new Error(`due_media failed: ${error.message}`);
+      return (data ?? []) as string[];
     },
   };
 }
