@@ -18,11 +18,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
-Keep every implementer's context small enough to finish its work cleanly:
-
-- **Layer slices.** A ticket that spans a layer seam (database and client, or edge function and client) goes to one implementer per layer, run in sequence. Each slice starts from the previous slice's pushed branch, and the last slice owns the ticket's end-to-end checks. A ticket inside one layer stays whole.
-- **Decision log.** Each implementer appends to `decisions.md` in the notes directory the names, contracts and choices later tickets build on. Briefs point at the sections a ticket needs, not at the whole notes directory.
-- **Scoped checks.** An implementer runs the checks for what it changed. The merger runs the full suite on the integration branch.
+Each implementer appends to a **decision log**, `decisions.md` in the notes directory: the names, contracts and choices later tickets build on. Briefs point at the sections a ticket needs.
 
 ## Steps
 
@@ -32,9 +28,10 @@ Keep every implementer's context small enough to finish its work cleanly:
 
 3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Split each ticket on the frontier into **layer slices** where it spans a seam. Use a fresh **implementer subagent** for each ticket or slice, each in its own worktree on its own branch. Each implementer subagent:
+4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `tdd` to build the ticket;
+   - runs slow commands (end-to-end suites, database resets) with a timeout, and reports a hang instead of waiting on it;
    - merges the integration branch tip into its own branch before reporting done
 
 5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
