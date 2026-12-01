@@ -2,15 +2,20 @@
 // offline media provider (src/media/mock.ts) can read the same list: whatever Media Search
 // shows without a TMDB token is then also what sync-media can copy. Dates are offsets from
 // today, which keeps the Timeline populated whatever day it is.
+//
+// The Series cover each case the app shows differently: Running mid-Season (200001), Ended
+// (200002), Unreleased (200003), Running with a Return dated later (200004), Running with
+// an undated Return (200005) and Ended with Specials (200006).
 import type { Run } from './catalogue.ts';
 
 export interface FixtureSeason {
+  /** 0 holds the Specials. */
   seasonNumber: number;
   episodeCount: number;
   /** Episode titles in order; missing ones are « Épisode N ». */
   episodeTitles: string[];
-  /** Days from today to the first Episode; one Episode a week after it. */
-  firstAirOffset: number;
+  /** Days from today to the first Episode, one a week after it; null when none is dated. */
+  firstAirOffset: number | null;
 }
 
 export interface FixtureMedia {
@@ -182,6 +187,54 @@ export const FIXTURES: FixtureMedia[] = [
       { seasonNumber: 1, episodeCount: 8, episodeTitles: [], firstAirOffset: -290 },
       { seasonNumber: 2, episodeCount: 8, episodeTitles: [], firstAirOffset: -140 },
       { seasonNumber: 3, episodeCount: 8, episodeTitles: [], firstAirOffset: 5 },
+    ],
+  },
+  {
+    tmdbId: 200005,
+    mediaType: 'tv',
+    title: 'Les Veilleurs',
+    overview: 'Des gardiens de nuit dans un musée où rien ne dort vraiment.',
+    releaseOffset: -150,
+    run: 'running',
+    seasons: [
+      {
+        seasonNumber: 1,
+        episodeCount: 6,
+        episodeTitles: [
+          'Première ronde',
+          'Salle 12',
+          'Le gardien-chef',
+          'Alarme',
+          'Inventaire',
+          'Aube',
+        ],
+        firstAirOffset: -150,
+      },
+      // The Return is announced, but nothing is dated yet.
+      { seasonNumber: 2, episodeCount: 2, episodeTitles: [], firstAirOffset: null },
+    ],
+  },
+  {
+    tmdbId: 200006,
+    mediaType: 'tv',
+    title: 'Les Copains d’abord',
+    overview: 'Six amis, une colocation, et dix ans de dimanches soir.',
+    releaseOffset: -200,
+    run: 'ended',
+    seasons: [
+      {
+        seasonNumber: 0,
+        episodeCount: 2,
+        episodeTitles: ['Le réveillon', 'Les retrouvailles'],
+        firstAirOffset: -40,
+      },
+      {
+        seasonNumber: 1,
+        episodeCount: 6,
+        episodeTitles: ['La colocation'],
+        firstAirOffset: -200,
+      },
+      { seasonNumber: 2, episodeCount: 6, episodeTitles: [], firstAirOffset: -120 },
     ],
   },
 ];

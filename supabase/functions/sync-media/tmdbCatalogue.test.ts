@@ -67,4 +67,57 @@ describe('the TMDB Catalogue', () => {
       kind: 'unavailable',
     });
   });
+
+  describe('a Series and its Seasons', () => {
+    /** Answers by path; a path with no answer is a 500. */
+    function routes(answers: Record<string, unknown>) {
+      return (async (url: string) => {
+        const path = new URL(url).pathname.replace(/^\/3/, '');
+        const body = answers[path];
+        if (body === undefined) return { ok: false, status: 500, json: async () => ({}) };
+        if (body === 404) return { ok: false, status: 404, json: async () => ({}) };
+        return { ok: true, status: 200, json: async () => body };
+      }) as typeof globalThis.fetch;
+    }
+    const show = {
+      name: 'Show',
+      status: 'Ended',
+      seasons: [{ season_number: 0 }, { season_number: 1 }],
+    };
+    const specials = {
+      name: 'Épisodes spéciaux',
+      episodes: [{ episode_number: 1, name: 'Noël', air_date: '2020-12-24' }],
+    };
+    const one = { name: 'Saison 1', episodes: [{ episode_number: 1, name: '', air_date: '' }] };
+
+    it('fetches every Season, Specials flagged, and reads an empty date as undated', async () => {
+      const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one });
+      const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch(series);
+      expect(snapshot.seasons).toEqual([
+        {
+          seasonNumber: 0,
+          name: 'Épisodes spéciaux',
+          isSpecial: true,
+          episodes: [{ episodeNumber: 1, title: 'Noël', airDate: '2020-12-24' }],
+        },
+        {
+          seasonNumber: 1,
+          name: 'Saison 1',
+          isSpecial: false,
+          episodes: [{ episodeNumber: 1, title: 'Épisode 1', airDate: null }],
+        },
+      ]);
+    });
+
+    it.each([
+      ['TMDB fails on it', undefined],
+      ['TMDB says it does not exist', 404],
+      ['TMDB sends no Episodes for it', { name: 'Saison 1' }],
+    ])('fails the whole fetch as "unavailable" when one Season does: %s', async (_case, answer) => {
+      const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': answer });
+      await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
+        kind: 'unavailable',
+      });
+    });
+  });
 });
