@@ -16,16 +16,20 @@
 -- in the user's timezone; otherwise it fails with not_all_aired, listing the Episodes that
 -- haven't. A copy that lists no numbered Episode has nothing that Aired.
 --
--- Rejected: having set_status leave an existing entry alone when called from "add". Adding
--- is its own function, track_media, which creates the entry with the chosen Status and
--- returns an entry that already exists untouched: the caller sees the Status it kept.
+-- Adding is its own function, track_media: it creates the entry with the chosen Status as
+-- set_status would, and returns an entry that already exists untouched, so the caller sees
+-- the Status it kept. Rejected: an "only if untracked" flag on set_status, which would mix
+-- two intents in one signature.
 --
 -- update_entry (0021) is narrowed to Rating, notes and Paused. It refuses `status`,
--- `started_at` and `finished_at` with status_not_editable, so nothing can change a Status
--- by going around the rules above.
+-- `started_at` and `finished_at` with status_not_editable, so the app's edit path can no
+-- longer go around the rules above.
 --
 -- All of these run as the caller (security invoker): the policies of 0001/0011 still
 -- decide whose entry and Marks they touch, and the table grants of 0010 are unchanged.
+-- A client can therefore still write watch_entries and episode_progress directly through
+-- the Data API; closing that would need security definer functions, which the spec
+-- doesn't ask for.
 
 -- ============ Set Status ============
 create or replace function public.set_status(p_media_id uuid, p_status public.watch_status)

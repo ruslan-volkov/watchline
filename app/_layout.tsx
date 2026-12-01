@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
+import { EntryError } from '@/features/watch/entryError';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { queryPersistOptions } from '@/lib/queryPersist';
@@ -33,9 +34,11 @@ SplashScreen.setOptions({ fade: true, duration: 250 });
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
   // Screens fire mutations without their own error handling, so a failed write
-  // (rejected insert, network drop) would otherwise vanish silently.
+  // (rejected insert, network drop) would otherwise vanish silently. A refusal by the
+  // database's rules (EntryError) is explained by the screen that asked, with its reason.
   mutationCache: new MutationCache({
     onError: (error) => {
+      if (error instanceof EntryError) return;
       console.warn('[mutation]', error);
       Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
     },

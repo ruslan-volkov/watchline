@@ -43,6 +43,9 @@ pas écraser une vraie installation de « Watchline ».
   copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
 - `now-watching.yaml` : une série suivie « En cours » apparaît dans la watchlist et dans « À
   rattraper » avec sa progression lue dans la copie du Catalogue ; on y coche le prochain épisode.
+- `status-by-hand.yaml` : passer une série à « Vu » à la main coche tous ses épisodes et
+  propose la note ; refusé tant que des épisodes ne sont pas diffusés ; « Annuler » après
+  « Celui-ci + les précédents » remet la série « À voir ».
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent
