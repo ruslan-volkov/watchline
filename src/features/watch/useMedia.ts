@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { fetchProgress } from '@/features/episodes/api';
+import type { MarkMode } from '@/lib/analytics';
 import {
   COPY_MAX_AGE_HOURS,
   type CatalogueRef,
@@ -10,8 +11,10 @@ import {
   syncMedia,
 } from '@/features/media/syncMedia';
 import { fetchMediaCopy } from './api';
-import { seriesProgress } from './seriesProgress';
-import { deviceToday } from './today';
+import { MarkError } from './markError';
+import { type MarkRef, seriesProgress } from './seriesProgress';
+import { useMarkEpisodes } from './useMarkEpisodes';
+import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
 import { watchKeys } from './watchKeys';
 
@@ -68,15 +71,42 @@ export function useMedia(ref: CatalogueRef) {
       .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));
   }, [stale, mediaType, tmdbId, qc]);
 
+  const today = useToday();
   const marks = marksQuery.data;
-  const progress = useMemo(() => {
-    if (copy?.mediaType !== 'tv') return null;
-    const refs = (marks ?? []).map((m) => ({
-      seasonNumber: m.season_number,
-      episodeNumber: m.episode_number,
-    }));
-    return seriesProgress(copy, refs, deviceToday());
-  }, [copy, marks]);
+  const markRefs = useMemo<MarkRef[]>(
+    () =>
+      (marks ?? []).map((m) => ({
+        seasonNumber: m.season_number,
+        episodeNumber: m.episode_number,
+      })),
+    [marks],
+  );
+  const progress = useMemo(
+    () => (copy?.mediaType === 'tv' ? seriesProgress(copy, markRefs, today) : null),
+    [copy, markRefs, today],
+  );
+  const markedKeys = useMemo(
+    () => new Set(markRefs.map((m) => `${m.seasonNumber}-${m.episodeNumber}`)),
+    [markRefs],
+  );
+
+  const actions = useMarkEpisodes();
+  const mediaId = copy?.id ?? null;
+  const entryId = entry?.id ?? null;
+  const mark = useCallback(
+    (episodes: MarkRef[], mode: MarkMode = 'manual') =>
+      mediaId
+        ? actions.mark({ mediaId, entryId, episodes, mode })
+        : Promise.reject(new MarkError('not_synced', [])),
+    [actions, mediaId, entryId],
+  );
+  const unmark = useCallback(
+    (episodes: MarkRef[]) =>
+      mediaId
+        ? actions.unmark({ mediaId, entryId, episodes })
+        : Promise.reject(new MarkError('not_synced', [])),
+    [actions, mediaId, entryId],
+  );
 
   return {
     /** The stored copy; null until synced once. */
@@ -89,5 +119,15 @@ export function useMedia(ref: CatalogueRef) {
     isLoading: copyQuery.isLoading || (loaded && copy === null && syncError === null),
     /** Why the last refresh failed; the stored copy, if any, is still shown. */
     syncError,
+    /** Whether an Episode is Marked, Specials and Episodes the copy no longer lists included. */
+    isMarked: (ref: MarkRef) => markedKeys.has(`${ref.seasonNumber}-${ref.episodeNumber}`),
+    /**
+     * Marks Episodes; on an untracked Series this tracks it as Watching. The ticks move at
+     * once, the Status once the server answers. Rejects with a MarkError if refused, after
+     * rolling the ticks back. `mode` only tags analytics: a Cascade, or a tick by hand.
+     */
+    mark,
+    /** Takes back Marks, the same way. */
+    unmark,
   };
 }

@@ -1,13 +1,15 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
+import { Alert } from 'react-native';
 
 import { fetchProgress } from '@/features/episodes/api';
-import { useMarkNext } from '@/features/episodes/useMarkNext';
 import { syncMedia } from '@/features/media/syncMedia';
 import { type EntryWithMedia, fetchMediaCopy } from './api';
 import { type NowWatchingCardView, nowWatchingCard } from './nowWatchingCard';
-import { deviceToday } from './today';
+import { markErrorMessage } from './markError';
 import { useClientReopen } from './useClientReopen';
+import { useMarkEpisodes } from './useMarkEpisodes';
+import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
 import { watchKeys } from './watchKeys';
 
@@ -34,7 +36,8 @@ export interface NowWatchingCardData extends NowWatchingCardView {
 export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boolean } {
   const { data: entries } = useWatchEntries();
   const qc = useQueryClient();
-  const markNext = useMarkNext();
+  const { mark } = useMarkEpisodes();
+  const today = useToday();
 
   const tv = useMemo(
     () => (entries ?? []).filter((e) => e.media.media_type === 'tv' && !e.snoozed),
@@ -78,7 +81,6 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
   }, [watching, qc]);
 
   const cards = useMemo<NowWatchingCardData[]>(() => {
-    const today = deviceToday();
     return watching.map((entry, i) => {
       const refs = (marks.data[i] ?? []).map((m) => ({
         seasonNumber: m.season_number,
@@ -91,17 +93,20 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
         entry,
         markNext:
           next && view.nextEpisodeAired
-            ? () =>
-                markNext.mutate({
+            ? () => {
+                mark({
+                  mediaId: entry.media_id,
                   entryId: entry.id,
-                  episode: { seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber },
-                  watchedBefore: view.watched,
-                  total: view.total,
-                })
+                  episodes: [
+                    { seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber },
+                  ],
+                  mode: 'next',
+                }).catch((e: unknown) => Alert.alert('Épisode non marqué', markErrorMessage(e)));
+              }
             : null,
       };
     });
-  }, [watching, copies.data, marks.data, markNext.mutate]);
+  }, [watching, copies.data, marks.data, mark, today]);
 
   return { cards, isLoading: copies.isLoading || marks.isLoading };
 }
