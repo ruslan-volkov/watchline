@@ -9,6 +9,9 @@ Do these checks in this order before you report a code change as complete:
 1. `npx jest <path>` for each test file you changed
 2. `npm run typecheck`
 3. `npm run check` (Biome lint and format)
+4. `npm run test:e2e` (Maestro, 6 to 8 minutes, not in CI), only when your change touches a screen or a `.maestro/` flow
+
+Before a pull request is marked ready for review, run the full `npm run test:e2e` once on its branch.
 
 ## Agent skills
 
