@@ -65,6 +65,11 @@ select vault.create_secret('<CRON_SECRET of the deployed function>', 'digest_cro
 Without them, the job fails when it fires, and the reason shows up in
 `cron.job_run_details`.
 
+The digest reads Air Dates and Release Dates from the copy of the Catalogue, not from TMDB,
+so it needs no `TMDB_ACCESS_TOKEN`, but it relies on the scheduled sync below keeping the copy
+fresh. It stays hourly, at each user's local digest time: a digest due before the nightly sync
+at 02:00 UTC (for example 01:00–02:59 in Paris in winter) reads the previous night's copy.
+
 ## Scheduled Catalogue sync
 
 `0027_scheduled_sync.sql` adds two more `pg_cron` jobs that post to `sync-media`:
