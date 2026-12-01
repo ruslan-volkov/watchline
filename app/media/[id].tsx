@@ -21,12 +21,12 @@ import { RatingSheet } from '@/components/RatingSheet';
 import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useEpisodeProgress } from '@/features/episodes/useEpisodeProgress';
-import { episodeKey, type EpisodeRef } from '@/features/episodes/cascade';
 import { DownloadIcon, DownloadRow } from '@/features/nas/DownloadControls';
 import { useDownloads, type DownloadScope } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { markErrorMessage } from '@/features/watch/markError';
+import type { MarkRef } from '@/features/watch/seriesProgress';
 import { useMedia } from '@/features/watch/useMedia';
 import { mediaProvider } from '@/media/provider';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
@@ -62,8 +62,6 @@ export default function MediaDetail() {
     queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
   });
 
-  // Marking still goes through the old path; #62 moves it into the database.
-  const progress = useEpisodeProgress(entry?.id, seasons);
   const downloads = useDownloads(tmdbId, mediaType);
 
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -118,21 +116,26 @@ export default function MediaDetail() {
     setRatingOpen(false);
   };
 
-  const toggleEpisode = async (ref: EpisodeRef) => {
-    // First tap on an untracked title: create the entry and keep going, so the
-    // tap does what it looks like it does instead of needing a second one.
-    const id = await ensureEntryId('watching');
-    if (!id) return;
-    setActiveEntryId(id);
-    if (progress.isWatched(ref.seasonNumber, ref.episodeNumber)) {
-      await progress.unmark([ref], id);
+  // A refused Mark or Unmark has already been rolled back on screen; say why.
+  const saveMarks = async (save: Promise<unknown>) => {
+    try {
+      await save;
+    } catch (e) {
+      Alert.alert('Épisodes non enregistrés', markErrorMessage(e));
+    }
+  };
+
+  // Marking an Episode of an untracked title tracks it as Watching in the same request.
+  const toggleEpisode = async (ref: MarkRef) => {
+    if (media.isMarked(ref)) {
+      await saveMarks(media.unmark([ref]));
       return;
     }
     const earlier = series?.earlierUnwatched(ref) ?? [];
     const plan = { toMark: [...earlier, ref], extra: earlier.length };
     const markOne = async () => {
       tapHaptic();
-      await progress.mark([ref], id);
+      await saveMarks(media.mark([ref]));
     };
     // No earlier unwatched episodes → just mark this one, no prompt.
     if (plan.extra === 0) {
@@ -144,12 +147,15 @@ export default function MediaDetail() {
     // forcing the cascade.
     const markAll = async () => {
       tapHaptic();
-      await progress.mark(plan.toMark, id);
+      try {
+        await media.mark(plan.toMark, 'cascade');
+      } catch (e) {
+        Alert.alert('Épisodes non enregistrés', markErrorMessage(e));
+        return;
+      }
       setToast({
         message: `${plan.toMark.length} épisodes marqués vus`,
-        onUndo: () => {
-          void progress.unmark(plan.toMark, id);
-        },
+        onUndo: () => void saveMarks(media.unmark(plan.toMark)),
       });
     };
     Alert.alert(
@@ -165,25 +171,17 @@ export default function MediaDetail() {
     );
   };
 
-  const toggleSeason = async (episodes: { seasonNumber: number; episodeNumber: number }[]) => {
-    // As above: an untracked title is added and the season is checked in one tap.
-    const id = await ensureEntryId('watching');
-    if (!id) return;
-    setActiveEntryId(id);
+  const toggleSeason = async (episodes: MarkRef[]) => {
     const refs = episodes.map((e) => ({
       seasonNumber: e.seasonNumber,
       episodeNumber: e.episodeNumber,
     }));
-    const allWatched = refs.every((r) => progress.isWatched(r.seasonNumber, r.episodeNumber));
-    if (allWatched) {
-      await progress.unmark(refs, id);
+    if (refs.every((r) => media.isMarked(r))) {
+      await saveMarks(media.unmark(refs));
     } else {
       // Deliberate bulk action — mark every unwatched episode of the season, no dialog.
       successHaptic();
-      await progress.mark(
-        refs.filter((r) => !progress.isWatched(r.seasonNumber, r.episodeNumber)),
-        id,
-      );
+      await saveMarks(media.mark(refs.filter((r) => !media.isMarked(r))));
     }
   };
 
@@ -481,9 +479,7 @@ export default function MediaDetail() {
               // so an ongoing season can reach 100% before all episodes exist.
               const airedEps = season.episodes.filter((ep) => series?.isAired(ep));
               const total = airedEps.length;
-              const watched = airedEps.filter((ep) =>
-                progress.watchedKeys.has(episodeKey(ep.seasonNumber, ep.episodeNumber)),
-              ).length;
+              const watched = airedEps.filter((ep) => media.isMarked(ep)).length;
               const frac = total ? watched / total : 0;
               const open = isSeasonOpen(season.seasonNumber);
               return (
@@ -556,9 +552,7 @@ export default function MediaDetail() {
                         style={{ marginBottom: 10 }}
                       />
                       {season.episodes.map((ep) => {
-                        const isWatched = progress.watchedKeys.has(
-                          episodeKey(ep.seasonNumber, ep.episodeNumber),
-                        );
+                        const isWatched = media.isMarked(ep);
                         const unaired = !series?.isAired(ep);
                         // Aired episodes toggle freely; an unaired one stays tappable
                         // only to *unmark* it if it was checked by mistake (self-heal).

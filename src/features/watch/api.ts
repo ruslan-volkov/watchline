@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
 import type { MediaCopy } from './mediaCopy';
+import { toMarkError } from './markError';
+import type { MarkRef } from './seriesProgress';
 
 export type MediaRow = Tables<'media'>;
 export type WatchEntryRow = Tables<'watch_entries'>;
@@ -96,6 +98,55 @@ export async function updateEntry({ entryId, patch }: UpdateParams): Promise<Ent
     .single();
   if (error) throw error;
   return toEntry(data as PostgrestEntryRow);
+}
+
+/** A Mark as the database stores it. */
+export type MarkRow = Tables<'episode_progress'>;
+
+/** What a Status-moving action returns (0025): the entry after it, its Marks, and the
+ *  Status before it (null when the action created the entry). */
+export interface EntryChange {
+  entry: WatchEntryRow;
+  marks: MarkRow[];
+  previousStatus: WatchStatus | null;
+}
+
+interface RawEntryChange {
+  entry: WatchEntryRow;
+  marks: MarkRow[];
+  previous_status: WatchStatus | null;
+}
+
+async function changeMarks(
+  fn: 'mark_episodes' | 'unmark_episodes',
+  mediaId: string,
+  episodes: MarkRef[],
+): Promise<EntryChange> {
+  const { data, error } = await supabase.rpc(fn, {
+    p_media_id: mediaId,
+    p_episodes: episodes.map((e) => ({
+      season_number: e.seasonNumber,
+      episode_number: e.episodeNumber,
+    })),
+  });
+  if (error) throw toMarkError(error);
+  const raw = data as unknown as RawEntryChange;
+  return { entry: raw.entry, marks: raw.marks, previousStatus: raw.previous_status };
+}
+
+/**
+ * Marks Episodes of a Series and moves its Status, in one database transaction. Tracks the
+ * Series as Watching when it isn't yet. Throws a MarkError when the database refuses
+ * (not_synced, not_in_catalogue, not_aired), and saves nothing then.
+ */
+export function markEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
+  return changeMarks('mark_episodes', mediaId, episodes);
+}
+
+/** Takes back Marks and moves the Status, in one transaction. MarkError entry_not_found
+ *  when the Media isn't tracked. */
+export function unmarkEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
+  return changeMarks('unmark_episodes', mediaId, episodes);
 }
 
 export async function deleteEntry(entryId: string): Promise<void> {

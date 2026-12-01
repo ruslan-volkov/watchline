@@ -517,6 +517,10 @@ export type Database = {
         }
       }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
+      mark_episodes: {
+        Args: { p_episodes: Json; p_media_id: string }
+        Returns: Json
+      }
       push_recipients: {
         Args: {
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -561,6 +565,10 @@ export type Database = {
           id: string
           username: string
         }[]
+      }
+      unmark_episodes: {
+        Args: { p_episodes: Json; p_media_id: string }
+        Returns: Json
       }
       update_entry: {
         Args: { p_entry_id: string; p_patch: Json }
