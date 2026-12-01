@@ -5,8 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { fetchRecommendations } from './api';
 import { buildFeed } from './feed';
-
-export const recommendationsKey = ['recommendations'] as const;
+import { recommendationKeys } from './recommendationKeys';
 
 /** The feed of sent and received recommendations, and how many are still unseen. */
 export function useRecommendations() {
@@ -14,7 +13,7 @@ export function useRecommendations() {
   const me = session?.user.id;
 
   const query = useQuery({
-    queryKey: recommendationsKey,
+    queryKey: recommendationKeys.feed(),
     queryFn: fetchRecommendations,
     enabled: !!me,
   });

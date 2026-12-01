@@ -3,11 +3,13 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { fetchProgressForEntries } from '@/features/episodes/api';
 import { episodeKey, orderEpisodes } from '@/features/episodes/cascade';
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { isFinishedSeries } from '@/features/media/releaseLine';
 import { mediaProvider } from '@/media/provider';
 import type { EpisodeInfo, MediaDetails } from '@/media/types';
 import { hasReturned } from './reopen';
-import { entriesKey, useWatchEntries } from './useWatchEntries';
+import { useWatchEntries } from './useWatchEntries';
+import { watchKeys } from './watchKeys';
 import { updateEntry, type EntryWithMedia } from './api';
 
 export interface NowWatchingCardData {
@@ -60,7 +62,7 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
   // the catch-up count are all episode-level.
   const detailQueries = useQueries({
     queries: watching.map((e) => ({
-      queryKey: ['media_details', 'tv', e.media.tmdb_id],
+      queryKey: mediaKeys.detail('tv', e.media.tmdb_id),
       queryFn: () => mediaProvider.getDetails(e.media.tmdb_id, 'tv'),
       staleTime: DETAILS_STALE_TIME,
     })),
@@ -71,7 +73,7 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
   // paid on every launch, forever, for series that rarely move again.
   const statusQueries = useQueries({
     queries: completed.map((e) => ({
-      queryKey: ['show_status', 'tv', e.media.tmdb_id],
+      queryKey: mediaKeys.showStatus(e.media.tmdb_id),
       queryFn: () => mediaProvider.getShowStatus(e.media.tmdb_id),
       staleTime: STATUS_STALE_TIME,
     })),
@@ -84,7 +86,7 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
     [watching, completed],
   );
   const progressQuery = useQuery({
-    queryKey: ['progress_all', entryIds],
+    queryKey: watchKeys.progressAll(entryIds),
     queryFn: () => fetchProgressForEntries(entryIds),
     enabled: entryIds.length > 0,
   });
@@ -165,7 +167,7 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
       if (reopening.current.has(id)) continue;
       reopening.current.add(id);
       updateEntry({ entryId: id, patch: { status: 'watching', finished_at: null } })
-        .then(() => qc.invalidateQueries({ queryKey: entriesKey }))
+        .then(() => qc.invalidateQueries({ queryKey: watchKeys.entries() }))
         .catch(() => reopening.current.delete(id));
     }
   }, [returning, qc]);

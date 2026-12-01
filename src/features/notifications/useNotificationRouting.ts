@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { recommendationsKey } from '@/features/recommendations/useRecommendations';
+import { recommendationKeys } from '@/features/recommendations/recommendationKeys';
 import { pushRoute } from './pushRoute';
 
 /**
@@ -31,7 +31,7 @@ export function useNotificationRouting(ready: boolean) {
       const route = pushRoute(content.data);
       if (route) router.push(route);
     };
-    const refresh = () => qc.invalidateQueries({ queryKey: recommendationsKey });
+    const refresh = () => qc.invalidateQueries({ queryKey: recommendationKeys.all });
 
     const last = Notifications.getLastNotificationResponse();
     if (last) open(last);

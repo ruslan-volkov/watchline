@@ -31,6 +31,7 @@ import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { mediaProvider } from '@/media/provider';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { releaseLine } from '@/features/media/releaseLine';
 import { statusLabels } from '@/theme/tokens';
 import { airDateLabel, daysFromToday } from '@/utils/timeGrouping';
@@ -53,7 +54,7 @@ export default function MediaDetail() {
   );
 
   const { data: details, isLoading } = useQuery({
-    queryKey: ['media_details', mediaType, tmdbId],
+    queryKey: mediaKeys.detail(mediaType, tmdbId),
     queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
   });
 

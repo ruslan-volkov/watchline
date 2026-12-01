@@ -14,8 +14,10 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMarkNext } from '@/features/episodes/useMarkNext';
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
@@ -114,11 +116,7 @@ export default function Watchlist() {
   const [filter, setFilter] = useState<Filter>('all');
   const [enCoursOpen, setEnCoursOpen] = useState(true);
   const [aVoirOpen, setAVoirOpen] = useState(true);
-  const { refreshing, onRefresh } = usePullRefresh([
-    ['watch_entries'],
-    ['progress_all'],
-    ['media_details'],
-  ]);
+  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all, mediaKeys.details()]);
   const tabBarClearance = useTabBarClearance();
 
   // "À voir" — not-yet-started titles.

@@ -3,17 +3,13 @@ import { useMemo } from 'react';
 
 import type { SeasonInfo } from '@/media/types';
 import { updateEntry } from '@/features/watch/api';
-import { entriesKey } from '@/features/watch/useWatchEntries';
+import { watchKeys } from '@/features/watch/watchKeys';
 import { track } from '@/lib/analytics';
 import { fetchProgress, markEpisodes, unmarkEpisodes } from './api';
 import { episodeKey, orderEpisodes, type EpisodeRef } from './cascade';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-export function progressKey(entryId: string) {
-  return ['episode_progress', entryId] as const;
 }
 
 /**
@@ -24,7 +20,7 @@ export function useEpisodeProgress(entryId: string | undefined, seasons: SeasonI
   const qc = useQueryClient();
 
   const query = useQuery({
-    queryKey: progressKey(entryId ?? 'none'),
+    queryKey: watchKeys.progress(entryId ?? 'none'),
     queryFn: () => fetchProgress(entryId as string),
     enabled: !!entryId,
   });
@@ -40,12 +36,8 @@ export function useEpisodeProgress(entryId: string | undefined, seasons: SeasonI
   const totalCount = useMemo(() => orderEpisodes(seasons).length, [seasons]);
   const watchedCount = watchedKeys.size;
 
-  const invalidate = (id: string | undefined) => {
-    if (id) qc.invalidateQueries({ queryKey: progressKey(id) });
-    qc.invalidateQueries({ queryKey: entriesKey });
-    // Home aggregates progress across entries under this key — refresh it too.
-    qc.invalidateQueries({ queryKey: ['progress_all'] });
-  };
+  // The entry's Status, its Progress and Home's Progress across entries all move.
+  const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
 
   /** Sync parent entry status from a projected watched count. */
   const syncStatus = async (id: string, projectedWatched: number) => {
@@ -82,7 +74,7 @@ export function useEpisodeProgress(entryId: string | undefined, seasons: SeasonI
         count: vars.episodes.length,
         completed_entry: totalCount > 0 && watchedCount + vars.episodes.length >= totalCount,
       });
-      invalidate(vars.forEntryId ?? entryId);
+      invalidate();
     },
   });
 
@@ -95,7 +87,7 @@ export function useEpisodeProgress(entryId: string | undefined, seasons: SeasonI
     },
     onSuccess: (_data, vars) => {
       track('episode_unmarked', { count: vars.episodes.length });
-      invalidate(vars.forEntryId ?? entryId);
+      invalidate();
     },
   });
 
