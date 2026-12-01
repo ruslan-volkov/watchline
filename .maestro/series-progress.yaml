@@ -24,7 +24,7 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 - tapOn: .*Première ronde.*
 # Ticking an untracked Series tracks it; Progress counts the undated Season 2 too.
 - extendedWaitUntil:
-    visible: 'Prochain : S1E2'
+    visible: "Prochain : S1E2"
     timeout: 10000
 - assertVisible: 1/8
 
@@ -34,7 +34,7 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 - assertVisible: Épisodes précédents non vus
 - tapOn: Seulement celui-ci
 - extendedWaitUntil:
-    visible: 'Prochain : S1E4'
+    visible: "Prochain : S1E4"
     timeout: 10000
 - assertVisible: 2/8
 - takeScreenshot: series-progress
