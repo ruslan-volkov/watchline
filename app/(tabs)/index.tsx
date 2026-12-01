@@ -18,8 +18,6 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { UpcomingCalendar, type CalendarItem } from '@/components/UpcomingCalendar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useMarkNext } from '@/features/episodes/useMarkNext';
-import { mediaKeys } from '@/features/media/mediaKeys';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
@@ -57,14 +55,10 @@ interface UpcomingItem {
   mediaType: MediaType;
   /** Set for a released movie: enables the inline "mark seen" check + rating. */
   movieEntryId?: string;
-  /** Set for a series row: enables the inline "mark watched" check. */
-  episode?: {
-    entryId: string;
-    seasonNumber: number;
-    episodeNumber: number;
-    watched: number;
-    total: number;
-  };
+  /** Set for a series row: its Next Episode. */
+  episode?: { seasonNumber: number; episodeNumber: number };
+  /** Set for a series row whose Next Episode has Aired: the inline "mark watched" check. */
+  markNext?: () => void;
 }
 
 export default function Timeline() {
@@ -73,7 +67,6 @@ export default function Timeline() {
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const { cards } = useNowWatching();
-  const markNext = useMarkNext();
   const { update } = useEntryMutations('home');
   const [ratingFor, setRatingFor] = useState<{ entryId: string; title: string } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -127,7 +120,7 @@ export default function Timeline() {
     if (ratingFor) update.mutate({ entryId: ratingFor.entryId, patch: { rating, notes } });
     setRatingFor(null);
   };
-  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all, mediaKeys.details()]);
+  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
 
   const openMedia = (tmdbId: number, type: MediaType) => {
@@ -185,13 +178,8 @@ export default function Timeline() {
           isMovie: false,
           tmdbId: c.entry.media.tmdb_id,
           mediaType: 'tv',
-          episode: {
-            entryId: c.entry.id,
-            seasonNumber: ep.seasonNumber,
-            episodeNumber: ep.episodeNumber,
-            watched: c.watched,
-            total: c.total,
-          },
+          episode: { seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
+          markNext: c.markNext ?? undefined,
         });
       }
     }
@@ -228,14 +216,10 @@ export default function Timeline() {
       entryId: string;
       /** Set for released movies: enables the inline "mark seen" check + rating. */
       movieEntryId?: string;
-      /** Set for series rows: enables the inline "mark watched" check. */
-      episode?: {
-        entryId: string;
-        seasonNumber: number;
-        episodeNumber: number;
-        watched: number;
-        total: number;
-      };
+      /** Set for series rows: their Next Episode. */
+      episode?: { seasonNumber: number; episodeNumber: number };
+      /** Set for series rows whose Next Episode has Aired: the inline "mark watched" check. */
+      markNext?: () => void;
     }[] = [];
 
     for (const e of entries ?? []) {
@@ -278,13 +262,8 @@ export default function Timeline() {
         tmdbId: c.entry.media.tmdb_id,
         mediaType: 'tv',
         entryId: c.entry.id,
-        episode: {
-          entryId: c.entry.id,
-          seasonNumber: ep.seasonNumber,
-          episodeNumber: ep.episodeNumber,
-          watched: c.watched,
-          total: c.total,
-        },
+        episode: { seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
+        markNext: c.markNext ?? undefined,
       });
     }
     return items;
@@ -499,16 +478,7 @@ export default function Timeline() {
                           onSnooze={() => snooze(item.entryId)}
                           onMark={
                             item.episode
-                              ? () =>
-                                  markNext.mutate({
-                                    entryId: item.episode!.entryId,
-                                    episode: {
-                                      seasonNumber: item.episode!.seasonNumber,
-                                      episodeNumber: item.episode!.episodeNumber,
-                                    },
-                                    watchedBefore: item.episode!.watched,
-                                    total: item.episode!.total,
-                                  })
+                              ? item.markNext
                               : item.movieEntryId
                                 ? () => markMovieSeen(item.movieEntryId!, item.title)
                                 : undefined
@@ -524,24 +494,13 @@ export default function Timeline() {
                     <SectionHeader>{bucket}</SectionHeader>
                     {items.map((item) => {
                       // Out today → offer the check straight away; the date would just
-                      // read "today" anyway. Future rows keep showing their date.
-                      const markable = daysFromToday(item.date) <= 0;
-                      const onMark = !markable
-                        ? undefined
-                        : item.episode
-                          ? () =>
-                              markNext.mutate({
-                                entryId: item.episode!.entryId,
-                                episode: {
-                                  seasonNumber: item.episode!.seasonNumber,
-                                  episodeNumber: item.episode!.episodeNumber,
-                                },
-                                watchedBefore: item.episode!.watched,
-                                total: item.episode!.total,
-                              })
-                          : item.movieEntryId
-                            ? () => markMovieSeen(item.movieEntryId!, item.title)
-                            : undefined;
+                      // read "today" anyway. Future rows keep showing their date. A Series
+                      // row's card knows whether its Next Episode has Aired.
+                      const onMark = item.episode
+                        ? item.markNext
+                        : item.movieEntryId && daysFromToday(item.date) <= 0
+                          ? () => markMovieSeen(item.movieEntryId!, item.title)
+                          : undefined;
                       return (
                         <CardRow
                           key={item.key}

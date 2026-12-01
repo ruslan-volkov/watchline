@@ -11,17 +11,9 @@ import {
 } from '@/features/media/syncMedia';
 import { fetchMediaCopy } from './api';
 import { seriesProgress } from './seriesProgress';
+import { deviceToday } from './today';
 import { useWatchEntries } from './useWatchEntries';
 import { watchKeys } from './watchKeys';
-
-/**
- * Today on the device, YYYY-MM-DD: the same day the screens' date labels use. #62 moves
- * this to the profile's timezone along with the Mark dates.
- */
-function deviceToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 const isStale = (syncedAt: string | null) =>
   syncedAt === null || Date.now() - new Date(syncedAt).getTime() >= COPY_MAX_AGE_HOURS * 3600_000;

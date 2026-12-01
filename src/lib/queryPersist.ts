@@ -27,7 +27,7 @@ export const QUERY_CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
  * data in an old shape. Bumped by hand because over-the-air updates don't
  * change the app version.
  */
-export const CACHE_VERSION = '1';
+export const CACHE_VERSION = '2';
 
 export const queryPersistOptions = {
   persister: queryPersister,
