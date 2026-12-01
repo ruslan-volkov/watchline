@@ -13,6 +13,16 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
+/** An env var the runtime always injects; refuse to boot without it. */
+function required(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`sync-media: ${name} is not set`);
+  return value;
+}
+const SUPABASE_URL = required('SUPABASE_URL');
+const ANON_KEY = required('SUPABASE_ANON_KEY');
+const SERVICE_ROLE_KEY = required('SUPABASE_SERVICE_ROLE_KEY');
+
 // Without a token the sync answers from fixtures: local development, Maestro and an empty
 // local backend all work offline, against the same Media the app's offline search shows.
 const tmdbToken = Deno.env.get('TMDB_ACCESS_TOKEN');
@@ -34,7 +44,7 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
-  const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const caller = createClient(SUPABASE_URL, ANON_KEY, {
     global: { headers: { Authorization: auth } },
   });
   const {
@@ -46,10 +56,7 @@ Deno.serve(async (req: Request) => {
   const request = readSyncRequest(await req.json().catch(() => null));
   if (!request) return json({ error: 'bad_request' }, 400);
 
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const sync = createSync({ store: supabaseMediaStore(admin), catalogue, now: () => new Date() });
 
   try {
