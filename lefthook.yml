@@ -3,9 +3,11 @@
 pre-commit:
   parallel: true
   jobs:
+    # The repo's own Biome: with no node_modules, `npx biome` would download
+    # and run an unrelated npm package named `biome` and report a pass.
     - name: biome
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md}"
-      run: npx biome check --write --diagnostic-level=error --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      run: node_modules/.bin/biome check --write --diagnostic-level=error --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       stage_fixed: true
 
     - name: typecheck
