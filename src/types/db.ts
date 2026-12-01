@@ -113,6 +113,10 @@ export type Database = {
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path: string | null
           release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
           title: string
           tmdb_id: number
         }
@@ -123,6 +127,10 @@ export type Database = {
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path?: string | null
           release_date?: string | null
+          run?: Database["public"]["Enums"]["media_run"] | null
+          sync_error?: string | null
+          sync_failed_at?: string | null
+          synced_at?: string | null
           title: string
           tmdb_id: number
         }
@@ -133,6 +141,10 @@ export type Database = {
           media_type?: Database["public"]["Enums"]["media_type"]
           poster_path?: string | null
           release_date?: string | null
+          run?: Database["public"]["Enums"]["media_run"] | null
+          sync_error?: string | null
+          sync_failed_at?: string | null
+          synced_at?: string | null
           title?: string
           tmdb_id?: number
         }
@@ -420,6 +432,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_media_snapshot: {
+        Args: { p_snapshot: Json }
+        Returns: {
+          backdrop_path: string | null
+          created_at: string
+          id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string | null
+          release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
+          title: string
+          tmdb_id: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "media"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       push_recipients: {
         Args: {
@@ -430,6 +465,33 @@ export type Database = {
           token: string
           user_id: string
         }[]
+      }
+      record_media_sync_failure: {
+        Args: {
+          p_error: string
+          p_media_type: Database["public"]["Enums"]["media_type"]
+          p_tmdb_id: number
+        }
+        Returns: {
+          backdrop_path: string | null
+          created_at: string
+          id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string | null
+          release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
+          title: string
+          tmdb_id: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "media"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       search_profiles: {
         Args: { q: string }
@@ -447,6 +509,7 @@ export type Database = {
     Enums: {
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
+      media_run: "unreleased" | "running" | "ended" | "canceled"
       media_type: "movie" | "tv"
       notification_kind:
         | "digest"
@@ -587,6 +650,7 @@ export const Constants = {
     Enums: {
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
+      media_run: ["unreleased", "running", "ended", "canceled"],
       media_type: ["movie", "tv"],
       notification_kind: [
         "digest",
