@@ -13,8 +13,6 @@ import { SkeletonList } from '@/components/SkeletonRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useMarkNext } from '@/features/episodes/useMarkNext';
-import { mediaKeys } from '@/features/media/mediaKeys';
 import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
@@ -70,21 +68,7 @@ function Section({
 /** In-progress series banner: artwork, next episode, progress bar, and a quick
  *  check to mark the next episode watched without opening the detail. */
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
-  const markNext = useMarkNext();
   const ep = card.nextEpisode;
-  // Only offer the quick-check when the next episode has actually aired — you
-  // can't have watched one that isn't out yet, and "no air date" means an
-  // announced-but-unscheduled episode, not an available one.
-  const canMark = !!ep?.airDate && daysFromToday(ep.airDate) <= 0;
-  const markSeen = () => {
-    if (!ep) return;
-    markNext.mutate({
-      entryId: card.entry.id,
-      episode: { seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
-      watchedBefore: card.watched,
-      total: card.total,
-    });
-  };
   return (
     <CardRow
       seed={`${card.entry.media.tmdb_id}`}
@@ -95,10 +79,11 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       progress={card.progress}
       onPress={onPress}
       right={
-        canMark && ep ? (
+        // Only once the Next Episode has Aired: you can't have watched one that isn't out.
+        card.markNext && ep ? (
           <AnimatedCheck
             resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
-            onMark={markSeen}
+            onMark={card.markNext}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined
@@ -116,7 +101,7 @@ export default function Watchlist() {
   const [filter, setFilter] = useState<Filter>('all');
   const [enCoursOpen, setEnCoursOpen] = useState(true);
   const [aVoirOpen, setAVoirOpen] = useState(true);
-  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all, mediaKeys.details()]);
+  const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
 
   // "À voir" — not-yet-started titles.
