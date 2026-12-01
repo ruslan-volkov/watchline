@@ -1,0 +1,47 @@
+appId: com.rvolkov.watchline.dev
+name: Now Watching and Catch-up read a Series' Episodes and Progress from the copy
+# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
+# « Les Veilleurs » (fixture 200005) is Running: Season 1 Aired months ago, Season 2 is
+# undated, so every Aired Episode is long overdue.
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+# Tracking it as Watching syncs the Series into the copy.
+- tapOn:
+    text: Rechercher un film ou une série
+- inputText: Les Veilleurs
+# A result row is one accessibility element: tap where the "+" sits on the single result.
+- tapOn:
+    point: 92%,19%
+- tapOn: En cours.*
+- assertVisible: .*Retirer de mon suivi.*
+- tapOn: Annuler
+
+# The Watchlist card counts the undated Season 2 too, and offers the Aired Next Episode.
+- tapOn: Watchlist, tab.*
+- extendedWaitUntil:
+    visible: .*S1E1 · 0/8.*
+    timeout: 20000
+# The card is one accessibility element whose label ends with its check's: tap the check
+# where it sits, at the card's right edge.
+- tapOn:
+    text: .*Marquer S1E1 vu
+    point: 90%,40%
+- extendedWaitUntil:
+    visible: .*S1E2 · 1/8.*
+    timeout: 10000
+
+# Home's Catch-up shows the same Next Episode, and marks it from there.
+- tapOn: Accueil, tab.*
+- tapOn: À rattraper · 1.*
+- assertVisible: .*S1E2 · Salle 12.*
+- tapOn:
+    text: .*S1E2 · Salle 12, Marquer cet épisode vu
+    point: 90%,40%
+- extendedWaitUntil:
+    visible: .*S1E3 · Le gardien-chef.*
+    timeout: 10000
+- takeScreenshot: now-watching

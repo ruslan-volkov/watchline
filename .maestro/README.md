@@ -41,6 +41,8 @@ pas écraser une vraie installation de « Watchline ».
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
 - `series-progress.yaml` : la fiche d'une série lit ses saisons et sa progression dans la
   copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
+- `now-watching.yaml` : une série suivie « En cours » apparaît dans la watchlist et dans « À
+  rattraper » avec sa progression lue dans la copie du Catalogue ; on y coche le prochain épisode.
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent
