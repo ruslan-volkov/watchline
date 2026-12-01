@@ -567,6 +567,20 @@ export type Database = {
           username: string
         }[]
       }
+      set_status: {
+        Args: {
+          p_media_id: string
+          p_status: Database["public"]["Enums"]["watch_status"]
+        }
+        Returns: Json
+      }
+      track_media: {
+        Args: {
+          p_media_id: string
+          p_status: Database["public"]["Enums"]["watch_status"]
+        }
+        Returns: Json
+      }
       unmark_episodes: {
         Args: { p_episodes: Json; p_media_id: string }
         Returns: Json
