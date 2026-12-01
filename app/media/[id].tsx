@@ -169,7 +169,7 @@ export default function MediaDetail() {
     const before = cascade.previousStatus;
     try {
       if (before === null) {
-        await remove.mutateAsync(cascade.entry.id);
+        await remove.mutateAsync(cascade.entry.media_id);
         return;
       }
       const after = await media.unmark(refs);
@@ -217,7 +217,7 @@ export default function MediaDetail() {
         text: 'Retirer',
         style: 'destructive',
         onPress: async () => {
-          await remove.mutateAsync(entry.id);
+          await remove.mutateAsync(entry.media_id);
           router.back();
         },
       },

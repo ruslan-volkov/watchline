@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { track, type Surface } from '@/lib/analytics';
-import { deleteEntry, type EntryPatch, updateEntry } from './api';
+import { type EntryPatch, removeEntry, updateEntry } from './api';
 import { watchKeys } from './watchKeys';
 
 /**
- * Rate, pause and delete entries; all refresh the user's watch data. Adding a Media and
- * changing a Status go through useTrack, useMedia and useMarkEpisodes.
+ * Rate, pause and remove entries; all refresh the user's watch data. Removing is keyed by
+ * the Media's id, like the other entry functions. Adding a Media and changing a Status go
+ * through useTrack, useMedia and useMarkEpisodes.
  *
  * `surface` is where the hook is mounted ("search", "home", …). It rides along
  * on every analytics event from here, so the same action can be compared
@@ -38,7 +39,7 @@ export function useEntryMutations(surface: Surface) {
   });
 
   const remove = useMutation({
-    mutationFn: (entryId: string) => deleteEntry(entryId),
+    mutationFn: (mediaId: string) => removeEntry(mediaId),
     onSuccess: () => {
       invalidate();
       track('entry_removed', { source: surface });

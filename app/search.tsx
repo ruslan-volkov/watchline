@@ -53,9 +53,12 @@ export default function Search() {
 
   const { data: entries } = useWatchEntries();
   const trackedEntry = useMemo(() => {
-    const map = new Map<string, { id: string; status: WatchStatus }>();
+    const map = new Map<string, { mediaId: string; status: WatchStatus }>();
     for (const e of entries ?? [])
-      map.set(`${e.media.media_type}-${e.media.tmdb_id}`, { id: e.id, status: e.status });
+      map.set(`${e.media.media_type}-${e.media.tmdb_id}`, {
+        mediaId: e.media_id,
+        status: e.status,
+      });
     return map;
   }, [entries]);
 
@@ -121,9 +124,9 @@ export default function Search() {
 
   // Re-tapping the status tag removes the entry, with an "Annuler" toast that
   // re-adds it — an easy fix for a mis-add.
-  const removeEntry = (item: MediaSummary, status: WatchStatus, entryId: string) => {
+  const removeEntry = (item: MediaSummary, status: WatchStatus, mediaId: string) => {
     tapHaptic();
-    remove.mutate(entryId);
+    remove.mutate(mediaId);
     setToast({
       message: 'Retiré de ton suivi',
       onUndo: () =>
@@ -202,7 +205,7 @@ export default function Search() {
                 right={
                   tracked ? (
                     <Pressable
-                      onPress={() => removeEntry(item, tracked.status, tracked.id)}
+                      onPress={() => removeEntry(item, tracked.status, tracked.mediaId)}
                       hitSlop={8}
                       accessibilityRole="button"
                       accessibilityLabel="Retirer de mon suivi"
