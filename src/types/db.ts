@@ -601,7 +601,7 @@ export type Database = {
         | "recommendation"
         | "download"
       theme_pref: "system" | "light" | "dark"
-      watch_status: "plan_to_watch" | "watching" | "completed"
+      watch_status: "plan_to_watch" | "watching" | "completed" | "dropped"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -743,7 +743,7 @@ export const Constants = {
         "download",
       ],
       theme_pref: ["system", "light", "dark"],
-      watch_status: ["plan_to_watch", "watching", "completed"],
+      watch_status: ["plan_to_watch", "watching", "completed", "dropped"],
     },
   },
 } as const

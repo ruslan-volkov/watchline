@@ -5,7 +5,7 @@
 -- sync-media does; entries and Marks are inserted as the owner.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -33,8 +33,11 @@ reset role;
 -- Alice finished it on 2026-03-10 with Marks in both Seasons.
 -- Bob Marked Season 1 only and called it Completed on 2026-03-20, after Season 2 had
 -- aired: a "drop" from before Dropped existed.
+-- Carol Marked Season 1, finished it on 2026-01-05, then Dropped it.
 -- Dave is Watching it.
 insert into public.watch_entries (id, user_id, media_id, status, started_at, finished_at) values
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-00000000000c',
+   (select id from veilleurs), 'dropped', '2025-11-04', '2026-01-05'),
   ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000a',
    (select id from veilleurs), 'completed', '2025-11-02', '2026-03-10'),
   ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-00000000000b',
@@ -45,6 +48,7 @@ insert into public.episode_progress (entry_id, season_number, episode_number) va
   ('00000000-0000-0000-0000-0000000000e1', 1, 1), ('00000000-0000-0000-0000-0000000000e1', 1, 2),
   ('00000000-0000-0000-0000-0000000000e1', 2, 1), ('00000000-0000-0000-0000-0000000000e1', 2, 2),
   ('00000000-0000-0000-0000-0000000000e2', 1, 1), ('00000000-0000-0000-0000-0000000000e2', 1, 2),
+  ('00000000-0000-0000-0000-0000000000e3', 1, 1), ('00000000-0000-0000-0000-0000000000e3', 1, 2),
   ('00000000-0000-0000-0000-0000000000e4', 1, 1);
 
 create function pg_temp.entry(p_id uuid) returns public.watch_entries language sql as $$
@@ -126,6 +130,10 @@ select is(
   (select count(*)::int from public.episode_progress
     where entry_id = '00000000-0000-0000-0000-0000000000e1'), 4,
   'Reopen keeps the Marks');
+select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e3')).status::text, 'dropped',
+  'a Dropped Series is never reopened, even by a later Season dated after its finish');
+select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e3')).finished_at, date '2026-01-05',
+  'a Dropped entry keeps its dates through a refresh');
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e4')).status::text, 'watching',
   'a Watching entry is left as it was');
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e4')).started_at, date '2025-11-05',
