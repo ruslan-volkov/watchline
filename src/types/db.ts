@@ -516,6 +516,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       mark_episodes: {
         Args: { p_episodes: Json; p_media_id: string }
