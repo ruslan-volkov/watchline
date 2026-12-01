@@ -1,21 +1,36 @@
 import { QueryClient } from '@tanstack/react-query';
-import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
+import {
+  persistQueryClientRestore,
+  persistQueryClientSave,
+} from '@tanstack/react-query-persist-client';
 
 import { queryPersistOptions } from './queryPersist';
+
+// The persist client ships its own copy of query-core, whose QueryClient type
+// differs from react-query's only in its private fields. The object is the same.
+type PersistedClient = Parameters<typeof persistQueryClientSave>[0]['queryClient'];
 
 const key = ['some', 'query'];
 const clients: QueryClient[] = [];
 
-function clientWithSavedQuery() {
+function newClient() {
   const qc = new QueryClient();
   clients.push(qc);
-  qc.setQueryData(key, 'saved');
   return qc;
 }
 
-function emptyClient() {
-  const qc = new QueryClient();
-  clients.push(qc);
+function clientWithSavedQuery() {
+  const qc = newClient();
+  qc.setQueryData(key, 'saved');
+  return qc as unknown as PersistedClient;
+}
+
+async function nextLaunch() {
+  const qc = newClient();
+  await persistQueryClientRestore({
+    queryClient: qc as unknown as PersistedClient,
+    ...queryPersistOptions,
+  });
   return qc;
 }
 
@@ -29,8 +44,7 @@ describe('the saved query cache', () => {
   it('comes back on the next launch of the same version', async () => {
     await persistQueryClientSave({ queryClient: clientWithSavedQuery(), ...queryPersistOptions });
 
-    const next = emptyClient();
-    await persistQueryClientRestore({ queryClient: next, ...queryPersistOptions });
+    const next = await nextLaunch();
 
     expect(next.getQueryData(key)).toBe('saved');
   });
@@ -43,8 +57,7 @@ describe('the saved query cache', () => {
       buster: '',
     });
 
-    const next = emptyClient();
-    await persistQueryClientRestore({ queryClient: next, ...queryPersistOptions });
+    const next = await nextLaunch();
 
     expect(next.getQueryData(key)).toBeUndefined();
   });

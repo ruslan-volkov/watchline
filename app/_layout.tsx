@@ -110,10 +110,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={queryPersistOptions}
-        >
+        <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
           <AuthProvider>
             <ThemeProvider>
               <DensityProvider>
