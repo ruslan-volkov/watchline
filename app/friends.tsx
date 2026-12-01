@@ -17,6 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { activityLine } from '@/features/friends/activityCopy';
+import { friendKeys } from '@/features/friends/friendKeys';
 import { useFriendMutations } from '@/features/friends/useFriendMutations';
 import { useFriends } from '@/features/friends/useFriends';
 import { useUserSearch } from '@/features/friends/useUserSearch';
@@ -27,7 +28,7 @@ export default function Friends() {
   const router = useRouter();
   const { acceptedFriends, incoming, outgoing, links, activityByUser } = useFriends();
   const { send, accept, remove } = useFriendMutations();
-  const { refreshing, onRefresh } = usePullRefresh([['friendships'], ['friend_activity']]);
+  const { refreshing, onRefresh } = usePullRefresh([friendKeys.all]);
 
   const openProfile = (id: string, username?: string | null) =>
     router.push({ pathname: '/friend/[id]', params: { id, name: username ?? '' } });

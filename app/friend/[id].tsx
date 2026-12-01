@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import {
@@ -21,8 +20,8 @@ import { RatingStars } from '@/components/RatingStars';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { emptyActivityCopy } from '@/features/friends/activityCopy';
+import { useFriendEntries } from '@/features/friends/useFriendEntries';
 import { useFriends } from '@/features/friends/useFriends';
-import { fetchEntries } from '@/features/watch/api';
 import { track } from '@/lib/analytics';
 import type { MediaType } from '@/media/types';
 
@@ -39,11 +38,7 @@ export default function FriendProfile() {
   const profile = link?.profile ?? null;
   const name = profile?.username ?? params.name ?? 'Ami';
 
-  const { data: entries, isLoading: entriesLoading } = useQuery({
-    queryKey: ['friend_entries', friendId],
-    queryFn: () => fetchEntries(friendId),
-    enabled: !!friendId,
-  });
+  const { data: entries, isLoading: entriesLoading } = useFriendEntries(friendId);
   const isLoading = entriesLoading || linkLoading;
 
   const watching = useMemo(() => (entries ?? []).filter((e) => e.status === 'watching'), [entries]);
