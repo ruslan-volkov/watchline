@@ -39,7 +39,9 @@ Deploy every function whose folder changed, and every function when `supabase/fu
 changed: all of them bundle it. Push the migrations first, because the functions call database
 functions they add (`push_recipients`, `forget_push_tokens`, `apply_media_snapshot`,
 `record_media_sync_failure`). Since `0023` the app can't write `media` itself, so adding a title
-fails until `sync-media` is deployed: deploy it right after pushing `0023`.
+fails until `sync-media` is deployed: deploy it right after pushing `0023`. Likewise, deploy
+`sync-media` right after pushing `0024`: until then the old function applies Series snapshots
+without Seasons, which empties their Episode lists until the next sync.
 
 `nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
 webhook address carries a personal token instead (`nas_webhook_tokens` table).

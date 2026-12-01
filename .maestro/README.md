@@ -39,6 +39,8 @@ pas écraser une vraie installation de « Watchline ».
   retour, puis relance.
 - `rating-notes.yaml` : note d'un titre vu avec un commentaire, visible sur la fiche, puis
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
+- `series-progress.yaml` : la fiche d'une série lit ses saisons et sa progression dans la
+  copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent
