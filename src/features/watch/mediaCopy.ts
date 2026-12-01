@@ -1,5 +1,5 @@
+import type { EpisodeInfo, MediaType, SeasonInfo } from '@/media/types';
 import type { Enums } from '@/types/db';
-import type { EpisodeInfo, SeasonInfo } from '@/media/types';
 
 /** A Series' Run, as the copy stores it. A Movie has no Run. */
 export type Run = Enums<'media_run'>;
@@ -18,4 +18,17 @@ export interface SeriesCopy {
   run: Run | null;
   /** Ordered by Season number, Specials first when listed. */
   seasons: CopySeason[];
+}
+
+/** Watchline's copy of one Media, as sync-media last wrote it. */
+export interface MediaCopy extends SeriesCopy {
+  id: string;
+  tmdbId: number;
+  mediaType: MediaType;
+  title: string;
+  posterPath: string | null;
+  backdropPath: string | null;
+  releaseDate: string | null;
+  /** When the Catalogue last answered; null for a row from before the copy. */
+  syncedAt: string | null;
 }

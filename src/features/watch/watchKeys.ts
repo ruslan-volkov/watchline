@@ -1,3 +1,5 @@
+import type { MediaType } from '@/media/types';
+
 /**
  * Every query key for the signed-in user's watch data, all under
  * `watchKeys.all`, so one invalidation of `all` refreshes every screen that
@@ -5,6 +7,9 @@
  */
 export const watchKeys = {
   all: ['watch'] as const,
+  /** One Media's Catalogue copy: its Media row and, for a Series, Seasons and Episodes. */
+  media: (mediaType: MediaType, tmdbId: number) =>
+    [...watchKeys.all, 'media', mediaType, tmdbId] as const,
   /** The signed-in user's Watch Entries, with their Media. */
   entries: () => [...watchKeys.all, 'entries'] as const,
   /** Every Episode Marked in one Watch Entry. */
