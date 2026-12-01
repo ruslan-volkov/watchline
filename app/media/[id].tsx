@@ -22,19 +22,19 @@ import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useEpisodeProgress } from '@/features/episodes/useEpisodeProgress';
-import { episodeKey, planCascade, type EpisodeRef } from '@/features/episodes/cascade';
+import { episodeKey, type EpisodeRef } from '@/features/episodes/cascade';
 import { DownloadIcon, DownloadRow } from '@/features/nas/DownloadControls';
 import { useDownloads, type DownloadScope } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import { useMedia } from '@/features/watch/useMedia';
 import { mediaProvider } from '@/media/provider';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { mediaKeys } from '@/features/media/mediaKeys';
 import { releaseLine } from '@/features/media/releaseLine';
 import { statusLabels } from '@/theme/tokens';
-import { airDateLabel, daysFromToday } from '@/utils/timeGrouping';
+import { airDateLabel } from '@/utils/timeGrouping';
 import type { MediaType, WatchStatus } from '@/media/types';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
@@ -47,18 +47,22 @@ export default function MediaDetail() {
   const mediaType = (params.type as MediaType) ?? 'movie';
 
   const { add, update, remove } = useEntryMutations('media_detail');
-  const { data: entries } = useWatchEntries();
-  const entry = useMemo(
-    () => entries?.find((e) => e.media.tmdb_id === tmdbId && e.media.media_type === mediaType),
-    [entries, tmdbId, mediaType],
+  const media = useMedia({ mediaType, tmdbId });
+  const entry = media.entry ?? undefined;
+  // Seasons and Episodes come from Watchline's copy of the Catalogue. Specials are stored
+  // but not shown yet.
+  const seasons = useMemo(
+    () => (media.copy?.seasons ?? []).filter((s) => !s.isSpecial),
+    [media.copy],
   );
+  const series = media.progress;
 
   const { data: details, isLoading } = useQuery({
     queryKey: mediaKeys.detail(mediaType, tmdbId),
     queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
   });
 
-  const seasons = details?.seasons ?? [];
+  // Marking still goes through the old path; #62 moves it into the database.
   const progress = useEpisodeProgress(entry?.id, seasons);
   const downloads = useDownloads(tmdbId, mediaType);
 
@@ -67,20 +71,10 @@ export default function MediaDetail() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [overviewExpanded, setOverviewExpanded] = useState(false);
 
-  // Season collapse: by default only the "current" season is open — the first
-  // one not fully caught up. Nothing watched at all → everything collapsed.
-  // Per-season taps override the default.
+  // Season collapse: by default only the Season holding the Next Episode is open;
+  // nothing watched yet keeps every Season closed. Per-season taps override it.
   const [seasonOverrides, setSeasonOverrides] = useState<Record<number, boolean>>({});
-  const defaultOpenSeason = useMemo(() => {
-    if (progress.watchedCount === 0) return null;
-    for (const s of seasons) {
-      const aired = s.episodes.filter((ep) => !ep.airDate || daysFromToday(ep.airDate) <= 0);
-      const w = aired.filter((ep) => progress.isWatched(ep.seasonNumber, ep.episodeNumber)).length;
-      if (aired.length === 0 || w < aired.length) return s.seasonNumber;
-    }
-    return null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasons, progress.watchedKeys, progress.watchedCount]);
+  const defaultOpenSeason = series?.defaultSeason ?? null;
   const isSeasonOpen = (n: number) => seasonOverrides[n] ?? n === defaultOpenSeason;
   const toggleSeasonOpen = (n: number) =>
     setSeasonOverrides((o) => ({ ...o, [n]: !(o[n] ?? n === defaultOpenSeason) }));
@@ -134,7 +128,8 @@ export default function MediaDetail() {
       await progress.unmark([ref], id);
       return;
     }
-    const plan = planCascade(seasons, ref, progress.watchedKeys);
+    const earlier = series?.earlierUnwatched(ref) ?? [];
+    const plan = { toMark: [...earlier, ref], extra: earlier.length };
     const markOne = async () => {
       tapHaptic();
       await progress.mark([ref], id);
@@ -223,7 +218,7 @@ export default function MediaDetail() {
     ]);
   };
 
-  if (isLoading) {
+  if (isLoading || (mediaType === 'tv' && media.isLoading)) {
     return (
       <SafeAreaView style={[styles.root, styles.center, { backgroundColor: colors.bg }]}>
         <ActivityIndicator color={colors.accentInk} />
@@ -275,8 +270,8 @@ export default function MediaDetail() {
   if (mediaType === 'movie' && details.runtimeMinutes) {
     metaParts.push(formatRuntime(details.runtimeMinutes));
   }
-  if (mediaType === 'tv' && details.seasonCount) {
-    metaParts.push(`${details.seasonCount} saison${details.seasonCount > 1 ? 's' : ''}`);
+  if (mediaType === 'tv' && seasons.length > 0) {
+    metaParts.push(`${seasons.length} saison${seasons.length > 1 ? 's' : ''}`);
   }
   const genres = (details.genres ?? []).slice(0, 3);
   // Where the title stands: a movie's release date, a series' return date, or
@@ -405,6 +400,29 @@ export default function MediaDetail() {
           })}
         </View>
 
+        {/* Series Progress, from the copy */}
+        {mediaType === 'tv' && entry && series && series.total > 0 ? (
+          <View style={styles.progressBlock}>
+            <View style={styles.progressLine}>
+              <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+                {series.nextEpisode
+                  ? `Prochain : S${series.nextEpisode.seasonNumber}E${series.nextEpisode.episodeNumber}`
+                  : 'À jour'}
+              </Text>
+              <Text style={[styles.progressText, { color: colors.textMeta }]}>
+                {series.watched}/{series.total}
+              </Text>
+            </View>
+            <ProgressBar
+              progress={series.watched / series.total}
+              color={accent}
+              trackColor={colors.surfaceAlt}
+              height={5}
+              radius={3}
+            />
+          </View>
+        ) : null}
+
         {/* NAS download */}
         {downloads.enabled ? (
           <DownloadRow
@@ -452,13 +470,16 @@ export default function MediaDetail() {
         ) : null}
 
         {/* Seasons & episodes */}
+        {mediaType === 'tv' && !media.copy ? (
+          <Text style={[styles.copyMissing, { color: colors.textMeta }]}>
+            Épisodes indisponibles pour le moment.
+          </Text>
+        ) : null}
         {mediaType === 'tv'
           ? seasons.map((season) => {
               // Base progress + the "mark season" toggle on aired episodes only,
               // so an ongoing season can reach 100% before all episodes exist.
-              const airedEps = season.episodes.filter(
-                (ep) => !ep.airDate || daysFromToday(ep.airDate) <= 0,
-              );
+              const airedEps = season.episodes.filter((ep) => series?.isAired(ep));
               const total = airedEps.length;
               const watched = airedEps.filter((ep) =>
                 progress.watchedKeys.has(episodeKey(ep.seasonNumber, ep.episodeNumber)),
@@ -538,7 +559,7 @@ export default function MediaDetail() {
                         const isWatched = progress.watchedKeys.has(
                           episodeKey(ep.seasonNumber, ep.episodeNumber),
                         );
-                        const unaired = !!ep.airDate && daysFromToday(ep.airDate) > 0;
+                        const unaired = !series?.isAired(ep);
                         // Aired episodes toggle freely; an unaired one stays tappable
                         // only to *unmark* it if it was checked by mistake (self-heal).
                         const canToggle = !unaired || isWatched;
@@ -711,6 +732,10 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
   },
+  progressBlock: { marginBottom: 16, gap: 6 },
+  progressLine: { flexDirection: 'row', justifyContent: 'space-between' },
+  progressText: { fontSize: 13, fontWeight: '600' },
+  copyMissing: { fontSize: 14, marginTop: 20 },
   season: { marginTop: 20 },
   seasonHeader: {
     flexDirection: 'row',

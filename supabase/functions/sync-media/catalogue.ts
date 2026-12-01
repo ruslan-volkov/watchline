@@ -17,9 +17,25 @@ export interface CatalogueRef {
   tmdbId: number;
 }
 
+/** One Episode of a Season, as the copy stores it. */
+export interface EpisodeSnapshot {
+  episodeNumber: number;
+  title: string;
+  /** YYYY-MM-DD; null when the Catalogue hasn't dated it. */
+  airDate: string | null;
+}
+
+/** One Season with every Episode the Catalogue lists. Season 0 holds the Specials. */
+export interface SeasonSnapshot {
+  seasonNumber: number;
+  name: string;
+  isSpecial: boolean;
+  episodes: EpisodeSnapshot[];
+}
+
 /**
- * Everything the copy stores about a Media, complete: a snapshot is never partial.
- * Series Seasons and Episodes join it in #61.
+ * Everything the copy stores about a Media, complete: a snapshot is never partial. A
+ * Series carries every Season, or the fetch fails.
  */
 export interface MediaSnapshot {
   ref: CatalogueRef;
@@ -30,6 +46,8 @@ export interface MediaSnapshot {
   /** A Movie's Release Date or a Series' Premiere (YYYY-MM-DD); null when Unannounced. */
   releaseDate: string | null;
   run: Run | null;
+  /** Every Season of a Series, Specials included; empty for a Movie. */
+  seasons: SeasonSnapshot[];
 }
 
 export type CatalogueErrorKind = 'not_found' | 'unavailable';

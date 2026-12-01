@@ -24,4 +24,13 @@ describe('the fixtures Catalogue', () => {
       kind: 'not_found',
     });
   });
+
+  it('dates Episodes one a week from today, and leaves an undated Return undated', async () => {
+    const { run, seasons } = await catalogue.fetch({ mediaType: 'tv', tmdbId: 200005 });
+    expect(run).toBe('running');
+    expect(seasons.map((s) => s.episodes.map((e) => e.airDate))).toEqual([
+      ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07'],
+      [null, null],
+    ]);
+  });
 });

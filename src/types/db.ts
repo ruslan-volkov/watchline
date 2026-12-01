@@ -66,6 +66,38 @@ export type Database = {
           },
         ]
       }
+      episodes: {
+        Row: {
+          air_date: string | null
+          episode_number: number
+          media_id: string
+          season_number: number
+          title: string
+        }
+        Insert: {
+          air_date?: string | null
+          episode_number: number
+          media_id: string
+          season_number: number
+          title: string
+        }
+        Update: {
+          air_date?: string | null
+          episode_number?: number
+          media_id?: string
+          season_number?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_media_id_season_number_fkey"
+            columns: ["media_id", "season_number"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["media_id", "season_number"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           created_at: string
@@ -346,6 +378,35 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seasons: {
+        Row: {
+          is_special: boolean | null
+          media_id: string
+          name: string
+          season_number: number
+        }
+        Insert: {
+          is_special?: boolean | null
+          media_id: string
+          name: string
+          season_number: number
+        }
+        Update: {
+          is_special?: boolean | null
+          media_id?: string
+          name?: string
+          season_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasons_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "media"
             referencedColumns: ["id"]
           },
         ]

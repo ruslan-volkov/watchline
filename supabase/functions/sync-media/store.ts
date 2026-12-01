@@ -20,7 +20,8 @@ const toStored = (row: MediaRow): StoredMedia => ({
   syncError: row.sync_error,
 });
 
-/** The snapshot in the shape apply_media_snapshot reads. Seasons join it in #61. */
+/** The snapshot in the shape apply_media_snapshot reads (0023, Seasons since 0024; the
+ * database flags Season 0 as Specials itself). */
 const toJson = (s: MediaSnapshot) => ({
   tmdb_id: s.ref.tmdbId,
   media_type: s.ref.mediaType,
@@ -29,6 +30,15 @@ const toJson = (s: MediaSnapshot) => ({
   backdrop_path: s.backdropPath,
   release_date: s.releaseDate,
   run: s.run,
+  seasons: s.seasons.map((season) => ({
+    season_number: season.seasonNumber,
+    name: season.name,
+    episodes: season.episodes.map((e) => ({
+      episode_number: e.episodeNumber,
+      title: e.title,
+      air_date: e.airDate,
+    })),
+  })),
 });
 
 export function supabaseMediaStore(admin: SupabaseClient): MediaStore {

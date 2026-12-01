@@ -20,7 +20,7 @@ function makeSeason(
   seasonNumber: number,
   count: number,
   titles: string[],
-  firstAirOffset: number,
+  firstAirOffset: number | null,
 ): SeasonInfo {
   const episodes: EpisodeInfo[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -29,7 +29,7 @@ function makeSeason(
       seasonNumber,
       episodeNumber: i + 1,
       title: titles[i] ?? `Épisode ${i + 1}`,
-      airDate: offsetDate(firstAirOffset + i * 7),
+      airDate: firstAirOffset === null ? null : offsetDate(firstAirOffset + i * 7),
     });
   }
   return { seasonNumber, name: `Saison ${seasonNumber}`, episodes };
@@ -47,14 +47,17 @@ const ALL: MockEntry[] = FIXTURES.map((f) => ({
   overview: f.overview,
   ...(f.seasons
     ? {
-        seasons: f.seasons.map((season) =>
-          makeSeason(
-            season.seasonNumber,
-            season.episodeCount,
-            season.episodeTitles,
-            season.firstAirOffset,
+        // Like the TMDB provider, the app's own Season lists leave the Specials out.
+        seasons: f.seasons
+          .filter((season) => season.seasonNumber > 0)
+          .map((season) =>
+            makeSeason(
+              season.seasonNumber,
+              season.episodeCount,
+              season.episodeTitles,
+              season.firstAirOffset,
+            ),
           ),
-        ),
       }
     : {}),
 }));
