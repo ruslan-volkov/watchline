@@ -62,11 +62,17 @@ xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/Wat
 node scripts/fake-arr.mjs >/dev/null &
 FAKE_ARR_PID=$!
 
-# The recommendations flow goes through an Edge Function. This takes over the local
-# stack's function runtime, from anything else serving functions on it.
-supabase functions serve >/dev/null 2>&1 &
+# Adding a title (sync-media) and the recommendations flow go through Edge Functions. This
+# takes over the local stack's function runtime, from anything else serving functions on it.
+# sync-media must answer from its fixtures, the same Media as the app's offline search: an
+# explicit env file without a TMDB token keeps supabase/functions/.env out of the run.
+FUNCTIONS_ENV="$(mktemp)"
+printf 'TMDB_ACCESS_TOKEN=\n' >"$FUNCTIONS_ENV"
+supabase functions serve --env-file "$FUNCTIONS_ENV" >/dev/null 2>&1 &
 FUNCTIONS_PID=$!
-trap 'kill $FAKE_ARR_PID $FUNCTIONS_PID 2>/dev/null || true' EXIT
-until curl -s -o /dev/null "$API_URL/functions/v1/recommend-media"; do sleep 1; done
+trap 'kill $FAKE_ARR_PID $FUNCTIONS_PID 2>/dev/null || true; rm -f "$FUNCTIONS_ENV"' EXIT
+until [ "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/functions/v1/sync-media")" = 401 ]; do
+  sleep 1
+done
 
 maestro test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" .maestro

@@ -2,7 +2,9 @@
 
 Parcours utilisateur joués sur le simulateur iOS, contre un Supabase **local** (Docker) —
 jamais contre la prod. Sans jeton TMDB dans le build, la recherche répond depuis
-`src/media/mock.ts`, donc les titres sont stables.
+`src/media/mock.ts`, donc les titres sont stables. L'Edge Function `sync-media`, servie sans
+jeton TMDB, copie ces mêmes titres depuis `supabase/functions/sync-media/fixtures.ts` : ajouter
+un titre marche sur une base locale vide.
 
 ## Prérequis (une fois)
 

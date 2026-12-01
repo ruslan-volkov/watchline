@@ -31,12 +31,15 @@ supabase functions deploy daily-digest --project-ref <ref>
 supabase functions deploy notify-friend-request --project-ref <ref>
 supabase functions deploy notify-friend-accepted --project-ref <ref>
 supabase functions deploy recommend-media --project-ref <ref>
+supabase functions deploy sync-media --project-ref <ref>
 supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
 ```
 
 Deploy every function whose folder changed, and every function when `supabase/functions/_shared/`
 changed: all of them bundle it. Push the migrations first, because the functions call database
-functions they add (`push_recipients`, `forget_push_tokens`).
+functions they add (`push_recipients`, `forget_push_tokens`, `apply_media_snapshot`,
+`record_media_sync_failure`). Since `0023` the app can't write `media` itself, so adding a title
+fails until `sync-media` is deployed: deploy it right after pushing `0023`.
 
 `nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
 webhook address carries a personal token instead (`nas_webhook_tokens` table).

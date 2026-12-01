@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { ensureMedia } from '@/features/watch/api';
+import { syncMedia } from '@/features/media/syncMedia';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { track } from '@/lib/analytics';
 import type { MediaSummary } from '@/media/types';
@@ -31,8 +31,10 @@ export function useRecommendationMutations() {
       recipientIds: string[];
       message: string | null;
     }) => {
-      const media = await ensureMedia(vars.summary);
-      await sendRecommendation(media.id, vars.recipientIds, vars.message);
+      const { mediaId } = await syncMedia({
+        ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId },
+      });
+      await sendRecommendation(mediaId, vars.recipientIds, vars.message);
     },
     onSuccess: (_result, vars) => {
       invalidate();

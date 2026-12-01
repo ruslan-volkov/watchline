@@ -1,3 +1,4 @@
+import { syncMedia } from '@/features/media/syncMedia';
 import { supabase } from '@/lib/supabase';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
@@ -37,51 +38,27 @@ export async function fetchEntries(userId: string): Promise<EntryWithMedia[]> {
   return ((data ?? []) as PostgrestEntryRow[]).map(toEntry);
 }
 
-/**
- * Ensure the shared media cache row exists, returning it. Inserts if absent and
- * does nothing if already present — media has INSERT/SELECT policies but no
- * UPDATE policy (it's a cache), so an on-conflict UPDATE would be blocked by RLS.
- */
-export async function ensureMedia(summary: MediaSummary): Promise<MediaRow> {
-  const { error: insertError } = await supabase.from('media').upsert(
-    {
-      tmdb_id: summary.tmdbId,
-      media_type: summary.mediaType,
-      title: summary.title,
-      poster_path: summary.posterPath,
-      backdrop_path: summary.backdropPath ?? null,
-      release_date: summary.releaseDate,
-    },
-    { onConflict: 'tmdb_id,media_type', ignoreDuplicates: true },
-  );
-  if (insertError) throw insertError;
-
-  const { data, error } = await supabase
-    .from('media')
-    .select()
-    .eq('tmdb_id', summary.tmdbId)
-    .eq('media_type', summary.mediaType)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
 interface AddParams {
   userId: string;
   summary: MediaSummary;
   status: WatchStatus;
 }
 
-/** Add (or move) a title to the user's list at the chosen status. */
+/**
+ * Add (or move) a title to the user's list at the chosen status. The Media is synced
+ * into the server-side copy first; when that fails, no entry is created.
+ */
 export async function addEntry({ userId, summary, status }: AddParams): Promise<EntryWithMedia> {
-  const media = await ensureMedia(summary);
+  const { mediaId } = await syncMedia({
+    ref: { mediaType: summary.mediaType, tmdbId: summary.tmdbId },
+  });
   const today = new Date().toISOString().slice(0, 10);
   const { data, error } = await supabase
     .from('watch_entries')
     .upsert(
       {
         user_id: userId,
-        media_id: media.id,
+        media_id: mediaId,
         status,
         started_at: status === 'watching' ? today : null,
         finished_at: status === 'completed' ? today : null,
