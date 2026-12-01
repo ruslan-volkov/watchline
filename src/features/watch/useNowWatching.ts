@@ -7,7 +7,6 @@ import { syncMedia } from '@/features/media/syncMedia';
 import { type EntryWithMedia, fetchMediaCopy } from './api';
 import { type NowWatchingCardView, nowWatchingCard } from './nowWatchingCard';
 import { markErrorMessage } from './markError';
-import { useClientReopen } from './useClientReopen';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
@@ -44,9 +43,6 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
     [entries],
   );
   const watching = useMemo(() => tv.filter((e) => e.status === 'watching'), [tv]);
-  const completed = useMemo(() => tv.filter((e) => e.status === 'completed'), [tv]);
-
-  useClientReopen(completed);
 
   const copies = useQueries({
     queries: watching.map((e) => ({

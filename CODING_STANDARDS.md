@@ -88,7 +88,7 @@ type WatchStatus = Enums<'watch_status'>;
 ## Inject the clock
 
 A function that calls `Date.now()` or `new Date()` cannot be tested at a
-fixed moment. Take the time as an argument, as `src/features/watch/reopen.ts`
+fixed moment. Take the time as an argument, as `src/features/watch/seriesProgress.ts`
 takes `today`.
 
 ## Keep secrets on the server
