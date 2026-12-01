@@ -25,13 +25,20 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 import type { EntryWithMedia } from '@/features/watch/api';
-import type { MediaType } from '@/media/types';
+import type { MediaType, WatchStatus } from '@/media/types';
 
 type Sort = 'recent' | 'rating' | 'az';
 const SORTS: { key: Sort; label: string }[] = [
   { key: 'recent', label: 'Récent' },
   { key: 'rating', label: 'Mieux notés' },
   { key: 'az', label: 'A-Z' },
+];
+
+/** The two lists the Library keeps: what the user finished, and what they Dropped. */
+type Shelf = Extract<WatchStatus, 'completed' | 'dropped'>;
+const SHELVES: { key: Shelf; label: string }[] = [
+  { key: 'completed', label: 'Vus' },
+  { key: 'dropped', label: 'Abandonné' },
 ];
 
 function Counter({ value, label }: { value: number | string; label: string }) {
@@ -50,6 +57,7 @@ export default function Library() {
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const [sort, setSort] = useState<Sort>('recent');
+  const [shelf, setShelf] = useState<Shelf>('completed');
   const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
 
@@ -70,12 +78,13 @@ export default function Library() {
       episodes: progressRows?.length ?? 0,
       watching: list.filter((e) => e.status === 'watching').length,
       planned: list.filter((e) => e.status === 'plan_to_watch').length,
+      dropped: list.filter((e) => e.status === 'dropped').length,
       avg: avg != null ? avg.toFixed(1).replace('.', ',') : '—',
     };
   }, [entries, progressRows]);
 
-  const completed = useMemo(() => {
-    const list = (entries ?? []).filter((e) => e.status === 'completed');
+  const shelved = useMemo(() => {
+    const list = (entries ?? []).filter((e) => e.status === shelf);
     const sorted = [...list];
     if (sort === 'az') {
       sorted.sort((a, b) => a.media.title.localeCompare(b.media.title));
@@ -85,7 +94,7 @@ export default function Library() {
       sorted.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     }
     return sorted;
-  }, [entries, sort]);
+  }, [entries, sort, shelf]);
 
   const openMedia = (tmdbId: number, type: MediaType) => {
     track('media_opened', { media_type: type, tmdb_id: tmdbId, source: 'library' });
@@ -128,9 +137,33 @@ export default function Library() {
         <Counter value={stats.movies} label="films vus" />
         <Counter value={stats.series} label="séries vues" />
         <Counter value={stats.episodes} label="épisodes vus" />
+        <Counter value={stats.avg} label="note moy." />
         <Counter value={stats.watching} label="en cours" />
         <Counter value={stats.planned} label="à voir" />
-        <Counter value={stats.avg} label="note moy." />
+        <Counter value={stats.dropped} label="abandonnés" />
+      </View>
+      <View style={[styles.shelves, { backgroundColor: colors.surfaceAlt }]}>
+        {SHELVES.map((s) => {
+          const active = shelf === s.key;
+          return (
+            <Pressable
+              key={s.key}
+              onPress={() => setShelf(s.key)}
+              style={[styles.shelf, active && { backgroundColor: colors.surface }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: active ? colors.textPrimary : colors.textSecondary },
+                ]}
+              >
+                {s.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
       <View style={styles.sorts}>
         {SORTS.map((s) => {
@@ -159,7 +192,7 @@ export default function Library() {
 
   return (
     <Screen padded={false}>
-      {completed.length === 0 ? (
+      {shelved.length === 0 ? (
         isLoading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accentInk} />
@@ -167,16 +200,24 @@ export default function Library() {
         ) : (
           <>
             <View style={{ paddingHorizontal: spacing.screenPadding }}>{header}</View>
-            <EmptyState
-              icon="grid-outline"
-              title="Aucun historique pour l'instant"
-              message="Marque un titre comme vu et il rejoindra ta bibliothèque, avec ta note."
-            />
+            {shelf === 'completed' ? (
+              <EmptyState
+                icon="grid-outline"
+                title="Aucun historique pour l'instant"
+                message="Marque un titre comme vu et il rejoindra ta bibliothèque, avec ta note."
+              />
+            ) : (
+              <EmptyState
+                icon="archive-outline"
+                title="Rien d'abandonné"
+                message="Un titre que tu abandonnes reste ici, avec ta progression."
+              />
+            )}
           </>
         )
       ) : (
         <FlatList
-          data={completed}
+          data={shelved}
           keyExtractor={(item) => item.id}
           numColumns={cols}
           ListHeaderComponent={header}
@@ -207,12 +248,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     borderRadius: 16,
     borderWidth: 1,
+    justifyContent: 'center',
     paddingVertical: 8,
     marginBottom: 16,
   },
-  counter: { width: '33.33%', alignItems: 'center', paddingVertical: 10 },
+  counter: { width: '25%', alignItems: 'center', paddingVertical: 10 },
   counterValue: { fontSize: 22, fontWeight: '800' },
   counterLabel: { fontSize: 12, marginTop: 2 },
+  shelves: { flexDirection: 'row', borderRadius: 12, padding: 4, marginBottom: 12 },
+  shelf: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   sorts: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
   chipText: { fontSize: 13, fontWeight: '600' },

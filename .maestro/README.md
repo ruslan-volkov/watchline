@@ -46,6 +46,8 @@ pas écraser une vraie installation de « Watchline ».
 - `status-by-hand.yaml` : passer une série à « Vu » à la main coche tous ses épisodes et
   propose la note ; refusé tant que des épisodes ne sont pas diffusés ; « Annuler » après
   « Celui-ci + les précédents » remet la série « À voir ».
+- `dropped.yaml` : une série « Abandonné » quitte la watchlist et « À rattraper », apparaît
+  dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent

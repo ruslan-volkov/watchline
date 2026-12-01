@@ -4,13 +4,14 @@
 -- production does, and set the clock through `app.now`.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(39);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
-  ('00000000-0000-0000-0000-00000000000b', 'bob@test.local');
+  ('00000000-0000-0000-0000-00000000000b', 'bob@test.local'),
+  ('00000000-0000-0000-0000-00000000000c', 'carol@test.local');
 update public.profiles set timezone = 'Europe/Paris'
-  where id = '00000000-0000-0000-0000-00000000000a';
+  where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000c');
 update public.profiles set timezone = 'America/Los_Angeles'
   where id = '00000000-0000-0000-0000-00000000000b';
 
@@ -311,6 +312,96 @@ select is(
   (select format('%s rating=%s snoozed=%s', status, rating, snoozed)
      from public.watch_entries where id = (select id from comete_entry)),
   'plan_to_watch rating=4.0 snoozed=t', 'the Rating and Paused are saved, the Status untouched');
+
+-- ============ Dropped ============
+-- Carol's entries. Dropping touches neither date; leaving Dropped follows the rules of the
+-- Status it goes to. Unmark leaves a Dropped Series Dropped, and Mark resumes it.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+
+-- A Movie through every transition to and from Dropped.
+select set_config('app.now', '2026-12-01 12:00:00+00', true);
+select public.set_status((select id from comete), 'watching');
+select set_config('app.now', '2026-12-02 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from comete), 'dropped') as r) x),
+  'dropped started=2026-12-01 finished= previous=watching',
+  'Watching → Dropped keeps started_at');
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from comete), 'plan_to_watch') as r) x),
+  'plan_to_watch started=2026-12-01 finished= previous=dropped',
+  'Dropped → Plan to Watch keeps started_at');
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from comete), 'dropped') as r) x),
+  'dropped started=2026-12-01 finished= previous=plan_to_watch',
+  'Plan to Watch → Dropped touches no date');
+select set_config('app.now', '2026-12-04 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from comete), 'watching') as r) x),
+  'watching started=2026-12-01 finished= previous=dropped',
+  'Dropped → Watching keeps the first started_at');
+select public.set_status((select id from comete), 'dropped');
+select set_config('app.now', '2026-12-05 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from comete), 'completed') as r) x),
+  'completed started=2026-12-01 finished=2026-12-05 previous=dropped',
+  'Dropped → Completed sets finished_at today');
+
+-- Bureau 14: Completed on 1 December, then Dropped.
+select set_config('app.now', '2026-12-01 12:00:00+00', true);
+select public.set_status((select id from bureau), 'completed');
+select set_config('app.now', '2026-12-03 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from bureau), 'dropped') as r) x),
+  'dropped started=2026-12-01 finished=2026-12-01 previous=completed',
+  'Completed → Dropped keeps both dates');
+select set_config('app.now', '2026-12-04 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.set_status((select id from bureau), 'dropped') as r) x),
+  'dropped started=2026-12-01 finished=2026-12-01 previous=dropped',
+  'setting Dropped again changes nothing');
+select is(
+  (select pg_temp.entry_of(r) || ' marks=' || array_to_string(pg_temp.marks_of(r), ',')
+     from (select public.unmark_episodes((select id from bureau),
+             '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]') as r) x),
+  'dropped started=2026-12-01 finished=2026-12-01 marks=',
+  'Unmarking leaves a Dropped Series Dropped, with its dates');
+select set_config('app.now', '2026-12-05 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.mark_episodes((select id from bureau),
+             '[{"season_number": 1, "episode_number": 1}]') as r) x),
+  'watching started=2026-12-01 finished= previous=dropped',
+  'a Mark resumes a Dropped Series: Watching, started_at kept, the old finished_at cleared');
+select public.set_status((select id from bureau), 'dropped');
+select set_config('app.now', '2026-12-06 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.mark_episodes((select id from bureau),
+             '[{"season_number": 1, "episode_number": 2}]') as r) x),
+  'completed started=2026-12-01 finished=2026-12-06 previous=dropped',
+  'a Mark that leaves no numbered Episode unmarked takes a Dropped Series to Completed');
+
+-- Les Veilleurs: Dropped before ever starting it.
+select set_config('app.now', '2026-12-10 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || coalesce(r->>'previous_status', 'null')
+     from (select public.set_status((select id from veilleurs), 'dropped') as r) x),
+  'dropped started= finished= previous=null',
+  'Dropped on an untracked Media tracks it with no dates');
+select set_config('app.now', '2026-12-11 12:00:00+00', true);
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
+     from (select public.mark_episodes((select id from veilleurs),
+             '[{"season_number": 1, "episode_number": 1}]') as r) x),
+  'watching started=2026-12-11 finished= previous=dropped',
+  'a Mark on a Dropped Series never started sets started_at today');
 
 select * from finish();
 rollback;

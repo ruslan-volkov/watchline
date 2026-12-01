@@ -347,8 +347,9 @@ export default function Timeline() {
       }
     }
     for (const e of entries ?? []) {
-      // Skip snoozed, already-watched, and undated titles.
-      if (e.snoozed || e.status === 'completed' || !e.media.release_date) continue;
+      // Skip snoozed, already-watched, dropped and undated titles.
+      if (e.snoozed || e.status === 'completed' || e.status === 'dropped') continue;
+      if (!e.media.release_date) continue;
       // Watching series are represented by their episodes above, not the premiere.
       if (e.media.media_type === 'tv' && e.status === 'watching') continue;
       items.push({
@@ -365,7 +366,8 @@ export default function Timeline() {
     return items;
   }, [entries, cards]);
 
-  const hasContent = (entries?.length ?? 0) > 0;
+  // Dropped titles live in the Library only: they alone don't fill Home.
+  const hasContent = (entries ?? []).some((e) => e.status !== 'dropped');
 
   return (
     <Screen padded={false}>

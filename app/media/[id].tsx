@@ -39,7 +39,7 @@ import { statusLabels } from '@/theme/tokens';
 import { airDateLabel } from '@/utils/timeGrouping';
 import type { MediaType, WatchStatus } from '@/media/types';
 
-const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
+const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
 export default function MediaDetail() {
   const { colors, scheme } = useTheme();
@@ -394,6 +394,8 @@ export default function MediaDetail() {
                 accessibilityState={{ selected: active }}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[
                     styles.segmentText,
                     { color: active ? colors.textPrimary : colors.textSecondary },
@@ -709,6 +711,7 @@ const styles = StyleSheet.create({
   segmentItem: {
     flex: 1,
     height: 38,
+    paddingHorizontal: 4,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',

@@ -19,7 +19,11 @@ export default function Paused() {
   const { data: entries, isLoading } = useWatchEntries();
   const { update } = useEntryMutations('paused');
 
-  const paused = useMemo(() => (entries ?? []).filter((e) => e.snoozed), [entries]);
+  // A Dropped entry keeps its Paused flag but lives in the Library, not here.
+  const paused = useMemo(
+    () => (entries ?? []).filter((e) => e.snoozed && e.status !== 'dropped'),
+    [entries],
+  );
 
   const openMedia = (tmdbId: number, type: MediaType) => {
     track('media_opened', { media_type: type, tmdb_id: tmdbId, source: 'paused' });

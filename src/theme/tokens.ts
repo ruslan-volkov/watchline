@@ -81,11 +81,13 @@ export const statusColors: Record<ColorScheme, Record<WatchStatus, StatusColor>>
     plan_to_watch: { bg: '#E2EAF4', fg: '#3D6491' },
     watching: { bg: '#DDF0E6', fg: '#2F7D52' },
     completed: { bg: '#F1E7DA', fg: '#8A6A3E' },
+    dropped: { bg: '#ECE9E5', fg: '#6B645C' },
   },
   dark: {
     plan_to_watch: { bg: '#24303F', fg: '#93B7DC' },
     watching: { bg: '#1F3A2C', fg: '#7FD1A0' },
     completed: { bg: '#3A3122', fg: '#D6B888' },
+    dropped: { bg: '#2E2A26', fg: '#B3AAA0' },
   },
 };
 
@@ -93,6 +95,7 @@ export const statusLabels: Record<WatchStatus, string> = {
   plan_to_watch: 'À voir',
   watching: 'En cours',
   completed: 'Vu',
+  dropped: 'Abandonné',
 };
 
 /** Spacing scale that shifts with density — same components, two rhythms. */
