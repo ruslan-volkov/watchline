@@ -559,6 +559,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      remove_entry: { Args: { p_media_id: string }; Returns: undefined }
       search_profiles: {
         Args: { q: string }
         Returns: {

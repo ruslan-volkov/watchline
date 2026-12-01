@@ -144,8 +144,10 @@ export function unmarkEpisodes(mediaId: string, episodes: MarkRef[]): Promise<En
   return changeMarks('unmark_episodes', mediaId, episodes);
 }
 
-export async function deleteEntry(entryId: string): Promise<void> {
-  const { error } = await supabase.from('watch_entries').delete().eq('id', entryId);
+/** Stops tracking a Media: removes the user's entry with its Marks and notes. Nothing
+ *  happens when the Media isn't tracked. */
+export async function removeEntry(mediaId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_entry', { p_media_id: mediaId });
   if (error) throw error;
 }
 
