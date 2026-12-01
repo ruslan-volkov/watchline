@@ -37,10 +37,10 @@ const synced = call('POST', '/functions/v1/sync-media', token, {
   ref: { mediaType: 'tv', tmdbId: 200002 },
   maxAgeHours: 24,
 });
-call('POST', '/rest/v1/watch_entries', token, {
-  user_id: id,
-  media_id: synced.mediaId,
-  status: 'watching',
+// Status only moves through the transition functions (0028), as in the app.
+call('POST', '/rest/v1/rpc/set_status', token, {
+  p_media_id: synced.mediaId,
+  p_status: 'watching',
 });
 
 output.friendName = name;

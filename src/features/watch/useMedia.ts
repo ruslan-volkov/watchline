@@ -10,10 +10,12 @@ import {
   type SyncErrorKind,
   syncMedia,
 } from '@/features/media/syncMedia';
+import type { WatchStatus } from '@/media/types';
 import { fetchMediaCopy } from './api';
-import { MarkError } from './markError';
+import { EntryError } from './entryError';
 import { type MarkRef, seriesProgress } from './seriesProgress';
 import { useMarkEpisodes } from './useMarkEpisodes';
+import { useTrack } from './useTrack';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
 import { watchKeys } from './watchKeys';
@@ -97,15 +99,25 @@ export function useMedia(ref: CatalogueRef) {
     (episodes: MarkRef[], mode: MarkMode = 'manual') =>
       mediaId
         ? actions.mark({ mediaId, entryId, episodes, mode })
-        : Promise.reject(new MarkError('not_synced', [])),
+        : Promise.reject(new EntryError('not_synced', [])),
     [actions, mediaId, entryId],
   );
   const unmark = useCallback(
     (episodes: MarkRef[]) =>
       mediaId
         ? actions.unmark({ mediaId, entryId, episodes })
-        : Promise.reject(new MarkError('not_synced', [])),
+        : Promise.reject(new EntryError('not_synced', [])),
     [actions, mediaId, entryId],
+  );
+
+  const statusActions = useTrack('media_detail');
+  const setStatus = useCallback(
+    async (status: WatchStatus) => {
+      // Tracking a Media that has no copy yet syncs it first.
+      const id = mediaId ?? (await syncMedia({ ref: { mediaType, tmdbId } })).mediaId;
+      return statusActions.setStatus({ mediaId: id, status });
+    },
+    [statusActions, mediaId, mediaType, tmdbId],
   );
 
   return {
@@ -123,11 +135,17 @@ export function useMedia(ref: CatalogueRef) {
     isMarked: (ref: MarkRef) => markedKeys.has(`${ref.seasonNumber}-${ref.episodeNumber}`),
     /**
      * Marks Episodes; on an untracked Series this tracks it as Watching. The ticks move at
-     * once, the Status once the server answers. Rejects with a MarkError if refused, after
+     * once, the Status once the server answers. Rejects with a EntryError if refused, after
      * rolling the ticks back. `mode` only tags analytics: a Cascade, or a tick by hand.
      */
     mark,
     /** Takes back Marks, the same way. */
     unmark,
+    /**
+     * Sets the Status by hand, tracking the Media if needed; Completed on a Series Marks
+     * every Episode not yet Marked. Shown once the server answers. Resolves to the
+     * EntryChange; rejects with an EntryError (not_all_aired, not_synced) when refused.
+     */
+    setStatus,
   };
 }

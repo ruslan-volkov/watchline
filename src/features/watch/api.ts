@@ -1,9 +1,9 @@
-import { type CatalogueRef, syncMedia } from '@/features/media/syncMedia';
+import type { CatalogueRef } from '@/features/media/syncMedia';
 import { supabase } from '@/lib/supabase';
-import type { MediaSummary, WatchStatus } from '@/media/types';
+import type { WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
 import type { MediaCopy } from './mediaCopy';
-import { toMarkError } from './markError';
+import { toEntryError } from './entryError';
 import type { MarkRef } from './seriesProgress';
 
 export type MediaRow = Tables<'media'>;
@@ -41,43 +41,9 @@ export async function fetchEntries(userId: string): Promise<EntryWithMedia[]> {
   return ((data ?? []) as PostgrestEntryRow[]).map(toEntry);
 }
 
-interface AddParams {
-  userId: string;
-  summary: MediaSummary;
-  status: WatchStatus;
-}
-
-/**
- * Add (or move) a title to the user's list at the chosen status. The Media is synced
- * into the server-side copy first; when that fails, no entry is created.
- */
-export async function addEntry({ userId, summary, status }: AddParams): Promise<EntryWithMedia> {
-  const { mediaId } = await syncMedia({
-    ref: { mediaType: summary.mediaType, tmdbId: summary.tmdbId },
-  });
-  const today = new Date().toISOString().slice(0, 10);
-  const { data, error } = await supabase
-    .from('watch_entries')
-    .upsert(
-      {
-        user_id: userId,
-        media_id: mediaId,
-        status,
-        started_at: status === 'watching' ? today : null,
-        finished_at: status === 'completed' ? today : null,
-      },
-      { onConflict: 'user_id,media_id' },
-    )
-    .select(ENTRY_SELECT)
-    .single();
-  if (error) throw error;
-  return toEntry(data as PostgrestEntryRow);
-}
-
-/** The entry fields a user can edit; update_entry (0021) reads exactly these keys. */
-export type EntryPatch = Partial<
-  Pick<EntryWithMedia, 'status' | 'rating' | 'notes' | 'started_at' | 'finished_at' | 'snoozed'>
->;
+/** The entry fields update_entry (0028) edits: Rating, notes and Paused. A Status only
+ *  moves through setStatus, trackMedia, markEpisodes and unmarkEpisodes. */
+export type EntryPatch = Partial<Pick<EntryWithMedia, 'rating' | 'notes' | 'snoozed'>>;
 
 interface UpdateParams {
   entryId: string;
@@ -103,7 +69,7 @@ export async function updateEntry({ entryId, patch }: UpdateParams): Promise<Ent
 /** A Mark as the database stores it. */
 export type MarkRow = Tables<'episode_progress'>;
 
-/** What a Status-moving action returns (0025): the entry after it, its Marks, and the
+/** What a Status-moving action returns (0025, 0028): the entry after it, its Marks, and the
  *  Status before it (null when the action created the entry). */
 export interface EntryChange {
   entry: WatchEntryRow;
@@ -115,6 +81,11 @@ interface RawEntryChange {
   entry: WatchEntryRow;
   marks: MarkRow[];
   previous_status: WatchStatus | null;
+}
+
+function toEntryChange(data: unknown): EntryChange {
+  const raw = data as RawEntryChange;
+  return { entry: raw.entry, marks: raw.marks, previousStatus: raw.previous_status };
 }
 
 async function changeMarks(
@@ -129,21 +100,45 @@ async function changeMarks(
       episode_number: e.episodeNumber,
     })),
   });
-  if (error) throw toMarkError(error);
-  const raw = data as unknown as RawEntryChange;
-  return { entry: raw.entry, marks: raw.marks, previousStatus: raw.previous_status };
+  if (error) throw toEntryError(error);
+  return toEntryChange(data);
+}
+
+async function changeStatus(
+  fn: 'set_status' | 'track_media',
+  mediaId: string,
+  status: WatchStatus,
+): Promise<EntryChange> {
+  const { data, error } = await supabase.rpc(fn, { p_media_id: mediaId, p_status: status });
+  if (error) throw toEntryError(error);
+  return toEntryChange(data);
+}
+
+/**
+ * Sets a Status by hand, in one transaction, tracking the Media if it isn't yet. Completed
+ * on a Series Marks every Episode not yet Marked. Throws an EntryError when the database
+ * refuses (not_synced, not_all_aired), and saves nothing then.
+ */
+export function setStatus(mediaId: string, status: WatchStatus): Promise<EntryChange> {
+  return changeStatus('set_status', mediaId, status);
+}
+
+/** Adds a Media at a Status, as setStatus would. A Media already tracked comes back as it
+ *  is: its Status, dates and Marks are kept, and `previousStatus` is its own Status. */
+export function trackMedia(mediaId: string, status: WatchStatus): Promise<EntryChange> {
+  return changeStatus('track_media', mediaId, status);
 }
 
 /**
  * Marks Episodes of a Series and moves its Status, in one database transaction. Tracks the
- * Series as Watching when it isn't yet. Throws a MarkError when the database refuses
+ * Series as Watching when it isn't yet. Throws a EntryError when the database refuses
  * (not_synced, not_in_catalogue, not_aired), and saves nothing then.
  */
 export function markEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
   return changeMarks('mark_episodes', mediaId, episodes);
 }
 
-/** Takes back Marks and moves the Status, in one transaction. MarkError entry_not_found
+/** Takes back Marks and moves the Status, in one transaction. EntryError entry_not_found
  *  when the Media isn't tracked. */
 export function unmarkEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
   return changeMarks('unmark_episodes', mediaId, episodes);

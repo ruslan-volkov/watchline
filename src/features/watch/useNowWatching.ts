@@ -4,9 +4,10 @@ import { Alert } from 'react-native';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
-import { type EntryWithMedia, fetchMediaCopy } from './api';
+import { type EntryChange, type EntryWithMedia, fetchMediaCopy } from './api';
 import { type NowWatchingCardView, nowWatchingCard } from './nowWatchingCard';
-import { markErrorMessage } from './markError';
+import { entryErrorMessage } from './entryError';
+import { justCompleted } from './justCompleted';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
@@ -30,10 +31,16 @@ export interface NowWatchingCardData extends NowWatchingCardView {
  * a `markNext` action for the Next Episode once it has Aired.
  *
  * The copies and Marks are read under the same keys as the detail screen's, so a Mark
- * made on one shows on the other.
+ * made on one shows on the other. `onCompleted` is called when a `markNext` has just made
+ * the Series Completed, so the screen can offer the Rating sheet.
  */
-export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boolean } {
+export function useNowWatching(
+  onCompleted?: (change: EntryChange, entry: EntryWithMedia) => void,
+): { cards: NowWatchingCardData[]; isLoading: boolean } {
   const { data: entries } = useWatchEntries();
+  // Kept in a ref, so a new callback each render doesn't rebuild every card.
+  const completed = useRef(onCompleted);
+  completed.current = onCompleted;
   const qc = useQueryClient();
   const { mark } = useMarkEpisodes();
   const today = useToday();
@@ -97,7 +104,12 @@ export function useNowWatching(): { cards: NowWatchingCardData[]; isLoading: boo
                     { seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber },
                   ],
                   mode: 'next',
-                }).catch((e: unknown) => Alert.alert('Épisode non marqué', markErrorMessage(e)));
+                }).then(
+                  (change) => {
+                    if (justCompleted(change)) completed.current?.(change, entry);
+                  },
+                  (e: unknown) => Alert.alert('Épisode non marqué', entryErrorMessage(e)),
+                );
               }
             : null,
       };

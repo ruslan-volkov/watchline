@@ -2,14 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { track, type MarkMode } from '@/lib/analytics';
-import {
-  type EntryChange,
-  type EntryWithMedia,
-  type MarkRow,
-  markEpisodes,
-  unmarkEpisodes,
-} from './api';
+import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
 import type { MarkRef } from './seriesProgress';
+import { useSettleEntryChange } from './useSettleEntryChange';
 import { useToday } from './useToday';
 import { watchKeys } from './watchKeys';
 
@@ -37,7 +32,7 @@ const sameEpisode = (row: MarkRow, ref: MarkRef) =>
  * Only the Marks change on screen before the server replies: they are written into the
  * entry's Marks straight away (so ticks and Progress move at once) and rolled back if the
  * server refuses. The Status is shown once the server has returned it. Both reject with a
- * MarkError, carrying the reason, when the database refused.
+ * EntryError, carrying the reason, when the database refused.
  */
 export function useMarkEpisodes() {
   const qc = useQueryClient();
@@ -67,18 +62,7 @@ export function useMarkEpisodes() {
     [qc],
   );
 
-  /** Writes what the server returned, then refreshes the lists built from it. */
-  const settle = useCallback(
-    (change: EntryChange) => {
-      qc.setQueryData(watchKeys.progress(change.entry.id), change.marks);
-      qc.setQueryData<EntryWithMedia[]>(watchKeys.entries(), (list) =>
-        list?.map((e) => (e.id === change.entry.id ? { ...e, ...change.entry } : e)),
-      );
-      void qc.invalidateQueries({ queryKey: watchKeys.entries() });
-      void qc.invalidateQueries({ queryKey: watchKeys.progressAllAny() });
-    },
-    [qc],
-  );
+  const settle = useSettleEntryChange();
 
   const mark = useMutation({
     mutationFn: ({ mediaId, episodes }: MarkVars) => markEpisodes(mediaId, episodes),

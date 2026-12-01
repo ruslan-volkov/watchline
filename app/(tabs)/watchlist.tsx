@@ -8,11 +8,13 @@ import { CardRow } from '@/components/CardRow';
 import { Collapsible } from '@/components/Collapsible';
 import { EmptyState } from '@/components/EmptyState';
 import { Fab } from '@/components/Fab';
+import { RatingSheet } from '@/components/RatingSheet';
 import { Screen } from '@/components/Screen';
 import { SkeletonList } from '@/components/SkeletonRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
@@ -97,7 +99,16 @@ export default function Watchlist() {
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
-  const { cards } = useNowWatching();
+  const { update } = useEntryMutations('watchlist');
+  // Marking the last Episode from a card offers the Rating sheet, as everywhere else.
+  const [ratingFor, setRatingFor] = useState<{ entryId: string; title: string } | null>(null);
+  const { cards } = useNowWatching((change, entry) =>
+    setRatingFor({ entryId: change.entry.id, title: entry.media.title }),
+  );
+  const submitRating = (rating: number | null, notes: string | null) => {
+    if (ratingFor) update.mutate({ entryId: ratingFor.entryId, patch: { rating, notes } });
+    setRatingFor(null);
+  };
   const [filter, setFilter] = useState<Filter>('all');
   const [enCoursOpen, setEnCoursOpen] = useState(true);
   const [aVoirOpen, setAVoirOpen] = useState(true);
@@ -215,6 +226,12 @@ export default function Watchlist() {
         </ScrollView>
       )}
       <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
+      <RatingSheet
+        visible={!!ratingFor}
+        title={ratingFor?.title ?? ''}
+        onSubmit={submitRating}
+        onSkip={() => setRatingFor(null)}
+      />
     </Screen>
   );
 }

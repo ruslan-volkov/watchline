@@ -1,38 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAuth } from '@/contexts/AuthContext';
 import { track, type Surface } from '@/lib/analytics';
-import type { MediaSummary, WatchStatus } from '@/media/types';
-import { addEntry, deleteEntry, type EntryPatch, updateEntry } from './api';
+import { deleteEntry, type EntryPatch, updateEntry } from './api';
 import { watchKeys } from './watchKeys';
 
 /**
- * Add/move, update, and delete entries; all refresh the user's watch data.
+ * Rate, pause and delete entries; all refresh the user's watch data. Adding a Media and
+ * changing a Status go through useTrack, useMedia and useMarkEpisodes.
  *
  * `surface` is where the hook is mounted ("search", "home", …). It rides along
  * on every analytics event from here, so the same action can be compared
  * between the places it's offered from, without each call site repeating it.
  */
 export function useEntryMutations(surface: Surface) {
-  const { session } = useAuth();
   const qc = useQueryClient();
-  const userId = session?.user.id;
 
   const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
-
-  const add = useMutation({
-    mutationFn: (vars: { summary: MediaSummary; status: WatchStatus }) =>
-      addEntry({ userId: userId as string, summary: vars.summary, status: vars.status }),
-    onSuccess: (_data, vars) => {
-      invalidate();
-      track('entry_added', {
-        media_type: vars.summary.mediaType,
-        status: vars.status,
-        tmdb_id: vars.summary.tmdbId,
-        source: surface,
-      });
-    },
-  });
 
   const update = useMutation({
     mutationFn: (vars: { entryId: string; patch: EntryPatch }) => updateEntry(vars),
@@ -41,9 +24,6 @@ export function useEntryMutations(surface: Surface) {
       // One patch can carry several kinds of change (the rating sheet writes
       // rating + notes together), so report each dimension it touched.
       const { patch } = vars;
-      if (patch.status !== undefined) {
-        track('entry_status_changed', { status: patch.status, source: surface });
-      }
       if (patch.rating !== undefined || patch.notes !== undefined) {
         track('entry_rated', {
           rating: patch.rating ?? null,
@@ -65,5 +45,5 @@ export function useEntryMutations(surface: Surface) {
     },
   });
 
-  return { add, update, remove };
+  return { update, remove };
 }
