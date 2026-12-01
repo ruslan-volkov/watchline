@@ -14,13 +14,13 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 # Opening the detail screen syncs the Series into the copy, then lists its Seasons.
 - tapOn: .*, Les Veilleurs, Série.*
 - extendedWaitUntil:
-    visible: Saison 1
+    visible: .*Saison 1.*
     timeout: 20000
-- assertVisible: Saison 2
+- assertVisible: .*Saison 2.*
 
 # Nothing watched yet: every Season starts closed.
 - assertNotVisible: .*Première ronde.*
-- tapOn: Saison 1
+- tapOn: .*Saison 1.*
 - tapOn: .*Première ronde.*
 # Ticking an untracked Series tracks it; Progress counts the undated Season 2 too.
 - extendedWaitUntil:
