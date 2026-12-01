@@ -50,13 +50,14 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
 # The Library counts it and lists it under « Abandonné ».
 - tapOn: Bibliothèque, tab.*
 - tapOn: Abandonné
+# A poster cell is one accessibility element (« L, Les Veilleurs, Non notée »).
 - extendedWaitUntil:
-    visible: Les Veilleurs
+    visible: .*Les Veilleurs, Non notée.*
     timeout: 10000
 - takeScreenshot: dropped-library
 
 # Marking the Next Episode resumes it: Watching again.
-- tapOn: Les Veilleurs
+- tapOn: .*Les Veilleurs, Non notée.*
 - extendedWaitUntil:
     visible: .*Salle 12.*
     timeout: 20000
