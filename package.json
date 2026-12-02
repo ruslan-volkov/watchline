@@ -65,5 +65,8 @@
     "format": "biome format --write .",
     "prepare": "lefthook install"
   },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
   "private": true
 }

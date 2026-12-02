@@ -29,6 +29,8 @@ hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirm
 
 ## Run
 
+Needs Node 22 (pinned in [`.nvmrc`](.nvmrc)).
+
 ```bash
 npm install --legacy-peer-deps
 npm start
