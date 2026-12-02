@@ -9,24 +9,24 @@ import { useRecommendations } from '@/features/recommendations/useRecommendation
 import {
   FLOATING_TAB_BAR_HEIGHT,
   FLOATING_TAB_BAR_MARGIN,
-  floatingTabBarClip,
+  floatingTabBarBackground,
   tabBarBottomOffset,
 } from '@/theme/layout';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 /**
- * Filled icon when the tab is active, outline when not. The tab bar hands back the tint
- * colors set below, which are theme hex strings; Ionicons doesn't take RN's wider
- * ColorValue (null and number since RN 0.88).
+ * The tab bar hands back the tint colors set below, which are theme hex strings. Ionicons
+ * doesn't take RN's wider ColorValue (null and number since RN 0.88).
  */
+function iconColor(color: ColorValue): string | undefined {
+  return typeof color === 'string' ? color : undefined;
+}
+
+/** Filled icon when the tab is active, outline when not. */
 function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
-    <Ionicons
-      name={focused ? active : inactive}
-      size={24}
-      color={typeof color === 'string' ? color : undefined}
-    />
+    <Ionicons name={focused ? active : inactive} size={24} color={iconColor(color)} />
   );
 }
 
@@ -113,5 +113,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  blurWrap: floatingTabBarClip,
+  blurWrap: floatingTabBarBackground,
 });
