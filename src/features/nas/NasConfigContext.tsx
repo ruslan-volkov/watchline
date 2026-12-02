@@ -9,6 +9,7 @@ import {
   type ArrService,
   type NasConfig,
 } from './config';
+import { nasKeys } from './nasKeys';
 
 // Read once at the root so every screen sees the same config. Deliberately not
 // React Query: its cache is persisted in clear, and this holds the API keys.
@@ -45,7 +46,7 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
       await saveArrConfig(service, next);
       setConfig((c) => ({ ...c, [service]: next }));
       // States read from the old address no longer apply.
-      qc.removeQueries({ queryKey: ['nas'] });
+      qc.removeQueries({ queryKey: nasKeys.all });
     },
     [qc],
   );
@@ -57,7 +58,7 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
         const { [service]: _removed, ...rest } = c;
         return rest;
       });
-      qc.removeQueries({ queryKey: ['nas'] });
+      qc.removeQueries({ queryKey: nasKeys.all });
     },
     [qc],
   );

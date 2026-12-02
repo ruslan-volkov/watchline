@@ -9,8 +9,7 @@ import {
   type FriendProfile,
   type FriendshipWithProfiles,
 } from './api';
-
-export const friendshipsKey = ['friendships'] as const;
+import { friendKeys } from './friendKeys';
 
 export interface AcceptedFriend {
   friendship: FriendshipWithProfiles;
@@ -32,7 +31,7 @@ export function useFriends() {
   const me = session?.user.id;
 
   const query = useQuery({
-    queryKey: friendshipsKey,
+    queryKey: friendKeys.friendships(),
     queryFn: fetchFriendships,
     enabled: !!me,
   });
@@ -82,7 +81,7 @@ export function useFriends() {
   );
 
   const activityQuery = useQuery({
-    queryKey: ['friend_activity', friendIds],
+    queryKey: friendKeys.activity(friendIds),
     queryFn: () => fetchFriendActivity(friendIds),
     enabled: friendIds.length > 0,
   });

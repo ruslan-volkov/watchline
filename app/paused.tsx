@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { useTheme } from '@/contexts/ThemeContext';
+import { pausedEntries } from '@/features/watch/pausedEntries';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
@@ -19,7 +20,7 @@ export default function Paused() {
   const { data: entries, isLoading } = useWatchEntries();
   const { update } = useEntryMutations('paused');
 
-  const paused = useMemo(() => (entries ?? []).filter((e) => e.snoozed), [entries]);
+  const paused = useMemo(() => pausedEntries(entries ?? []), [entries]);
 
   const openMedia = (tmdbId: number, type: MediaType) => {
     track('media_opened', { media_type: type, tmdb_id: tmdbId, source: 'paused' });

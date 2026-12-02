@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { ensureMedia } from '@/features/watch/api';
-import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { syncMedia } from '@/features/media/syncMedia';
+import { useTrack } from '@/features/watch/useTrack';
 import { track } from '@/lib/analytics';
 import type { MediaSummary } from '@/media/types';
 import {
@@ -13,15 +13,15 @@ import {
   sendRecommendation,
 } from './api';
 import { mediaSummary, type RecommendationItem } from './feed';
-import { recommendationsKey } from './useRecommendations';
+import { recommendationKeys } from './recommendationKeys';
 
 /** Send, nudge, add and dismiss; all refresh the feed. */
 export function useRecommendationMutations() {
   const qc = useQueryClient();
-  const { add } = useEntryMutations('recommendations');
+  const { add } = useTrack('recommendations');
 
   const invalidate = useCallback(
-    () => qc.invalidateQueries({ queryKey: recommendationsKey }),
+    () => qc.invalidateQueries({ queryKey: recommendationKeys.all }),
     [qc],
   );
 
@@ -31,8 +31,10 @@ export function useRecommendationMutations() {
       recipientIds: string[];
       message: string | null;
     }) => {
-      const media = await ensureMedia(vars.summary);
-      await sendRecommendation(media.id, vars.recipientIds, vars.message);
+      const { mediaId } = await syncMedia({
+        ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId },
+      });
+      await sendRecommendation(mediaId, vars.recipientIds, vars.message);
     },
     onSuccess: (_result, vars) => {
       invalidate();
@@ -56,7 +58,8 @@ export function useRecommendationMutations() {
 
   const addToList = useMutation({
     mutationFn: async (item: RecommendationItem) => {
-      await add.mutateAsync({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' });
+      // A Media already tracked keeps its Status.
+      await add({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' });
       await markAdded(item.rec.id);
     },
     onSuccess: invalidate,

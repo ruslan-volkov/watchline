@@ -2,7 +2,9 @@
 
 Parcours utilisateur joués sur le simulateur iOS, contre un Supabase **local** (Docker) —
 jamais contre la prod. Sans jeton TMDB dans le build, la recherche répond depuis
-`src/media/mock.ts`, donc les titres sont stables.
+`src/media/mock.ts`, donc les titres sont stables. L'Edge Function `sync-media`, servie sans
+jeton TMDB, copie ces mêmes titres depuis `supabase/functions/sync-media/fixtures.ts` : ajouter
+un titre marche sur une base locale vide.
 
 ## Prérequis (une fois)
 
@@ -37,6 +39,15 @@ pas écraser une vraie installation de « Watchline ».
   retour, puis relance.
 - `rating-notes.yaml` : note d'un titre vu avec un commentaire, visible sur la fiche, puis
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
+- `series-progress.yaml` : la fiche d'une série lit ses saisons et sa progression dans la
+  copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
+- `now-watching.yaml` : une série suivie « En cours » apparaît dans la watchlist et dans « À
+  rattraper » avec sa progression lue dans la copie du Catalogue ; on y coche le prochain épisode.
+- `status-by-hand.yaml` : passer une série à « Vu » à la main coche tous ses épisodes et
+  propose la note ; refusé tant que des épisodes ne sont pas diffusés ; « Annuler » après
+  « Celui-ci + les précédents » remet la série « À voir ».
+- `dropped.yaml` : une série « Abandonné » quitte la watchlist et « À rattraper », apparaît
+  dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent

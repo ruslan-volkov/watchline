@@ -131,9 +131,9 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 set local role authenticated;
 select public.update_entry('22222222-2222-2222-2222-22222222222c',
-  '{"status": "completed", "rating": 3, "notes": "first notes"}');
-select is((select status::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222c'),
-  'completed', 'update_entry applies the rest of the patch with the notes');
+  '{"snoozed": true, "rating": 3, "notes": "first notes"}');
+select is((select snoozed::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222c'),
+  'true', 'update_entry applies the rest of the patch with the notes');
 select is((select notes from public.watch_entry_notes),
   'first notes', 'update_entry creates the notes row on an entry that had none');
 reset role;

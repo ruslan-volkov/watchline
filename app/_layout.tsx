@@ -13,9 +13,10 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
+import { EntryError } from '@/features/watch/entryError';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
-import { QUERY_CACHE_MAX_AGE, queryPersister } from '@/lib/queryPersist';
+import { queryPersistOptions } from '@/lib/queryPersist';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
 const SPLASH_LIGHT = '#F5C518';
@@ -33,9 +34,11 @@ SplashScreen.setOptions({ fade: true, duration: 250 });
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
   // Screens fire mutations without their own error handling, so a failed write
-  // (rejected insert, network drop) would otherwise vanish silently.
+  // (rejected insert, network drop) would otherwise vanish silently. A refusal by the
+  // database's rules (EntryError) is explained by the screen that asked, with its reason.
   mutationCache: new MutationCache({
     onError: (error) => {
+      if (error instanceof EntryError) return;
       console.warn('[mutation]', error);
       Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
     },
@@ -110,18 +113,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{
-            persister: queryPersister,
-            maxAge: QUERY_CACHE_MAX_AGE,
-            // Only successful queries are worth restoring; a failed fetch should
-            // retry on the next launch, not come back as stale truth.
-            dehydrateOptions: {
-              shouldDehydrateQuery: (query) => query.state.status === 'success',
-            },
-          }}
-        >
+        <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
           <AuthProvider>
             <ThemeProvider>
               <DensityProvider>

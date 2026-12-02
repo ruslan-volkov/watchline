@@ -1,0 +1,82 @@
+appId: com.rvolkov.watchline.dev
+name: Set a Status by hand, and undo a Cascade
+# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
+# « Bureau 14 » (fixture 200002) is Ended, its 6 Episodes have all Aired. « Les Veilleurs »
+# (200005) is Running with an undated Season 2, so it can't be Completed yet.
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    text: Rechercher un film ou une série
+- inputText: Bureau 14
+- tapOn: .*, Bureau 14, Série.*
+- extendedWaitUntil:
+    visible: .*Saison 1.*
+    timeout: 20000
+
+# Completed by hand Marks every Episode and offers the Rating sheet.
+- tapOn: Vu
+- tapOn:
+    text: Not Now|Pas maintenant
+    optional: true
+- extendedWaitUntil:
+    visible: Passer
+    timeout: 10000
+- tapOn: Passer
+- extendedWaitUntil:
+    visible: À jour
+    timeout: 10000
+- assertVisible: 6/6
+- assertVisible:
+    text: Vu
+    selected: true
+
+# Les Veilleurs has Episodes that haven't Aired: Completed is refused, and says why.
+- tapOn: Retour
+- tapOn: Bureau 14
+- eraseText
+- inputText: Les Veilleurs
+- tapOn: .*, Les Veilleurs, Série.*
+- extendedWaitUntil:
+    visible: .*Saison 1.*
+    timeout: 20000
+- tapOn: Vu
+- extendedWaitUntil:
+    visible: Statut non enregistré
+    timeout: 10000
+- tapOn: OK
+- assertNotVisible:
+    text: Vu
+    selected: true
+
+# Track it as Plan to Watch, then Mark S1E3 with the Episodes before it.
+- tapOn: À voir
+- extendedWaitUntil:
+    visible:
+      text: À voir
+      selected: true
+    timeout: 10000
+- tapOn: .*Le gardien-chef.*
+- tapOn: Celui-ci \+ les précédents
+- extendedWaitUntil:
+    visible: "Prochain : S1E4"
+    timeout: 10000
+- assertVisible:
+    text: En cours
+    selected: true
+
+# Undo takes the Marks back and puts the Series back to Plan to Watch.
+- tapOn: Annuler
+- extendedWaitUntil:
+    visible: "Prochain : S1E1"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: À voir
+      selected: true
+    timeout: 10000
+- assertVisible: 0/8
+- takeScreenshot: status-by-hand

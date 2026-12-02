@@ -9,18 +9,16 @@ import {
   removeFriendship,
   sendFriendRequest,
 } from './api';
-import { friendshipsKey } from './useFriends';
+import { friendKeys } from './friendKeys';
 
-/** Send / accept / remove friendships; all refresh the friendships list. */
+/** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {
   const { session } = useAuth();
   const qc = useQueryClient();
   const me = session?.user.id;
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: friendshipsKey });
-    qc.invalidateQueries({ queryKey: ['friend_activity'] });
-  };
+  // The whole feature, so an Unfriend also refreshes that Friend's open screen.
+  const invalidate = () => qc.invalidateQueries({ queryKey: friendKeys.all });
 
   const send = useMutation({
     mutationFn: (friendId: string) => sendFriendRequest(me as string, friendId),

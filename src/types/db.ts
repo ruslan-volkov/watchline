@@ -66,6 +66,38 @@ export type Database = {
           },
         ]
       }
+      episodes: {
+        Row: {
+          air_date: string | null
+          episode_number: number
+          media_id: string
+          season_number: number
+          title: string
+        }
+        Insert: {
+          air_date?: string | null
+          episode_number: number
+          media_id: string
+          season_number: number
+          title: string
+        }
+        Update: {
+          air_date?: string | null
+          episode_number?: number
+          media_id?: string
+          season_number?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_media_id_season_number_fkey"
+            columns: ["media_id", "season_number"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["media_id", "season_number"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           created_at: string
@@ -113,6 +145,10 @@ export type Database = {
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path: string | null
           release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
           title: string
           tmdb_id: number
         }
@@ -123,6 +159,10 @@ export type Database = {
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path?: string | null
           release_date?: string | null
+          run?: Database["public"]["Enums"]["media_run"] | null
+          sync_error?: string | null
+          sync_failed_at?: string | null
+          synced_at?: string | null
           title: string
           tmdb_id: number
         }
@@ -133,6 +173,10 @@ export type Database = {
           media_type?: Database["public"]["Enums"]["media_type"]
           poster_path?: string | null
           release_date?: string | null
+          run?: Database["public"]["Enums"]["media_run"] | null
+          sync_error?: string | null
+          sync_failed_at?: string | null
+          synced_at?: string | null
           title?: string
           tmdb_id?: number
         }
@@ -338,6 +382,35 @@ export type Database = {
           },
         ]
       }
+      seasons: {
+        Row: {
+          is_special: boolean | null
+          media_id: string
+          name: string
+          season_number: number
+        }
+        Insert: {
+          is_special?: boolean | null
+          media_id: string
+          name: string
+          season_number: number
+        }
+        Update: {
+          is_special?: boolean | null
+          media_id?: string
+          name?: string
+          season_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasons_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "media"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       watch_entries: {
         Row: {
           created_at: string
@@ -420,7 +493,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_media_snapshot: {
+        Args: { p_snapshot: Json }
+        Returns: {
+          backdrop_path: string | null
+          created_at: string
+          id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string | null
+          release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
+          title: string
+          tmdb_id: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "media"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
+      mark_episodes: {
+        Args: { p_episodes: Json; p_media_id: string }
+        Returns: Json
+      }
       push_recipients: {
         Args: {
           kind: Database["public"]["Enums"]["notification_kind"]
@@ -431,6 +532,34 @@ export type Database = {
           user_id: string
         }[]
       }
+      record_media_sync_failure: {
+        Args: {
+          p_error: string
+          p_media_type: Database["public"]["Enums"]["media_type"]
+          p_tmdb_id: number
+        }
+        Returns: {
+          backdrop_path: string | null
+          created_at: string
+          id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string | null
+          release_date: string | null
+          run: Database["public"]["Enums"]["media_run"] | null
+          sync_error: string | null
+          sync_failed_at: string | null
+          synced_at: string | null
+          title: string
+          tmdb_id: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "media"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      remove_entry: { Args: { p_media_id: string }; Returns: undefined }
       search_profiles: {
         Args: { q: string }
         Returns: {
@@ -438,6 +567,24 @@ export type Database = {
           id: string
           username: string
         }[]
+      }
+      set_status: {
+        Args: {
+          p_media_id: string
+          p_status: Database["public"]["Enums"]["watch_status"]
+        }
+        Returns: Json
+      }
+      track_media: {
+        Args: {
+          p_media_id: string
+          p_status: Database["public"]["Enums"]["watch_status"]
+        }
+        Returns: Json
+      }
+      unmark_episodes: {
+        Args: { p_episodes: Json; p_media_id: string }
+        Returns: Json
       }
       update_entry: {
         Args: { p_entry_id: string; p_patch: Json }
@@ -447,6 +594,7 @@ export type Database = {
     Enums: {
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
+      media_run: "unreleased" | "running" | "ended" | "canceled"
       media_type: "movie" | "tv"
       notification_kind:
         | "digest"
@@ -454,7 +602,7 @@ export type Database = {
         | "recommendation"
         | "download"
       theme_pref: "system" | "light" | "dark"
-      watch_status: "plan_to_watch" | "watching" | "completed"
+      watch_status: "plan_to_watch" | "watching" | "completed" | "dropped"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -587,6 +735,7 @@ export const Constants = {
     Enums: {
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
+      media_run: ["unreleased", "running", "ended", "canceled"],
       media_type: ["movie", "tv"],
       notification_kind: [
         "digest",
@@ -595,7 +744,7 @@ export const Constants = {
         "download",
       ],
       theme_pref: ["system", "light", "dark"],
-      watch_status: ["plan_to_watch", "watching", "completed"],
+      watch_status: ["plan_to_watch", "watching", "completed", "dropped"],
     },
   },
 } as const

@@ -2,11 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { track } from '@/lib/analytics';
 import { mediaProvider } from '@/media/provider';
 import type { MediaType } from '@/media/types';
 import { ArrError, describeArrError, fetchQualityProfiles } from './api';
 import { useNasConfig } from './NasConfigContext';
+import { nasKeys } from './nasKeys';
 import { getMovieState, requestMovie, type RequestResult } from './radarr';
 import { getSeriesStates, requestSeries, stateOfEpisodes, type SeriesScope } from './sonarr';
 import { isInFlight, NONE, type DownloadState } from './state';
@@ -36,7 +38,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
 
   // Sonarr knows shows by TVDB id, which TMDB maps for us.
   const tvdb = useQuery({
-    queryKey: ['tvdb_id', tmdbId],
+    queryKey: mediaKeys.tvdbId(tmdbId),
     queryFn: () => mediaProvider.getTvdbId(tmdbId),
     enabled: enabled && !isMovie,
     staleTime: Infinity,
@@ -46,7 +48,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
   // A NAS out of reach (away from home) fails once and shows no state, rather
   // than retrying a request that takes seconds to time out.
   const movieState = useQuery({
-    queryKey: ['nas', 'movie', tmdbId],
+    queryKey: nasKeys.movie(tmdbId),
     queryFn: () => getMovieState(serviceConfig!, tmdbId),
     enabled: enabled && isMovie,
     retry: false,
@@ -54,7 +56,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
     refetchInterval: (query) => (isInFlight(query.state.data) ? POLL_MS : false),
   });
   const seriesStates = useQuery({
-    queryKey: ['nas', 'series', tvdbId],
+    queryKey: nasKeys.series(tvdbId),
     queryFn: () => getSeriesStates(serviceConfig!, tvdbId!),
     enabled: enabled && !isMovie && tvdbId !== null,
     retry: false,
@@ -133,7 +135,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         result: result === 'requested' ? 'requested' : 'already_downloaded',
         custom_profile: profileId !== undefined,
       });
-      void qc.invalidateQueries({ queryKey: ['nas'] });
+      void qc.invalidateQueries({ queryKey: nasKeys.all });
       return {
         ok: true,
         message: result === 'requested' ? 'Demandé au NAS' : 'Déjà sur le NAS',

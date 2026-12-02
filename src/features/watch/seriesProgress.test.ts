@@ -1,0 +1,195 @@
+import { type MarkRef, seriesProgress } from './seriesProgress';
+import type { CopyEpisode, CopySeason, SeriesCopy } from './mediaCopy';
+
+const TODAY = '2026-12-01';
+
+const ep = (s: number, e: number, airDate: string | null = '2026-01-01'): CopyEpisode => ({
+  seasonNumber: s,
+  episodeNumber: e,
+  title: `Épisode ${e}`,
+  airDate,
+});
+
+const season = (n: number, episodes: CopyEpisode[]): CopySeason => ({
+  seasonNumber: n,
+  name: n === 0 ? 'Épisodes spéciaux' : `Saison ${n}`,
+  isSpecial: n === 0,
+  episodes,
+});
+
+const series = (seasons: CopySeason[], run: SeriesCopy['run'] = 'running'): SeriesCopy => ({
+  run,
+  seasons,
+});
+
+const marks = (...refs: [number, number][]) =>
+  refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
+
+/** S1: three aired Episodes. S2: one aired, one tomorrow, one with no Air Date. */
+const twoSeasons = series([
+  season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),
+  season(2, [ep(2, 1, '2026-11-24'), ep(2, 2, '2026-12-02'), ep(2, 3, null)]),
+]);
+
+const label = (e: CopyEpisode | null) => (e ? `S${e.seasonNumber}E${e.episodeNumber}` : null);
+
+describe('seriesProgress: watched and total', () => {
+  it.each([
+    ['nothing Marked', marks(), 0, 6],
+    ['some Marked', marks([1, 1], [1, 3]), 2, 6],
+    ['every Episode Marked', marks([1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]), 6, 6],
+  ])('%s', (_case, given, watched, total) => {
+    const p = seriesProgress(twoSeasons, given, TODAY);
+    expect([p.watched, p.total]).toEqual([watched, total]);
+  });
+});
+
+describe('seriesProgress: Next Episode', () => {
+  it.each([
+    ['nothing Marked: the first Episode', marks(), 'S1E1'],
+    ['in order', marks([1, 1], [1, 2]), 'S1E3'],
+    ['skipped Episodes never come back', marks([1, 3]), 'S2E1'],
+    ['across a Season, past a skipped one', marks([1, 1], [2, 1]), 'S2E2'],
+    ['one that has not Aired yet', marks([1, 1], [1, 2], [1, 3], [2, 1]), 'S2E2'],
+    ['one with no Air Date', marks([2, 2]), 'S2E3'],
+    ['none after the last Episode', marks([2, 3]), null],
+  ])('%s', (_case, given, next) => {
+    expect(label(seriesProgress(twoSeasons, given, TODAY).nextEpisode)).toBe(next);
+  });
+});
+
+describe('seriesProgress: Aired', () => {
+  const p = seriesProgress(twoSeasons, marks(), TODAY);
+
+  it.each([
+    ['earlier', '2026-11-24', true],
+    ['today', TODAY, true],
+    ['tomorrow', '2026-12-02', false],
+    ['no Air Date', null, false],
+  ])('an Episode dated %s', (_case, airDate, aired) => {
+    expect(p.isAired(ep(2, 1, airDate))).toBe(aired);
+  });
+
+  it.each([
+    ['nothing Marked', marks(), 4],
+    ['a skipped Episode still counts', marks([1, 2], [1, 3]), 2],
+    ['Episodes that have not Aired never count', marks([1, 1], [1, 2], [1, 3], [2, 1]), 0],
+  ])('counts Aired Episodes not yet Marked: %s', (_case, given, count) => {
+    expect(seriesProgress(twoSeasons, given, TODAY).airedUnwatched).toBe(count);
+  });
+
+  it('leaves Specials out of the Aired count', () => {
+    const withSpecials = series([season(0, [ep(0, 1)]), season(1, [ep(1, 1)])]);
+    expect(seriesProgress(withSpecials, marks(), TODAY).airedUnwatched).toBe(1);
+  });
+});
+
+describe('seriesProgress: waiting for a date', () => {
+  const caughtUp = marks([1, 1], [1, 2], [1, 3]);
+  const oneSeason = (run: SeriesCopy['run']) =>
+    series([season(1, [ep(1, 1), ep(1, 2), ep(1, 3)])], run);
+
+  it.each([
+    ['the Next Episode has no Air Date', twoSeasons, marks([2, 2]), true],
+    ['the Next Episode is dated', twoSeasons, marks([2, 1]), false],
+    ['the Next Episode has Aired', twoSeasons, marks([1, 1]), false],
+    ['caught up on a Running Series', oneSeason('running'), caughtUp, true],
+    ['caught up on an Unreleased Series', oneSeason('unreleased'), caughtUp, true],
+    ['caught up on an Ended Series', oneSeason('ended'), caughtUp, false],
+    ['caught up on a Canceled Series', oneSeason('canceled'), caughtUp, false],
+    ['caught up on a Series with no Run', oneSeason(null), caughtUp, false],
+  ])('%s', (_case, copy, given, waiting) => {
+    expect(seriesProgress(copy, given, TODAY).awaitingDate).toBe(waiting);
+  });
+});
+
+describe('seriesProgress: the Season to open by default', () => {
+  const withSpecials = series([season(0, [ep(0, 1)]), ...twoSeasons.seasons]);
+
+  it.each([
+    ['nothing Marked: the first Season with an Aired Episode', marks(), 1],
+    ['part-way through Season 1', marks([1, 1]), 1],
+    ['Season 1 done: the Season of the Next Episode', marks([1, 1], [1, 2], [1, 3]), 2],
+    ['a skipped Episode does not hold Season 1 open', marks([1, 3]), 2],
+    ['caught up to the last Episode: every Season closed', marks([2, 3]), null],
+    ['only a Special Marked: as if nothing were Marked', marks([0, 1]), 1],
+    ['only an Episode the copy no longer lists: as if nothing were Marked', marks([5, 1]), 1],
+  ])('%s', (_case, given, open) => {
+    expect(seriesProgress(withSpecials, given, TODAY).defaultSeason).toBe(open);
+  });
+
+  it('nothing Marked: skips a Season with nothing Aired yet', () => {
+    const lateFirstSeason = series([
+      season(1, [ep(1, 1, null), ep(1, 2, '2026-12-24')]),
+      season(2, [ep(2, 1)]),
+    ]);
+    expect(seriesProgress(lateFirstSeason, marks(), TODAY).defaultSeason).toBe(2);
+  });
+
+  it('nothing Marked and nothing Aired: every Season closed', () => {
+    const unaired = series([season(1, [ep(1, 1, null), ep(1, 2, '2026-12-24')])]);
+    expect(seriesProgress(unaired, marks(), TODAY).defaultSeason).toBe(null);
+  });
+});
+
+describe('seriesProgress: earlierUnwatched, for the Cascade question', () => {
+  const copy = series([
+    season(0, [ep(0, 1)]),
+    season(1, [ep(1, 1), ep(1, 2, null), ep(1, 3)]),
+    season(2, [ep(2, 1), ep(2, 2)]),
+  ]);
+  const earlier = (given: MarkRef[], tapped: CopyEpisode) =>
+    seriesProgress(copy, given, TODAY).earlierUnwatched(tapped).map(label);
+
+  it.each([
+    ['the first Episode has none', marks(), ep(1, 1), []],
+    ['every unwatched Episode before it, in order', marks(), ep(2, 2), ['S1E1', 'S1E3', 'S2E1']],
+    ['Marked ones are left out', marks([1, 1], [2, 1]), ep(2, 2), ['S1E3']],
+    ['one with no Air Date is left out: it cannot be Marked', marks(), ep(1, 3), ['S1E1']],
+    ['a Special is never part of a Cascade', marks(), ep(1, 1), []],
+    ['tapping a Special asks nothing', marks(), ep(0, 1), []],
+  ])('%s', (_case, given, tapped, expected) => {
+    expect(earlier(given, tapped)).toEqual(expected);
+  });
+});
+
+describe('seriesProgress: one Season, for marking it whole', () => {
+  const ofSeason = (given: MarkRef[], n: number) => {
+    const s = seriesProgress(twoSeasons, given, TODAY).season(n);
+    return { aired: s.aired.map(label), airedUnwatched: s.airedUnwatched.map(label) };
+  };
+
+  it.each([
+    ['nothing Marked', marks(), 1, ['S1E1', 'S1E2', 'S1E3'], ['S1E1', 'S1E2', 'S1E3']],
+    ['some Marked', marks([1, 2]), 1, ['S1E1', 'S1E2', 'S1E3'], ['S1E1', 'S1E3']],
+    ['Episodes that have not Aired are left out', marks(), 2, ['S2E1'], ['S2E1']],
+    ['every Aired Episode Marked', marks([2, 1]), 2, ['S2E1'], []],
+    ['a Season the copy does not list', marks(), 7, [], []],
+  ])('%s', (_case, given, n, aired, airedUnwatched) => {
+    expect(ofSeason(given, n)).toEqual({ aired, airedUnwatched });
+  });
+});
+
+describe('seriesProgress: Specials and Episodes the copy no longer lists', () => {
+  const withSpecials = series([season(0, [ep(0, 1), ep(0, 2)]), season(1, [ep(1, 1), ep(1, 2)])]);
+
+  it('never counts a Special, Marked or not', () => {
+    const p = seriesProgress(withSpecials, marks([0, 1], [1, 1]), TODAY);
+    expect([p.watched, p.total]).toEqual([1, 2]);
+  });
+
+  it('keeps a Mark on an Episode the copy no longer lists out of Progress', () => {
+    const p = seriesProgress(withSpecials, marks([1, 1], [1, 9], [4, 1]), TODAY);
+    expect([p.watched, p.total]).toEqual([1, 2]);
+  });
+
+  it('never makes a Special the Next Episode', () => {
+    expect(label(seriesProgress(withSpecials, marks(), TODAY).nextEpisode)).toBe('S1E1');
+  });
+
+  it('does not let a Mark the copy no longer lists move the Next Episode', () => {
+    expect(label(seriesProgress(withSpecials, marks([1, 1], [4, 1]), TODAY).nextEpisode)).toBe(
+      'S1E2',
+    );
+  });
+});

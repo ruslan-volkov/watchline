@@ -12,31 +12,32 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Button } from '@/components/Button';
-import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { ProgressBar } from '@/components/ProgressBar';
 import { RatingSheet } from '@/components/RatingSheet';
 import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useEpisodeProgress } from '@/features/episodes/useEpisodeProgress';
-import { episodeKey, planCascade, type EpisodeRef } from '@/features/episodes/cascade';
-import { DownloadIcon, DownloadRow } from '@/features/nas/DownloadControls';
+import { DownloadRow } from '@/features/nas/DownloadControls';
 import { useDownloads, type DownloadScope } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
-import { useEntryMutations } from '@/features/watch/useEntryMutations';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import type { EntryChange } from '@/features/watch/api';
+import { entryErrorMessage } from '@/features/watch/entryError';
+import { numberedSeasons } from '@/features/watch/mediaCopy';
+import { SeasonSection } from '@/features/watch/SeasonSection';
+import type { MarkRef } from '@/features/watch/seriesProgress';
+import { useMedia } from '@/features/watch/useMedia';
+import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { mediaProvider } from '@/media/provider';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
-import { releaseLine } from '@/features/media/releaseLine';
+import { MediaHero } from '@/features/media/MediaHero';
+import { mediaKeys } from '@/features/media/mediaKeys';
 import { statusLabels } from '@/theme/tokens';
-import { airDateLabel, daysFromToday } from '@/utils/timeGrouping';
 import type { MediaType, WatchStatus } from '@/media/types';
 
-const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
+const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
 export default function MediaDetail() {
   const { colors, scheme } = useTheme();
@@ -45,150 +46,107 @@ export default function MediaDetail() {
   const tmdbId = Number(params.id);
   const mediaType = (params.type as MediaType) ?? 'movie';
 
-  const { add, update, remove } = useEntryMutations('media_detail');
-  const { data: entries } = useWatchEntries();
-  const entry = useMemo(
-    () => entries?.find((e) => e.media.tmdb_id === tmdbId && e.media.media_type === mediaType),
-    [entries, tmdbId, mediaType],
-  );
+  const media = useMedia({ mediaType, tmdbId });
+  const entry = media.entry ?? undefined;
+  const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
+  const series = media.progress;
 
   const { data: details, isLoading } = useQuery({
-    queryKey: ['media_details', mediaType, tmdbId],
+    queryKey: mediaKeys.detail(mediaType, tmdbId),
     queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
   });
 
-  const seasons = details?.seasons ?? [];
-  const progress = useEpisodeProgress(entry?.id, seasons);
   const downloads = useDownloads(tmdbId, mediaType);
 
-  const [ratingOpen, setRatingOpen] = useState(false);
+  const rating = useRatingOffer('media_detail');
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [overviewExpanded, setOverviewExpanded] = useState(false);
 
-  // Season collapse: by default only the "current" season is open — the first
-  // one not fully caught up. Nothing watched at all → everything collapsed.
-  // Per-season taps override the default.
+  // Per-Season taps override which Season is open by default.
   const [seasonOverrides, setSeasonOverrides] = useState<Record<number, boolean>>({});
-  const defaultOpenSeason = useMemo(() => {
-    if (progress.watchedCount === 0) return null;
-    for (const s of seasons) {
-      const aired = s.episodes.filter((ep) => !ep.airDate || daysFromToday(ep.airDate) <= 0);
-      const w = aired.filter((ep) => progress.isWatched(ep.seasonNumber, ep.episodeNumber)).length;
-      if (aired.length === 0 || w < aired.length) return s.seasonNumber;
-    }
-    return null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasons, progress.watchedKeys, progress.watchedCount]);
+  const defaultOpenSeason = series?.defaultSeason ?? null;
   const isSeasonOpen = (n: number) => seasonOverrides[n] ?? n === defaultOpenSeason;
   const toggleSeasonOpen = (n: number) =>
     setSeasonOverrides((o) => ({ ...o, [n]: !(o[n] ?? n === defaultOpenSeason) }));
 
   const seed = `${tmdbId}`;
-
-  const ensureEntryId = async (status: WatchStatus): Promise<string | undefined> => {
-    if (entry) return entry.id;
-    if (!details) return undefined;
-    const created = await add.mutateAsync({ summary: details, status });
-    return created.id;
-  };
-
-  // Holds the entry id when we just created one, so rating/status can target it
-  // before the entries query has refetched.
-  const [activeEntryId, setActiveEntryId] = useState<string | undefined>(undefined);
-  const resolvedEntryId = entry?.id ?? activeEntryId;
+  const title = details?.title ?? '';
 
   const changeStatus = async (status: WatchStatus) => {
-    const id = resolvedEntryId ?? (await ensureEntryId(status));
-    if (id) {
-      setActiveEntryId(id);
-      await update.mutateAsync({ entryId: id, patch: { status } });
+    try {
+      rating.offer(await media.setStatus(status), title);
+    } catch (e) {
+      Alert.alert('Statut non enregistré', entryErrorMessage(e));
     }
-    if (status === 'completed') setRatingOpen(true);
   };
 
-  const submitRating = async (rating: number | null, notes: string | null) => {
-    const id = resolvedEntryId;
-    if (id) {
-      await update.mutateAsync({
-        entryId: id,
-        patch: {
-          status: 'completed',
-          rating,
-          notes,
-          finished_at: new Date().toISOString().slice(0, 10),
-        },
+  const submitRating = async (value: number | null, notes: string | null) => {
+    await media.rate(value, notes);
+    rating.close();
+  };
+
+  // A refused Mark or Unmark has already been rolled back on screen; say why.
+  const saveMarks = async (save: Promise<EntryChange>) => {
+    try {
+      rating.offer(await save, title);
+    } catch (e) {
+      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
+    }
+  };
+
+  const markWithEarlier = async (ref: MarkRef) => {
+    tapHaptic();
+    try {
+      const marked = await media.mark(ref, { withEarlier: true });
+      rating.offer(marked.change, title);
+      setToast({
+        message: `${marked.episodes.length} épisodes marqués vus`,
+        onUndo: () =>
+          void marked.undo().catch((e: unknown) => {
+            Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
+          }),
       });
+    } catch (e) {
+      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
     }
-    setRatingOpen(false);
   };
 
-  const toggleEpisode = async (ref: EpisodeRef) => {
-    // First tap on an untracked title: create the entry and keep going, so the
-    // tap does what it looks like it does instead of needing a second one.
-    const id = await ensureEntryId('watching');
-    if (!id) return;
-    setActiveEntryId(id);
-    if (progress.isWatched(ref.seasonNumber, ref.episodeNumber)) {
-      await progress.unmark([ref], id);
+  const toggleEpisode = async (ref: MarkRef) => {
+    if (media.isMarked(ref)) {
+      await saveMarks(media.unmark(ref));
       return;
     }
-    const plan = planCascade(seasons, ref, progress.watchedKeys);
     const markOne = async () => {
       tapHaptic();
-      await progress.mark([ref], id);
+      await saveMarks(media.mark(ref).then((marked) => marked.change));
     };
-    // No earlier unwatched episodes → just mark this one, no prompt.
-    if (plan.extra === 0) {
+    const earlier = series?.earlierUnwatched(ref).length ?? 0;
+    if (earlier === 0) {
       await markOne();
       return;
     }
-    // Earlier episodes are unwatched (skipping ahead, or an anthology like True
-    // Detective where seasons are independent): let the user choose rather than
-    // forcing the cascade.
-    const markAll = async () => {
-      tapHaptic();
-      await progress.mark(plan.toMark, id);
-      setToast({
-        message: `${plan.toMark.length} épisodes marqués vus`,
-        onUndo: () => {
-          void progress.unmark(plan.toMark, id);
-        },
-      });
-    };
+    // Earlier Episodes aren't Marked (skipping ahead, or an anthology where Seasons stand
+    // alone): ask before a Cascade.
     Alert.alert(
       'Épisodes précédents non vus',
-      `${plan.extra} épisode${plan.extra > 1 ? 's' : ''} avant S${ref.seasonNumber}E${ref.episodeNumber} ${
-        plan.extra > 1 ? 'ne sont pas vus' : 'n’est pas vu'
+      `${earlier} épisode${earlier > 1 ? 's' : ''} avant S${ref.seasonNumber}E${ref.episodeNumber} ${
+        earlier > 1 ? 'ne sont pas vus' : 'n’est pas vu'
       }. Que veux-tu marquer ?`,
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Seulement celui-ci', onPress: () => void markOne() },
-        { text: 'Celui-ci + les précédents', onPress: () => void markAll() },
+        { text: 'Celui-ci + les précédents', onPress: () => void markWithEarlier(ref) },
       ],
     );
   };
 
-  const toggleSeason = async (episodes: { seasonNumber: number; episodeNumber: number }[]) => {
-    // As above: an untracked title is added and the season is checked in one tap.
-    const id = await ensureEntryId('watching');
-    if (!id) return;
-    setActiveEntryId(id);
-    const refs = episodes.map((e) => ({
-      seasonNumber: e.seasonNumber,
-      episodeNumber: e.episodeNumber,
-    }));
-    const allWatched = refs.every((r) => progress.isWatched(r.seasonNumber, r.episodeNumber));
-    if (allWatched) {
-      await progress.unmark(refs, id);
-    } else {
-      // Deliberate bulk action — mark every unwatched episode of the season, no dialog.
-      successHaptic();
-      await progress.mark(
-        refs.filter((r) => !progress.isWatched(r.seasonNumber, r.episodeNumber)),
-        id,
-      );
+  const toggleSeason = async (seasonNumber: number, allMarked: boolean) => {
+    if (allMarked) {
+      await saveMarks(media.unmarkSeason(seasonNumber));
+      return;
     }
+    successHaptic();
+    await saveMarks(media.markSeason(seasonNumber));
   };
 
   // Tap asks the NAS for the title with its default quality profile; a long
@@ -215,14 +173,14 @@ export default function MediaDetail() {
         text: 'Retirer',
         style: 'destructive',
         onPress: async () => {
-          await remove.mutateAsync(entry.id);
+          await media.remove();
           router.back();
         },
       },
     ]);
   };
 
-  if (isLoading) {
+  if (isLoading || (mediaType === 'tv' && media.isLoading)) {
     return (
       <SafeAreaView style={[styles.root, styles.center, { backgroundColor: colors.bg }]}>
         <ActivityIndicator color={colors.accentInk} />
@@ -264,24 +222,6 @@ export default function MediaDetail() {
 
   const accent = posterAccentColor(seed, scheme);
 
-  const formatRuntime = (m: number) => {
-    const h = Math.floor(m / 60);
-    const min = m % 60;
-    return h > 0 ? `${h}h${min ? ` ${min}` : ''}` : `${min} min`;
-  };
-  const metaParts: string[] = [mediaType === 'tv' ? 'Série' : 'Film'];
-  if (details.releaseDate) metaParts.push(details.releaseDate.slice(0, 4));
-  if (mediaType === 'movie' && details.runtimeMinutes) {
-    metaParts.push(formatRuntime(details.runtimeMinutes));
-  }
-  if (mediaType === 'tv' && details.seasonCount) {
-    metaParts.push(`${details.seasonCount} saison${details.seasonCount > 1 ? 's' : ''}`);
-  }
-  const genres = (details.genres ?? []).slice(0, 3);
-  // Where the title stands: a movie's release date, a series' return date, or
-  // whether it is over for good.
-  const release = releaseLine(details);
-
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={styles.topBar}>
@@ -305,9 +245,7 @@ export default function MediaDetail() {
           {entry ? (
             <>
               <Pressable
-                onPress={() =>
-                  update.mutate({ entryId: entry.id, patch: { snoozed: !entry.snoozed } })
-                }
+                onPress={() => void media.pause(!entry.snoozed).catch(() => {})}
                 hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel={entry.snoozed ? 'Reprendre' : 'Mettre en pause'}
@@ -327,57 +265,12 @@ export default function MediaDetail() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <PosterPlaceholder
-            seed={seed}
-            title={details.title}
-            posterPath={details.posterPath}
-            width={110}
-          />
-          <View style={styles.heroText}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{details.title}</Text>
-            <Text style={[styles.meta, { color: colors.textMeta, marginBottom: release ? 3 : 8 }]}>
-              {metaParts.join(' · ')}
-            </Text>
-            {release ? (
-              <Text
-                style={[
-                  styles.release,
-                  { color: release.upcoming ? colors.accentInk : colors.textSecondary },
-                ]}
-              >
-                {release.text}
-              </Text>
-            ) : null}
-            {genres.length > 0 ? (
-              <View style={styles.genres}>
-                {genres.map((g) => (
-                  <View key={g} style={[styles.genreChip, { backgroundColor: colors.surfaceAlt }]}>
-                    <Text style={[styles.genreText, { color: colors.textSecondary }]}>{g}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        {details.overview ? (
-          <View style={styles.overviewWrap}>
-            <Text
-              style={[styles.overview, { color: colors.textSecondary }]}
-              numberOfLines={overviewExpanded ? undefined : 3}
-            >
-              {details.overview}
-            </Text>
-            {details.overview.length > 160 ? (
-              <Pressable onPress={() => setOverviewExpanded((v) => !v)} hitSlop={6}>
-                <Text style={[styles.overviewMore, { color: colors.accentInk }]}>
-                  {overviewExpanded ? 'Voir moins' : 'Voir plus'}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
+        <MediaHero
+          details={details}
+          mediaType={mediaType}
+          seasonCount={seasons.length}
+          seed={seed}
+        />
 
         {/* Status selector */}
         <View style={[styles.segment, { backgroundColor: colors.surfaceAlt }]}>
@@ -392,6 +285,8 @@ export default function MediaDetail() {
                 accessibilityState={{ selected: active }}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[
                     styles.segmentText,
                     { color: active ? colors.textPrimary : colors.textSecondary },
@@ -403,6 +298,29 @@ export default function MediaDetail() {
             );
           })}
         </View>
+
+        {/* Series Progress, from the copy */}
+        {mediaType === 'tv' && entry && series && series.total > 0 ? (
+          <View style={styles.progressBlock}>
+            <View style={styles.progressLine}>
+              <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+                {series.nextEpisode
+                  ? `Prochain : S${series.nextEpisode.seasonNumber}E${series.nextEpisode.episodeNumber}`
+                  : 'À jour'}
+              </Text>
+              <Text style={[styles.progressText, { color: colors.textMeta }]}>
+                {series.watched}/{series.total}
+              </Text>
+            </View>
+            <ProgressBar
+              progress={series.watched / series.total}
+              color={accent}
+              trackColor={colors.surfaceAlt}
+              height={5}
+              radius={3}
+            />
+          </View>
+        ) : null}
 
         {/* NAS download */}
         {downloads.enabled ? (
@@ -422,7 +340,7 @@ export default function MediaDetail() {
         {/* Rating */}
         {entry ? (
           <Pressable
-            onPress={() => setRatingOpen(true)}
+            onPress={() => rating.open({ entryId: entry.id, title })}
             style={[styles.ratingRow, { borderColor: colors.border }]}
             accessibilityRole="button"
           >
@@ -451,175 +369,36 @@ export default function MediaDetail() {
         ) : null}
 
         {/* Seasons & episodes */}
+        {mediaType === 'tv' && !media.copy ? (
+          <Text style={[styles.copyMissing, { color: colors.textMeta }]}>
+            Épisodes indisponibles pour le moment.
+          </Text>
+        ) : null}
         {mediaType === 'tv'
           ? seasons.map((season) => {
-              // Base progress + the "mark season" toggle on aired episodes only,
-              // so an ongoing season can reach 100% before all episodes exist.
-              const airedEps = season.episodes.filter(
-                (ep) => !ep.airDate || daysFromToday(ep.airDate) <= 0,
-              );
-              const total = airedEps.length;
-              const watched = airedEps.filter((ep) =>
-                progress.watchedKeys.has(episodeKey(ep.seasonNumber, ep.episodeNumber)),
-              ).length;
-              const frac = total ? watched / total : 0;
-              const open = isSeasonOpen(season.seasonNumber);
+              const { aired, airedUnwatched } = series?.season(season.seasonNumber) ?? {
+                aired: [],
+                airedUnwatched: [],
+              };
+              const watched = aired.length - airedUnwatched.length;
               return (
-                <View key={season.seasonNumber} style={styles.season}>
-                  <Pressable
-                    style={styles.seasonHeader}
-                    onPress={() => toggleSeasonOpen(season.seasonNumber)}
-                    accessibilityRole="button"
-                  >
-                    <Ionicons
-                      name={open ? 'chevron-down' : 'chevron-forward'}
-                      size={18}
-                      color={colors.textMeta}
-                      style={styles.seasonChevron}
-                    />
-                    <Text style={[styles.seasonName, { color: colors.textPrimary }]}>
-                      {season.name}
-                    </Text>
-                    <View style={styles.seasonRight}>
-                      <Text style={[styles.seasonCount, { color: colors.textMeta }]}>
-                        {watched}/{total}
-                      </Text>
-                      {downloads.enabled && airedEps.length > 0 ? (
-                        <DownloadIcon
-                          state={downloads.stateOf(airedEps)}
-                          disabled={downloads.pending}
-                          onPress={() =>
-                            startDownload({ type: 'season', seasonNumber: season.seasonNumber })
-                          }
-                          onLongPress={() =>
-                            startDownload(
-                              { type: 'season', seasonNumber: season.seasonNumber },
-                              true,
-                            )
-                          }
-                        />
-                      ) : null}
-                      <Pressable
-                        onPress={() => toggleSeason(airedEps)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          watched === total ? 'Décocher la saison' : 'Marquer la saison vue'
-                        }
-                        style={[
-                          styles.seasonCheck,
-                          {
-                            borderColor: watched > 0 ? accent : colors.border,
-                            backgroundColor:
-                              total > 0 && watched === total ? accent : 'transparent',
-                          },
-                        ]}
-                      >
-                        {total > 0 && watched === total ? (
-                          <Ionicons name="checkmark" size={17} color="#fff" />
-                        ) : watched > 0 ? (
-                          <View style={[styles.partialDash, { backgroundColor: accent }]} />
-                        ) : null}
-                      </Pressable>
-                    </View>
-                  </Pressable>
-                  {open ? (
-                    <Animated.View entering={FadeIn.duration(160)}>
-                      <ProgressBar
-                        progress={frac}
-                        color={accent}
-                        trackColor={colors.surfaceAlt}
-                        height={5}
-                        radius={3}
-                        style={{ marginBottom: 10 }}
-                      />
-                      {season.episodes.map((ep) => {
-                        const isWatched = progress.watchedKeys.has(
-                          episodeKey(ep.seasonNumber, ep.episodeNumber),
-                        );
-                        const unaired = !!ep.airDate && daysFromToday(ep.airDate) > 0;
-                        // Aired episodes toggle freely; an unaired one stays tappable
-                        // only to *unmark* it if it was checked by mistake (self-heal).
-                        const canToggle = !unaired || isWatched;
-                        return (
-                          <Pressable
-                            key={`${ep.seasonNumber}-${ep.episodeNumber}`}
-                            onPress={() => (canToggle ? toggleEpisode(ep) : undefined)}
-                            disabled={!canToggle}
-                            style={styles.episode}
-                            accessibilityRole="checkbox"
-                            accessibilityState={{ checked: isWatched, disabled: !canToggle }}
-                          >
-                            <Text
-                              style={[
-                                styles.episodeText,
-                                {
-                                  color: unaired
-                                    ? colors.textMeta
-                                    : isWatched
-                                      ? colors.textMeta
-                                      : colors.textPrimary,
-                                },
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {ep.episodeNumber}. {ep.title}
-                            </Text>
-                            {unaired && ep.airDate ? (
-                              <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                                {airDateLabel(ep.airDate)}
-                              </Text>
-                            ) : null}
-                            {downloads.enabled && !unaired ? (
-                              <View style={styles.episodeDownload}>
-                                <DownloadIcon
-                                  state={downloads.stateOf([ep])}
-                                  disabled={downloads.pending}
-                                  onPress={() =>
-                                    startDownload({
-                                      type: 'episode',
-                                      seasonNumber: ep.seasonNumber,
-                                      episodeNumber: ep.episodeNumber,
-                                    })
-                                  }
-                                  onLongPress={() =>
-                                    startDownload(
-                                      {
-                                        type: 'episode',
-                                        seasonNumber: ep.seasonNumber,
-                                        episodeNumber: ep.episodeNumber,
-                                      },
-                                      true,
-                                    )
-                                  }
-                                />
-                              </View>
-                            ) : null}
-                            {unaired && !isWatched ? (
-                              <View style={[styles.checkbox, { borderColor: 'transparent' }]}>
-                                <Ionicons name="time-outline" size={18} color={colors.textMeta} />
-                              </View>
-                            ) : (
-                              <View
-                                style={[
-                                  styles.checkbox,
-                                  {
-                                    borderColor: isWatched ? accent : colors.border,
-                                    backgroundColor: isWatched ? accent : 'transparent',
-                                  },
-                                ]}
-                              >
-                                {isWatched ? (
-                                  <Ionicons name="checkmark" size={15} color="#fff" />
-                                ) : null}
-                              </View>
-                            )}
-                          </Pressable>
-                        );
-                      })}
-                    </Animated.View>
-                  ) : null}
-                </View>
+                <SeasonSection
+                  key={season.seasonNumber}
+                  season={season}
+                  aired={aired}
+                  watched={watched}
+                  open={isSeasonOpen(season.seasonNumber)}
+                  onToggleOpen={() => toggleSeasonOpen(season.seasonNumber)}
+                  isMarked={media.isMarked}
+                  isAired={(ep) => series?.isAired(ep) ?? false}
+                  accent={accent}
+                  downloads={downloads}
+                  onDownload={(scope, choose) => void startDownload(scope, choose)}
+                  onToggleSeason={() =>
+                    void toggleSeason(season.seasonNumber, watched === aired.length)
+                  }
+                  onToggleEpisode={(ep) => void toggleEpisode(ep)}
+                />
               );
             })
           : null}
@@ -628,12 +407,10 @@ export default function MediaDetail() {
       </ScrollView>
 
       <RatingSheet
-        visible={ratingOpen}
-        title={details.title}
+        {...rating.sheet}
         initialRating={entry?.rating}
         initialNotes={entry?.notes}
         onSubmit={submitRating}
-        onSkip={() => setRatingOpen(false)}
       />
       <RecommendSheet
         visible={recommendOpen}
@@ -665,17 +442,6 @@ const styles = StyleSheet.create({
   },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   content: { paddingHorizontal: 20 },
-  hero: { flexDirection: 'row', marginBottom: 16 },
-  heroText: { flex: 1, marginLeft: 16 },
-  title: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
-  meta: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  release: { fontSize: 13, fontWeight: '600', marginBottom: 8 },
-  genres: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  genreChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
-  genreText: { fontSize: 11, fontWeight: '600' },
-  overviewWrap: { marginBottom: 18 },
-  overview: { fontSize: 14, lineHeight: 21 },
-  overviewMore: { fontSize: 13, fontWeight: '700', marginTop: 4 },
   segment: {
     flexDirection: 'row',
     borderRadius: 12,
@@ -685,6 +451,7 @@ const styles = StyleSheet.create({
   segmentItem: {
     flex: 1,
     height: 38,
+    paddingHorizontal: 4,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
@@ -710,37 +477,8 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
   },
-  season: { marginTop: 20 },
-  seasonHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  seasonChevron: { marginRight: 6 },
-  seasonName: { fontSize: 16, fontWeight: '700', flex: 1 },
-  seasonRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  seasonCount: { fontSize: 13, fontWeight: '600' },
-  seasonCheck: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  partialDash: { width: 12, height: 2.5, borderRadius: 2 },
-  episode: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  episodeText: { flex: 1, fontSize: 15, fontWeight: '500' },
-  episodeDate: { fontSize: 12, fontWeight: '600', marginLeft: 8 },
-  episodeDownload: { marginLeft: 12 },
+  progressBlock: { marginBottom: 16, gap: 6 },
+  progressLine: { flexDirection: 'row', justifyContent: 'space-between' },
+  progressText: { fontSize: 13, fontWeight: '600' },
+  copyMissing: { fontSize: 14, marginTop: 20 },
 });

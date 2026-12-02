@@ -21,7 +21,9 @@ function call(method, path, token, body) {
 // Usernames are not unique, and search returns the first 20 matches: a per-run suffix
 // keeps earlier runs' friends out of the results.
 const name = 'lucie' + (Date.now() % 1000000);
-const title = 'Serie de Lucie';
+// A Series the sync's fixtures know: the app can't write `media` itself (0023), so the
+// friend tracks it the way the app does, by syncing it through sync-media first.
+const title = 'Bureau 14';
 
 const signup = call('POST', '/auth/v1/signup', null, {
   email: name + '@test.local',
@@ -31,15 +33,14 @@ const token = signup.access_token;
 const id = signup.user.id;
 
 call('PATCH', '/rest/v1/profiles?id=eq.' + id, token, { username: name });
-const media = call('POST', '/rest/v1/media', token, {
-  tmdb_id: 900000 + (Date.now() % 90000),
-  media_type: 'tv',
-  title: title,
+const synced = call('POST', '/functions/v1/sync-media', token, {
+  ref: { mediaType: 'tv', tmdbId: 200002 },
+  maxAgeHours: 24,
 });
-call('POST', '/rest/v1/watch_entries', token, {
-  user_id: id,
-  media_id: media[0].id,
-  status: 'watching',
+// Status only moves through the transition functions (0028), as in the app.
+call('POST', '/rest/v1/rpc/set_status', token, {
+  p_media_id: synced.mediaId,
+  p_status: 'watching',
 });
 
 output.friendName = name;
