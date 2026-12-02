@@ -17,7 +17,7 @@ to, `.env.local` overrides it, and `scripts/use-local-backend.sh` writes the lat
 at the local stack. Copy `.env.example` → `.env` and fill in both variables.
 
 > ⚠️ `EXPO_PUBLIC_*` variables are inlined at build time: after editing `.env`, restart
-> Metro with a cleared cache — `npx expo start --clear`.
+> Metro with a cleared cache — `npm start -- --clear`.
 
 Analytics from dev builds go to the same PostHog project, tagged `app_env=development`:
 filter on that in PostHog rather than dropping them, otherwise the instrumentation can't be
@@ -31,9 +31,11 @@ hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirm
 
 ```bash
 npm install --legacy-peer-deps
-npx expo start
+npm start
 ```
-Then `i` (iOS simulator), `a` (Android) or scan the QR code with Expo Go.
+Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Watchline Dev_ build.
+`npm start` puts the dev build's own scheme (`watchlinedev://`) in the QR code: the default
+`exp+watchline://` is also claimed by the staging build, and iOS may open that one instead.
 
 - **Notifications** need a development build: remote push is inactive in Expo Go.
 - **NAS**: it must be reachable from the phone (home Wi-Fi, Tailscale…). iOS only allows
@@ -48,7 +50,7 @@ The schema and the function run locally, without ever touching the cloud project
 supabase start                      # Postgres + Auth + Storage + Edge runtime (Docker)
 supabase db reset                   # replays every migration on an empty database
 ./scripts/use-local-backend.sh      # writes .env.local (takes precedence over .env)
-npx expo start                      # the app talks to the local backend
+npm start                           # the app talks to the local backend
 ```
 
 `supabase db reset` is the schema's reproducibility test: it must pass without errors on an
