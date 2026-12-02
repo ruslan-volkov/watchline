@@ -1,5 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: watchlinedev:// links open their screen, while running and from a cold start
+# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # On iOS, links reach the app through the scene delegate (UIScene life cycle, Expo SDK 58):
 # a running app gets them in scene(_:openURLContexts:), a cold start in the scene's
 # connection options. Each path has its own way to lose a link.
