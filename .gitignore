@@ -47,3 +47,6 @@ supabase/.temp/
 
 # Swift Package Manager cache
 .build/
+
+# Claude Code agent worktrees: full checkouts, kept out of EAS uploads
+.claude/worktrees/
