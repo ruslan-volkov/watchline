@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { track, type MarkMode } from '@/lib/analytics';
 import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
 import type { MarkRef } from './seriesProgress';
+import { justCompleted } from './justCompleted';
 import { useSettleEntryChange } from './useSettleEntryChange';
 import { useToday } from './useToday';
 import { watchKeys } from './watchKeys';
@@ -30,8 +31,8 @@ const sameEpisode = (row: MarkRow, ref: MarkRef) =>
  * Mark and Unmark, through the database functions that also move the Status (0025).
  *
  * Only the Marks change on screen before the server replies: they are written into the
- * entry's Marks straight away (so ticks and Progress move at once) and rolled back if the
- * server refuses. The Status is shown once the server has returned it. Both reject with a
+ * entry's Marks straight away (so the Marks and Progress move at once) and rolled back if the
+ * server refuses. The Status is shown once the server has returned it. Both reject with an
  * EntryError, carrying the reason, when the database refused.
  */
 export function useMarkEpisodes() {
@@ -85,8 +86,7 @@ export function useMarkEpisodes() {
       track('episode_marked', {
         mode: vars.mode,
         count: vars.episodes.length,
-        completed_entry:
-          change.previousStatus !== 'completed' && change.entry.status === 'completed',
+        completed_entry: justCompleted(change),
       });
     },
   });

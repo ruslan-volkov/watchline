@@ -13,7 +13,7 @@ export interface NowWatchingCardView {
   nextEpisode: CopyEpisode | null;
   /** Whether the Next Episode has Aired, so it can be Marked from the card. */
   nextEpisodeAired: boolean;
-  /** Aired numbered Episodes not yet Marked: the Catch-up backlog. */
+  /** Aired numbered Episodes not yet Marked: what Catch-up counts. */
   airedUnwatched: number;
   /** The Series owes the user a date (see SeriesProgress.awaitingDate). */
   awaitingDate: boolean;
