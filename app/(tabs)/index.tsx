@@ -15,12 +15,21 @@ import { Screen } from '@/components/Screen';
 import { SkeletonList } from '@/components/SkeletonRow';
 import { Toast, type ToastState } from '@/components/Toast';
 import { SectionHeader } from '@/components/SectionHeader';
-import { UpcomingCalendar, type CalendarItem } from '@/components/UpcomingCalendar';
+import { UpcomingCalendar } from '@/components/UpcomingCalendar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { entryErrorMessage } from '@/features/watch/entryError';
-import { justCompleted } from '@/features/watch/justCompleted';
+import {
+  calendarItems as buildCalendarItems,
+  catchUpRows,
+  groupByBucket,
+  type HomeRow,
+  hasHomeContent,
+  timelineRows,
+  undatedRows,
+} from '@/features/watch/homeRows';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useTrack } from '@/features/watch/useTrack';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
@@ -28,15 +37,7 @@ import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import {
-  bucketRank,
-  dayMonthLabel,
-  daysFromToday,
-  isOverdue,
-  proximityBucket,
-  releaseSubtitle,
-  RECENT_WINDOW_DAYS,
-} from '@/utils/timeGrouping';
+import { dayMonthLabel } from '@/utils/timeGrouping';
 import type { MediaType } from '@/media/types';
 
 /** How far the bottom-right floating cluster (Liste/Calendrier toggle stacked
@@ -44,39 +45,17 @@ import type { MediaType } from '@/media/types';
  *  so the last rows' checkboxes aren't hidden behind it. */
 const BOTTOM_CONTROLS_CLEARANCE = 176;
 
-interface UpcomingItem {
-  key: string;
-  date: string;
-  bucket: string;
-  seed: string;
-  title: string;
-  posterPath: string | null;
-  backdropPath: string | null;
-  subtitle: string;
-  isMovie: boolean;
-  tmdbId: number;
-  mediaType: MediaType;
-  /** Set for a released movie, its media id: enables the inline "mark seen" check + rating. */
-  movieMediaId?: string;
-  /** Set for a series row: its Next Episode. */
-  episode?: { seasonNumber: number; episodeNumber: number };
-  /** Set for a series row whose Next Episode has Aired: the inline "mark watched" check. */
-  markNext?: () => void;
-}
-
 export default function Timeline() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
-  const [ratingFor, setRatingFor] = useState<{ entryId: string; title: string } | null>(null);
-  const { cards } = useNowWatching((change, entry) =>
-    setRatingFor({ entryId: change.entry.id, title: entry.media.title }),
-  );
+  const rating = useRatingOffer('home');
+  const { cards } = useNowWatching((change, entry) => rating.offer(change, entry.media.title));
   const { update } = useEntryMutations('home');
   const { setStatus } = useTrack('home');
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [backlogOpen, setBacklogOpen] = useState(false);
+  const [catchUpOpen, setCatchUpOpen] = useState(false);
   const [undatedOpen, setUndatedOpen] = useState(false);
   const [upcomingView, setUpcomingView] = useState<'list' | 'calendar'>('list');
   const scrollRef = useRef<Animated.ScrollView>(null);
@@ -107,7 +86,7 @@ export default function Timeline() {
     return () => cancelAnimationFrame(frame);
   }, [upcomingView]);
 
-  const snooze = (entryId: string) => {
+  const pause = (entryId: string) => {
     update.mutate({ entryId, patch: { snoozed: true } });
     setToast({
       message: 'Mis en pause',
@@ -115,17 +94,18 @@ export default function Timeline() {
     });
   };
 
-  const markMovieSeen = async (mediaId: string, title: string) => {
+  const completeMovie = async (mediaId: string, title: string) => {
     try {
-      const change = await setStatus({ mediaId, status: 'completed' });
-      if (justCompleted(change)) setRatingFor({ entryId: change.entry.id, title });
+      rating.offer(await setStatus({ mediaId, status: 'completed' }), title);
     } catch (e) {
       Alert.alert('Statut non enregistré', entryErrorMessage(e));
     }
   };
-  const submitRating = (rating: number | null, notes: string | null) => {
-    if (ratingFor) update.mutate({ entryId: ratingFor.entryId, patch: { rating, notes } });
-    setRatingFor(null);
+  /** The row's check: Mark its Next Episode, or set its Movie Completed. */
+  const onMarkOf = (row: HomeRow) => {
+    if (row.episode) return row.markNext;
+    const { movieMediaId } = row;
+    return movieMediaId ? () => void completeMovie(movieMediaId, row.title) : undefined;
   };
   const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
@@ -135,239 +115,14 @@ export default function Timeline() {
     router.push({ pathname: '/media/[id]', params: { id: String(tmdbId), type } });
   };
 
-  const upcoming = useMemo<UpcomingItem[]>(() => {
-    const items: UpcomingItem[] = [];
-    for (const e of entries ?? []) {
-      const isMovie = e.media.media_type === 'movie';
-      // Movie / series premiere from the watchlist, out within the recent window
-      // or still to come. Older ones drop into "À rattraper".
-      if (
-        e.status === 'plan_to_watch' &&
-        !e.snoozed &&
-        e.media.release_date &&
-        daysFromToday(e.media.release_date) >= -RECENT_WINDOW_DAYS
-      ) {
-        items.push({
-          key: `entry-${e.id}`,
-          date: e.media.release_date,
-          bucket: proximityBucket(e.media.release_date),
-          seed: `${e.media.tmdb_id}`,
-          title: e.media.title,
-          posterPath: e.media.poster_path,
-          backdropPath: e.media.backdrop_path,
-          subtitle: releaseSubtitle(e.media.release_date, isMovie ? 'movie' : 'episode'),
-          isMovie,
-          tmdbId: e.media.tmdb_id,
-          mediaType: e.media.media_type,
-          movieMediaId: isMovie ? e.media_id : undefined,
-        });
-      }
-    }
-    // Next unwatched episode of watching series: still to come, or aired within
-    // the recent window — a fresh episode shouldn't vanish into the backlog the
-    // morning after it drops. Older ones belong to "À rattraper".
-    for (const c of cards) {
-      const ep = c.nextEpisode;
-      if (ep?.airDate && daysFromToday(ep.airDate) >= -RECENT_WINDOW_DAYS) {
-        items.push({
-          key: `ep-${c.entry.id}`,
-          date: ep.airDate,
-          bucket: proximityBucket(ep.airDate),
-          seed: `${c.entry.media.tmdb_id}`,
-          title: c.entry.media.title,
-          posterPath: c.entry.media.poster_path,
-          backdropPath: c.entry.media.backdrop_path,
-          subtitle: releaseSubtitle(
-            ep.airDate,
-            'episode',
-            `S${ep.seasonNumber}E${ep.episodeNumber}`,
-          ),
-          isMovie: false,
-          tmdbId: c.entry.media.tmdb_id,
-          mediaType: 'tv',
-          episode: { seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
-          markNext: c.markNext ?? undefined,
-        });
-      }
-    }
-    return items.sort((a, b) => a.date.localeCompare(b.date));
-  }, [entries, cards]);
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, UpcomingItem[]>();
-    for (const item of upcoming) {
-      const arr = map.get(item.bucket) ?? [];
-      arr.push(item);
-      map.set(item.bucket, arr);
-    }
-    return [...map.entries()].sort((a, b) => {
-      const rank = bucketRank(a[0]) - bucketRank(b[0]);
-      return rank !== 0 ? rank : a[1][0].date.localeCompare(b[1][0].date);
-    });
-  }, [upcoming]);
-
-  // Long overdue and unwatched: titles out more than RECENT_WINDOW_DAYS ago + the
-  // next such episode of each series. Anything more recent (today included) stays
-  // in the timeline above, under its own "sortis cette semaine" style bucket.
-  const backlog = useMemo(() => {
-    const items: {
-      key: string;
-      seed: string;
-      title: string;
-      posterPath: string | null;
-      backdropPath: string | null;
-      subtitle: string;
-      tmdbId: number;
-      mediaType: MediaType;
-      /** The watch entry id — used to snooze (set aside) the title. */
-      entryId: string;
-      /** Set for released movies, their media id: enables the inline "mark seen" check + rating. */
-      movieMediaId?: string;
-      /** Set for series rows: their Next Episode. */
-      episode?: { seasonNumber: number; episodeNumber: number };
-      /** Set for series rows whose Next Episode has Aired: the inline "mark watched" check. */
-      markNext?: () => void;
-    }[] = [];
-
-    for (const e of entries ?? []) {
-      if (e.status === 'plan_to_watch' && !e.snoozed) {
-        // An undated title is unannounced, not late: it waits in the watchlist
-        // until TMDB gives it a date.
-        if (isOverdue(e.media.release_date)) {
-          const isMovie = e.media.media_type === 'movie';
-          items.push({
-            key: `p-${e.id}`,
-            seed: `${e.media.tmdb_id}`,
-            title: e.media.title,
-            posterPath: e.media.poster_path,
-            backdropPath: e.media.backdrop_path,
-            subtitle: isMovie ? 'Sorti · à voir' : 'Dispo · à commencer',
-            tmdbId: e.media.tmdb_id,
-            mediaType: e.media.media_type,
-            entryId: e.id,
-            movieMediaId: isMovie ? e.media_id : undefined,
-          });
-        }
-      }
-    }
-
-    // Series: the next episode to watch, only once it's long overdue — aired more
-    // than RECENT_WINDOW_DAYS ago. An episode with no air date isn't out yet (a
-    // season TMDB has announced but not scheduled), so it belongs nowhere until it
-    // gets a date. Recent airings show in the timeline above.
-    for (const c of cards) {
-      const ep = c.nextEpisode;
-      if (!ep) continue;
-      if (!isOverdue(ep.airDate)) continue;
-      items.push({
-        key: `s-${c.entry.id}`,
-        seed: `${c.entry.media.tmdb_id}`,
-        title: c.entry.media.title,
-        posterPath: c.entry.media.poster_path,
-        backdropPath: c.entry.media.backdrop_path,
-        subtitle: `S${ep.seasonNumber}E${ep.episodeNumber} · ${ep.title}`,
-        tmdbId: c.entry.media.tmdb_id,
-        mediaType: 'tv',
-        entryId: c.entry.id,
-        episode: { seasonNumber: ep.seasonNumber, episodeNumber: ep.episodeNumber },
-        markNext: c.markNext ?? undefined,
-      });
-    }
-    return items;
-  }, [entries, cards]);
-
-  // Waiting on TMDB for a date: watchlist titles with no release date, and
-  // series in progress whose next episode isn't scheduled. Neither belongs in a
-  // chronological list, and neither is late — hence their own collapsed shelf.
-  const undated = useMemo(() => {
-    const items: {
-      key: string;
-      seed: string;
-      title: string;
-      posterPath: string | null;
-      backdropPath: string | null;
-      subtitle: string;
-      tmdbId: number;
-      mediaType: MediaType;
-    }[] = [];
-
-    for (const e of entries ?? []) {
-      if (e.status !== 'plan_to_watch' || e.snoozed || e.media.release_date) continue;
-      items.push({
-        key: `u-${e.id}`,
-        seed: `${e.media.tmdb_id}`,
-        title: e.media.title,
-        posterPath: e.media.poster_path,
-        backdropPath: e.media.backdrop_path,
-        subtitle:
-          e.media.media_type === 'movie' ? 'Film · sortie non datée' : 'Série · sortie non datée',
-        tmdbId: e.media.tmdb_id,
-        mediaType: e.media.media_type,
-      });
-    }
-
-    for (const c of cards) {
-      if (!c.awaitingDate) continue;
-      const ep = c.nextEpisode;
-      items.push({
-        key: `uw-${c.entry.id}`,
-        seed: `${c.entry.media.tmdb_id}`,
-        title: c.entry.media.title,
-        posterPath: c.entry.media.poster_path,
-        backdropPath: c.entry.media.backdrop_path,
-        subtitle: ep
-          ? `S${ep.seasonNumber}E${ep.episodeNumber} · date non annoncée`
-          : 'À jour · suite non datée',
-        tmdbId: c.entry.media.tmdb_id,
-        mediaType: 'tv',
-      });
-    }
-    return items;
-  }, [entries, cards]);
-
-  // Calendar data: every tracked title at its release date (past + future),
-  // plus upcoming episodes of series in progress.
-  const calendarItems = useMemo<CalendarItem[]>(() => {
-    const items: CalendarItem[] = [];
-    // Watching series: only the next episode to watch (even if it aired a few
-    // days ago and is still unseen) — not the whole unwatched tail.
-    for (const c of cards) {
-      const ep = c.nextEpisode;
-      if (ep?.airDate) {
-        items.push({
-          key: `ce-${c.entry.id}`,
-          date: ep.airDate,
-          seed: `${c.entry.media.tmdb_id}`,
-          title: c.entry.media.title,
-          posterPath: c.entry.media.poster_path,
-          subtitle: `S${ep.seasonNumber}E${ep.episodeNumber}`,
-          tmdbId: c.entry.media.tmdb_id,
-          mediaType: 'tv',
-        });
-      }
-    }
-    for (const e of entries ?? []) {
-      // Skip snoozed, already-watched, dropped and undated titles.
-      if (e.snoozed || e.status === 'completed' || e.status === 'dropped') continue;
-      if (!e.media.release_date) continue;
-      // Watching series are represented by their episodes above, not the premiere.
-      if (e.media.media_type === 'tv' && e.status === 'watching') continue;
-      items.push({
-        key: `cr-${e.id}`,
-        date: e.media.release_date,
-        seed: `${e.media.tmdb_id}`,
-        title: e.media.title,
-        posterPath: e.media.poster_path,
-        subtitle: e.media.media_type === 'movie' ? 'Film' : 'Série',
-        tmdbId: e.media.tmdb_id,
-        mediaType: e.media.media_type,
-      });
-    }
-    return items;
-  }, [entries, cards]);
-
-  // Dropped titles live in the Library only: they alone don't fill Home.
-  const hasContent = (entries ?? []).some((e) => e.status !== 'dropped');
+  const grouped = useMemo(
+    () => groupByBucket(timelineRows(entries ?? [], cards)),
+    [entries, cards],
+  );
+  const catchUp = useMemo(() => catchUpRows(entries ?? [], cards), [entries, cards]);
+  const undated = useMemo(() => undatedRows(entries ?? [], cards), [entries, cards]);
+  const calendarItems = useMemo(() => buildCalendarItems(entries ?? [], cards), [entries, cards]);
+  const hasContent = hasHomeContent(entries ?? []);
 
   return (
     <Screen padded={false}>
@@ -451,47 +206,28 @@ export default function Timeline() {
               )
             ) : (
               <>
-                {backlog.length > 0 ? (
+                {catchUp.length > 0 ? (
                   <Animated.View entering={FadeIn.duration(260)}>
                     <Pressable
-                      onPress={() => setBacklogOpen((v) => !v)}
+                      onPress={() => setCatchUpOpen((v) => !v)}
                       style={styles.collapseHeader}
                       accessibilityRole="button"
                     >
-                      <SectionHeader>{`À rattraper · ${backlog.length}`}</SectionHeader>
+                      <SectionHeader>{`À rattraper · ${catchUp.length}`}</SectionHeader>
                       <Ionicons
-                        name={backlogOpen ? 'chevron-up' : 'chevron-down'}
+                        name={catchUpOpen ? 'chevron-up' : 'chevron-down'}
                         size={18}
                         color={colors.textMeta}
                       />
                     </Pressable>
-                    <Collapsible open={backlogOpen}>
-                      {backlog.map((item) => (
+                    <Collapsible open={catchUpOpen}>
+                      {catchUp.map((item) => (
                         <BacklogRow
                           key={item.key}
-                          item={{
-                            key: item.key,
-                            seed: item.seed,
-                            title: item.title,
-                            posterPath: item.posterPath,
-                            backdropPath: item.backdropPath,
-                            subtitle: item.subtitle,
-                            episode: item.episode
-                              ? {
-                                  seasonNumber: item.episode.seasonNumber,
-                                  episodeNumber: item.episode.episodeNumber,
-                                }
-                              : undefined,
-                          }}
+                          item={item}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
-                          onSnooze={() => snooze(item.entryId)}
-                          onMark={
-                            item.episode
-                              ? item.markNext
-                              : item.movieMediaId
-                                ? () => void markMovieSeen(item.movieMediaId!, item.title)
-                                : undefined
-                          }
+                          onSnooze={() => pause(item.entryId)}
+                          onMark={onMarkOf(item)}
                         />
                       ))}
                     </Collapsible>
@@ -502,14 +238,7 @@ export default function Timeline() {
                   <Animated.View key={bucket} entering={FadeIn.duration(260)}>
                     <SectionHeader>{bucket}</SectionHeader>
                     {items.map((item) => {
-                      // Out today → offer the check straight away; the date would just
-                      // read "today" anyway. Future rows keep showing their date. A Series
-                      // row's card knows whether its Next Episode has Aired.
-                      const onMark = item.episode
-                        ? item.markNext
-                        : item.movieMediaId && daysFromToday(item.date) <= 0
-                          ? () => void markMovieSeen(item.movieMediaId!, item.title)
-                          : undefined;
+                      const onMark = onMarkOf(item);
                       return (
                         <CardRow
                           key={item.key}
@@ -574,7 +303,7 @@ export default function Timeline() {
                   </Animated.View>
                 ) : null}
 
-                {backlog.length === 0 && grouped.length === 0 && undated.length === 0 ? (
+                {catchUp.length === 0 && grouped.length === 0 && undated.length === 0 ? (
                   <Text style={[styles.quiet, { color: colors.textMeta }]}>
                     Rien à rattraper ni à l’horizon pour l’instant.
                   </Text>
@@ -585,12 +314,7 @@ export default function Timeline() {
         </>
       )}
       <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
-      <RatingSheet
-        visible={!!ratingFor}
-        title={ratingFor?.title ?? ''}
-        onSubmit={submitRating}
-        onSkip={() => setRatingFor(null)}
-      />
+      <RatingSheet {...rating.sheet} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </Screen>
   );
