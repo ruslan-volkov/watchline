@@ -24,7 +24,8 @@ export interface SeriesProgress {
   awaitingDate: boolean;
   /**
    * The Season the detail screen opens on: the one holding the Next Episode, where the user
-   * left off. null (every Season closed) when nothing counted is Marked or nothing is left.
+   * left off. With nothing counted Marked yet, the first Season with an Aired Episode not
+   * Marked. null (every Season closed) when nothing is left, or nothing has Aired.
    */
   defaultSeason: number | null;
   /**
@@ -68,7 +69,10 @@ export function seriesProgress(
     awaitingDate: nextEpisode
       ? nextEpisode.airDate === null
       : series.run === 'running' || series.run === 'unreleased',
-    defaultSeason: furthest >= 0 && nextEpisode ? nextEpisode.seasonNumber : null,
+    defaultSeason:
+      furthest >= 0
+        ? (nextEpisode?.seasonNumber ?? null)
+        : (numbered.find((e) => isAired(e) && !isWatched(e))?.seasonNumber ?? null),
     // Nothing numbered sorts before a Special (Season 0), so tapping one asks nothing.
     earlierUnwatched: (episode) =>
       numbered.filter((e) => byNumber(e, episode) < 0 && isAired(e) && !isWatched(e)),

@@ -107,15 +107,28 @@ describe('seriesProgress: the Season to open by default', () => {
   const withSpecials = series([season(0, [ep(0, 1)]), ...twoSeasons.seasons]);
 
   it.each([
-    ['nothing Marked: every Season closed', marks(), null],
+    ['nothing Marked: the first Season with an Aired Episode', marks(), 1],
     ['part-way through Season 1', marks([1, 1]), 1],
     ['Season 1 done: the Season of the Next Episode', marks([1, 1], [1, 2], [1, 3]), 2],
     ['a skipped Episode does not hold Season 1 open', marks([1, 3]), 2],
     ['caught up to the last Episode: every Season closed', marks([2, 3]), null],
-    ['only a Special Marked: every Season closed', marks([0, 1]), null],
-    ['only an Episode the copy no longer lists: every Season closed', marks([5, 1]), null],
+    ['only a Special Marked: as if nothing were Marked', marks([0, 1]), 1],
+    ['only an Episode the copy no longer lists: as if nothing were Marked', marks([5, 1]), 1],
   ])('%s', (_case, given, open) => {
     expect(seriesProgress(withSpecials, given, TODAY).defaultSeason).toBe(open);
+  });
+
+  it('nothing Marked: skips a Season with nothing Aired yet', () => {
+    const lateFirstSeason = series([
+      season(1, [ep(1, 1, null), ep(1, 2, '2026-12-24')]),
+      season(2, [ep(2, 1)]),
+    ]);
+    expect(seriesProgress(lateFirstSeason, marks(), TODAY).defaultSeason).toBe(2);
+  });
+
+  it('nothing Marked and nothing Aired: every Season closed', () => {
+    const unaired = series([season(1, [ep(1, 1, null), ep(1, 2, '2026-12-24')])]);
+    expect(seriesProgress(unaired, marks(), TODAY).defaultSeason).toBe(null);
   });
 });
 
