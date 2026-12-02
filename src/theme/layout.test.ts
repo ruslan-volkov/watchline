@@ -1,8 +1,8 @@
-import { floatingTabBarClip } from './layout';
+import { floatingTabBarBackground } from './layout';
 
-describe('floatingTabBarClip', () => {
+describe('floatingTabBarBackground', () => {
   it('fills the floating tab bar and clips its blur to the rounded corners', () => {
-    expect(floatingTabBarClip).toEqual({
+    expect(floatingTabBarBackground).toEqual({
       position: 'absolute',
       top: 0,
       right: 0,

@@ -8,7 +8,7 @@ export const FLOATING_TAB_BAR_MARGIN = 44;
 
 /** Background of the floating tab bar: fills the pill and clips the blur and veil
  *  to its rounded corners. */
-export const floatingTabBarClip = { ...StyleSheet.absoluteFill, overflow: 'hidden' } as const;
+export const floatingTabBarBackground = { ...StyleSheet.absoluteFill, overflow: 'hidden' } as const;
 
 /** Distance from the screen bottom to the bar — sits a bit lower, close to the
  *  home indicator without overlapping it. */
