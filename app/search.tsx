@@ -24,8 +24,8 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useMediaSearch, useTrending } from '@/features/media/useMediaSearch';
 import { entryErrorMessage } from '@/features/watch/entryError';
-import { justCompleted } from '@/features/watch/justCompleted';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
+import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useTrack } from '@/features/watch/useTrack';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
@@ -48,7 +48,8 @@ export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
-  const { update, remove } = useEntryMutations('search');
+  const { remove } = useEntryMutations('search');
+  const rating = useRatingOffer('search');
   const { add } = useTrack('search');
 
   const { data: entries } = useWatchEntries();
@@ -80,7 +81,6 @@ export default function Search() {
   }, [debounced, isLoading, results]);
 
   const [selected, setSelected] = useState<MediaSummary | null>(null);
-  const [ratingFor, setRatingFor] = useState<{ entryId: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -92,20 +92,12 @@ export default function Search() {
       tapHaptic();
       // Stay in search so you can keep adding — the result row now shows its
       // status badge. Passing to "vu" still offers the optional rating.
-      if (justCompleted(change)) {
-        setRatingFor({ entryId: change.entry.id, title: summary.title });
-      }
+      rating.offer(change, summary.title);
     } catch (e) {
       Alert.alert('Titre non ajouté', entryErrorMessage(e));
     } finally {
       setBusy(false);
     }
-  };
-
-  const submitRating = async (rating: number | null, notes: string | null) => {
-    if (ratingFor)
-      await update.mutateAsync({ entryId: ratingFor.entryId, patch: { rating, notes } });
-    setRatingFor(null);
   };
 
   // Tapping a result row opens its detail sheet; adding is reserved for the "+".
@@ -271,12 +263,7 @@ export default function Search() {
         </Pressable>
       ) : null}
 
-      <RatingSheet
-        visible={!!ratingFor}
-        title={ratingFor?.title ?? ''}
-        onSubmit={submitRating}
-        onSkip={() => setRatingFor(null)}
-      />
+      <RatingSheet {...rating.sheet} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </SafeAreaView>
   );

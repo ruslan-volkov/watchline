@@ -153,6 +153,23 @@ describe('seriesProgress: earlierUnwatched, for the Cascade question', () => {
   });
 });
 
+describe('seriesProgress: one Season, for marking it whole', () => {
+  const ofSeason = (given: MarkRef[], n: number) => {
+    const s = seriesProgress(twoSeasons, given, TODAY).season(n);
+    return { aired: s.aired.map(label), airedUnwatched: s.airedUnwatched.map(label) };
+  };
+
+  it.each([
+    ['nothing Marked', marks(), 1, ['S1E1', 'S1E2', 'S1E3'], ['S1E1', 'S1E2', 'S1E3']],
+    ['some Marked', marks([1, 2]), 1, ['S1E1', 'S1E2', 'S1E3'], ['S1E1', 'S1E3']],
+    ['Episodes that have not Aired are left out', marks(), 2, ['S2E1'], ['S2E1']],
+    ['every Aired Episode Marked', marks([2, 1]), 2, ['S2E1'], []],
+    ['a Season the copy does not list', marks(), 7, [], []],
+  ])('%s', (_case, given, n, aired, airedUnwatched) => {
+    expect(ofSeason(given, n)).toEqual({ aired, airedUnwatched });
+  });
+});
+
 describe('seriesProgress: Specials and Episodes the copy no longer lists', () => {
   const withSpecials = series([season(0, [ep(0, 1), ep(0, 2)]), season(1, [ep(1, 1), ep(1, 2)])]);
 

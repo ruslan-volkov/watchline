@@ -33,6 +33,9 @@ export interface SeriesProgress {
    * Cascade would add. Empty for a Special, which is never part of a Cascade.
    */
   earlierUnwatched(episode: MarkRef): CopyEpisode[];
+  /** One numbered Season's Aired Episodes, and those not yet Marked: what marking the
+   *  whole Season covers. Both empty for a Season the copy doesn't list. */
+  season(seasonNumber: number): { aired: CopyEpisode[]; airedUnwatched: CopyEpisode[] };
 }
 
 const key = (e: MarkRef) => `${e.seasonNumber}-${e.episodeNumber}`;
@@ -76,5 +79,9 @@ export function seriesProgress(
     // Nothing numbered sorts before a Special (Season 0), so tapping one asks nothing.
     earlierUnwatched: (episode) =>
       numbered.filter((e) => byNumber(e, episode) < 0 && isAired(e) && !isWatched(e)),
+    season: (seasonNumber) => {
+      const aired = numbered.filter((e) => e.seasonNumber === seasonNumber && isAired(e));
+      return { aired, airedUnwatched: aired.filter((e) => !isWatched(e)) };
+    },
   };
 }

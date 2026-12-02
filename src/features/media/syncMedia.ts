@@ -1,16 +1,10 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
-import type { MediaType } from '@/media/types';
-
-/** How the Catalogue identifies a Media (sync-media's `ref`). */
-export interface CatalogueRef {
-  mediaType: MediaType;
-  tmdbId: number;
-}
-
-/** Why the Catalogue couldn't refresh a Media. */
-export type SyncErrorKind = 'not_found' | 'unavailable';
+import type {
+  CatalogueErrorKind,
+  CatalogueRef,
+} from '../../../supabase/functions/sync-media/catalogue';
 
 /** What sync-media answers: the copy to use, and whether it was just refreshed. */
 export interface MediaSync {
@@ -18,12 +12,12 @@ export interface MediaSync {
   syncedAt: string | null;
   refreshed: boolean;
   /** Set when a refresh failed but an older copy was returned. */
-  error: SyncErrorKind | null;
+  error: CatalogueErrorKind | null;
 }
 
 /** sync-media found no copy to fall back on: the Media can't be tracked right now. */
 export class MediaSyncError extends Error {
-  constructor(readonly kind: SyncErrorKind | 'failed') {
+  constructor(readonly kind: CatalogueErrorKind | 'failed') {
     super(`sync-media: ${kind}`);
     this.name = 'MediaSyncError';
   }
