@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
   const { colors } = useTheme();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,10 +46,18 @@ export default function SignUp() {
           <Text style={[styles.title, { color: colors.textPrimary }]}>Créer un compte</Text>
 
           {needsConfirm ? (
-            <Text style={[styles.info, { color: colors.textSecondary }]}>
-              On t’a envoyé un e-mail de confirmation. Confirme ton adresse puis reviens te
-              connecter.
-            </Text>
+            <>
+              <Text style={[styles.info, { color: colors.textSecondary }]}>
+                On t’a envoyé un e-mail de confirmation. Confirme ton adresse puis reviens te
+                connecter.
+              </Text>
+              <Button
+                label="Se connecter"
+                testID="sign-up-go-to-sign-in"
+                onPress={() => router.replace('/(auth)/sign-in')}
+                style={{ marginTop: 28 }}
+              />
+            </>
           ) : (
             <>
               <View style={styles.form}>
