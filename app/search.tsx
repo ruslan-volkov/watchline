@@ -180,7 +180,7 @@ export default function Search() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={
-            showTrending ? <SectionHeader>Tendances cette semaine</SectionHeader> : null
+            showTrending ? <SectionHeader>Tendances cette semaine</SectionHeader> : undefined
           }
           contentContainerStyle={{ paddingHorizontal: spacing.screenPadding, paddingBottom: 40 }}
           renderItem={({ item }) => {
