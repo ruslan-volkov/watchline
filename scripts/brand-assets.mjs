@@ -8,7 +8,6 @@ import { join } from 'node:path';
 
 const YELLOW = '#F5C518'; // brand fill
 const INK = '#231A00'; // the mark on yellow
-const DARK = '#17140C'; // dark ground (dark splash)
 
 /** The Watchline mark: a timeline, its watched portion filled, with a playhead.
  *  Drawn in a 0..100 box. */
@@ -16,6 +15,9 @@ const mark = (colour) => `
   <rect x="10" y="44" width="80" height="12" rx="6" fill="${colour}" fill-opacity="0.22"/>
   <rect x="10" y="44" width="48" height="12" rx="6" fill="${colour}"/>
   <rect x="53" y="32" width="10" height="36" rx="3" fill="${colour}"/>`;
+
+/** The mark's bounding box, centred in its 0..100 box. */
+const MARK_BOUNDS = { width: 80, height: 36 };
 
 /** Place the mark in a `size`-wide box centred on (cx, cy). */
 const placed = (colour, size, cx, cy) =>
@@ -39,14 +41,23 @@ const logo = canvas(
 writeFileSync('assets/branding/watchline-symbol.svg', symbol);
 writeFileSync('assets/branding/watchline-logo.svg', logo);
 
+// Splash images are transparent squares of the mark only: the splash background colour
+// in app.json paints the screen, and the plugin's imageWidth sets the on-screen size.
+// Android 12+ masks the splash icon to a centred circle two thirds of its width, so the
+// mark's diagonal fits that circle.
+const SPLASH = 1024;
+const SPLASH_MARK = Math.floor(
+  ((SPLASH * 2) / 3 / Math.hypot(MARK_BOUNDS.width, MARK_BOUNDS.height)) * 100,
+);
+
 // name, width, height, background (null = transparent), mark colour, mark box
 const targets = [
   ['icon.png', 1024, 1024, YELLOW, INK, 1024],
   // Android foreground: transparent, inside the adaptive safe zone.
   ['adaptive-icon.png', 1024, 1024, null, INK, 640],
   ['favicon.png', 64, 64, YELLOW, INK, 64],
-  ['splash-light.png', 1170, 2532, YELLOW, INK, 480],
-  ['splash-dark.png', 1170, 2532, DARK, YELLOW, 480],
+  ['splash-light.png', SPLASH, SPLASH, null, INK, SPLASH_MARK],
+  ['splash-dark.png', SPLASH, SPLASH, null, YELLOW, SPLASH_MARK],
 ];
 
 const tmp = mkdtempSync(join(tmpdir(), 'watchline-brand-'));

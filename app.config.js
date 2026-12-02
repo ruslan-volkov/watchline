@@ -7,7 +7,7 @@ const VARIANTS = {
   preview: { name: 'Watchline Staging', suffix: '.staging', scheme: 'watchlinestaging' },
 };
 
-module.exports = ({ config }) => {
+const withVariant = ({ config }) => {
   const variant = VARIANTS[process.env.APP_VARIANT];
   if (!variant) return config;
   return {
@@ -20,3 +20,7 @@ module.exports = ({ config }) => {
     android: { ...config.android, package: config.android.package + variant.suffix },
   };
 };
+
+// Expo calls the exported function; the variant table rides along for tests.
+withVariant.VARIANTS = VARIANTS;
+module.exports = withVariant;
