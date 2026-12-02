@@ -16,6 +16,9 @@ const mark = (colour) => `
   <rect x="10" y="44" width="48" height="12" rx="6" fill="${colour}"/>
   <rect x="53" y="32" width="10" height="36" rx="3" fill="${colour}"/>`;
 
+/** The mark's bounding box, centred in its 0..100 box. */
+const MARK_BOUNDS = { width: 80, height: 36 };
+
 /** Place the mark in a `size`-wide box centred on (cx, cy). */
 const placed = (colour, size, cx, cy) =>
   `<g transform="translate(${cx - size / 2},${cy - size / 2}) scale(${size / 100})">${mark(colour)}</g>`;
@@ -41,9 +44,11 @@ writeFileSync('assets/branding/watchline-logo.svg', logo);
 // Splash images are transparent squares of the mark only: the splash background colour
 // in app.json paints the screen, and the plugin's imageWidth sets the on-screen size.
 // Android 12+ masks the splash icon to a centred circle two thirds of its width, so the
-// mark's bounding box (80x36 in its 0..100 box) is sized to fit inside that circle.
+// mark's diagonal fits that circle.
 const SPLASH = 1024;
-const SPLASH_MARK = Math.floor(((SPLASH * 2) / 3 / Math.hypot(80, 36)) * 100);
+const SPLASH_MARK = Math.floor(
+  ((SPLASH * 2) / 3 / Math.hypot(MARK_BOUNDS.width, MARK_BOUNDS.height)) * 100,
+);
 
 // name, width, height, background (null = transparent), mark colour, mark box
 const targets = [

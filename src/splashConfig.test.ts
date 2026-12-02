@@ -6,14 +6,20 @@ import { join } from 'node:path';
 const ROOT = join(__dirname, '..');
 
 type SplashMode = { image?: string; imageWidth?: number; resizeMode?: string };
-type SplashOptions = SplashMode & { dark?: SplashMode };
+type PlatformSplash = SplashMode & { dark?: SplashMode };
+type SplashOptions = PlatformSplash & { ios?: PlatformSplash; android?: PlatformSplash };
 type ExpoConfig = { plugins?: (string | [string, unknown])[] };
+type DynamicConfig = ((ctx: { config: ExpoConfig }) => ExpoConfig) & {
+  VARIANTS: Record<string, unknown>;
+};
 
-const VARIANTS = [
+const dynamic: DynamicConfig = require('../app.config');
+
+// Production is the build without a variant; every other build is a variant key.
+const VARIANTS: [string, string | undefined][] = [
   ['production', undefined],
-  ['development', 'development'],
-  ['preview', 'preview'],
-] as const;
+  ...Object.keys(dynamic.VARIANTS).map((key): [string, string] => [key, key]),
+];
 
 function resolveConfig(variant: string | undefined): ExpoConfig {
   const saved = process.env.APP_VARIANT;
@@ -21,7 +27,6 @@ function resolveConfig(variant: string | undefined): ExpoConfig {
   else process.env.APP_VARIANT = variant;
   try {
     const { expo } = JSON.parse(readFileSync(join(ROOT, 'app.json'), 'utf8'));
-    const dynamic: (ctx: { config: ExpoConfig }) => ExpoConfig = require('../app.config');
     return dynamic({ config: expo });
   } finally {
     if (saved === undefined) delete process.env.APP_VARIANT;
@@ -42,19 +47,33 @@ function pngSize(relativePath: string): { width: number; height: number } {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+/** The options the plugin applies on one platform in one colour mode: the top level,
+ *  overridden by the platform's block, each with its dark block layered on for dark mode. */
+function effectiveSplash(
+  splash: SplashOptions,
+  platform: 'ios' | 'android',
+  mode: 'light' | 'dark',
+): SplashMode {
+  const { ios: _ios, android: _android, dark, ...base } = splash;
+  const { dark: platformDark, ...platformBase } = splash[platform] ?? {};
+  const light = { ...base, ...platformBase };
+  return mode === 'light' ? light : { ...light, ...dark, ...platformDark };
+}
+
 describe.each(VARIANTS)('the %s build splash', (_name, variant) => {
   const splash = splashOptions(resolveConfig(variant));
-  const modes = [
-    ['light', splash],
-    ['dark', { ...splash, ...splash.dark }],
-  ] as const;
+  const cases = (['ios', 'android'] as const).flatMap((platform) =>
+    (['light', 'dark'] as const).map(
+      (mode) => [platform, mode, effectiveSplash(splash, platform, mode)] as const,
+    ),
+  );
 
-  it.each(modes)('shows the %s mark 200pt wide, with no resize mode', (_mode, options) => {
+  it.each(cases)('shows the %s %s mark 200pt wide, with no resize mode', (_p, _m, options) => {
     expect(options.imageWidth).toBe(200);
     expect(options.resizeMode).toBeUndefined();
   });
 
-  it.each(modes)('uses a square %s splash image, cropped to the mark', (_mode, options) => {
+  it.each(cases)('uses a square %s %s splash image', (_p, _m, options) => {
     if (!options.image) throw new Error('no splash image configured');
     const { width, height } = pngSize(options.image);
     expect(width).toBe(height);
