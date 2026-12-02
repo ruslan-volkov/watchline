@@ -30,11 +30,26 @@ export EXPO_PUBLIC_POSTHOG_KEY=
 # ios/ is generated and git-ignored.
 [ -d ios ] || npx expo prebuild --platform ios --no-install
 
-# Recent Xcode rejects pod targets older than iOS 15, and a few pods still declare less.
+# Build the app and every pod for iOS 16+. Recent Xcode rejects pod targets older than iOS 15,
+# and Xcode 27 fails to compile expo-router 55 at SDK 55's 15.1 minimum (UIAction.subtitle
+# resolves to an iOS 16 API). The app target must match, or it can't import the iOS 16
+# modules. Only this local simulator build is raised; EAS builds with Xcode 26 and keeps
+# 15.1. SDK 56 raises Expo's minimum to 16.4, which makes this redundant.
 python3 - <<'EOF'
+import json, re
+
+path = "ios/Podfile.properties.json"
+props = json.load(open(path))
+props["ios.deploymentTarget"] = "16.0"
+json.dump(props, open(path, "w"), indent=2)
+
+path = "ios/WatchlineDev.xcodeproj/project.pbxproj"
+src = open(path).read()
+open(path, "w").write(re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = 15\.\d+;", "IPHONEOS_DEPLOYMENT_TARGET = 16.0;", src))
+
 path = "ios/Podfile"
 src = open(path).read()
-marker = "# Recent Xcode rejects pod targets older than iOS 15."
+marker = "# Floor pod targets at iOS 16 for Xcode 27."
 anchor = "      :ccache_enabled => ccache_enabled?(podfile_properties),\n    )\n"
 if marker not in src:
     assert anchor in src, "Podfile layout changed: update the patch in scripts/e2e-ios.sh"
@@ -42,7 +57,7 @@ if marker not in src:
         f"    {marker}\n"
         "    installer.pods_project.targets.each do |t|\n"
         "      t.build_configurations.each do |c|\n"
-        "        c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0\n"
+        "        c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 16.0\n"
         "      end\n"
         "    end\n"
     )
