@@ -16,7 +16,6 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
 - extendedWaitUntil:
     visible: .*Saison 1.*
     timeout: 20000
-- tapOn: .*Saison 1.*
 - tapOn: .*Première ronde.*
 - extendedWaitUntil:
     visible: "Prochain : S1E2"

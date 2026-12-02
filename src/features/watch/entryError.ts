@@ -1,21 +1,19 @@
 import type { MarkRef } from './seriesProgress';
 
-/** Why the database refused to change an entry: a Mark or an Unmark (0025), or a Status
- *  set by hand (0028, set_status / track_media). */
-export type EntryErrorKind =
-  | 'not_synced'
-  | 'not_in_catalogue'
-  | 'not_aired'
-  | 'not_all_aired'
-  | 'entry_not_found';
-
-const KINDS: readonly string[] = [
+const KINDS = [
   'not_synced',
   'not_in_catalogue',
   'not_aired',
   'not_all_aired',
   'entry_not_found',
-];
+] as const;
+
+/** Why the database refused to change an entry: a Mark or an Unmark (0025), or a Status
+ *  set by hand (0028, set_status / track_media). */
+export type EntryErrorKind = (typeof KINDS)[number];
+
+const isKind = (message: string): message is EntryErrorKind =>
+  (KINDS as readonly string[]).includes(message);
 
 export class EntryError extends Error {
   constructor(
@@ -46,8 +44,8 @@ function refusedEpisodes(details: string | null | undefined): MarkRef[] {
 
 /** The typed error for a code the database raised; any other error is returned unchanged. */
 export function toEntryError<E extends DatabaseError>(error: E): EntryError | E {
-  if (!KINDS.includes(error.message)) return error;
-  return new EntryError(error.message as EntryErrorKind, refusedEpisodes(error.details));
+  if (!isKind(error.message)) return error;
+  return new EntryError(error.message, refusedEpisodes(error.details));
 }
 
 const label = (episodes: MarkRef[]) =>

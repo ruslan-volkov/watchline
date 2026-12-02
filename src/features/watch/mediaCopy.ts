@@ -32,3 +32,8 @@ export interface MediaCopy extends SeriesCopy {
   /** When the Catalogue last answered; null for a row from before the copy. */
   syncedAt: string | null;
 }
+
+/** The numbered Seasons of a copy, without the Specials (docs/adr/0004). */
+export function numberedSeasons(copy: SeriesCopy | null): CopySeason[] {
+  return (copy?.seasons ?? []).filter((s) => !s.isSpecial);
+}

@@ -41,7 +41,7 @@ export function useTrack(surface: Surface) {
     },
   });
 
-  /** Sets the Status of a Media whose copy exists, tracking it if needed. */
+  /** Sets the Status of a Media whose copy exists, creating its Watch Entry if needed. */
   const set = useMutation({
     mutationFn: (vars: { mediaId: string; status: WatchStatus }) =>
       setStatus(vars.mediaId, vars.status),

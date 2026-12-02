@@ -18,9 +18,8 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
     timeout: 20000
 - assertVisible: .*Saison 2.*
 
-# Nothing watched yet: every Season starts closed.
-- assertNotVisible: .*Première ronde.*
-- tapOn: .*Saison 1.*
+# Nothing watched yet: the first Season with an Aired Episode starts open.
+- assertVisible: .*Première ronde.*
 - tapOn: .*Première ronde.*
 # Ticking an untracked Series tracks it; Progress counts the undated Season 2 too.
 - extendedWaitUntil:

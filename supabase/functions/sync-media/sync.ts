@@ -7,6 +7,7 @@ import {
   type CatalogueRef,
   type MediaSnapshot,
 } from './catalogue.ts';
+import { isFresh } from './freshness.ts';
 
 /** A Media's copy as far as freshness goes. */
 export interface StoredMedia {
@@ -59,16 +60,12 @@ export class SyncFailed extends Error {
 export function createSync(deps: { store: MediaStore; catalogue: Catalogue; now: () => Date }) {
   const { store, catalogue, now } = deps;
 
-  const isFresh = (copy: StoredMedia, maxAgeHours: number) =>
-    copy.syncedAt !== null &&
-    now().getTime() - new Date(copy.syncedAt).getTime() < maxAgeHours * 3600_000;
-
   return async function sync(request: SyncRequest): Promise<SyncResult> {
     const copy = await store.find(request);
     if ('mediaId' in request && !copy) {
       throw new SyncFailed('not_found', `no Media ${request.mediaId}`);
     }
-    if (copy && isFresh(copy, request.maxAgeHours)) {
+    if (copy && isFresh(copy.syncedAt, request.maxAgeHours, now())) {
       return { mediaId: copy.id, syncedAt: copy.syncedAt, refreshed: false, error: null };
     }
 

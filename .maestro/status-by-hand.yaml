@@ -59,7 +59,6 @@ name: Set a Status by hand, and undo a Cascade
       text: À voir
       selected: true
     timeout: 10000
-- tapOn: .*Saison 1.*
 - tapOn: .*Le gardien-chef.*
 - tapOn: Celui-ci \+ les précédents
 - extendedWaitUntil:

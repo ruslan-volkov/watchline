@@ -151,7 +151,7 @@ Recording that the user has watched an **Aired** **Episode**, once per Episode, 
 _Avoid_: Check, tick, log, scrobble
 
 **Unmark**:
-Taking back a **Mark**. Unmarking an Episode of a **Completed** **Series** returns it to **Watching**. Unmarking every Episode leaves it Watching.
+Taking back a **Mark**. Unmarking an Episode that counts toward **Progress** on a **Completed** **Series** returns it to **Watching**; taking back a Mark on a **Special**, or on an Episode the **Catalogue** no longer lists, leaves it Completed. Unmarking every Episode leaves it Watching.
 _Avoid_: Uncheck, undo
 
 **Cascade**:

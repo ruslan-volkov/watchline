@@ -1,4 +1,4 @@
-import type { CatalogueRef } from '@/features/media/syncMedia';
+import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
 import { supabase } from '@/lib/supabase';
 import type { WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
@@ -115,7 +115,7 @@ async function changeStatus(
 }
 
 /**
- * Sets a Status by hand, in one transaction, tracking the Media if it isn't yet. Completed
+ * Sets a Status by hand, in one transaction, creating its Watch Entry if needed. Completed
  * on a Series Marks every Episode not yet Marked. Throws an EntryError when the database
  * refuses (not_synced, not_all_aired), and saves nothing then.
  */
@@ -144,7 +144,7 @@ export function unmarkEpisodes(mediaId: string, episodes: MarkRef[]): Promise<En
   return changeMarks('unmark_episodes', mediaId, episodes);
 }
 
-/** Stops tracking a Media: removes the user's entry with its Marks and notes. Nothing
+/** Removes a Media: erases the user's Watch Entry with its Marks and notes. Nothing
  *  happens when the Media isn't tracked. */
 export async function removeEntry(mediaId: string): Promise<void> {
   const { error } = await supabase.rpc('remove_entry', { p_media_id: mediaId });

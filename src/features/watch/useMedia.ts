@@ -1,46 +1,56 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchProgress } from '@/features/episodes/api';
-import type { MarkMode } from '@/lib/analytics';
-import {
-  COPY_MAX_AGE_HOURS,
-  type CatalogueRef,
-  MediaSyncError,
-  type SyncErrorKind,
-  syncMedia,
-} from '@/features/media/syncMedia';
+import { syncMedia } from '@/features/media/syncMedia';
 import type { WatchStatus } from '@/media/types';
-import { fetchMediaCopy } from './api';
+import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
+import { type EntryChange, fetchMediaCopy } from './api';
+import { cascadeUndo } from './cascadeUndo';
 import { EntryError } from './entryError';
 import { type MarkRef, seriesProgress } from './seriesProgress';
+import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
+import { useRevalidateCopy } from './useRevalidateCopy';
 import { useTrack } from './useTrack';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
 import { watchKeys } from './watchKeys';
 
-const isStale = (syncedAt: string | null) =>
-  syncedAt === null || Date.now() - new Date(syncedAt).getTime() >= COPY_MAX_AGE_HOURS * 3600_000;
+/** What a Mark returns: the change, the Episodes it Marked, and how to take it back. */
+export interface MarkResult {
+  change: EntryChange;
+  /** The Episode tapped, after the earlier ones when it was a Cascade. */
+  episodes: MarkRef[];
+  /**
+   * Takes the Mark back and puts back the Status from before it (`cascadeUndo`): Removes
+   * an entry the Mark created, and leaves a Series that was Completed as the Unmark left it.
+   */
+  undo(): Promise<void>;
+}
+
+const notSynced = () => Promise.reject(new EntryError('not_synced', []));
+const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
 
 /**
  * Everything a screen needs about one Media: Watchline's copy of it, the user's Watch
- * Entry, and, for a Series, its Progress against the copy.
+ * Entry, for a Series its Progress against the copy, and every action on it.
  *
- * Opening it shows the stored copy straight away. When there is none yet, or it is more
- * than a day old, it asks sync-media to refresh it in the background and shows the new
- * copy once it lands; a failed refresh leaves the stored copy on screen.
+ * Opening it shows the stored copy straight away, and refreshes it in the background when
+ * it is missing or stale (useRevalidateCopy). Marks move on screen at once and roll back if
+ * the server refuses; a Status is shown once the server has returned it. Every action that
+ * the database refuses rejects with an EntryError carrying the reason.
  */
 export function useMedia(ref: CatalogueRef) {
-  const qc = useQueryClient();
   const { mediaType, tmdbId } = ref;
-  const copyKey = watchKeys.media(mediaType, tmdbId);
 
   const copyQuery = useQuery({
-    queryKey: copyKey,
+    queryKey: watchKeys.media(mediaType, tmdbId),
     queryFn: () => fetchMediaCopy({ mediaType, tmdbId }),
   });
   const copy = copyQuery.data ?? null;
+  const loaded = copyQuery.isSuccess;
+  const syncError = useRevalidateCopy(ref, loaded ? copy : undefined);
 
   const { data: entries } = useWatchEntries();
   const entry =
@@ -51,27 +61,6 @@ export function useMedia(ref: CatalogueRef) {
     queryFn: () => fetchProgress(entry?.id as string),
     enabled: !!entry,
   });
-
-  // Stale-while-revalidate, once per Media per mount.
-  const [syncError, setSyncError] = useState<SyncErrorKind | 'failed' | null>(null);
-  const revalidated = useRef<string | null>(null);
-  const loaded = copyQuery.isSuccess;
-  const stale = loaded && (copy === null || isStale(copy.syncedAt));
-  useEffect(() => {
-    const id = `${mediaType}:${tmdbId}`;
-    if (!stale || revalidated.current === id) return;
-    revalidated.current = id;
-    syncMedia({ ref: { mediaType, tmdbId } })
-      .then((result) => {
-        setSyncError(result.error);
-        if (result.refreshed) {
-          // The entries list embeds the Media row too.
-          void qc.invalidateQueries({ queryKey: watchKeys.media(mediaType, tmdbId) });
-          void qc.invalidateQueries({ queryKey: watchKeys.entries() });
-        }
-      })
-      .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));
-  }, [stale, mediaType, tmdbId, qc]);
 
   const today = useToday();
   const marks = marksQuery.data;
@@ -92,33 +81,68 @@ export function useMedia(ref: CatalogueRef) {
     [markRefs],
   );
 
-  const actions = useMarkEpisodes();
-  const mediaId = copy?.id ?? null;
+  // The entry an action just created isn't in the entries list until it is read again:
+  // Rate, Pause and Remove fall back on it.
+  const lastEntryId = useRef<string | null>(null);
+  const settled = useCallback((change: EntryChange) => {
+    lastEntryId.current = change.entry.id;
+    return change;
+  }, []);
   const entryId = entry?.id ?? null;
-  const mark = useCallback(
-    (episodes: MarkRef[], mode: MarkMode = 'manual') =>
-      mediaId
-        ? actions.mark({ mediaId, entryId, episodes, mode })
-        : Promise.reject(new EntryError('not_synced', [])),
-    [actions, mediaId, entryId],
+  const knownEntryId = () => entryId ?? lastEntryId.current;
+
+  const marking = useMarkEpisodes();
+  const statusActions = useTrack('media_detail');
+  const { update, remove: removeEntry } = useEntryMutations('media_detail');
+  const mediaId = copy?.id ?? null;
+
+  const markEpisodes = useCallback(
+    (episodes: MarkRef[], mode: 'manual' | 'cascade') =>
+      mediaId ? marking.mark({ mediaId, entryId, episodes, mode }).then(settled) : notSynced(),
+    [marking, mediaId, entryId, settled],
   );
-  const unmark = useCallback(
+  const unmarkEpisodes = useCallback(
     (episodes: MarkRef[]) =>
-      mediaId
-        ? actions.unmark({ mediaId, entryId, episodes })
-        : Promise.reject(new EntryError('not_synced', [])),
-    [actions, mediaId, entryId],
+      mediaId ? marking.unmark({ mediaId, entryId, episodes }).then(settled) : notSynced(),
+    [marking, mediaId, entryId, settled],
   );
 
-  const statusActions = useTrack('media_detail');
   const setStatus = useCallback(
     async (status: WatchStatus) => {
-      // Tracking a Media that has no copy yet syncs it first.
+      // A Media with no copy yet is synced before its entry is created.
       const id = mediaId ?? (await syncMedia({ ref: { mediaType, tmdbId } })).mediaId;
-      return statusActions.setStatus({ mediaId: id, status });
+      return settled(await statusActions.setStatus({ mediaId: id, status }));
     },
-    [statusActions, mediaId, mediaType, tmdbId],
+    [statusActions, mediaId, mediaType, tmdbId, settled],
   );
+
+  const undoMark = useCallback(
+    async (episodes: MarkRef[], marked: EntryChange) => {
+      const undo = cascadeUndo(marked.previousStatus);
+      if (undo.remove) {
+        await removeEntry.mutateAsync(marked.entry.media_id);
+        return;
+      }
+      const after = await unmarkEpisodes(episodes);
+      if (undo.restore !== null && undo.restore !== after.entry.status) {
+        await setStatus(undo.restore);
+      }
+    },
+    [removeEntry, unmarkEpisodes, setStatus],
+  );
+
+  const mark = useCallback(
+    async (episode: MarkRef, options: { withEarlier?: boolean } = {}): Promise<MarkResult> => {
+      const earlier = options.withEarlier ? (progress?.earlierUnwatched(episode) ?? []) : [];
+      const episodes = [...earlier, episode];
+      const change = await markEpisodes(episodes, earlier.length > 0 ? 'cascade' : 'manual');
+      return { change, episodes, undo: () => undoMark(episodes, change) };
+    },
+    [progress, markEpisodes, undoMark],
+  );
+
+  const season = (seasonNumber: number) =>
+    progress?.season(seasonNumber) ?? { aired: [], airedUnwatched: [] };
 
   return {
     /** The stored copy; null until synced once. */
@@ -132,20 +156,39 @@ export function useMedia(ref: CatalogueRef) {
     /** Why the last refresh failed; the stored copy, if any, is still shown. */
     syncError,
     /** Whether an Episode is Marked, Specials and Episodes the copy no longer lists included. */
-    isMarked: (ref: MarkRef) => markedKeys.has(`${ref.seasonNumber}-${ref.episodeNumber}`),
+    isMarked: (episode: MarkRef) =>
+      markedKeys.has(`${episode.seasonNumber}-${episode.episodeNumber}`),
     /**
-     * Marks Episodes; on an untracked Series this tracks it as Watching. The ticks move at
-     * once, the Status once the server answers. Rejects with a EntryError if refused, after
-     * rolling the ticks back. `mode` only tags analytics: a Cascade, or a tick by hand.
+     * Marks an Episode, and with `withEarlier` every earlier Aired one not yet Marked (a
+     * Cascade). On an untracked Series this tracks it as Watching.
      */
     mark,
-    /** Takes back Marks, the same way. */
-    unmark,
+    /** Takes back the Mark on one Episode. */
+    unmark: (episode: MarkRef) => unmarkEpisodes([episode]),
+    /** Marks every Aired Episode of a Season not yet Marked. Not a Cascade: nothing asked. */
+    markSeason: (seasonNumber: number) =>
+      markEpisodes(season(seasonNumber).airedUnwatched, 'manual'),
+    /** Takes back the Marks on every Aired Episode of a Season. */
+    unmarkSeason: (seasonNumber: number) => unmarkEpisodes(season(seasonNumber).aired),
     /**
-     * Sets the Status by hand, tracking the Media if needed; Completed on a Series Marks
-     * every Episode not yet Marked. Shown once the server answers. Resolves to the
-     * EntryChange; rejects with an EntryError (not_all_aired, not_synced) when refused.
+     * Sets the Status by hand, creating the Watch Entry if needed; Completed on a Series Marks
+     * every Episode not yet Marked, and is refused (not_all_aired) until each has Aired.
      */
     setStatus,
+    /** Saves the Rating and its notes. */
+    rate: (rating: number | null, notes: string | null) => {
+      const id = knownEntryId();
+      return id ? update.mutateAsync({ entryId: id, patch: { rating, notes } }) : notTracked();
+    },
+    /** Pauses the entry, or brings it back. */
+    pause: (paused: boolean) => {
+      const id = knownEntryId();
+      return id ? update.mutateAsync({ entryId: id, patch: { snoozed: paused } }) : notTracked();
+    },
+    /** Removes the entry: its Status, Marks, Rating and notes are erased. */
+    remove: () => {
+      const id = entry?.media_id ?? mediaId;
+      return id ? removeEntry.mutateAsync(id) : notTracked();
+    },
   };
 }
