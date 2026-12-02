@@ -1,20 +1,22 @@
-// Dynamic config layered on top of app.json. When APP_VARIANT=development, the app
-// gets a distinct identity ("Watchline Dev" + a `.dev` bundle id / package) so the
-// dev build can live on-device alongside the TestFlight/production "Watchline".
-const IS_DEV = process.env.APP_VARIANT === 'development';
+// Dynamic config layered on top of app.json. APP_VARIANT gives each non-production build
+// its own identity (name, bundle id / package, URL scheme), so the dev and staging builds
+// live on-device alongside the TestFlight/production "Watchline". Without a variant, the
+// build is the production app.
+const VARIANTS = {
+  development: { name: 'Watchline Dev', suffix: '.dev', scheme: 'watchlinedev' },
+  preview: { name: 'Watchline Staging', suffix: '.staging', scheme: 'watchlinestaging' },
+};
 
-module.exports = ({ config }) => ({
-  ...config,
-  name: IS_DEV ? 'Watchline Dev' : config.name,
-  // Distinct URL scheme so Expo/dev-client deep links target the dev app, not the
-  // production one (both would otherwise claim "watchline://").
-  scheme: IS_DEV ? 'watchlinedev' : config.scheme,
-  ios: {
-    ...config.ios,
-    bundleIdentifier: IS_DEV ? 'com.rvolkov.watchline.dev' : config.ios.bundleIdentifier,
-  },
-  android: {
-    ...config.android,
-    package: IS_DEV ? 'com.rvolkov.watchline.dev' : config.android.package,
-  },
-});
+module.exports = ({ config }) => {
+  const variant = VARIANTS[process.env.APP_VARIANT];
+  if (!variant) return config;
+  return {
+    ...config,
+    name: variant.name,
+    // Distinct URL scheme so deep links target this build, not the production one (both
+    // would otherwise claim "watchline://").
+    scheme: variant.scheme,
+    ios: { ...config.ios, bundleIdentifier: config.ios.bundleIdentifier + variant.suffix },
+    android: { ...config.android, package: config.android.package + variant.suffix },
+  };
+};
