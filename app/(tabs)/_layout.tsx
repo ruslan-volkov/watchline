@@ -15,10 +15,18 @@ import {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Filled icon when the tab is active, outline when not. */
+/**
+ * Filled icon when the tab is active, outline when not. The tab bar hands back the tint
+ * colors set below, which are theme hex strings; Ionicons doesn't take RN's wider
+ * ColorValue (null and number since RN 0.88).
+ */
 function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
-    <Ionicons name={focused ? active : inactive} size={24} color={color} />
+    <Ionicons
+      name={focused ? active : inactive}
+      size={24}
+      color={typeof color === 'string' ? color : undefined}
+    />
   );
 }
 
