@@ -1,12 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, type View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
+
+import { celebrate } from '@/components/celebrationPrototypeStore';
 
 import { useTheme } from '@/contexts/ThemeContext';
 import { successHaptic } from '@/lib/haptics';
@@ -25,6 +30,11 @@ export function AnimatedCheck({ onMark, resetKey, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
   const fill = useSharedValue(0);
+  // PROTOTYPE celebration: bounce + burst, skipped under Reduce Motion.
+  const reduced = useReducedMotion();
+  const ref = useRef<View>(null);
+  const bounce = useSharedValue(1);
+  const bounceStyle = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
 
   useEffect(() => {
     setConfirmed(false);
@@ -40,27 +50,37 @@ export function AnimatedCheck({ onMark, resetKey, accessibilityLabel }: Props) {
     successHaptic();
     setConfirmed(true);
     fill.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
+    if (__DEV__ && !reduced) {
+      bounce.value = withSequence(
+        withTiming(1.15, { duration: 110 }),
+        withSpring(1, { damping: 8, stiffness: 260 }),
+      );
+      ref.current?.measureInWindow((x, y, w, h) => celebrate(x + w / 2, y + h / 2));
+    }
     onMark();
   };
 
   return (
-    <Pressable
-      onPress={handle}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [
-        styles.check,
-        { borderColor: colors.border, opacity: pressed ? 0.5 : 1 },
-      ]}
-    >
-      <Ionicons name="checkmark" size={18} color={colors.textMeta} />
-      {confirmed ? (
-        <Animated.View style={[styles.fill, { backgroundColor: colors.success }, fillStyle]}>
-          <Ionicons name="checkmark" size={18} color="#fff" />
-        </Animated.View>
-      ) : null}
-    </Pressable>
+    <Animated.View style={bounceStyle}>
+      <Pressable
+        ref={ref}
+        onPress={handle}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [
+          styles.check,
+          { borderColor: colors.border, opacity: pressed ? 0.5 : 1 },
+        ]}
+      >
+        <Ionicons name="checkmark" size={18} color={colors.textMeta} />
+        {confirmed ? (
+          <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fillStyle]}>
+            <Ionicons name="checkmark" size={18} color={colors.accentText} />
+          </Animated.View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }
 

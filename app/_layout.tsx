@@ -8,6 +8,7 @@ import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CelebrationPrototypeHost } from '@/components/CelebrationPrototype';
 import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DensityProvider } from '@/contexts/DensityContext';
@@ -105,6 +106,8 @@ function RootNavigator() {
         <Stack.Screen name="media/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="search" options={{ presentation: 'modal' }} />
       </Stack>
+      {/* PROTOTYPE — celebration variants for the mark-watched check. */}
+      {__DEV__ ? <CelebrationPrototypeHost /> : null}
     </>
   );
 }
