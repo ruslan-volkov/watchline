@@ -4,7 +4,7 @@
 -- production does, and set the clock through `app.now`.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(51);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -232,6 +232,64 @@ select is(
 select is(
   pg_temp.error_of($$ select public.set_status('00000000-0000-0000-0000-0000000000ff', 'watching') $$),
   'not_synced', 'a Media with no row at all fails with not_synced');
+
+-- ============ Completed again on a Completed Series ============
+-- Les Copains d'abord: Alice completes it on 2 December, then the Catalogue lists a new
+-- Episode in the same Season (no Reopen). Setting Completed again Marks it, as Completed
+-- from any other Status would.
+reset role;
+create function pg_temp.copains(p_episodes text) returns void language plpgsql as $$
+begin
+  perform public.apply_media_snapshot(format($json${
+    "tmdb_id": 200006, "media_type": "tv", "title": "Les Copains d'abord",
+    "poster_path": null, "backdrop_path": null, "release_date": "2025-05-01", "run": "ended",
+    "seasons": [{"season_number": 1, "name": "Saison 1", "episodes": [%s]}]}$json$,
+    p_episodes)::jsonb);
+end;
+$$;
+create function pg_temp.copains_id() returns uuid language sql as $$
+  select id from public.media where tmdb_id = 200006 and media_type = 'tv';
+$$;
+set local role service_role;
+select pg_temp.copains($$
+  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
+  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"}$$);
+set local role authenticated;
+select public.set_status(pg_temp.copains_id(), 'completed');
+reset role;
+set local role service_role;
+select pg_temp.copains($$
+  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
+  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"},
+  {"episode_number": 3, "title": "Le voisin", "air_date": "2025-05-15"}$$);
+set local role authenticated;
+select is(
+  (select format('%s marks=%s', e.status,
+            (select count(*) from public.episode_progress p where p.entry_id = e.id))
+     from public.watch_entries e where e.media_id = pg_temp.copains_id()),
+  'completed marks=2', 'a new Episode in the same Season leaves the Series Completed');
+select set_config('app.now', '2026-12-06 12:00:00+00', true);
+create temporary table copains_again on commit drop as
+  select public.set_status(pg_temp.copains_id(), 'completed') as r;
+select is(
+  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status') from copains_again),
+  'completed started=2026-12-02 finished=2026-12-02 previous=completed',
+  'Completed again on a Completed Series keeps its dates');
+select is((select pg_temp.marks_of(r) from copains_again), array['S1E1', 'S1E2', 'S1E3'],
+  'Completed again on a Completed Series Marks every numbered Episode not yet Marked');
+reset role;
+set local role service_role;
+select pg_temp.copains($$
+  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
+  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"},
+  {"episode_number": 3, "title": "Le voisin", "air_date": "2025-05-15"},
+  {"episode_number": 4, "title": "Épisode 4", "air_date": null}$$);
+set local role authenticated;
+select is(
+  pg_temp.error_of($$ select public.set_status(pg_temp.copains_id(), 'completed') $$),
+  'not_all_aired: [{"season_number": 1, "episode_number": 4}]',
+  'Completed again still needs every Episode Aired');
+select set_config('app.now', '2026-12-02 03:00:00+00', true);
 
 -- ============ Adding a Media ============
 -- track_media creates the entry with the chosen Status, and leaves a tracked one alone.
