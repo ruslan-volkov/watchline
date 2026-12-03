@@ -16,6 +16,8 @@ import {
   fetchNasWebhookUrl,
 } from '@/features/nas/webhookApi';
 import { askAlert } from '@/lib/alerts';
+import { useClient } from '@/lib/clientContext';
+import { supabaseConfig } from '@/lib/supabaseConfig';
 
 type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };
 
@@ -23,15 +25,16 @@ export default function Nas() {
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
+  const client = useClient();
   const userId = session?.user.id;
   const [webhook, setWebhook] = useState<WebhookState>({ status: 'loading' });
   // The writes may fail and the address still be there, so only the read decides what shows.
   const loadWebhook = async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
     setWebhook({ status: 'loading' });
     await beforeLoad().catch(() => {});
-    await createNasWebhookToken(id).catch(() => {});
+    await createNasWebhookToken(client, id).catch(() => {});
     try {
-      const url = await fetchNasWebhookUrl(id);
+      const url = await fetchNasWebhookUrl(client, supabaseConfig.url, id);
       setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
     } catch {
       setWebhook({ status: 'failed' });
@@ -51,7 +54,7 @@ export default function Nas() {
         {
           text: 'Générer',
           style: 'destructive',
-          onPress: () => loadWebhook(userId, () => deleteNasWebhookToken(userId)),
+          onPress: () => loadWebhook(userId, () => deleteNasWebhookToken(client, userId)),
         },
       ],
     );

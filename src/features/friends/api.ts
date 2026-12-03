@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import type { Client } from '@/lib/createClient';
 import type { Tables } from '@/types/db';
 import type { PublicProfile } from './profile';
 
@@ -14,22 +14,22 @@ export type FriendshipRow = Tables<'friendships'>;
  * Ping a friend's devices about a friendship event. Best effort: the row is
  * already written, so a failed notification must never read as a failed action.
  */
-async function notify(fn: string, body: Record<string, string>): Promise<void> {
+async function notify(client: Client, fn: string, body: Record<string, string>): Promise<void> {
   try {
-    await supabase.functions.invoke(fn, { body });
+    await client.functions.invoke(fn, { body });
   } catch (_e) {
     // A missed notification is not worth failing the action over.
   }
 }
 
 /** Tell the addressee that a request is waiting for them. */
-export function notifyFriendRequest(addresseeId: string): Promise<void> {
-  return notify('notify-friend-request', { addresseeId });
+export function notifyFriendRequest(client: Client, addresseeId: string): Promise<void> {
+  return notify(client, 'notify-friend-request', { addresseeId });
 }
 
 /** Tell the requester that their request was accepted. */
-export function notifyFriendAccepted(friendshipId: string): Promise<void> {
-  return notify('notify-friend-accepted', { friendshipId });
+export function notifyFriendAccepted(client: Client, friendshipId: string): Promise<void> {
+  return notify(client, 'notify-friend-accepted', { friendshipId });
 }
 
 /** A friendship with both linked profiles resolved (requester = user_id side). */
@@ -46,15 +46,15 @@ export interface FriendActivity {
 }
 
 /** Discovery via SECURITY DEFINER RPC (username match, excludes self). */
-export async function searchUsers(q: string): Promise<PublicProfile[]> {
-  const { data, error } = await supabase.rpc('search_profiles', { q });
+export async function searchUsers(client: Client, q: string): Promise<PublicProfile[]> {
+  const { data, error } = await client.rpc('search_profiles', { q });
   if (error) throw error;
   return (data ?? []) as PublicProfile[];
 }
 
 /** All friendships involving the current user, with both profiles embedded. */
-export async function fetchFriendships(): Promise<FriendshipWithProfiles[]> {
-  const { data, error } = await supabase
+export async function fetchFriendships(client: Client): Promise<FriendshipWithProfiles[]> {
+  const { data, error } = await client
     .from('friendships')
     .select(
       '*, requester:profiles!friendships_user_id_fkey(id,username,avatar_url,activity_visible), addressee:profiles!friendships_friend_id_fkey(id,username,avatar_url,activity_visible)',
@@ -63,15 +63,19 @@ export async function fetchFriendships(): Promise<FriendshipWithProfiles[]> {
   return (data ?? []) as unknown as FriendshipWithProfiles[];
 }
 
-export async function sendFriendRequest(meId: string, friendId: string): Promise<void> {
-  const { error } = await supabase
+export async function sendFriendRequest(
+  client: Client,
+  meId: string,
+  friendId: string,
+): Promise<void> {
+  const { error } = await client
     .from('friendships')
     .insert({ user_id: meId, friend_id: friendId, status: 'pending' });
   if (error) throw error;
 }
 
-export async function acceptFriendRequest(friendshipId: string): Promise<void> {
-  const { error } = await supabase
+export async function acceptFriendRequest(client: Client, friendshipId: string): Promise<void> {
+  const { error } = await client
     .from('friendships')
     .update({ status: 'accepted' })
     .eq('id', friendshipId);
@@ -79,8 +83,8 @@ export async function acceptFriendRequest(friendshipId: string): Promise<void> {
 }
 
 /** Used for decline, cancel outgoing, and un-friend — all a row delete. */
-export async function removeFriendship(friendshipId: string): Promise<void> {
-  const { error } = await supabase.from('friendships').delete().eq('id', friendshipId);
+export async function removeFriendship(client: Client, friendshipId: string): Promise<void> {
+  const { error } = await client.from('friendships').delete().eq('id', friendshipId);
   if (error) throw error;
 }
 
@@ -88,9 +92,12 @@ export async function removeFriendship(friendshipId: string): Promise<void> {
  * Latest "watching" title per friend. RLS only returns rows for accepted friends
  * whose activity_visible is true, so hidden friends simply yield nothing.
  */
-export async function fetchFriendActivity(friendIds: string[]): Promise<FriendActivity[]> {
+export async function fetchFriendActivity(
+  client: Client,
+  friendIds: string[],
+): Promise<FriendActivity[]> {
   if (friendIds.length === 0) return [];
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from('watch_entries')
     .select('user_id, updated_at, media(title, tmdb_id)')
     .in('user_id', friendIds)

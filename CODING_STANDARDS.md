@@ -34,7 +34,7 @@ side update it.
 ## A screen does not query data a feature owns
 
 Screens in `app/` get their data from the feature's hooks and `api.ts` in
-`src/features/<feature>/`, and do not import `@/lib/supabase` themselves. A
+`src/features/<feature>/`, and do not query the Supabase client themselves. A
 query in a screen splits the feature's rules across two files, and the
 feature's tests stop covering what the screen shows.
 

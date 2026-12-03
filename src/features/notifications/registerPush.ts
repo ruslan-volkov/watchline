@@ -3,8 +3,8 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import type { Client } from '@/lib/createClient';
 import type { Track } from '@/lib/events';
-import { supabase } from '@/lib/supabase';
 import { attemptPushRegistration, type PushRegistrationResult } from './attempt';
 
 export type { PushRegistrationResult };
@@ -33,6 +33,7 @@ function getProjectId(): string | undefined {
  * screen can stop claiming the digest is armed when it cannot be delivered.
  */
 export function registerForPushNotifications(
+  client: Client,
   userId: string,
   track: Track,
 ): Promise<PushRegistrationResult> {
@@ -63,7 +64,7 @@ export function registerForPushNotifications(
     },
     getToken: async (projectId) => (await Notifications.getExpoPushTokenAsync({ projectId })).data,
     saveToken: async (token) => {
-      const { error } = await supabase
+      const { error } = await client
         .from('push_tokens')
         .upsert(
           { user_id: userId, token, platform: Platform.OS },

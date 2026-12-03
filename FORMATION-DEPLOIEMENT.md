@@ -430,7 +430,7 @@ lié par `extra.eas.projectId`.
 **`production` était correctement câblé. `preview` et `development` étaient vides.**
 
 Un build `preview` partait donc sans aucune variable Supabase. Pas en silence :
-`src/lib/supabase.ts` lève au chargement si l'URL ou la clé manquent, donc l'app plante au
+`src/lib/supabaseConfig.ts` lève au chargement si l'URL ou la clé manquent, donc l'app plante au
 lancement avec un message explicite — même discipline fail-closed que le digest du palier 1.
 Mais « ça plante tout de suite » n'est une bonne nouvelle que parce que personne n'avait
 encore essayé.

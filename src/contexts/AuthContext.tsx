@@ -11,8 +11,8 @@ import {
 } from 'react';
 
 import { track } from '@/lib/analytics';
+import type { Client } from '@/lib/createClient';
 import { queryPersister } from '@/lib/queryPersist';
-import { supabase } from '@/lib/supabase';
 import type { Tables, TablesUpdate } from '@/types/db';
 
 type Profile = Tables<'profiles'>;
@@ -29,30 +29,34 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+/** Tracks the session and profile of `client`, the app's one Supabase client. */
+export function AuthProvider({ client, children }: { client: Client; children: React.ReactNode }) {
   const qc = useQueryClient();
   const currentUserId = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [initializing, setInitializing] = useState(true);
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-    setProfile(data ?? null);
-    // Keep the stored timezone aligned with the device, so the daily digest can
-    // fire at the user's local digest_time. Silent — never blocks the UI.
-    if (data) {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tz && data.timezone !== tz) {
-        void supabase.from('profiles').update({ timezone: tz }).eq('id', userId);
+  const fetchProfile = useCallback(
+    async (userId: string) => {
+      const { data } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
+      setProfile(data ?? null);
+      // Keep the stored timezone aligned with the device, so the daily digest can
+      // fire at the user's local digest_time. Silent — never blocks the UI.
+      if (data) {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz && data.timezone !== tz) {
+          void client.from('profiles').update({ timezone: tz }).eq('id', userId);
+        }
       }
-    }
-  }, []);
+    },
+    [client],
+  );
 
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(async ({ data }) => {
+    client.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       currentUserId.current = data.session?.user.id ?? null;
       setSession(data.session);
@@ -60,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (active) setInitializing(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = client.auth.onAuthStateChange((_event, next) => {
       const nextId = next?.user.id ?? null;
       // Different user (login / logout / account switch) → drop all cached data
       // so the previous account's entries/friends don't leak into the new one.
@@ -83,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, [fetchProfile, qc]);
+  }, [client, fetchProfile, qc]);
 
   const refreshProfile = useCallback(async () => {
     if (session) await fetchProfile(session.user.id);
@@ -94,22 +98,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!session) return;
       // Optimistic: reflect immediately (theme / density toggles feel instant).
       setProfile((prev) => (prev ? { ...prev, ...patch } : prev));
-      const { error } = await supabase.from('profiles').update(patch).eq('id', session.user.id);
+      const { error } = await client.from('profiles').update(patch).eq('id', session.user.id);
       if (error) {
         // Roll back to source of truth on failure.
         await fetchProfile(session.user.id);
         throw error;
       }
     },
-    [session, fetchProfile],
+    [client, session, fetchProfile],
   );
 
   const signOut = useCallback(async () => {
     // Before the call: AnalyticsProvider forgets the person as soon as the
     // session clears, and this event belongs to the account that left.
     track('signed_out');
-    await supabase.auth.signOut();
-  }, []);
+    await client.auth.signOut();
+  }, [client]);
 
   const value = useMemo(
     () => ({ session, profile, initializing, refreshProfile, updateProfile, signOut }),
