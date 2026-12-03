@@ -20,6 +20,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
+import { useNasConfig } from '@/features/nas/NasConfigContext';
 import {
   type ChooseProfile,
   DownloadError,
@@ -62,7 +63,8 @@ export default function MediaDetail() {
     queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
   });
 
-  const downloads = useDownloads(tmdbId, mediaType);
+  const { config: nasConfig } = useNasConfig();
+  const downloads = useDownloads(tmdbId, mediaType, nasConfig);
 
   const rating = useRatingOffer('media_detail');
   const [recommendOpen, setRecommendOpen] = useState(false);

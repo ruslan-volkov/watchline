@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useAuth } from '@/contexts/AuthContext';
+import { useSession } from '@/lib/clientContext';
 import { registerForPushNotifications } from './registerPush';
 import type { PushRegistrationResult } from './attempt';
 
@@ -15,8 +15,7 @@ import type { PushRegistrationResult } from './attempt';
  * `null` while the first attempt is still in flight.
  */
 export function usePushRegistration(): PushRegistrationResult | null {
-  const { session } = useAuth();
-  const userId = session?.user.id;
+  const userId = useSession()?.userId;
   const [result, setResult] = useState<PushRegistrationResult | null>(null);
   // Read by the AppState listener, which would otherwise close over the state
   // it was registered with.

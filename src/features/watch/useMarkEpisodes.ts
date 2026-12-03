@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { track, type MarkMode } from '@/lib/analytics';
+import { useAnalytics } from '@/lib/clientContext';
+import type { MarkMode } from '@/lib/events';
 import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
 import type { MarkRef } from './seriesProgress';
 import { justCompleted } from './justCompleted';
@@ -37,6 +38,7 @@ const sameEpisode = (row: MarkRow, ref: MarkRef) =>
  */
 export function useMarkEpisodes() {
   const qc = useQueryClient();
+  const track = useAnalytics();
   const today = useToday();
 
   /** Applies a change to the entry's Marks now; returns how to put them back. */

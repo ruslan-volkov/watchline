@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { syncMedia } from '@/features/media/syncMedia';
-import { type Surface, track } from '@/lib/analytics';
+import { useAnalytics } from '@/lib/clientContext';
+import type { Surface } from '@/lib/events';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 import { setStatus, trackMedia } from './api';
 import { useSettleEntryChange } from './useSettleEntryChange';
@@ -18,6 +19,7 @@ import { useSettleEntryChange } from './useSettleEntryChange';
  */
 export function useTrack(surface: Surface) {
   const settle = useSettleEntryChange();
+  const track = useAnalytics();
 
   /** Adds a Media at a Status, syncing it into the copy first. A Media already tracked is
    *  left as it is. */

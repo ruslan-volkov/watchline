@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useAuth } from '@/contexts/AuthContext';
+import { useSession } from '@/lib/clientContext';
 import {
   fetchFriendActivity,
   fetchFriendships,
@@ -27,8 +27,7 @@ export interface FriendLink {
 
 /** Derives accepted friends, incoming/outgoing requests, and passive activity. */
 export function useFriends() {
-  const { session } = useAuth();
-  const me = session?.user.id;
+  const me = useSession()?.userId;
 
   const query = useQuery({
     queryKey: friendKeys.friendships(),
