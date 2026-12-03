@@ -2,11 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { mediaKeys } from '@/features/media/mediaKeys';
-import { track } from '@/lib/analytics';
+import { useAnalytics } from '@/lib/clientContext';
 import { mediaProvider } from '@/media/provider';
 import type { MediaType } from '@/media/types';
 import { ArrError, describeArrError, fetchQualityProfiles, type QualityProfile } from './api';
-import { useNasConfig } from './NasConfigContext';
+import type { NasConfig } from './config';
 import { nasKeys } from './nasKeys';
 import { getMovieState, requestMovie, type RequestResult } from './radarr';
 import { getSeriesStates, requestSeries, stateOfEpisodes, type SeriesScope } from './sonarr';
@@ -49,12 +49,13 @@ const POLL_MS = 10_000;
 
 /**
  * Download requests and states for one title, against Radarr (movies) or Sonarr
- * (series). `enabled` is false when that service is not configured, in which
- * case nothing is fetched and the screen offers no download.
+ * (series), with the NAS settings the app keeps on the device. `enabled` is false
+ * when that service is not configured, in which case nothing is fetched and the
+ * screen offers no download.
  */
-export function useDownloads(tmdbId: number, mediaType: MediaType) {
-  const { config } = useNasConfig();
+export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasConfig) {
   const qc = useQueryClient();
+  const track = useAnalytics();
   const [pending, setPending] = useState(false);
 
   const isMovie = mediaType === 'movie';

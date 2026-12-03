@@ -3,7 +3,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,6 +16,8 @@ import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { EntryError } from '@/features/watch/entryError';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
+import { track } from '@/lib/analytics';
+import { ClientProvider, type Session } from '@/lib/clientContext';
 import { queryPersistOptions } from '@/lib/queryPersist';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
@@ -44,6 +46,22 @@ const queryClient = new QueryClient({
     },
   }),
 });
+
+/** Hands the data hooks this app's analytics and the signed-in user, from the auth context. */
+function AppClientProvider({ children }: { children: React.ReactNode }) {
+  const { session, profile } = useAuth();
+  const userId = session?.user.id ?? null;
+  const timeZone = profile?.timezone ?? null;
+  const clientSession = useMemo<Session | null>(
+    () => (userId ? { userId, timeZone } : null),
+    [userId, timeZone],
+  );
+  return (
+    <ClientProvider track={track} session={clientSession}>
+      {children}
+    </ClientProvider>
+  );
+}
 
 function useProtectedRoute() {
   const { session, profile, initializing } = useAuth();
@@ -115,17 +133,19 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
           <AuthProvider>
-            <ThemeProvider>
-              <DensityProvider>
-                <AnalyticsProvider>
-                  <PushRegistrationProvider>
-                    <NasConfigProvider>
-                      <RootNavigator />
-                    </NasConfigProvider>
-                  </PushRegistrationProvider>
-                </AnalyticsProvider>
-              </DensityProvider>
-            </ThemeProvider>
+            <AppClientProvider>
+              <ThemeProvider>
+                <DensityProvider>
+                  <AnalyticsProvider>
+                    <PushRegistrationProvider>
+                      <NasConfigProvider>
+                        <RootNavigator />
+                      </NasConfigProvider>
+                    </PushRegistrationProvider>
+                  </AnalyticsProvider>
+                </DensityProvider>
+              </ThemeProvider>
+            </AppClientProvider>
           </AuthProvider>
         </PersistQueryClientProvider>
       </SafeAreaProvider>

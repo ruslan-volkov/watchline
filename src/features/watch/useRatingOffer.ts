@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { Surface } from '@/lib/analytics';
+import type { Surface } from '@/lib/events';
 import type { EntryChange } from './api';
 import { justCompleted } from './justCompleted';
 import { useEntryMutations } from './useEntryMutations';
