@@ -6,8 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
+import { signIn } from '@/features/auth/api';
 import { track } from '@/lib/analytics';
-import { supabase } from '@/lib/supabase';
 
 export default function SignIn() {
   const { colors } = useTheme();
@@ -19,12 +19,12 @@ export default function SignIn() {
   const onSignIn = async () => {
     setLoading(true);
     setError(null);
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (err) setError(err.message);
-    else track('signed_in', { method: 'email' });
+    try {
+      await signIn(email, password);
+      track('signed_in', { method: 'email' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
     setLoading(false);
     // On success the auth listener + guard route onward.
   };
