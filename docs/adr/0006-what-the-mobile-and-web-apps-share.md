@@ -1,0 +1,19 @@
+# What the mobile and web apps share: rules, data access and tokens, not screens
+
+The two apps share everything below the screens, so they can't drift apart, and nothing above them, so each can be built for its device:
+
+- **The database decides.** Status transitions, Marks, Cascades, the Timeline and who can see what live in Postgres functions and RLS. Both apps call them; neither re-implements them.
+- **`packages/domain`**: pure TypeScript that derives what to show from that data (Series progress, Home rows, release lines, the Recommendations feed, the Radarr and Sonarr rules). It imports nothing from React, React Native or Supabase, and takes the current time as an argument.
+- **`packages/client`**: a `createClient({ storage })` factory instead of today's global client, the `api` functions that take that client, the generated database types, the query-key factories, and the TanStack Query hooks with their optimistic updates, cache invalidation and Undo. Hooks return errors; each app decides how to show them.
+- **`packages/tokens`**: the colour, spacing and radius values from `src/theme/tokens.ts`, read by the React Native theme and by the Tailwind config.
+- **Each app keeps** its routes, screens and components, and everything tied to its platform: session and settings storage, Notifications, haptics, image picking, analytics (`posthog-react-native` or `posthog-js`).
+
+## Considered Options
+
+- **Each app writes its own hooks on top of the shared `api`**: simpler packages, but the optimistic updates and cache invalidation are the hardest code in the app, and two copies would disagree within weeks.
+- **Shared UI components** (React Native everywhere through `react-native-web`): rejected with ADR 0005.
+
+## Consequences
+
+- dependency-cruiser enforces the direction: apps → `client` → `domain`, `tokens` free-standing, and nothing in `domain` or `client` reaching for a platform module.
+- The two hooks that call React Native's `Alert` today (`useNowWatching`, `useDownloads`) and the screens that import Supabase directly (#50) change before they move into `packages/client`.
