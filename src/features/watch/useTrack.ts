@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { syncMedia } from '@/features/media/syncMedia';
-import { useAnalytics } from '@/lib/clientContext';
+import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { Surface } from '@/lib/events';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 import { setStatus, trackMedia } from './api';
@@ -19,6 +19,7 @@ import { useSettleEntryChange } from './useSettleEntryChange';
  */
 export function useTrack(surface: Surface) {
   const settle = useSettleEntryChange();
+  const client = useClient();
   const track = useAnalytics();
 
   /** Adds a Media at a Status, syncing it into the copy first. A Media already tracked is
@@ -28,7 +29,7 @@ export function useTrack(surface: Surface) {
       const { mediaId } = await syncMedia({
         ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId },
       });
-      return trackMedia(mediaId, vars.status);
+      return trackMedia(client, mediaId, vars.status);
     },
     onSuccess: (change, vars) => {
       settle(change);
@@ -46,7 +47,7 @@ export function useTrack(surface: Surface) {
   /** Sets the Status of a Media whose copy exists, creating its Watch Entry if needed. */
   const set = useMutation({
     mutationFn: (vars: { mediaId: string; status: WatchStatus }) =>
-      setStatus(vars.mediaId, vars.status),
+      setStatus(client, vars.mediaId, vars.status),
     onSuccess: (change) => {
       if (change.previousStatus !== change.entry.status) {
         track('entry_status_changed', { status: change.entry.status, source: surface });

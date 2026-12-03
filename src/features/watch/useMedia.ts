@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
+import { useClient } from '@/lib/clientContext';
 import type { WatchStatus } from '@/media/types';
 import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
 import { type EntryChange, fetchMediaCopy } from './api';
@@ -43,10 +44,11 @@ const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
  */
 export function useMedia(ref: CatalogueRef) {
   const { mediaType, tmdbId } = ref;
+  const client = useClient();
 
   const copyQuery = useQuery({
     queryKey: watchKeys.media(mediaType, tmdbId),
-    queryFn: () => fetchMediaCopy({ mediaType, tmdbId }),
+    queryFn: () => fetchMediaCopy(client, { mediaType, tmdbId }),
   });
   const copy = copyQuery.data ?? null;
   const loaded = copyQuery.isSuccess;
@@ -58,7 +60,7 @@ export function useMedia(ref: CatalogueRef) {
 
   const marksQuery = useQuery({
     queryKey: watchKeys.progress(entry?.id ?? 'none'),
-    queryFn: () => fetchProgress(entry?.id as string),
+    queryFn: () => fetchProgress(client, entry?.id as string),
     enabled: !!entry,
   });
 

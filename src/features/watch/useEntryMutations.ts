@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics } from '@/lib/clientContext';
+import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { Surface } from '@/lib/events';
 import { type EntryPatch, removeEntry, updateEntry } from './api';
 import { watchKeys } from './watchKeys';
@@ -16,12 +16,13 @@ import { watchKeys } from './watchKeys';
  */
 export function useEntryMutations(surface: Surface) {
   const qc = useQueryClient();
+  const client = useClient();
   const track = useAnalytics();
 
   const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
 
   const update = useMutation({
-    mutationFn: (vars: { entryId: string; patch: EntryPatch }) => updateEntry(vars),
+    mutationFn: (vars: { entryId: string; patch: EntryPatch }) => updateEntry(client, vars),
     onSuccess: (_data, vars) => {
       invalidate();
       // One patch can carry several kinds of change (the rating sheet writes
@@ -41,7 +42,7 @@ export function useEntryMutations(surface: Surface) {
   });
 
   const remove = useMutation({
-    mutationFn: (mediaId: string) => removeEntry(mediaId),
+    mutationFn: (mediaId: string) => removeEntry(client, mediaId),
     onSuccess: () => {
       invalidate();
       track('entry_removed', { source: surface });

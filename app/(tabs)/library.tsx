@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -18,7 +17,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { Screen } from '@/components/Screen';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fetchProgressForEntries } from '@/features/episodes/api';
+import { useProgressForEntries } from '@/features/watch/useProgressForEntries';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -62,11 +61,7 @@ export default function Library() {
   const tabBarClearance = useTabBarClearance();
 
   const allIds = useMemo(() => (entries ?? []).map((e) => e.id), [entries]);
-  const { data: progressRows } = useQuery({
-    queryKey: watchKeys.progressAll(allIds),
-    queryFn: () => fetchProgressForEntries(allIds),
-    enabled: allIds.length > 0,
-  });
+  const { data: progressRows } = useProgressForEntries(allIds);
 
   const stats = useMemo(() => {
     const list = entries ?? [];
