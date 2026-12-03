@@ -134,7 +134,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate)}
+                    {airDateLabel(ep.airDate, new Date())}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

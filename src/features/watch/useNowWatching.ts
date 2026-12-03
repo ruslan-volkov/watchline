@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
-import { type EntryChange, type EntryWithMedia, fetchMediaCopy } from './api';
-import { type NowWatchingCardView, nowWatchingCard } from './nowWatchingCard';
+import { type EntryChange, fetchMediaCopy } from './api';
+import type { EntryWithMedia } from './entry';
+import { type NowWatchingCardData, nowWatchingCard } from './nowWatchingCard';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
@@ -14,13 +15,6 @@ import { watchKeys } from './watchKeys';
  *  outside the hook so useQueries returns the same object until a result changes. */
 function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
   return { data: results.map((r) => r.data), isLoading: results.some((r) => r.isLoading) };
-}
-
-export interface NowWatchingCardData extends NowWatchingCardView {
-  entry: EntryWithMedia;
-  /** Marks the Next Episode, rejecting when the Mark did not land. null when there is
-   *  none, or it hasn't Aired. */
-  markNext: (() => Promise<void>) | null;
 }
 
 /**

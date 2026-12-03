@@ -1,3 +1,4 @@
+import type { EntryWithMedia } from './entry';
 import type { CopyEpisode, SeriesCopy } from './mediaCopy';
 import { type MarkRef, seriesProgress } from './seriesProgress';
 
@@ -18,6 +19,14 @@ export interface NowWatchingCardView {
   /** The Series owes the user a date (see SeriesProgress.awaitingDate). */
   awaitingDate: boolean;
   subtitle: string;
+}
+
+/** A Now Watching card: the Series' entry, what the card shows, and its Mark action. */
+export interface NowWatchingCardData extends NowWatchingCardView {
+  entry: EntryWithMedia;
+  /** Marks the Next Episode, rejecting when the Mark did not land. null when there is
+   *  none, or it hasn't Aired. */
+  markNext: (() => Promise<void>) | null;
 }
 
 const NOT_IN_COPY: SeriesCopy = { run: null, seasons: [] };

@@ -1,5 +1,3 @@
-import type { WatchStatus } from '@/media/types';
-
 export type ColorScheme = 'light' | 'dark';
 export type Density = 'comfortable' | 'compact';
 
@@ -76,7 +74,10 @@ export interface StatusColor {
   fg: string;
 }
 
-export const statusColors: Record<ColorScheme, Record<WatchStatus, StatusColor>> = {
+/** The database's `watch_status` values, declared here: tokens import nothing (docs/adr/0006). */
+export type StatusKey = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';
+
+export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> = {
   light: {
     plan_to_watch: { bg: '#E2EAF4', fg: '#3D6491' },
     watching: { bg: '#DDF0E6', fg: '#2F7D52' },
@@ -91,7 +92,7 @@ export const statusColors: Record<ColorScheme, Record<WatchStatus, StatusColor>>
   },
 };
 
-export const statusLabels: Record<WatchStatus, string> = {
+export const statusLabels: Record<StatusKey, string> = {
   plan_to_watch: 'À voir',
   watching: 'En cours',
   completed: 'Vu',
