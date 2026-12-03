@@ -54,8 +54,12 @@ const row = {
 };
 
 let client: Client | undefined;
+const realFetch = global.fetch;
 
-afterEach(() => client?.auth.stopAutoRefresh());
+afterEach(() => {
+  client?.auth.stopAutoRefresh();
+  global.fetch = realFetch;
+});
 
 describe('createClient', () => {
   it('builds a client the api functions read through', async () => {

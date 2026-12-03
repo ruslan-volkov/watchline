@@ -12,17 +12,14 @@ export interface SessionStorage {
   removeItem(key: string): Promise<void>;
 }
 
-export interface ClientConfig {
+interface ClientConfig {
   storage: SessionStorage;
   url: string;
   anonKey: string;
 }
 
-/**
- * Builds the Supabase client from what the app hands it, reading nothing from the
- * environment. The session is stored under supabase-js's default key for `url`, the key
- * the app used before the factory, so a signed-in User stays signed in across an update.
- */
+/** Builds the Supabase client from what the app hands it, reading nothing from the
+ *  environment. */
 export function createClient({ storage, url, anonKey }: ClientConfig): Client {
   return createSupabaseClient<Database>(url, anonKey, {
     auth: {
