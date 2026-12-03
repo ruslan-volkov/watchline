@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { syncMedia } from '@/features/media/syncMedia';
 import { useTrack } from '@/features/watch/useTrack';
-import { track } from '@/lib/analytics';
+import { useAnalytics } from '@/lib/clientContext';
 import type { MediaSummary } from '@/media/types';
 import {
   dismissRecommendation,
@@ -18,6 +18,7 @@ import { recommendationKeys } from './recommendationKeys';
 /** Send, nudge, add and dismiss; all refresh the feed. */
 export function useRecommendationMutations() {
   const qc = useQueryClient();
+  const track = useAnalytics();
   const { add } = useTrack('recommendations');
 
   const invalidate = useCallback(

@@ -3,7 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { track } from '@/lib/analytics';
+import type { Track } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { attemptPushRegistration, type PushRegistrationResult } from './attempt';
 
@@ -32,7 +32,10 @@ function getProjectId(): string | undefined {
  * no EAS project, denied permission); the result says which one, so the Profil
  * screen can stop claiming the digest is armed when it cannot be delivered.
  */
-export function registerForPushNotifications(userId: string): Promise<PushRegistrationResult> {
+export function registerForPushNotifications(
+  userId: string,
+  track: Track,
+): Promise<PushRegistrationResult> {
   // Kept across the two permission calls below so the analytics event can tell
   // a real system prompt from iOS answering instantly after a refusal.
   let current: Notifications.NotificationPermissionsStatus | undefined;

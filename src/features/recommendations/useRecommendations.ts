@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useAuth } from '@/contexts/AuthContext';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
+import { useSession } from '@/lib/clientContext';
 import { fetchRecommendations } from './api';
 import { buildFeed } from './feed';
 import { recommendationKeys } from './recommendationKeys';
 
 /** The feed of sent and received recommendations, and how many are still unseen. */
 export function useRecommendations() {
-  const { session } = useAuth();
-  const me = session?.user.id;
+  const me = useSession()?.userId;
 
   const query = useQuery({
     queryKey: recommendationKeys.feed(),

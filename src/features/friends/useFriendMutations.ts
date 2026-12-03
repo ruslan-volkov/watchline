@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAuth } from '@/contexts/AuthContext';
-import { track } from '@/lib/analytics';
+import { useAnalytics, useSession } from '@/lib/clientContext';
 import {
   acceptFriendRequest,
   notifyFriendAccepted,
@@ -13,9 +12,9 @@ import { friendKeys } from './friendKeys';
 
 /** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {
-  const { session } = useAuth();
+  const me = useSession()?.userId;
+  const track = useAnalytics();
   const qc = useQueryClient();
-  const me = session?.user.id;
 
   // The whole feature, so an Unfriend also refreshes that Friend's open screen.
   const invalidate = () => qc.invalidateQueries({ queryKey: friendKeys.all });

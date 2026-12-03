@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { track, type Surface } from '@/lib/analytics';
+import { useAnalytics } from '@/lib/clientContext';
+import type { Surface } from '@/lib/events';
 import { type EntryPatch, removeEntry, updateEntry } from './api';
 import { watchKeys } from './watchKeys';
 
@@ -15,6 +16,7 @@ import { watchKeys } from './watchKeys';
  */
 export function useEntryMutations(surface: Surface) {
   const qc = useQueryClient();
+  const track = useAnalytics();
 
   const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
 
