@@ -1,12 +1,12 @@
 import type {
   EpisodeInfo,
   MediaDetails,
-  MediaProvider,
   MediaSummary,
   MediaType,
   SeasonInfo,
   ShowStatus,
 } from './types';
+import type { MediaProvider } from './mediaProvider';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/w500';

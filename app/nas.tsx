@@ -9,12 +9,13 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
-import { SERVICES, serviceLabels } from '@/features/nas/config';
+import { type ArrService, SERVICES, serviceLabels } from '@/features/nas/config';
 import {
   createNasWebhookToken,
   deleteNasWebhookToken,
   fetchNasWebhookUrl,
 } from '@/features/nas/webhookApi';
+import { askAlert } from '@/lib/alerts';
 
 type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };
 
@@ -55,6 +56,15 @@ export default function Nas() {
       ],
     );
   };
+  const confirmClear = (service: ArrService) =>
+    askAlert(
+      `Supprimer ${serviceLabels[service]} ?`,
+      'L’adresse et la clé API seront effacées de cet appareil.',
+      [
+        { text: 'Annuler', style: 'cancel', value: false },
+        { text: 'Supprimer', style: 'destructive', value: true },
+      ],
+    );
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
@@ -87,7 +97,7 @@ export default function Nas() {
         {SERVICES.map((service) => (
           <View key={service}>
             <SectionHeader>{serviceLabels[service]}</SectionHeader>
-            <ArrServiceForm service={service} />
+            <ArrServiceForm service={service} confirmClear={confirmClear} />
           </View>
         ))}
 

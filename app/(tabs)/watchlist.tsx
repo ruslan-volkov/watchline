@@ -15,14 +15,16 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
+import type { NowWatchingCardData } from '@/features/watch/nowWatchingCard';
+import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import { daysFromToday, releaseSubtitle } from '@/utils/timeGrouping';
-import type { EntryWithMedia } from '@/features/watch/api';
+import { daysUntil, releaseSubtitle } from '@/utils/timeGrouping';
+import type { EntryWithMedia } from '@/features/watch/entry';
 import type { MediaType } from '@/media/types';
 
 type Filter = 'all' | 'movie' | 'tv';
@@ -35,8 +37,14 @@ const FILTERS: { key: Filter; label: string }[] = [
 function subtitleFor(entry: EntryWithMedia): string {
   const { release_date, media_type } = entry.media;
   if (!release_date) return 'Date non annoncée';
-  if (daysFromToday(release_date) > 0) {
-    return releaseSubtitle(release_date, media_type === 'movie' ? 'movie' : 'episode');
+  const now = new Date();
+  if (daysUntil(release_date, now) > 0) {
+    return releaseSubtitle(
+      release_date,
+      media_type === 'movie' ? 'movie' : 'episode',
+      undefined,
+      now,
+    );
   }
   return 'Disponible';
 }
@@ -71,6 +79,7 @@ function Section({
  *  check to mark the next episode watched without opening the detail. */
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
   const ep = card.nextEpisode;
+  const { markNext } = card;
   return (
     <CardRow
       seed={`${card.entry.media.tmdb_id}`}
@@ -82,10 +91,10 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       onPress={onPress}
       right={
         // Only once the Next Episode has Aired: you can't have watched one that isn't out.
-        card.markNext && ep ? (
+        markNext && ep ? (
           <AnimatedCheck
             resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
-            onMark={card.markNext}
+            onMark={() => void markNext().catch(alertMarkFailed)}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchEntries, type EntryWithMedia } from './api';
+import { fetchEntries } from './api';
+import type { EntryWithMedia } from './entry';
 import { watchKeys } from './watchKeys';
 
 /** Current user's watch entries (with media). Empty list until authenticated. */

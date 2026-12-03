@@ -2,21 +2,10 @@ import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalo
 import { supabase } from '@/lib/supabase';
 import type { WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
+import type { EntryWithMedia, MediaRow, WatchEntryRow } from './entry';
 import type { MediaCopy } from './mediaCopy';
 import { toEntryError } from './entryError';
 import type { MarkRef } from './seriesProgress';
-
-export type MediaRow = Tables<'media'>;
-export type WatchEntryRow = Tables<'watch_entries'>;
-
-/**
- * A watch entry with its joined media row — the app's core list unit. `notes` are
- * the owner's Rating notes, kept in the owner-only watch_entry_notes table (0020).
- */
-export interface EntryWithMedia extends WatchEntryRow {
-  media: MediaRow;
-  notes: string | null;
-}
 
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 

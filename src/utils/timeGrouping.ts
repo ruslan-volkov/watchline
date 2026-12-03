@@ -63,8 +63,8 @@ export function longDateLabel(isoDate: string): string {
 }
 
 /** Short French label for a future air date ("Demain", "Dans 4 jours", "12 août"). */
-export function airDateLabel(isoDate: string): string {
-  const d = daysFromToday(isoDate);
+export function airDateLabel(isoDate: string, now: Date): string {
+  const d = daysUntil(isoDate, now);
   if (d <= 0) return 'Disponible';
   if (d === 1) return 'Demain';
   if (d < 7) return `Dans ${d} jours`;
@@ -72,9 +72,9 @@ export function airDateLabel(isoDate: string): string {
   return `${dt.getDate()} ${MONTHS_FR[dt.getMonth()]}`;
 }
 
-/** Whole-day difference between an ISO date (YYYY-MM-DD) and today. */
-export function daysFromToday(isoDate: string): number {
-  const today = new Date();
+/** Whole days from the day of `now` until an ISO date (YYYY-MM-DD); negative once past. */
+export function daysUntil(isoDate: string, now: Date): number {
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const target = new Date(`${isoDate}T00:00:00`);
   target.setHours(0, 0, 0, 0);
@@ -90,8 +90,8 @@ export const RECENT = 'Sortis récemment';
 /** Proximity bucket label — never a raw calendar date. Releases up to
  *  RECENT_WINDOW_DAYS old share one bucket, ahead of "Aujourd'hui"; each row's
  *  subtitle carries the precise "il y a X jours". */
-export function proximityBucket(isoDate: string): string {
-  const d = daysFromToday(isoDate);
+export function proximityBucket(isoDate: string, now: Date): string {
+  const d = daysUntil(isoDate, now);
   if (d < -RECENT_WINDOW_DAYS) return 'Plus ancien';
   if (d < 0) return RECENT;
   if (d === 0) return "Aujourd'hui";
@@ -106,17 +106,18 @@ export function proximityBucket(isoDate: string): string {
  * Out long enough to count as a real backlog item. An undated title is not
  * late — it is unannounced, and belongs nowhere until TMDB schedules it.
  */
-export function isOverdue(isoDate: string | null | undefined): boolean {
-  return !!isoDate && daysFromToday(isoDate) < -RECENT_WINDOW_DAYS;
+export function isOverdue(isoDate: string | null | undefined, now: Date): boolean {
+  return !!isoDate && daysUntil(isoDate, now) < -RECENT_WINDOW_DAYS;
 }
 
 /** Contextual one-liner for a title's upcoming release. */
 export function releaseSubtitle(
   isoDate: string,
   kind: 'movie' | 'episode',
-  label?: string,
+  label: string | undefined,
+  now: Date,
 ): string {
-  const d = daysFromToday(isoDate);
+  const d = daysUntil(isoDate, now);
   const ep = label ? `${label} ` : '';
   // Already out: say how long it's been waiting rather than "disponible", which
   // reads the same on day 0 and day 12.

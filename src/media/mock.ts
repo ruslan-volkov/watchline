@@ -1,11 +1,5 @@
-import type {
-  EpisodeInfo,
-  MediaDetails,
-  MediaProvider,
-  MediaSummary,
-  MediaType,
-  SeasonInfo,
-} from './types';
+import type { EpisodeInfo, MediaDetails, MediaSummary, MediaType, SeasonInfo } from './types';
+import type { MediaProvider } from './mediaProvider';
 
 import { FIXTURES } from '../../supabase/functions/sync-media/fixtures';
 

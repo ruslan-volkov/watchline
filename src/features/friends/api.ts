@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/db';
-
-export type PublicProfile = Pick<Tables<'profiles'>, 'id' | 'username' | 'avatar_url'>;
+import type { PublicProfile } from './profile';
 
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing

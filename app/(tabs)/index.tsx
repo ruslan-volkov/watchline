@@ -35,6 +35,7 @@ import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 import { dayMonthLabel } from '@/utils/timeGrouping';
@@ -103,7 +104,10 @@ export default function Timeline() {
   };
   /** The row's check: Mark its Next Episode, or set its Movie Completed. */
   const onMarkOf = (row: HomeRow) => {
-    if (row.episode) return row.markNext;
+    const { markNext } = row;
+    if (row.episode) {
+      return markNext ? () => void markNext().catch(alertMarkFailed) : undefined;
+    }
     const { movieMediaId } = row;
     return movieMediaId ? () => void completeMovie(movieMediaId, row.title) : undefined;
   };
@@ -116,10 +120,10 @@ export default function Timeline() {
   };
 
   const grouped = useMemo(
-    () => groupByBucket(timelineRows(entries ?? [], cards)),
+    () => groupByBucket(timelineRows(entries ?? [], cards, new Date())),
     [entries, cards],
   );
-  const catchUp = useMemo(() => catchUpRows(entries ?? [], cards), [entries, cards]);
+  const catchUp = useMemo(() => catchUpRows(entries ?? [], cards, new Date()), [entries, cards]);
   const undated = useMemo(() => undatedRows(entries ?? [], cards), [entries, cards]);
   const calendarItems = useMemo(() => buildCalendarItems(entries ?? [], cards), [entries, cards]);
   const hasContent = hasHomeContent(entries ?? []);

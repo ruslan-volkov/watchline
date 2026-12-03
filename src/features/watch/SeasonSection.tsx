@@ -21,7 +21,7 @@ interface Props {
   isAired: (episode: CopyEpisode) => boolean;
   accent: string;
   downloads: ReturnType<typeof useDownloads>;
-  onDownload: (scope: DownloadScope, chooseProfile?: boolean) => void;
+  onDownload: (scope: DownloadScope, askForProfile?: boolean) => void;
   /** The Season's check: Mark every Aired Episode, or take them all back. */
   onToggleSeason: () => void;
   onToggleEpisode: (episode: CopyEpisode) => void;
@@ -134,7 +134,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate)}
+                    {airDateLabel(ep.airDate, new Date())}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

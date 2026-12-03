@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { searchUsers, type PublicProfile } from './api';
+import { searchUsers } from './api';
+import type { PublicProfile } from './profile';
 import { friendKeys } from './friendKeys';
 
 /** Username search for adding friends (empty query returns nothing). */
