@@ -1,8 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { RecommendationWithDetails } from './feed';
 
-export type { RecommendationWithDetails } from './feed';
-
 /** Everything the current user sent or received. */
 export async function fetchRecommendations(): Promise<RecommendationWithDetails[]> {
   const { data, error } = await supabase

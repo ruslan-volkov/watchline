@@ -74,9 +74,7 @@ export interface StatusColor {
   fg: string;
 }
 
-/** The Watch Statuses the tokens colour and name. Kept local so the tokens import
- *  nothing; it matches the database's `watch_status`, and indexing with a status the
- *  database adds and this lacks fails to typecheck. */
+/** The database's `watch_status` values, declared here: tokens import nothing (docs/adr/0006). */
 export type StatusKey = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';
 
 export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> = {

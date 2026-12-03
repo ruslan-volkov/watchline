@@ -7,8 +7,6 @@ import type { MediaCopy } from './mediaCopy';
 import { toEntryError } from './entryError';
 import type { MarkRef } from './seriesProgress';
 
-export type { EntryWithMedia, MediaRow, WatchEntryRow } from './entry';
-
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 
 /** The raw PostgREST row for ENTRY_SELECT: the entry with its embedded media and notes rows. */

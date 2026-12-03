@@ -1,4 +1,4 @@
-import { daysFromToday, longDateLabel } from '@/utils/timeGrouping';
+import { daysUntil, longDateLabel } from '@/utils/timeGrouping';
 import type { MediaDetails } from '@/media/types';
 
 export interface ReleaseLine {
@@ -38,7 +38,7 @@ function movieLine(details: MediaDetails, now: Date): ReleaseLine | null {
       ? { text: 'Date de sortie non annoncée', upcoming: true }
       : null;
   }
-  const d = daysFromToday(date, now);
+  const d = daysUntil(date, now);
   if (d > 0) return { text: `Sortie le ${on(date)}`, upcoming: true };
   if (d === 0) return { text: "Sort aujourd'hui", upcoming: true };
   return { text: `Sorti le ${on(date)}`, upcoming: false };
@@ -86,7 +86,7 @@ function tvLine(details: MediaDetails, now: Date): ReleaseLine | null {
 
   if (UNRELEASED.has(status)) {
     const premiere = details.releaseDate;
-    if (premiere && daysFromToday(premiere, now) > 0) {
+    if (premiere && daysUntil(premiere, now) > 0) {
       return { text: `Première le ${on(premiere)}`, upcoming: true };
     }
     return { text: 'Pas encore datée', upcoming: true };

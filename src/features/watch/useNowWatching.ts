@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
-import { type EntryChange, type EntryWithMedia, fetchMediaCopy } from './api';
+import { type EntryChange, fetchMediaCopy } from './api';
+import type { EntryWithMedia } from './entry';
 import { type NowWatchingCardData, nowWatchingCard } from './nowWatchingCard';
 import { entryErrorMessage } from './entryError';
 import { useMarkEpisodes } from './useMarkEpisodes';
@@ -17,8 +18,6 @@ import { watchKeys } from './watchKeys';
 function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
   return { data: results.map((r) => r.data), isLoading: results.some((r) => r.isLoading) };
 }
-
-export type { NowWatchingCardData } from './nowWatchingCard';
 
 /**
  * The Series the user is Watching, each as a card worked out from Watchline's copy of

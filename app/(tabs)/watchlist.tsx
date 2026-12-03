@@ -15,14 +15,15 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
+import type { NowWatchingCardData } from '@/features/watch/nowWatchingCard';
+import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import { daysFromToday, releaseSubtitle } from '@/utils/timeGrouping';
-import type { EntryWithMedia } from '@/features/watch/api';
+import { daysUntil, releaseSubtitle } from '@/utils/timeGrouping';
+import type { EntryWithMedia } from '@/features/watch/entry';
 import type { MediaType } from '@/media/types';
 
 type Filter = 'all' | 'movie' | 'tv';
@@ -36,8 +37,13 @@ function subtitleFor(entry: EntryWithMedia): string {
   const { release_date, media_type } = entry.media;
   if (!release_date) return 'Date non annoncée';
   const now = new Date();
-  if (daysFromToday(release_date, now) > 0) {
-    return releaseSubtitle(release_date, now, media_type === 'movie' ? 'movie' : 'episode');
+  if (daysUntil(release_date, now) > 0) {
+    return releaseSubtitle(
+      release_date,
+      media_type === 'movie' ? 'movie' : 'episode',
+      undefined,
+      now,
+    );
   }
   return 'Disponible';
 }

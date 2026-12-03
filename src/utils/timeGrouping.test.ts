@@ -1,7 +1,7 @@
 import {
   airDateLabel,
   bucketRank,
-  daysFromToday,
+  daysUntil,
   isOverdue,
   proximityBucket,
   releaseSubtitle,
@@ -22,10 +22,10 @@ function iso(offset: number): string {
 }
 
 describe('timeGrouping', () => {
-  it('daysFromToday counts whole days', () => {
-    expect(daysFromToday(iso(0), NOW)).toBe(0);
-    expect(daysFromToday(iso(1), NOW)).toBe(1);
-    expect(daysFromToday(iso(-2), NOW)).toBe(-2);
+  it('daysUntil counts whole days', () => {
+    expect(daysUntil(iso(0), NOW)).toBe(0);
+    expect(daysUntil(iso(1), NOW)).toBe(1);
+    expect(daysUntil(iso(-2), NOW)).toBe(-2);
   });
 
   it('proximityBucket labels near dates', () => {
@@ -68,11 +68,11 @@ describe('timeGrouping', () => {
   });
 
   it('releaseSubtitle says how long a release has been waiting', () => {
-    expect(releaseSubtitle(iso(-1), NOW, 'movie')).toBe('Sorti hier');
-    expect(releaseSubtitle(iso(-3), NOW, 'movie')).toBe('Sorti il y a 3 jours');
-    expect(releaseSubtitle(iso(-3), NOW, 'episode', 'S1E5')).toBe('S1E5 dispo il y a 3 jours');
-    expect(releaseSubtitle(iso(0), NOW, 'movie')).toBe('Sort aujourd’hui');
-    expect(releaseSubtitle(iso(0), NOW, 'episode', 'S1E5')).toBe('S1E5 disponible');
-    expect(releaseSubtitle(iso(1), NOW, 'episode', 'S1E5')).toBe('S1E5 demain');
+    expect(releaseSubtitle(iso(-1), 'movie', undefined, NOW)).toBe('Sorti hier');
+    expect(releaseSubtitle(iso(-3), 'movie', undefined, NOW)).toBe('Sorti il y a 3 jours');
+    expect(releaseSubtitle(iso(-3), 'episode', 'S1E5', NOW)).toBe('S1E5 dispo il y a 3 jours');
+    expect(releaseSubtitle(iso(0), 'movie', undefined, NOW)).toBe('Sort aujourd’hui');
+    expect(releaseSubtitle(iso(0), 'episode', 'S1E5', NOW)).toBe('S1E5 disponible');
+    expect(releaseSubtitle(iso(1), 'episode', 'S1E5', NOW)).toBe('S1E5 demain');
   });
 });

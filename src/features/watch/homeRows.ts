@@ -1,7 +1,7 @@
 import type { MediaType } from '@/media/types';
 import {
   bucketRank,
-  daysFromToday,
+  daysUntil,
   isOverdue,
   proximityBucket,
   RECENT_WINDOW_DAYS,
@@ -93,21 +93,25 @@ export function timelineRows(
   for (const e of entries) {
     const date = e.media.release_date;
     if (e.status !== 'plan_to_watch' || e.snoozed || !date) continue;
-    if (daysFromToday(date, now) < -RECENT_WINDOW_DAYS) continue;
+    if (daysUntil(date, now) < -RECENT_WINDOW_DAYS) continue;
     rows.push({
-      ...entryRow(e, `entry-${e.id}`, releaseSubtitle(date, now, isMovie(e) ? 'movie' : 'episode')),
+      ...entryRow(
+        e,
+        `entry-${e.id}`,
+        releaseSubtitle(date, isMovie(e) ? 'movie' : 'episode', undefined, now),
+      ),
       date,
       bucket: proximityBucket(date, now),
       // Out today or earlier: the check replaces a date that would just read "today".
-      movieMediaId: isMovie(e) && daysFromToday(date, now) <= 0 ? e.media_id : undefined,
+      movieMediaId: isMovie(e) && daysUntil(date, now) <= 0 ? e.media_id : undefined,
     });
   }
   for (const c of cards) {
     const ep = c.nextEpisode;
-    if (!ep?.airDate || daysFromToday(ep.airDate, now) < -RECENT_WINDOW_DAYS) continue;
+    if (!ep?.airDate || daysUntil(ep.airDate, now) < -RECENT_WINDOW_DAYS) continue;
     const label = `S${ep.seasonNumber}E${ep.episodeNumber}`;
     rows.push({
-      ...nextEpisodeRow(c, `ep-${c.entry.id}`, releaseSubtitle(ep.airDate, now, 'episode', label)),
+      ...nextEpisodeRow(c, `ep-${c.entry.id}`, releaseSubtitle(ep.airDate, 'episode', label, now)),
       date: ep.airDate,
       bucket: proximityBucket(ep.airDate, now),
     });

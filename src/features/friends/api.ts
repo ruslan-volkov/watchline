@@ -2,8 +2,6 @@ import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/db';
 import type { PublicProfile } from './profile';
 
-export type { PublicProfile } from './profile';
-
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing
  * choice, so a screen can say "doesn't share" instead of inferring it from an
