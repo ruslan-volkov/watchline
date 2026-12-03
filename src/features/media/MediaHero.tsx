@@ -37,7 +37,7 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
   const genres = (details.genres ?? []).slice(0, 3);
   // Where the title stands: a movie's release date, a series' return date, or
   // whether it is over for good.
-  const release = releaseLine(details);
+  const release = releaseLine(details, new Date());
 
   return (
     <>

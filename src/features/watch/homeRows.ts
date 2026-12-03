@@ -1,4 +1,3 @@
-import type { CalendarItem } from '@/components/UpcomingCalendar';
 import type { MediaType } from '@/media/types';
 import {
   bucketRank,
@@ -8,9 +7,9 @@ import {
   RECENT_WINDOW_DAYS,
   releaseSubtitle,
 } from '@/utils/timeGrouping';
-import type { EntryWithMedia } from './api';
+import type { EntryWithMedia } from './entry';
+import type { NowWatchingCardData } from './nowWatchingCard';
 import type { MarkRef } from './seriesProgress';
-import type { NowWatchingCardData } from './useNowWatching';
 
 /** One row on Home: a Watch Entry, or the Next Episode of a Series being Watched. */
 export interface HomeRow {
@@ -39,6 +38,18 @@ export interface TimelineRow extends HomeRow {
 /** A Catch-up row: the entry it sets aside when the user Pauses it. */
 export interface CatchUpRow extends HomeRow {
   entryId: string;
+}
+
+/** A title on the calendar, at its date. */
+export interface CalendarItem {
+  key: string;
+  date: string;
+  seed: string;
+  title: string;
+  posterPath: string | null;
+  subtitle: string;
+  tmdbId: number;
+  mediaType: MediaType;
 }
 
 const entryRow = (e: EntryWithMedia, key: string, subtitle: string): HomeRow => ({
@@ -76,28 +87,29 @@ export function hasHomeContent(entries: readonly EntryWithMedia[]): boolean {
 export function timelineRows(
   entries: readonly EntryWithMedia[],
   cards: readonly NowWatchingCardData[],
+  now: Date,
 ): TimelineRow[] {
   const rows: TimelineRow[] = [];
   for (const e of entries) {
     const date = e.media.release_date;
     if (e.status !== 'plan_to_watch' || e.snoozed || !date) continue;
-    if (daysFromToday(date) < -RECENT_WINDOW_DAYS) continue;
+    if (daysFromToday(date, now) < -RECENT_WINDOW_DAYS) continue;
     rows.push({
-      ...entryRow(e, `entry-${e.id}`, releaseSubtitle(date, isMovie(e) ? 'movie' : 'episode')),
+      ...entryRow(e, `entry-${e.id}`, releaseSubtitle(date, now, isMovie(e) ? 'movie' : 'episode')),
       date,
-      bucket: proximityBucket(date),
+      bucket: proximityBucket(date, now),
       // Out today or earlier: the check replaces a date that would just read "today".
-      movieMediaId: isMovie(e) && daysFromToday(date) <= 0 ? e.media_id : undefined,
+      movieMediaId: isMovie(e) && daysFromToday(date, now) <= 0 ? e.media_id : undefined,
     });
   }
   for (const c of cards) {
     const ep = c.nextEpisode;
-    if (!ep?.airDate || daysFromToday(ep.airDate) < -RECENT_WINDOW_DAYS) continue;
+    if (!ep?.airDate || daysFromToday(ep.airDate, now) < -RECENT_WINDOW_DAYS) continue;
     const label = `S${ep.seasonNumber}E${ep.episodeNumber}`;
     rows.push({
-      ...nextEpisodeRow(c, `ep-${c.entry.id}`, releaseSubtitle(ep.airDate, 'episode', label)),
+      ...nextEpisodeRow(c, `ep-${c.entry.id}`, releaseSubtitle(ep.airDate, now, 'episode', label)),
       date: ep.airDate,
-      bucket: proximityBucket(ep.airDate),
+      bucket: proximityBucket(ep.airDate, now),
     });
   }
   return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -125,10 +137,12 @@ export function groupByBucket(rows: readonly TimelineRow[]): [string, TimelineRo
 export function catchUpRows(
   entries: readonly EntryWithMedia[],
   cards: readonly NowWatchingCardData[],
+  now: Date,
 ): CatchUpRow[] {
   const rows: CatchUpRow[] = [];
   for (const e of entries) {
-    if (e.status !== 'plan_to_watch' || e.snoozed || !isOverdue(e.media.release_date)) continue;
+    if (e.status !== 'plan_to_watch' || e.snoozed || !isOverdue(e.media.release_date, now))
+      continue;
     rows.push({
       ...entryRow(e, `p-${e.id}`, isMovie(e) ? 'Sorti · à voir' : 'Dispo · à commencer'),
       entryId: e.id,
@@ -137,7 +151,7 @@ export function catchUpRows(
   }
   for (const c of cards) {
     const ep = c.nextEpisode;
-    if (!ep || !isOverdue(ep.airDate)) continue;
+    if (!ep || !isOverdue(ep.airDate, now)) continue;
     const subtitle = `S${ep.seasonNumber}E${ep.episodeNumber} · ${ep.title}`;
     rows.push({ ...nextEpisodeRow(c, `s-${c.entry.id}`, subtitle), entryId: c.entry.id });
   }

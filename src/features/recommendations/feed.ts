@@ -1,6 +1,18 @@
-import type { PublicProfile } from '@/features/friends/api';
+import type { PublicProfile } from '@/features/friends/profile';
+import type { MediaRow } from '@/features/watch/entry';
 import type { MediaSummary } from '@/media/types';
-import type { RecommendationWithDetails } from './api';
+import type { Tables } from '@/types/db';
+
+/**
+ * A recommendation with what a list row needs. `inbox` is what the recipient did with
+ * it: RLS only hands it to the recipient, so it is `null` on the sender's side.
+ */
+export interface RecommendationWithDetails extends Tables<'recommendations'> {
+  media: MediaRow;
+  sender: PublicProfile | null;
+  recipient: PublicProfile | null;
+  inbox: Pick<Tables<'recommendation_inbox'>, 'seen_at' | 'dismissed_at'> | null;
+}
 
 /** Kept in one place so the screen can move without touching what links to it. */
 export const RECOMMENDATIONS_ROUTE = '/recommendations';

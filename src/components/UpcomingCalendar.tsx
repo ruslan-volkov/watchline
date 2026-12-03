@@ -13,19 +13,9 @@ import { runOnJS } from 'react-native-reanimated';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
+import type { CalendarItem } from '@/features/watch/homeRows';
 import { dayMonthLabel, monthYearLabel } from '@/utils/timeGrouping';
 import type { MediaType } from '@/media/types';
-
-export interface CalendarItem {
-  key: string;
-  date: string;
-  seed: string;
-  title: string;
-  posterPath: string | null;
-  subtitle: string;
-  tmdbId: number;
-  mediaType: MediaType;
-}
 
 interface Props {
   items: CalendarItem[];

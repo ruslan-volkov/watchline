@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
 import { type EntryChange, type EntryWithMedia, fetchMediaCopy } from './api';
-import { type NowWatchingCardView, nowWatchingCard } from './nowWatchingCard';
+import { type NowWatchingCardData, nowWatchingCard } from './nowWatchingCard';
 import { entryErrorMessage } from './entryError';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
@@ -18,11 +18,7 @@ function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
   return { data: results.map((r) => r.data), isLoading: results.some((r) => r.isLoading) };
 }
 
-export interface NowWatchingCardData extends NowWatchingCardView {
-  entry: EntryWithMedia;
-  /** Marks the Next Episode. null when there is none, or it hasn't Aired. */
-  markNext: (() => void) | null;
-}
+export type { NowWatchingCardData } from './nowWatchingCard';
 
 /**
  * The Series the user is Watching, each as a card worked out from Watchline's copy of
