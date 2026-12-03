@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
+import { useClient } from '@/lib/clientContext';
 import { type EntryChange, fetchMediaCopy } from './api';
 import type { EntryWithMedia } from './entry';
 import { type NowWatchingCardData, nowWatchingCard } from './nowWatchingCard';
@@ -31,6 +32,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
   cards: NowWatchingCardData[];
   isLoading: boolean;
 } {
+  const client = useClient();
   const { data: entries } = useWatchEntries();
   // Kept in a ref, so a new callback each render doesn't rebuild every card.
   const marked = useRef(onMarked);
@@ -48,14 +50,14 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
   const copies = useQueries({
     queries: watching.map((e) => ({
       queryKey: watchKeys.media('tv', e.media.tmdb_id),
-      queryFn: () => fetchMediaCopy({ mediaType: 'tv', tmdbId: e.media.tmdb_id }),
+      queryFn: () => fetchMediaCopy(client, { mediaType: 'tv', tmdbId: e.media.tmdb_id }),
     })),
     combine: dataOf,
   });
   const marks = useQueries({
     queries: watching.map((e) => ({
       queryKey: watchKeys.progress(e.id),
-      queryFn: () => fetchProgress(e.id),
+      queryFn: () => fetchProgress(client, e.id),
     })),
     combine: dataOf,
   });

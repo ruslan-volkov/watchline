@@ -1,5 +1,5 @@
 import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
-import { supabase } from '@/lib/supabase';
+import type { Client } from '@/lib/createClient';
 import type { WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';
 import type { EntryWithMedia, MediaRow, WatchEntryRow } from './entry';
@@ -20,8 +20,8 @@ function toEntry({ watch_entry_notes, ...entry }: PostgrestEntryRow): EntryWithM
 }
 
 /** All of a user's entries (with media), newest first. */
-export async function fetchEntries(userId: string): Promise<EntryWithMedia[]> {
-  const { data, error } = await supabase
+export async function fetchEntries(client: Client, userId: string): Promise<EntryWithMedia[]> {
+  const { data, error } = await client
     .from('watch_entries')
     .select(ENTRY_SELECT)
     .eq('user_id', userId)
@@ -40,13 +40,16 @@ interface UpdateParams {
 }
 
 /** One update_entry call (0021), so a Rating and its notes save together or not at all. */
-export async function updateEntry({ entryId, patch }: UpdateParams): Promise<EntryWithMedia> {
-  const { error: updateError } = await supabase.rpc('update_entry', {
+export async function updateEntry(
+  client: Client,
+  { entryId, patch }: UpdateParams,
+): Promise<EntryWithMedia> {
+  const { error: updateError } = await client.rpc('update_entry', {
     p_entry_id: entryId,
     p_patch: patch,
   });
   if (updateError) throw updateError;
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from('watch_entries')
     .select(ENTRY_SELECT)
     .eq('id', entryId)
@@ -78,11 +81,12 @@ function toEntryChange(data: unknown): EntryChange {
 }
 
 async function changeMarks(
+  client: Client,
   fn: 'mark_episodes' | 'unmark_episodes',
   mediaId: string,
   episodes: MarkRef[],
 ): Promise<EntryChange> {
-  const { data, error } = await supabase.rpc(fn, {
+  const { data, error } = await client.rpc(fn, {
     p_media_id: mediaId,
     p_episodes: episodes.map((e) => ({
       season_number: e.seasonNumber,
@@ -94,11 +98,12 @@ async function changeMarks(
 }
 
 async function changeStatus(
+  client: Client,
   fn: 'set_status' | 'track_media',
   mediaId: string,
   status: WatchStatus,
 ): Promise<EntryChange> {
-  const { data, error } = await supabase.rpc(fn, { p_media_id: mediaId, p_status: status });
+  const { data, error } = await client.rpc(fn, { p_media_id: mediaId, p_status: status });
   if (error) throw toEntryError(error);
   return toEntryChange(data);
 }
@@ -108,14 +113,22 @@ async function changeStatus(
  * on a Series Marks every Episode not yet Marked. Throws an EntryError when the database
  * refuses (not_synced, not_all_aired), and saves nothing then.
  */
-export function setStatus(mediaId: string, status: WatchStatus): Promise<EntryChange> {
-  return changeStatus('set_status', mediaId, status);
+export function setStatus(
+  client: Client,
+  mediaId: string,
+  status: WatchStatus,
+): Promise<EntryChange> {
+  return changeStatus(client, 'set_status', mediaId, status);
 }
 
 /** Adds a Media at a Status, as setStatus would. A Media already tracked comes back as it
  *  is: its Status, dates and Marks are kept, and `previousStatus` is its own Status. */
-export function trackMedia(mediaId: string, status: WatchStatus): Promise<EntryChange> {
-  return changeStatus('track_media', mediaId, status);
+export function trackMedia(
+  client: Client,
+  mediaId: string,
+  status: WatchStatus,
+): Promise<EntryChange> {
+  return changeStatus(client, 'track_media', mediaId, status);
 }
 
 /**
@@ -123,20 +136,28 @@ export function trackMedia(mediaId: string, status: WatchStatus): Promise<EntryC
  * Series as Watching when it isn't yet. Throws a EntryError when the database refuses
  * (not_synced, not_in_catalogue, not_aired), and saves nothing then.
  */
-export function markEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
-  return changeMarks('mark_episodes', mediaId, episodes);
+export function markEpisodes(
+  client: Client,
+  mediaId: string,
+  episodes: MarkRef[],
+): Promise<EntryChange> {
+  return changeMarks(client, 'mark_episodes', mediaId, episodes);
 }
 
 /** Takes back Marks and moves the Status, in one transaction. EntryError entry_not_found
  *  when the Media isn't tracked. */
-export function unmarkEpisodes(mediaId: string, episodes: MarkRef[]): Promise<EntryChange> {
-  return changeMarks('unmark_episodes', mediaId, episodes);
+export function unmarkEpisodes(
+  client: Client,
+  mediaId: string,
+  episodes: MarkRef[],
+): Promise<EntryChange> {
+  return changeMarks(client, 'unmark_episodes', mediaId, episodes);
 }
 
 /** Removes a Media: erases the user's Watch Entry with its Marks and notes. Nothing
  *  happens when the Media isn't tracked. */
-export async function removeEntry(mediaId: string): Promise<void> {
-  const { error } = await supabase.rpc('remove_entry', { p_media_id: mediaId });
+export async function removeEntry(client: Client, mediaId: string): Promise<void> {
+  const { error } = await client.rpc('remove_entry', { p_media_id: mediaId });
   if (error) throw error;
 }
 
@@ -153,8 +174,8 @@ interface PostgrestCopyRow extends MediaRow {
 }
 
 /** The copy of one Media (with its Seasons and Episodes, in order), or null if never synced. */
-export async function fetchMediaCopy(ref: CatalogueRef): Promise<MediaCopy | null> {
-  const { data, error } = await supabase
+export async function fetchMediaCopy(client: Client, ref: CatalogueRef): Promise<MediaCopy | null> {
+  const { data, error } = await client
     .from('media')
     .select(COPY_SELECT)
     .eq('tmdb_id', ref.tmdbId)

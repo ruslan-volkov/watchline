@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { useAnalytics } from '@/lib/clientContext';
+import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { MarkMode } from '@/lib/events';
 import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
 import type { MarkRef } from './seriesProgress';
@@ -38,6 +38,7 @@ const sameEpisode = (row: MarkRow, ref: MarkRef) =>
  */
 export function useMarkEpisodes() {
   const qc = useQueryClient();
+  const client = useClient();
   const track = useAnalytics();
   const today = useToday();
 
@@ -68,7 +69,7 @@ export function useMarkEpisodes() {
   const settle = useSettleEntryChange();
 
   const mark = useMutation({
-    mutationFn: ({ mediaId, episodes }: MarkVars) => markEpisodes(mediaId, episodes),
+    mutationFn: ({ mediaId, episodes }: MarkVars) => markEpisodes(client, mediaId, episodes),
     onMutate: ({ entryId, episodes }: MarkVars) =>
       optimistic(entryId, (rows) => [
         ...rows,
@@ -94,7 +95,7 @@ export function useMarkEpisodes() {
   });
 
   const unmark = useMutation({
-    mutationFn: ({ mediaId, episodes }: UnmarkVars) => unmarkEpisodes(mediaId, episodes),
+    mutationFn: ({ mediaId, episodes }: UnmarkVars) => unmarkEpisodes(client, mediaId, episodes),
     onMutate: ({ entryId, episodes }: UnmarkVars) =>
       optimistic(entryId, (rows) =>
         rows.filter((row) => !episodes.some((ref) => sameEpisode(row, ref))),

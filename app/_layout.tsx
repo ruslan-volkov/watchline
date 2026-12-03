@@ -19,6 +19,7 @@ import { useNotificationRouting } from '@/features/notifications/useNotification
 import { track } from '@/lib/analytics';
 import { ClientProvider, type SignedInUser } from '@/lib/clientContext';
 import { queryPersistOptions } from '@/lib/queryPersist';
+import { supabase } from '@/lib/supabase';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
 const SPLASH_LIGHT = '#F5C518';
@@ -47,7 +48,8 @@ const queryClient = new QueryClient({
   }),
 });
 
-/** Hands the data hooks this app's analytics and the signed-in user, from the auth context. */
+/** Hands the data hooks this app's Supabase client, its analytics and the signed-in user,
+ *  from the auth context. */
 function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth();
   const userId = session?.user.id ?? null;
@@ -57,7 +59,7 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
     [userId, timeZone],
   );
   return (
-    <ClientProvider track={track} session={clientSession}>
+    <ClientProvider client={supabase} track={track} session={clientSession}>
       {children}
     </ClientProvider>
   );

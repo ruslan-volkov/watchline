@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 
+import type { Client } from '@/lib/createClient';
 import type { Track } from '@/lib/events';
 
 /** Who is signed in, as the hooks need it. */
@@ -10,6 +11,7 @@ export interface SignedInUser {
 }
 
 interface ClientValue {
+  client: Client;
   track: Track;
   session: SignedInUser | null;
 }
@@ -17,15 +19,16 @@ interface ClientValue {
 const ClientContext = createContext<ClientValue | undefined>(undefined);
 
 /**
- * What the data hooks get from the app instead of importing it: where analytics
- * events go, and who is signed in. Each app provides it once, near its root.
+ * What the data hooks get from the app instead of importing it: the Supabase client,
+ * where analytics events go, and who is signed in. Each app provides it once, near its root.
  */
 export function ClientProvider({
+  client,
   track,
   session,
   children,
 }: ClientValue & { children: React.ReactNode }) {
-  const value = useMemo(() => ({ track, session }), [track, session]);
+  const value = useMemo(() => ({ client, track, session }), [client, track, session]);
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
 
@@ -33,6 +36,11 @@ function useClientValue(): ClientValue {
   const ctx = useContext(ClientContext);
   if (!ctx) throw new Error('Data hooks must be used within ClientProvider');
   return ctx;
+}
+
+/** The Supabase client the app built, for the `api` functions. */
+export function useClient(): Client {
+  return useClientValue().client;
 }
 
 /** Records an analytics event through the function the app provided. */
