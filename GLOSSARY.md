@@ -270,6 +270,10 @@ _Avoid_: Download alert, import notice
 A person with a Watchline account. Their email is private and never shown to anyone.
 _Avoid_: Account, member
 
+**Guest**:
+A person trying Watchline on the web without having signed up. A Guest is not a **User**: they have their own **Watch Entries** but no **Username**, **Profile** or **Friends**, and their trial lives on one browser only. Signing up turns them into a User who keeps their Watch Entries. UI: « Invité ».
+_Avoid_: Visitor, anonymous user, trial user, demo
+
 **Profile**:
 What other **Users** see of a User: their **Username** and **Avatar**. Settings aren't part of it.
 _Avoid_: User page, bio
