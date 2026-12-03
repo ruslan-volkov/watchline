@@ -48,6 +48,8 @@ pas écraser une vraie installation de « Watchline ».
   « Celui-ci + les précédents » remet la série « À voir ».
 - `dropped.yaml` : une série « Abandonné » quitte la watchlist et « À rattraper », apparaît
   dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
+- `deep-link.yaml` : un lien `watchlinedev://` ouvre son écran, app lancée puis au démarrage
+  à froid (deux chemins distincts du scene delegate iOS).
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent

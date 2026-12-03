@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { type ColorValue, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -9,15 +9,24 @@ import { useRecommendations } from '@/features/recommendations/useRecommendation
 import {
   FLOATING_TAB_BAR_HEIGHT,
   FLOATING_TAB_BAR_MARGIN,
+  floatingTabBarBackground,
   tabBarBottomOffset,
 } from '@/theme/layout';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+/**
+ * The tab bar hands back the tint colors set below, which are theme hex strings. Ionicons
+ * doesn't take RN's wider ColorValue (null and number since RN 0.88).
+ */
+function iconColor(color: ColorValue): string | undefined {
+  return typeof color === 'string' ? color : undefined;
+}
+
 /** Filled icon when the tab is active, outline when not. */
 function tabIcon(active: IconName, inactive: IconName) {
-  return ({ focused, color }: { focused: boolean; color: string }) => (
-    <Ionicons name={focused ? active : inactive} size={24} color={color} />
+  return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
+    <Ionicons name={focused ? active : inactive} size={24} color={iconColor(color)} />
   );
 }
 
@@ -104,6 +113,5 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  // Clips the blur + veil to the pill's rounded corners.
-  blurWrap: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
+  blurWrap: floatingTabBarBackground,
 });

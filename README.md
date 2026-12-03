@@ -29,6 +29,8 @@ hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirm
 
 ## Run
 
+Needs Node 22.13+ or 24.3+ (`engines` in `package.json`); [`.nvmrc`](.nvmrc) pins 22.
+
 ```bash
 npm install --legacy-peer-deps
 npm start

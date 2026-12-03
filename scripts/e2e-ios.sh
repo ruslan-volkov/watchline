@@ -27,27 +27,9 @@ export EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
 export EXPO_PUBLIC_TMDB_ACCESS_TOKEN=
 export EXPO_PUBLIC_POSTHOG_KEY=
 
-# ios/ is generated and git-ignored.
+# ios/ is generated and git-ignored. After an Expo SDK upgrade, delete it so it's regenerated.
 [ -d ios ] || npx expo prebuild --platform ios --no-install
 
-# Recent Xcode rejects pod targets older than iOS 15, and a few pods still declare less.
-python3 - <<'EOF'
-path = "ios/Podfile"
-src = open(path).read()
-marker = "# Recent Xcode rejects pod targets older than iOS 15."
-anchor = "      :ccache_enabled => ccache_enabled?(podfile_properties),\n    )\n"
-if marker not in src:
-    assert anchor in src, "Podfile layout changed: update the patch in scripts/e2e-ios.sh"
-    patch = (
-        f"    {marker}\n"
-        "    installer.pods_project.targets.each do |t|\n"
-        "      t.build_configurations.each do |c|\n"
-        "        c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0\n"
-        "      end\n"
-        "    end\n"
-    )
-    open(path, "w").write(src.replace(anchor, anchor + patch))
-EOF
 (cd ios && pod install)
 
 # `expo run:ios` insists on opening Simulator.app, which not every Xcode install ships,
