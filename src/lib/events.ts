@@ -2,10 +2,7 @@ import type { MediaType, WatchStatus } from '@/media/types';
 
 /**
  * The analytics vocabulary: every event the app records, with its typed
- * properties, so a renamed event breaks the build instead of quietly splitting
- * a funnel in two. Types only — hooks record events through the `Track`
- * function the app hands them (see `ClientProvider` in `clientContext.tsx`), and only the app knows
- * where events go and whether the user consented.
+ * properties. Types only; each app sends the events itself (ADR 0006).
  */
 
 /** Where an action was taken from, so the same event can be compared by surface. */

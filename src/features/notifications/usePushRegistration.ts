@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useSession } from '@/lib/clientContext';
+import { useAnalytics, useSession } from '@/lib/clientContext';
 import { registerForPushNotifications } from './registerPush';
 import type { PushRegistrationResult } from './attempt';
 
@@ -16,6 +16,7 @@ import type { PushRegistrationResult } from './attempt';
  */
 export function usePushRegistration(): PushRegistrationResult | null {
   const userId = useSession()?.userId;
+  const track = useAnalytics();
   const [result, setResult] = useState<PushRegistrationResult | null>(null);
   // Read by the AppState listener, which would otherwise close over the state
   // it was registered with.
@@ -34,7 +35,7 @@ export function usePushRegistration(): PushRegistrationResult | null {
       if (running.current || settled.current === 'registered') return;
       running.current = true;
       try {
-        const next = await registerForPushNotifications(userId);
+        const next = await registerForPushNotifications(userId, track);
         settled.current = next;
         setResult(next);
       } finally {
@@ -47,7 +48,7 @@ export function usePushRegistration(): PushRegistrationResult | null {
       if (state === 'active') void attempt();
     });
     return () => sub.remove();
-  }, [userId]);
+  }, [userId, track]);
 
   return result;
 }

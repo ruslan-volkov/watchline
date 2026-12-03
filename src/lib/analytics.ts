@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import PostHog from 'posthog-react-native';
 
-import type { AnalyticsEvent, EventProps } from '@/lib/events';
+import type { Track } from '@/lib/events';
 
 /**
  * Product analytics, behind one seam.
@@ -107,17 +107,15 @@ export async function setAnalyticsEnabled(next: boolean): Promise<void> {
  * Record an event. No-op when analytics is off or unconfigured; in dev without
  * a key it logs instead, so instrumentation can be checked without a project.
  */
-export function track<E extends AnalyticsEvent>(
-  ...args: EventProps[E] extends void ? [event: E] : [event: E, props: EventProps[E]]
-): void {
-  const [event, props] = args as [E, AnalyticsProperties | undefined];
+export const track: Track = (...args) => {
+  const [event, props] = args as [string, AnalyticsProperties | undefined];
   const ph = client;
   if (!ph) {
     if (__DEV__ && !apiKey) console.log('[analytics]', event, props ?? '');
     return;
   }
   ph.capture(event, props);
-}
+};
 
 /**
  * Collapse a router path into a screen name: `/media/550` and `/media/1399`
