@@ -31,7 +31,7 @@ you change, and list them in your summary.
 If the ticket touches the database, call the Skill tool with
 `database-migrations` and follow it. A local Supabase is already running, with
 every migration and `supabase/seed.sql` applied, so `npm run test:db` works and
-`supabase gen types typescript --local > src/types/db.ts` regenerates the
+`supabase gen types typescript --local > apps/mobile/src/types/db.ts` regenerates the
 types. To replay migrations after adding one, run `supabase db reset`. Never
 run `supabase link`, `supabase db push` or `supabase migration repair`: a human
 ships migrations to the hosted projects.

@@ -1,5 +1,5 @@
 // The Media the offline Catalogue knows. Data only, with no value imports, so the app's
-// offline media provider (src/media/mock.ts) can read the same list: whatever Media Search
+// offline media provider (apps/mobile/src/media/mock.ts) can read the same list: whatever Media Search
 // shows without a TMDB token is then also what sync-media can copy. Dates are offsets from
 // today, which keeps the Timeline populated whatever day it is.
 //

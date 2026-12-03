@@ -2,7 +2,7 @@
 
 Parcours utilisateur joués sur le simulateur iOS, contre un Supabase **local** (Docker) —
 jamais contre la prod. Sans jeton TMDB dans le build, la recherche répond depuis
-`src/media/mock.ts`, donc les titres sont stables. L'Edge Function `sync-media`, servie sans
+`apps/mobile/src/media/mock.ts`, donc les titres sont stables. L'Edge Function `sync-media`, servie sans
 jeton TMDB, copie ces mêmes titres depuis `supabase/functions/sync-media/fixtures.ts` : ajouter
 un titre marche sur une base locale vide.
 
@@ -18,7 +18,7 @@ un titre marche sur une base locale vide.
 ```bash
 npm run test:e2e
 ```
-Le script (`scripts/e2e-ios.sh`) démarre Supabase local, construit l'app en **Release**
+Le script (`apps/mobile/scripts/e2e-ios.sh`) démarre Supabase local, construit l'app en **Release**
 (le bundle JS est embarqué : pas de Metro) avec `EXPO_PUBLIC_SUPABASE_*` pointant vers la
 stack locale, l'installe sur le simulateur, puis lance les flows de ce dossier.
 
@@ -34,10 +34,10 @@ pas écraser une vraie installation de « Watchline ».
 - `nas-download.yaml` : relie l'app à un Radarr et un Sonarr, puis télécharge un film et une
   série. Pour le film, un appui long ouvre le choix du profil de qualité, puis on annule et
   on télécharge avec le profil par défaut ; pour la série, l'appui long choisit un autre
-  profil (`UHD-4K`). Radarr et Sonarr sont simulés par `scripts/fake-arr.mjs`, que
-  `scripts/e2e-ios.sh` démarre (clé API `test-key`).
+  profil (`UHD-4K`). Radarr et Sonarr sont simulés par `apps/mobile/scripts/fake-arr.mjs`, que
+  `apps/mobile/scripts/e2e-ios.sh` démarre (clé API `test-key`).
 - `recommendations.yaml` : l'ami recommande une série (via l'Edge Function `recommend-media`,
-  que `scripts/e2e-ios.sh` sert le temps du test), ajout à la liste, envoi d'un titre en
+  que `apps/mobile/scripts/e2e-ios.sh` sert le temps du test), ajout à la liste, envoi d'un titre en
   retour, puis relance.
 - `rating-notes.yaml` : note d'un titre vu avec un commentaire, visible sur la fiche, puis
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.

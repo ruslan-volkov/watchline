@@ -1,0 +1,33 @@
+{
+  "name": "watchline",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.2",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.7",
+    "@babel/preset-typescript": "^7.29.7",
+    "@biomejs/biome": "2.6.9",
+    "@types/jest": "30.0.0",
+    "jest": "~30.5.2",
+    "lefthook": "2.2.3",
+    "patch-package": "^8.0.1",
+    "tsx": "^4.23.15",
+    "typescript7": "npm:typescript@7.0.2"
+  },
+  "scripts": {
+    "test": "jest",
+    "test:db": "supabase test db",
+    "test:e2e": "apps/mobile/scripts/e2e-ios.sh",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle",
+    "check": "biome check .",
+    "format": "biome format --write .",
+    "postinstall": "patch-package",
+    "prepare": "lefthook install"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0"
+  }
+}

@@ -5,4 +5,4 @@ A **Dropped** entry is one the user has decided not to finish, so it shows up on
 ## Consequences
 
 - An entry that was Paused and then Dropped keeps its Paused flag. If it is resumed by a **Mark**, it comes back as **Watching** and still Paused, so it appears in « En pause » again.
-- `hasHomeContent` (`src/features/watch/homeRows.ts`) and `pausedEntries` (`src/features/watch/pausedEntries.ts`) hold the rule.
+- `hasHomeContent` (`apps/mobile/src/features/watch/homeRows.ts`) and `pausedEntries` (`apps/mobile/src/features/watch/pausedEntries.ts`) hold the rule.

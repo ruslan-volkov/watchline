@@ -10,7 +10,7 @@
       "**",
       "!**/package-lock.json",
       "!supabase/.temp",
-      "!src/types/db.ts",
+      "!apps/mobile/src/types/db.ts",
       "!.claude/skills",
       "!**/*.svg"
     ]
