@@ -1,13 +1,11 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
-import { Alert } from 'react-native';
 
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
 import { type EntryChange, fetchMediaCopy } from './api';
 import type { EntryWithMedia } from './entry';
 import { type NowWatchingCardData, nowWatchingCard } from './nowWatchingCard';
-import { entryErrorMessage } from './entryError';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
@@ -26,7 +24,8 @@ function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
  *
  * The copies and Marks are read under the same keys as the detail screen's, so a Mark
  * made on one shows on the other. `onMarked` gets what each `markNext` changed, so the
- * screen can offer the Rating sheet when it Completed the Series (useRatingOffer).
+ * screen can offer the Rating sheet when it Completed the Series (useRatingOffer). A
+ * Mark that fails rejects what `markNext` returns, for the screen to show.
  */
 export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWithMedia) => void): {
   cards: NowWatchingCardData[];
@@ -91,7 +90,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
         entry,
         markNext:
           next && view.nextEpisodeAired
-            ? () => {
+            ? () =>
                 mark({
                   mediaId: entry.media_id,
                   entryId: entry.id,
@@ -99,11 +98,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
                     { seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber },
                   ],
                   mode: 'next',
-                }).then(
-                  (change) => marked.current?.(change, entry),
-                  (e: unknown) => Alert.alert('Épisode non marqué', entryErrorMessage(e)),
-                );
-              }
+                }).then((change) => marked.current?.(change, entry))
             : null,
       };
     });

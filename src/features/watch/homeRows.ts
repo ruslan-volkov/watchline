@@ -25,8 +25,8 @@ export interface HomeRow {
   movieMediaId?: string;
   /** A Series row's Next Episode. */
   episode?: MarkRef;
-  /** Marks the Next Episode, once it has Aired: the row's check. */
-  markNext?: () => void;
+  /** Marks the Next Episode, once it has Aired: the row's check. Rejects when it fails. */
+  markNext?: () => Promise<void>;
 }
 
 /** A Timeline row: dated, and grouped by how soon. */

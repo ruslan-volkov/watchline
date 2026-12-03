@@ -20,6 +20,7 @@ import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 import { daysUntil, releaseSubtitle } from '@/utils/timeGrouping';
@@ -78,6 +79,7 @@ function Section({
  *  check to mark the next episode watched without opening the detail. */
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
   const ep = card.nextEpisode;
+  const { markNext } = card;
   return (
     <CardRow
       seed={`${card.entry.media.tmdb_id}`}
@@ -89,10 +91,10 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       onPress={onPress}
       right={
         // Only once the Next Episode has Aired: you can't have watched one that isn't out.
-        card.markNext && ep ? (
+        markNext && ep ? (
           <AnimatedCheck
             resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
-            onMark={card.markNext}
+            onMark={() => void markNext().catch(alertMarkFailed)}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined

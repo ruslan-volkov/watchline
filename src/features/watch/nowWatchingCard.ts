@@ -24,8 +24,9 @@ export interface NowWatchingCardView {
 /** A Now Watching card: the Series' entry, what the card shows, and its Mark action. */
 export interface NowWatchingCardData extends NowWatchingCardView {
   entry: EntryWithMedia;
-  /** Marks the Next Episode. null when there is none, or it hasn't Aired. */
-  markNext: (() => void) | null;
+  /** Marks the Next Episode, rejecting when the Mark did not land. null when there is
+   *  none, or it hasn't Aired. */
+  markNext: (() => Promise<void>) | null;
 }
 
 const NOT_IN_COPY: SeriesCopy = { run: null, seasons: [] };

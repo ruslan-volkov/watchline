@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
@@ -65,9 +65,16 @@ function Chips<T>({
 /**
  * Address, key and defaults for one NAS service. Saving tests the connection
  * first, so what is stored has been seen to work; the profile and root-folder
- * choices come from what the NAS itself reports.
+ * choices come from what the NAS itself reports. Clearing it waits for the screen's
+ * `confirmClear` to resolve true.
  */
-export function ArrServiceForm({ service }: { service: ArrService }) {
+export function ArrServiceForm({
+  service,
+  confirmClear,
+}: {
+  service: ArrService;
+  confirmClear: (service: ArrService) => Promise<boolean>;
+}) {
   const { colors } = useTheme();
   const { config, loaded, save, clear } = useNasConfig();
   const saved = config[service];
@@ -148,26 +155,14 @@ export function ArrServiceForm({ service }: { service: ArrService }) {
     if (saved) void save(service, { ...saved, ...patch });
   };
 
-  const confirmClear = () => {
-    Alert.alert(
-      `Supprimer ${label} ?`,
-      'L’adresse et la clé API seront effacées de cet appareil.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer',
-          style: 'destructive',
-          onPress: async () => {
-            await clear(service);
-            setUrl('');
-            setApiKey('');
-            setProfiles([]);
-            setFolders([]);
-            setStatus({ kind: 'idle' });
-          },
-        },
-      ],
-    );
+  const onClear = async () => {
+    if (!(await confirmClear(service))) return;
+    await clear(service);
+    setUrl('');
+    setApiKey('');
+    setProfiles([]);
+    setFolders([]);
+    setStatus({ kind: 'idle' });
   };
 
   const testing = status.kind === 'testing';
@@ -240,7 +235,7 @@ export function ArrServiceForm({ service }: { service: ArrService }) {
         <Button
           label={`Supprimer ${label}`}
           variant="secondary"
-          onPress={confirmClear}
+          onPress={() => void onClear()}
           style={{ marginTop: 10 }}
         />
       ) : null}

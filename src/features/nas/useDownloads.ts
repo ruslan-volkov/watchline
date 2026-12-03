@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { mediaKeys } from '@/features/media/mediaKeys';
 import { track } from '@/lib/analytics';
 import { mediaProvider } from '@/media/provider';
 import type { MediaType } from '@/media/types';
-import { ArrError, describeArrError, fetchQualityProfiles } from './api';
+import { ArrError, describeArrError, fetchQualityProfiles, type QualityProfile } from './api';
 import { useNasConfig } from './NasConfigContext';
 import { nasKeys } from './nasKeys';
 import { getMovieState, requestMovie, type RequestResult } from './radarr';
@@ -15,8 +14,35 @@ import { isInFlight, NONE, type DownloadState } from './state';
 
 export type DownloadScope = { type: 'movie' } | SeriesScope;
 
-/** What the screen shows afterwards: a toast on success, an alert on failure. */
-export type DownloadOutcome = { ok: boolean; message: string };
+/** The Quality Profile the user picked for one Download Request. */
+export type ProfileChoice =
+  | { kind: 'profile'; id: number }
+  | { kind: 'default' }
+  | { kind: 'cancel' };
+
+/** The screen's Quality Profile choice for one Download Request, among what the NAS offers. */
+export type ChooseProfile = (choice: {
+  profiles: QualityProfile[];
+  defaultId: number | null;
+}) => Promise<ProfileChoice>;
+
+/** What a Download Request that went through gives the screen: its toast, or nothing
+ *  when the user backed out of the Quality Profile choice. */
+export type DownloadOutcome = { kind: 'requested'; message: string } | { kind: 'cancelled' };
+
+/**
+ * Why a Download Request failed: the NAS could not list its Quality Profiles, or the
+ * request itself did not go through. The message says why, for the screen to show.
+ */
+export class DownloadError extends Error {
+  constructor(
+    readonly reason: 'profiles' | 'request',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DownloadError';
+  }
+}
 
 /** How often a title still in flight is re-read, while its screen is open. */
 const POLL_MS = 10_000;
@@ -81,37 +107,41 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         }),
     );
 
-  /**
-   * Lets the user pick a quality profile for this download. Resolves with the
-   * profile id, `undefined` for "the default one", or null if they backed out.
-   */
-  const chooseProfile = async (): Promise<number | undefined | null> => {
-    if (!serviceConfig) return null;
-    let profiles;
+  /** The Quality Profile `chooseProfile` picks among the NAS's, `undefined` for the
+   *  default one, or null when the user backed out. */
+  const profileFrom = async (
+    config: NonNullable<typeof serviceConfig>,
+    chooseProfile: ChooseProfile,
+  ): Promise<number | undefined | null> => {
+    let profiles: QualityProfile[];
     try {
-      profiles = await fetchQualityProfiles(serviceConfig);
+      profiles = await fetchQualityProfiles(config);
     } catch (e) {
-      Alert.alert('Profils indisponibles', describeArrError(e, service));
-      return null;
+      throw new DownloadError('profiles', describeArrError(e, service));
     }
-    return new Promise((resolve) => {
-      Alert.alert(
-        'Profil de qualité',
-        'Pour ce téléchargement uniquement.',
-        [
-          ...profiles.map((p) => ({
-            text: p.id === serviceConfig.qualityProfileId ? `${p.name} (défaut)` : p.name,
-            onPress: () => resolve(p.id === serviceConfig.qualityProfileId ? undefined : p.id),
-          })),
-          { text: 'Annuler', style: 'cancel' as const, onPress: () => resolve(null) },
-        ],
-        { cancelable: true, onDismiss: () => resolve(null) },
-      );
-    });
+    const choice = await chooseProfile({ profiles, defaultId: config.qualityProfileId });
+    if (choice.kind === 'cancel') return null;
+    return choice.kind === 'profile' ? choice.id : undefined;
   };
 
-  const request = async (scope: DownloadScope, profileId?: number): Promise<DownloadOutcome> => {
-    if (!serviceConfig) return { ok: false, message: 'Le NAS n’est pas configuré.' };
+  /**
+   * Asks the NAS for the title, with the default Quality Profile unless `chooseProfile`
+   * picks another. Rejects with a DownloadError when it did not go through.
+   */
+  const request = async (
+    scope: DownloadScope,
+    chooseProfile?: ChooseProfile,
+  ): Promise<DownloadOutcome> => {
+    if (!serviceConfig) {
+      if (chooseProfile) return { kind: 'cancelled' };
+      throw new DownloadError('request', 'Le NAS n’est pas configuré.');
+    }
+    let profileId: number | undefined;
+    if (chooseProfile) {
+      const picked = await profileFrom(serviceConfig, chooseProfile);
+      if (picked === null) return { kind: 'cancelled' };
+      profileId = picked;
+    }
     setPending(true);
     try {
       let result: RequestResult;
@@ -121,10 +151,10 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         // Usually cached by now; a show TMDB cannot map to TVDB cannot be fetched.
         const id = tvdbId ?? (await mediaProvider.getTvdbId(tmdbId));
         if (id === null) {
-          return {
-            ok: false,
-            message: 'Cette série n’a pas d’identifiant TVDB, Sonarr ne peut pas la trouver.',
-          };
+          throw new DownloadError(
+            'request',
+            'Cette série n’a pas d’identifiant TVDB, Sonarr ne peut pas la trouver.',
+          );
         }
         result = await requestSeries(serviceConfig, id, scope, profileId);
       }
@@ -137,20 +167,21 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
       });
       void qc.invalidateQueries({ queryKey: nasKeys.all });
       return {
-        ok: true,
+        kind: 'requested',
         message: result === 'requested' ? 'Demandé au NAS' : 'Déjà sur le NAS',
       };
     } catch (e) {
+      if (e instanceof DownloadError) throw e;
       track('download_failed', {
         media_type: mediaType,
         scope: scope.type,
         reason: e instanceof ArrError ? e.kind : 'other',
       });
-      return { ok: false, message: describeArrError(e, service) };
+      throw new DownloadError('request', describeArrError(e, service));
     } finally {
       setPending(false);
     }
   };
 
-  return { enabled, pending, stateOf, seriesState, chooseProfile, request };
+  return { enabled, pending, stateOf, seriesState, request };
 }

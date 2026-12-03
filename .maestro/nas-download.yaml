@@ -1,5 +1,5 @@
 appId: com.rvolkov.watchline.dev
-name: Connect the NAS, then download a movie and a series
+name: Connect the NAS, then download a movie and a series, choosing a Quality Profile
 # Needs the local Supabase stack, an app build pointed at it, and the fake Radarr/Sonarr
 # (scripts/fake-arr.mjs, started by scripts/e2e-ios.sh) — see .maestro/README.md.
 ---
@@ -67,6 +67,14 @@ name: Connect the NAS, then download a movie and a series
 - inputText: Comète
 # A result row reads "C, Comète, Film · 2026, Ajouter": tap the row, not the text field.
 - tapOn: .*, Comète, Film.*
+# A long press offers the NAS's Quality Profiles for this request only; backing out
+# requests nothing.
+- longPressOn: .*Télécharger sur le NAS.*
+- assertVisible: Profil de qualité
+- assertVisible: HD-1080p MULTi \(défaut\)
+- tapOn: Annuler
+- assertNotVisible: Profil de qualité
+- assertVisible: .*Télécharger sur le NAS.*
 - tapOn: .*Télécharger sur le NAS.*
 - assertVisible: .*Demandé au NAS.*
 - extendedWaitUntil:
@@ -81,7 +89,9 @@ name: Connect the NAS, then download a movie and a series
 - eraseText
 - inputText: Signal
 - tapOn: .*, Signal, Série.*
-- tapOn: .*Télécharger la série.*
+# This time with a Quality Profile other than the default.
+- longPressOn: .*Télécharger la série.*
+- tapOn: UHD-4K
 - extendedWaitUntil:
     visible: .*Demandé au NAS.*
     timeout: 20000
