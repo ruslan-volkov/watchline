@@ -24,7 +24,7 @@ import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import type { EntryWithMedia } from '@/features/watch/api';
+import type { EntryWithMedia } from '@/features/watch/entry';
 import type { MediaType, WatchStatus } from '@/media/types';
 
 type Sort = 'recent' | 'rating' | 'az';

@@ -1,4 +1,4 @@
-import { daysFromToday, longDateLabel } from '@/utils/timeGrouping';
+import { daysUntil, longDateLabel } from '@/utils/timeGrouping';
 import type { MediaDetails } from '@/media/types';
 
 export interface ReleaseLine {
@@ -25,12 +25,12 @@ function on(isoDate: string): string {
  * is coming out, when a series returns, and whether it is over for good.
  * Returns null when TMDB tells us nothing useful.
  */
-export function releaseLine(details: MediaDetails): ReleaseLine | null {
-  if (details.mediaType === 'movie') return movieLine(details);
-  return tvLine(details);
+export function releaseLine(details: MediaDetails, now: Date): ReleaseLine | null {
+  if (details.mediaType === 'movie') return movieLine(details, now);
+  return tvLine(details, now);
 }
 
-function movieLine(details: MediaDetails): ReleaseLine | null {
+function movieLine(details: MediaDetails, now: Date): ReleaseLine | null {
   const date = details.releaseDate;
   if (!date) {
     // Announced but unscheduled — say so rather than showing nothing.
@@ -38,13 +38,13 @@ function movieLine(details: MediaDetails): ReleaseLine | null {
       ? { text: 'Date de sortie non annoncée', upcoming: true }
       : null;
   }
-  const d = daysFromToday(date);
+  const d = daysUntil(date, now);
   if (d > 0) return { text: `Sortie le ${on(date)}`, upcoming: true };
   if (d === 0) return { text: "Sort aujourd'hui", upcoming: true };
   return { text: `Sorti le ${on(date)}`, upcoming: false };
 }
 
-function tvLine(details: MediaDetails): ReleaseLine | null {
+function tvLine(details: MediaDetails, now: Date): ReleaseLine | null {
   const next = details.nextEpisodeToAir;
   const last = details.lastEpisodeToAir;
   const lastDate = last?.airDate ?? details.lastAirDate ?? null;
@@ -86,7 +86,7 @@ function tvLine(details: MediaDetails): ReleaseLine | null {
 
   if (UNRELEASED.has(status)) {
     const premiere = details.releaseDate;
-    if (premiere && daysFromToday(premiere) > 0) {
+    if (premiere && daysUntil(premiere, now) > 0) {
       return { text: `Première le ${on(premiere)}`, upcoming: true };
     }
     return { text: 'Pas encore datée', upcoming: true };

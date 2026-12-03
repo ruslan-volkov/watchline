@@ -1,18 +1,5 @@
-import type { PublicProfile } from '@/features/friends/api';
-import type { MediaRow } from '@/features/watch/api';
 import { supabase } from '@/lib/supabase';
-import type { Tables } from '@/types/db';
-
-/**
- * A recommendation with what a list row needs. `inbox` is what the recipient did with
- * it: RLS only hands it to the recipient, so it is `null` on the sender's side.
- */
-export interface RecommendationWithDetails extends Tables<'recommendations'> {
-  media: MediaRow;
-  sender: PublicProfile | null;
-  recipient: PublicProfile | null;
-  inbox: Pick<Tables<'recommendation_inbox'>, 'seen_at' | 'dismissed_at'> | null;
-}
+import type { RecommendationWithDetails } from './feed';
 
 /** Everything the current user sent or received. */
 export async function fetchRecommendations(): Promise<RecommendationWithDetails[]> {

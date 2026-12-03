@@ -14,7 +14,7 @@ function dateIn(timeZone: string | undefined, now: Date): string {
  * Aired and to date a Mark (private.today, from profiles.timezone). The device's own
  * timezone stands in when the profile has none, or one this device doesn't know.
  */
-export function todayIn(timeZone: string | null | undefined, now: Date = new Date()): string {
+export function todayIn(timeZone: string | null | undefined, now: Date): string {
   if (timeZone) {
     try {
       return dateIn(timeZone, now);

@@ -1,5 +1,9 @@
-import type { RecommendationWithDetails } from './api';
-import { alreadyRecommendedTo, buildFeed, filterFeed } from './feed';
+import {
+  alreadyRecommendedTo,
+  buildFeed,
+  filterFeed,
+  type RecommendationWithDetails,
+} from './feed';
 
 const ME = 'me';
 const JULIE = { id: 'julie', username: 'julie', avatar_url: null };
