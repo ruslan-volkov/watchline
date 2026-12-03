@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
+import { signUp } from '@/features/auth/api';
+import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
-import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
   const { colors } = useTheme();
@@ -21,19 +22,16 @@ export default function SignUp() {
   const onSignUp = async () => {
     setLoading(true);
     setError(null);
-    const { data, error: err } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-      return;
+    try {
+      const { needsConfirmation } = await signUp(email, password);
+      track('signed_up', { method: 'email' });
+      if (needsConfirmation) setNeedsConfirm(true);
+      // Otherwise the auth listener + guard route to onboarding.
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
     }
-    track('signed_up', { method: 'email' });
-    // If the project requires email confirmation, no session is returned yet.
-    if (!data.session) setNeedsConfirm(true);
-    // Otherwise the auth listener + guard route to onboarding.
   };
 
   return (

@@ -10,31 +10,35 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { type ArrService, SERVICES, serviceLabels } from '@/features/nas/config';
+import {
+  createNasWebhookToken,
+  deleteNasWebhookToken,
+  fetchNasWebhookUrl,
+} from '@/features/nas/webhookApi';
 import { askAlert } from '@/lib/alerts';
-import { supabase } from '@/lib/supabase';
+
+type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };
 
 export default function Nas() {
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
   const userId = session?.user.id;
-  // Where Radarr / Sonarr post when a download finishes (see the Edge Function).
-  // The token in it is the only credential; the row is created on first view.
-  // Kept out of React Query, whose cache is persisted in clear. undefined = loading, null = failed.
-  const [webhookToken, setWebhookToken] = useState<string | null | undefined>(undefined);
-  const loadWebhookToken = async (id: string) => {
-    await supabase
-      .from('nas_webhook_tokens')
-      .upsert({ user_id: id }, { onConflict: 'user_id', ignoreDuplicates: true });
-    const { data } = await supabase
-      .from('nas_webhook_tokens')
-      .select('token')
-      .eq('user_id', id)
-      .maybeSingle();
-    setWebhookToken(data?.token ?? null);
+  const [webhook, setWebhook] = useState<WebhookState>({ status: 'loading' });
+  // The writes may fail and the address still be there, so only the read decides what shows.
+  const loadWebhook = async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
+    setWebhook({ status: 'loading' });
+    await beforeLoad().catch(() => {});
+    await createNasWebhookToken(id).catch(() => {});
+    try {
+      const url = await fetchNasWebhookUrl(id);
+      setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
+    } catch {
+      setWebhook({ status: 'failed' });
+    }
   };
   useEffect(() => {
-    if (userId) void loadWebhookToken(userId);
+    if (userId) void loadWebhook(userId);
   }, [userId]);
 
   const confirmRegenerate = () => {
@@ -47,11 +51,7 @@ export default function Nas() {
         {
           text: 'Générer',
           style: 'destructive',
-          onPress: async () => {
-            setWebhookToken(undefined);
-            await supabase.from('nas_webhook_tokens').delete().eq('user_id', userId);
-            await loadWebhookToken(userId);
-          },
+          onPress: () => loadWebhook(userId, () => deleteNasWebhookToken(userId)),
         },
       ],
     );
@@ -65,9 +65,6 @@ export default function Nas() {
         { text: 'Supprimer', style: 'destructive', value: true },
       ],
     );
-  const webhookUrl = webhookToken
-    ? `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/nas-download-complete?token=${webhookToken}`
-    : null;
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
@@ -121,10 +118,13 @@ export default function Nas() {
             },
           ]}
         >
-          {webhookUrl ??
-            (webhookToken === null ? 'Adresse indisponible, réessaie plus tard.' : 'Chargement…')}
+          {webhook.status === 'ready'
+            ? webhook.url
+            : webhook.status === 'failed'
+              ? 'Adresse indisponible, réessaie plus tard.'
+              : 'Chargement…'}
         </Text>
-        {webhookUrl ? (
+        {webhook.status === 'ready' ? (
           <Button
             label="Générer une nouvelle adresse"
             variant="secondary"
