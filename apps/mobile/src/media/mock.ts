@@ -1,7 +1,7 @@
 import type { EpisodeInfo, MediaDetails, MediaSummary, MediaType, SeasonInfo } from './types';
 import type { MediaProvider } from './mediaProvider';
 
-import { FIXTURES } from '../../supabase/functions/sync-media/fixtures';
+import { FIXTURES } from '../../../../supabase/functions/sync-media/fixtures';
 
 /** Days offset from today -> ISO date (YYYY-MM-DD). Keeps the demo timeline alive. */
 function offsetDate(days: number): string {

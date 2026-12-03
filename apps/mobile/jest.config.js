@@ -1,9 +1,9 @@
+// A project of the root jest.config.js: run tests from the repo root.
 module.exports = {
+  displayName: 'mobile',
   preset: 'jest-expo',
   setupFiles: ['<rootDir>/jest.setup.js'],
-  // Agent worktrees under .claude/ hold stale copies of src/.
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.claude/'],
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  testPathIgnorePatterns: ['/node_modules/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

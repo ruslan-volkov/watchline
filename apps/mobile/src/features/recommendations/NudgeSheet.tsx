@@ -12,7 +12,7 @@ import {
 
 import { Button } from '@/components/Button';
 import { useTheme } from '@/contexts/ThemeContext';
-import { MESSAGE_MAX_LENGTH } from '../../../supabase/functions/recommend-media/rules';
+import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
 import type { RecommendationItem } from './feed';
 import { useRecommendationMutations } from './useRecommendationMutations';
 
