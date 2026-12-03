@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useSession } from '@/lib/clientContext';
+import { useClient, useSession } from '@/lib/clientContext';
 import {
   fetchFriendActivity,
   fetchFriendships,
@@ -27,11 +27,12 @@ export interface FriendLink {
 
 /** Derives accepted friends, incoming/outgoing requests, and passive activity. */
 export function useFriends() {
+  const client = useClient();
   const me = useSession()?.userId;
 
   const query = useQuery({
     queryKey: friendKeys.friendships(),
-    queryFn: fetchFriendships,
+    queryFn: () => fetchFriendships(client),
     enabled: !!me,
   });
 
@@ -81,7 +82,7 @@ export function useFriends() {
 
   const activityQuery = useQuery({
     queryKey: friendKeys.activity(friendIds),
-    queryFn: () => fetchFriendActivity(friendIds),
+    queryFn: () => fetchFriendActivity(client, friendIds),
     enabled: friendIds.length > 0,
   });
 

@@ -10,11 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { type ArrService, SERVICES, serviceLabels } from '@/features/nas/config';
-import {
-  createNasWebhookToken,
-  deleteNasWebhookToken,
-  fetchNasWebhookUrl,
-} from '@/features/nas/webhookApi';
+import { useNasWebhook } from '@/features/nas/useNasWebhook';
 import { askAlert } from '@/lib/alerts';
 
 type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };
@@ -23,15 +19,16 @@ export default function Nas() {
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
+  const webhookApi = useNasWebhook();
   const userId = session?.user.id;
   const [webhook, setWebhook] = useState<WebhookState>({ status: 'loading' });
   // The writes may fail and the address still be there, so only the read decides what shows.
   const loadWebhook = async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
     setWebhook({ status: 'loading' });
     await beforeLoad().catch(() => {});
-    await createNasWebhookToken(id).catch(() => {});
+    await webhookApi.createToken(id).catch(() => {});
     try {
-      const url = await fetchNasWebhookUrl(id);
+      const url = await webhookApi.fetchUrl(id);
       setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
     } catch {
       setWebhook({ status: 'failed' });
@@ -51,7 +48,7 @@ export default function Nas() {
         {
           text: 'Générer',
           style: 'destructive',
-          onPress: () => loadWebhook(userId, () => deleteNasWebhookToken(userId)),
+          onPress: () => loadWebhook(userId, () => webhookApi.deleteToken(userId)),
         },
       ],
     );

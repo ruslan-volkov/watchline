@@ -26,7 +26,7 @@ export function useTrack(surface: Surface) {
    *  left as it is. */
   const add = useMutation({
     mutationFn: async (vars: { summary: MediaSummary; status: WatchStatus }) => {
-      const { mediaId } = await syncMedia({
+      const { mediaId } = await syncMedia(client, {
         ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId },
       });
       return trackMedia(client, mediaId, vars.status);

@@ -9,9 +9,11 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signIn } from '@/features/auth/api';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
+import { useClient } from '@/lib/clientContext';
 
 export default function SignIn() {
   const { colors } = useTheme();
+  const client = useClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,7 +23,7 @@ export default function SignIn() {
     setLoading(true);
     setError(null);
     try {
-      await signIn(email, password);
+      await signIn(client, email, password);
       track('signed_in', { method: 'email' });
     } catch (err) {
       setError(errorMessage(err));

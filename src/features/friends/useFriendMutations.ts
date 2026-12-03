@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics, useSession } from '@/lib/clientContext';
+import { useAnalytics, useClient, useSession } from '@/lib/clientContext';
 import {
   acceptFriendRequest,
   notifyFriendAccepted,
@@ -12,6 +12,7 @@ import { friendKeys } from './friendKeys';
 
 /** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {
+  const client = useClient();
   const me = useSession()?.userId;
   const track = useAnalytics();
   const qc = useQueryClient();
@@ -20,25 +21,25 @@ export function useFriendMutations() {
   const invalidate = () => qc.invalidateQueries({ queryKey: friendKeys.all });
 
   const send = useMutation({
-    mutationFn: (friendId: string) => sendFriendRequest(me as string, friendId),
+    mutationFn: (friendId: string) => sendFriendRequest(client, me as string, friendId),
     onSuccess: (_result, friendId) => {
       invalidate();
       track('friend_request_sent');
-      void notifyFriendRequest(friendId);
+      void notifyFriendRequest(client, friendId);
     },
   });
 
   const accept = useMutation({
-    mutationFn: (friendshipId: string) => acceptFriendRequest(friendshipId),
+    mutationFn: (friendshipId: string) => acceptFriendRequest(client, friendshipId),
     onSuccess: (_result, friendshipId) => {
       invalidate();
       track('friend_request_accepted');
-      void notifyFriendAccepted(friendshipId);
+      void notifyFriendAccepted(client, friendshipId);
     },
   });
 
   const remove = useMutation({
-    mutationFn: (friendshipId: string) => removeFriendship(friendshipId),
+    mutationFn: (friendshipId: string) => removeFriendship(client, friendshipId),
     onSuccess: invalidate,
   });
 

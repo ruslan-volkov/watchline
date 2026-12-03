@@ -1,3 +1,5 @@
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -18,8 +20,9 @@ import { PushRegistrationProvider } from '@/features/notifications/PushRegistrat
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
 import { ClientProvider, type SignedInUser } from '@/lib/clientContext';
+import { createClient } from '@/lib/createClient';
 import { queryPersistOptions } from '@/lib/queryPersist';
-import { supabase } from '@/lib/supabase';
+import { supabaseConfig } from '@/lib/supabaseConfig';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
 const SPLASH_LIGHT = '#F5C518';
@@ -33,6 +36,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden — nothing left to hold.
 });
 SplashScreen.setOptions({ fade: true, duration: 250 });
+
+/** The app's one Supabase client (ADR 0006). */
+const client = createClient({ storage: AsyncStorage, ...supabaseConfig });
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -59,7 +65,12 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
     [userId, timeZone],
   );
   return (
-    <ClientProvider client={supabase} track={track} session={clientSession}>
+    <ClientProvider
+      client={client}
+      supabaseUrl={supabaseConfig.url}
+      track={track}
+      session={clientSession}
+    >
       {children}
     </ClientProvider>
   );
@@ -134,7 +145,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
-          <AuthProvider>
+          <AuthProvider client={client}>
             <AppClientProvider>
               <ThemeProvider>
                 <DensityProvider>

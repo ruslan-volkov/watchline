@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useAnalytics, useSession } from '@/lib/clientContext';
+import { useAnalytics, useClient, useSession } from '@/lib/clientContext';
 import { registerForPushNotifications } from './registerPush';
 import type { PushRegistrationResult } from './attempt';
 
@@ -15,6 +15,7 @@ import type { PushRegistrationResult } from './attempt';
  * `null` while the first attempt is still in flight.
  */
 export function usePushRegistration(): PushRegistrationResult | null {
+  const client = useClient();
   const userId = useSession()?.userId;
   const track = useAnalytics();
   const [result, setResult] = useState<PushRegistrationResult | null>(null);
@@ -35,7 +36,7 @@ export function usePushRegistration(): PushRegistrationResult | null {
       if (running.current || settled.current === 'registered') return;
       running.current = true;
       try {
-        const next = await registerForPushNotifications(userId, track);
+        const next = await registerForPushNotifications(client, userId, track);
         settled.current = next;
         setResult(next);
       } finally {
@@ -48,7 +49,7 @@ export function usePushRegistration(): PushRegistrationResult | null {
       if (state === 'active') void attempt();
     });
     return () => sub.remove();
-  }, [userId, track]);
+  }, [client, userId, track]);
 
   return result;
 }

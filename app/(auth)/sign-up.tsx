@@ -9,10 +9,12 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signUp } from '@/features/auth/api';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
+import { useClient } from '@/lib/clientContext';
 
 export default function SignUp() {
   const { colors } = useTheme();
   const router = useRouter();
+  const client = useClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,7 +25,7 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
     try {
-      const { needsConfirmation } = await signUp(email, password);
+      const { needsConfirmation } = await signUp(client, email, password);
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
       // Otherwise the auth listener + guard route to onboarding.

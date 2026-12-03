@@ -1,7 +1,7 @@
 import { decode } from 'base64-arraybuffer';
 import * as ImagePicker from 'expo-image-picker';
 
-import { supabase } from '@/lib/supabase';
+import type { Client } from '@/lib/createClient';
 
 export interface AvatarPickResult {
   status: 'uploaded' | 'cancelled' | 'denied';
@@ -13,7 +13,10 @@ export interface AvatarPickResult {
  * their id, and return the new public URL (cache-busted). No-throw: returns a
  * status the caller can react to.
  */
-export async function pickAndUploadAvatar(userId: string): Promise<AvatarPickResult> {
+export async function pickAndUploadAvatar(
+  client: Client,
+  userId: string,
+): Promise<AvatarPickResult> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) return { status: 'denied' };
 
@@ -30,12 +33,12 @@ export async function pickAndUploadAvatar(userId: string): Promise<AvatarPickRes
   const contentType = asset.mimeType ?? 'image/jpeg';
   const path = `${userId}/avatar.jpg`;
 
-  const { error } = await supabase.storage
+  const { error } = await client.storage
     .from('avatars')
     .upload(path, decode(asset.base64!), { contentType, upsert: true });
   if (error) throw error;
 
-  const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+  const { data } = client.storage.from('avatars').getPublicUrl(path);
   // Cache-bust so expo-image reloads the new file at the same path.
   return { status: 'uploaded', avatarUrl: `${data.publicUrl}?t=${Date.now()}` };
 }

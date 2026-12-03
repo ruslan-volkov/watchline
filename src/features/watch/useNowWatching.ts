@@ -69,7 +69,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
     for (const e of watching) {
       if (e.media.synced_at !== null || syncing.current.has(e.media_id)) continue;
       syncing.current.add(e.media_id);
-      syncMedia({ mediaId: e.media_id })
+      syncMedia(client, { mediaId: e.media_id })
         .then((result) => {
           if (!result.refreshed) return;
           void qc.invalidateQueries({ queryKey: watchKeys.media('tv', e.media.tmdb_id) });
@@ -77,7 +77,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
         })
         .catch(() => {});
     }
-  }, [watching, qc]);
+  }, [client, watching, qc]);
 
   const cards = useMemo<NowWatchingCardData[]>(() => {
     return watching.map((entry, i) => {

@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { supabase } from '@/lib/supabase';
+import type { Client } from '@/lib/createClient';
 import type {
   CatalogueErrorKind,
   CatalogueRef,
@@ -31,10 +31,11 @@ export const COPY_MAX_AGE_HOURS = 24;
  * The app never writes `media` itself (0023): this is the only way a Media gets there.
  */
 export async function syncMedia(
+  client: Client,
   target: { ref: CatalogueRef } | { mediaId: string },
   maxAgeHours = COPY_MAX_AGE_HOURS,
 ): Promise<MediaSync> {
-  const { data, error } = await supabase.functions.invoke<MediaSync>('sync-media', {
+  const { data, error } = await client.functions.invoke<MediaSync>('sync-media', {
     body: { ...target, maxAgeHours },
   });
   if (error) {

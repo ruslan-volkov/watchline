@@ -19,10 +19,12 @@ import { TextField } from '@/components/TextField';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
+import { useClient } from '@/lib/clientContext';
 
 export default function EditProfile() {
   const { colors } = useTheme();
   const { profile, session, updateProfile } = useAuth();
+  const client = useClient();
   const router = useRouter();
 
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -34,7 +36,7 @@ export default function EditProfile() {
     if (!session) return;
     setUploading(true);
     try {
-      const res = await pickAndUploadAvatar(session.user.id);
+      const res = await pickAndUploadAvatar(client, session.user.id);
       if (res.status === 'denied') {
         Alert.alert('Accès refusé', 'Autorise l’accès aux photos pour changer ton avatar.');
       } else if (res.status === 'uploaded' && res.avatarUrl) {

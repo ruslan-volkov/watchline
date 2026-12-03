@@ -12,6 +12,8 @@ export interface SignedInUser {
 
 interface ClientValue {
   client: Client;
+  /** The Supabase project `client` was built for, for Edge Function addresses. */
+  supabaseUrl: string;
   track: Track;
   session: SignedInUser | null;
 }
@@ -19,16 +21,21 @@ interface ClientValue {
 const ClientContext = createContext<ClientValue | undefined>(undefined);
 
 /**
- * What the data hooks get from the app instead of importing it: the Supabase client,
- * where analytics events go, and who is signed in. Each app provides it once, near its root.
+ * What the data hooks get from the app instead of importing it: the Supabase client and
+ * its project URL, where analytics events go, and who is signed in. Each app provides it
+ * once, near its root.
  */
 export function ClientProvider({
   client,
+  supabaseUrl,
   track,
   session,
   children,
 }: ClientValue & { children: React.ReactNode }) {
-  const value = useMemo(() => ({ client, track, session }), [client, track, session]);
+  const value = useMemo(
+    () => ({ client, supabaseUrl, track, session }),
+    [client, supabaseUrl, track, session],
+  );
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
 
@@ -41,6 +48,11 @@ function useClientValue(): ClientValue {
 /** The Supabase client the app built, for the `api` functions. */
 export function useClient(): Client {
   return useClientValue().client;
+}
+
+/** The URL of the Supabase project the client talks to. */
+export function useSupabaseUrl(): string {
+  return useClientValue().supabaseUrl;
 }
 
 /** Records an analytics event through the function the app provided. */

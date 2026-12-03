@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia } from '@/features/media/syncMedia';
+import { useClient } from '@/lib/clientContext';
 import type {
   CatalogueErrorKind,
   CatalogueRef,
@@ -22,6 +23,7 @@ export function useRevalidateCopy(
   copy: MediaCopy | null | undefined,
   now: () => Date = () => new Date(),
 ): CatalogueErrorKind | 'failed' | null {
+  const client = useClient();
   const qc = useQueryClient();
   const { mediaType, tmdbId } = ref;
   const [syncError, setSyncError] = useState<CatalogueErrorKind | 'failed' | null>(null);
@@ -38,7 +40,7 @@ export function useRevalidateCopy(
     if (!loaded || revalidated.current === id) return;
     if (isFresh(syncedAt, COPY_MAX_AGE_HOURS, clock.current())) return;
     revalidated.current = id;
-    syncMedia({ ref: { mediaType, tmdbId } })
+    syncMedia(client, { ref: { mediaType, tmdbId } })
       .then((result) => {
         setSyncError(result.error);
         if (result.refreshed) {
@@ -48,7 +50,7 @@ export function useRevalidateCopy(
         }
       })
       .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));
-  }, [loaded, syncedAt, mediaType, tmdbId, qc]);
+  }, [client, loaded, syncedAt, mediaType, tmdbId, qc]);
 
   return syncError;
 }
