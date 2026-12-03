@@ -20,7 +20,12 @@ import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
-import { type ChooseProfile, type DownloadScope, useDownloads } from '@/features/nas/useDownloads';
+import {
+  type ChooseProfile,
+  DownloadError,
+  type DownloadScope,
+  useDownloads,
+} from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import type { EntryChange } from '@/features/watch/api';
 import { entryErrorMessage } from '@/features/watch/entryError';
@@ -30,6 +35,7 @@ import type { MarkRef } from '@/features/watch/seriesProgress';
 import { useMedia } from '@/features/watch/useMedia';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { mediaProvider } from '@/media/provider';
+import { askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
@@ -149,38 +155,28 @@ export default function MediaDetail() {
     await saveMarks(media.markSeason(seasonNumber));
   };
 
-  // The Quality Profile for one Download Request, picked on a long press; the haptic
-  // marks the request going out, as a plain tap does.
-  const chooseProfile: ChooseProfile = ({ profiles, defaultId }) =>
-    new Promise((resolve) => {
-      const pick = (choice: number | undefined) => {
-        tapHaptic();
-        resolve(choice);
-      };
-      Alert.alert(
-        'Profil de qualité',
-        'Pour ce téléchargement uniquement.',
-        [
-          ...profiles.map((p) => ({
-            text: p.id === defaultId ? `${p.name} (défaut)` : p.name,
-            onPress: () => pick(p.id === defaultId ? undefined : p.id),
-          })),
-          { text: 'Annuler', style: 'cancel' as const, onPress: () => resolve(null) },
-        ],
-        { cancelable: true, onDismiss: () => resolve(null) },
-      );
-    });
+  // The haptic marks the request going out: on the tap, or once a Quality Profile is picked.
+  const chooseProfile: ChooseProfile = async (choice) => {
+    const picked = await askQualityProfile(choice);
+    if (picked.kind !== 'cancel') tapHaptic();
+    return picked;
+  };
 
   // Tap asks the NAS for the title with its default quality profile; a long
   // press lets the user pick another one first.
-  const startDownload = async (scope: DownloadScope, choose = false) => {
+  const startDownload = async (scope: DownloadScope, askForProfile = false) => {
     if (downloads.pending) return;
-    if (!choose) tapHaptic();
-    const outcome = await downloads.request(scope, choose ? chooseProfile : undefined);
-    if (outcome.kind === 'requested') setToast({ message: outcome.message });
-    else if (outcome.kind === 'failed') Alert.alert('Téléchargement impossible', outcome.message);
-    else if (outcome.kind === 'profilesUnavailable')
-      Alert.alert('Profils indisponibles', outcome.message);
+    if (!askForProfile) tapHaptic();
+    try {
+      const outcome = await downloads.request(scope, askForProfile ? chooseProfile : undefined);
+      if (outcome.kind === 'requested') setToast({ message: outcome.message });
+    } catch (e) {
+      const profiles = e instanceof DownloadError && e.reason === 'profiles';
+      Alert.alert(
+        profiles ? 'Profils indisponibles' : 'Téléchargement impossible',
+        e instanceof Error ? e.message : String(e),
+      );
+    }
   };
 
   const confirmRemove = () => {
@@ -411,7 +407,7 @@ export default function MediaDetail() {
                   isAired={(ep) => series?.isAired(ep) ?? false}
                   accent={accent}
                   downloads={downloads}
-                  onDownload={(scope, choose) => void startDownload(scope, choose)}
+                  onDownload={(scope, askForProfile) => void startDownload(scope, askForProfile)}
                   onToggleSeason={() =>
                     void toggleSeason(season.seasonNumber, watched === aired.length)
                   }

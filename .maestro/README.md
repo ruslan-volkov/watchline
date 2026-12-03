@@ -32,8 +32,10 @@ pas écraser une vraie installation de « Watchline ».
   second utilisateur créé et piloté par l'API (`scripts/*.js`, qui reçoivent `API_URL` et
   `ANON_KEY` via `maestro test -e`) : pas besoin d'un second simulateur.
 - `nas-download.yaml` : relie l'app à un Radarr et un Sonarr, puis télécharge un film et une
-  série. Ils sont simulés par `scripts/fake-arr.mjs`, que `scripts/e2e-ios.sh` démarre
-  (clé API `test-key`).
+  série. Pour le film, un appui long ouvre le choix du profil de qualité, puis on annule et
+  on télécharge avec le profil par défaut ; pour la série, l'appui long choisit un autre
+  profil (`UHD-4K`). Radarr et Sonarr sont simulés par `scripts/fake-arr.mjs`, que
+  `scripts/e2e-ios.sh` démarre (clé API `test-key`).
 - `recommendations.yaml` : l'ami recommande une série (via l'Edge Function `recommend-media`,
   que `scripts/e2e-ios.sh` sert le temps du test), ajout à la liste, envoi d'un titre en
   retour, puis relance.

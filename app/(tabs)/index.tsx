@@ -35,6 +35,7 @@ import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 import { dayMonthLabel } from '@/utils/timeGrouping';
@@ -105,12 +106,7 @@ export default function Timeline() {
   const onMarkOf = (row: HomeRow) => {
     const { markNext } = row;
     if (row.episode) {
-      return markNext
-        ? () =>
-            void markNext().catch((e: unknown) =>
-              Alert.alert('Épisode non marqué', entryErrorMessage(e)),
-            )
-        : undefined;
+      return markNext ? () => void markNext().catch(alertMarkFailed) : undefined;
     }
     const { movieMediaId } = row;
     return movieMediaId ? () => void completeMovie(movieMediaId, row.title) : undefined;

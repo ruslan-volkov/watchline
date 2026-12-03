@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { type ArrService, SERVICES, serviceLabels } from '@/features/nas/config';
+import { askAlert } from '@/lib/alerts';
 import { supabase } from '@/lib/supabase';
 
 export default function Nas() {
@@ -56,17 +57,14 @@ export default function Nas() {
     );
   };
   const confirmClear = (service: ArrService) =>
-    new Promise<boolean>((resolve) => {
-      Alert.alert(
-        `Supprimer ${serviceLabels[service]} ?`,
-        'L’adresse et la clé API seront effacées de cet appareil.',
-        [
-          { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
-          { text: 'Supprimer', style: 'destructive', onPress: () => resolve(true) },
-        ],
-        { cancelable: true, onDismiss: () => resolve(false) },
-      );
-    });
+    askAlert(
+      `Supprimer ${serviceLabels[service]} ?`,
+      'L’adresse et la clé API seront effacées de cet appareil.',
+      [
+        { text: 'Annuler', style: 'cancel', value: false },
+        { text: 'Supprimer', style: 'destructive', value: true },
+      ],
+    );
   const webhookUrl = webhookToken
     ? `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/nas-download-complete?token=${webhookToken}`
     : null;

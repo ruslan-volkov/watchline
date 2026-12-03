@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
 import { CardRow } from '@/components/CardRow';
@@ -14,12 +14,12 @@ import { SkeletonList } from '@/components/SkeletonRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { entryErrorMessage } from '@/features/watch/entryError';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 import { daysFromToday, releaseSubtitle } from '@/utils/timeGrouping';
@@ -87,11 +87,7 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
         markNext && ep ? (
           <AnimatedCheck
             resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
-            onMark={() =>
-              void markNext().catch((e: unknown) =>
-                Alert.alert('Épisode non marqué', entryErrorMessage(e)),
-              )
-            }
+            onMark={() => void markNext().catch(alertMarkFailed)}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined
