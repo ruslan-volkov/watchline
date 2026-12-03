@@ -1,15 +1,22 @@
 import { supabase, supabaseUrl } from '@/lib/supabase';
 import { nasWebhookUrl } from './webhook';
 
-// The webhook address holds a credential, so it stays out of React Query, whose
-// cache is persisted in clear.
-
-/** The user's webhook address, creating its token on first view; null when there is none. */
-export async function fetchNasWebhookUrl(userId: string): Promise<string | null> {
-  const { error: upsertError } = await supabase
+/** Gives the user a webhook token if they have none yet; an existing one is kept. */
+export async function createNasWebhookToken(userId: string): Promise<void> {
+  const { error } = await supabase
     .from('nas_webhook_tokens')
     .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true });
-  if (upsertError) throw upsertError;
+  if (error) throw error;
+}
+
+/** Deletes the user's webhook token, so its address stops working. */
+export async function deleteNasWebhookToken(userId: string): Promise<void> {
+  const { error } = await supabase.from('nas_webhook_tokens').delete().eq('user_id', userId);
+  if (error) throw error;
+}
+
+/** The user's webhook address, or null when they have no token. */
+export async function fetchNasWebhookUrl(userId: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('nas_webhook_tokens')
     .select('token')
@@ -17,11 +24,4 @@ export async function fetchNasWebhookUrl(userId: string): Promise<string | null>
     .maybeSingle();
   if (error) throw error;
   return data?.token ? nasWebhookUrl(supabaseUrl, data.token) : null;
-}
-
-/** Replaces the user's webhook token, so the old address stops working, and returns the new address. */
-export async function regenerateNasWebhookUrl(userId: string): Promise<string | null> {
-  const { error } = await supabase.from('nas_webhook_tokens').delete().eq('user_id', userId);
-  if (error) throw error;
-  return fetchNasWebhookUrl(userId);
 }

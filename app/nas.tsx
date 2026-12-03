@@ -10,24 +10,34 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { SERVICES, serviceLabels } from '@/features/nas/config';
-import { fetchNasWebhookUrl, regenerateNasWebhookUrl } from '@/features/nas/webhookApi';
+import {
+  createNasWebhookToken,
+  deleteNasWebhookToken,
+  fetchNasWebhookUrl,
+} from '@/features/nas/webhookApi';
+
+type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };
 
 export default function Nas() {
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
   const userId = session?.user.id;
-  // undefined = loading, null = failed.
-  const [webhookUrl, setWebhookUrl] = useState<string | null | undefined>(undefined);
-  const showWebhookUrl = async (load: Promise<string | null>) => {
+  const [webhook, setWebhook] = useState<WebhookState>({ status: 'loading' });
+  // The writes may fail and the address still be there, so only the read decides what shows.
+  const loadWebhook = async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
+    setWebhook({ status: 'loading' });
+    await beforeLoad().catch(() => {});
+    await createNasWebhookToken(id).catch(() => {});
     try {
-      setWebhookUrl(await load);
+      const url = await fetchNasWebhookUrl(id);
+      setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
     } catch {
-      setWebhookUrl(null);
+      setWebhook({ status: 'failed' });
     }
   };
   useEffect(() => {
-    if (userId) void showWebhookUrl(fetchNasWebhookUrl(userId));
+    if (userId) void loadWebhook(userId);
   }, [userId]);
 
   const confirmRegenerate = () => {
@@ -40,10 +50,7 @@ export default function Nas() {
         {
           text: 'Générer',
           style: 'destructive',
-          onPress: async () => {
-            setWebhookUrl(undefined);
-            await showWebhookUrl(regenerateNasWebhookUrl(userId));
-          },
+          onPress: () => loadWebhook(userId, () => deleteNasWebhookToken(userId)),
         },
       ],
     );
@@ -101,10 +108,13 @@ export default function Nas() {
             },
           ]}
         >
-          {webhookUrl ??
-            (webhookUrl === null ? 'Adresse indisponible, réessaie plus tard.' : 'Chargement…')}
+          {webhook.status === 'ready'
+            ? webhook.url
+            : webhook.status === 'failed'
+              ? 'Adresse indisponible, réessaie plus tard.'
+              : 'Chargement…'}
         </Text>
-        {webhookUrl ? (
+        {webhook.status === 'ready' ? (
           <Button
             label="Générer une nouvelle adresse"
             variant="secondary"

@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signUp } from '@/features/auth/api';
+import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
 
 export default function SignUp() {
@@ -21,18 +22,16 @@ export default function SignUp() {
   const onSignUp = async () => {
     setLoading(true);
     setError(null);
-    let needsConfirmation: boolean;
     try {
-      ({ needsConfirmation } = await signUp(email, password));
+      const { needsConfirmation } = await signUp(email, password);
+      track('signed_up', { method: 'email' });
+      if (needsConfirmation) setNeedsConfirm(true);
+      // Otherwise the auth listener + guard route to onboarding.
     } catch (err) {
+      setError(errorMessage(err));
+    } finally {
       setLoading(false);
-      setError(err instanceof Error ? err.message : String(err));
-      return;
     }
-    setLoading(false);
-    track('signed_up', { method: 'email' });
-    if (needsConfirmation) setNeedsConfirm(true);
-    // Otherwise the auth listener + guard route to onboarding.
   };
 
   return (

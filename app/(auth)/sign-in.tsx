@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signIn } from '@/features/auth/api';
+import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
 
 export default function SignIn() {
@@ -23,7 +24,7 @@ export default function SignIn() {
       await signIn(email, password);
       track('signed_in', { method: 'email' });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     }
     setLoading(false);
     // On success the auth listener + guard route onward.
