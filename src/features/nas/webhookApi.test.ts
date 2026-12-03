@@ -1,4 +1,5 @@
 import { type Client, createClient } from '@/lib/createClient';
+import { memoryStorage, replyWith } from '@/lib/fakeSupabase';
 import { fetchNasWebhookUrl } from './webhookApi';
 
 const realFetch = global.fetch;
@@ -9,36 +10,27 @@ afterEach(() => {
   global.fetch = realFetch;
 });
 
-function replyWith(body: unknown) {
-  global.fetch = jest.fn(
-    async () =>
-      new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-  ) as unknown as typeof fetch;
+function newClient(): Client {
+  client = createClient({
+    storage: memoryStorage(),
+    url: 'https://project.example',
+    anonKey: 'anon-key',
+  });
+  return client;
 }
-
-const memoryStorage = {
-  getItem: async () => null,
-  setItem: async () => {},
-  removeItem: async () => {},
-};
 
 describe('fetchNasWebhookUrl', () => {
   it('reads the token through the given client and builds the address on the given project', async () => {
     replyWith({ token: 'f3c1a2' });
-    client = createClient({ storage: memoryStorage, url: 'http://127.0.0.1:54321', anonKey: 'k' });
 
-    const address = await fetchNasWebhookUrl(client, 'https://nas.example', 'u1');
+    const address = await fetchNasWebhookUrl(newClient(), 'https://project.example', 'u1');
 
-    expect(address).toBe('https://nas.example/functions/v1/nas-download-complete?token=f3c1a2');
+    expect(address).toBe('https://project.example/functions/v1/nas-download-complete?token=f3c1a2');
   });
 
   it('is null when the user has no token', async () => {
     replyWith(null);
-    client = createClient({ storage: memoryStorage, url: 'http://127.0.0.1:54321', anonKey: 'k' });
 
-    expect(await fetchNasWebhookUrl(client, 'https://nas.example', 'u1')).toBeNull();
+    expect(await fetchNasWebhookUrl(newClient(), 'https://project.example', 'u1')).toBeNull();
   });
 });

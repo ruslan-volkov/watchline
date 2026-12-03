@@ -37,8 +37,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
-/** The app's one Supabase client. The session lives in AsyncStorage, so it survives a
- *  relaunch. Handed down through AuthProvider and ClientProvider, never imported. */
+/** The app's one Supabase client (ADR 0006). */
 const client = createClient({ storage: AsyncStorage, ...supabaseConfig });
 
 const queryClient = new QueryClient({
@@ -66,7 +65,12 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
     [userId, timeZone],
   );
   return (
-    <ClientProvider client={client} track={track} session={clientSession}>
+    <ClientProvider
+      client={client}
+      supabaseUrl={supabaseConfig.url}
+      track={track}
+      session={clientSession}
+    >
       {children}
     </ClientProvider>
   );

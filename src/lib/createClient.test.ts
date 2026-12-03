@@ -1,24 +1,12 @@
 import { fetchEntries } from '@/features/watch/api';
-import { type Client, createClient, type SessionStorage } from './createClient';
+import { type Client, createClient } from './createClient';
+import { memoryStorage, replyWith } from './fakeSupabase';
 
 const url = 'http://127.0.0.1:54321';
 const anonKey = 'anon-key';
 
 /** The key supabase-js stored the session under before the factory, for this URL. */
 const sessionKey = 'sb-127-auth-token';
-
-function memoryStorage(seed: Record<string, string> = {}): SessionStorage {
-  const items = new Map(Object.entries(seed));
-  return {
-    getItem: async (key) => items.get(key) ?? null,
-    setItem: async (key, value) => {
-      items.set(key, value);
-    },
-    removeItem: async (key) => {
-      items.delete(key);
-    },
-  };
-}
 
 function storedSession(accessToken: string) {
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
@@ -30,18 +18,6 @@ function storedSession(accessToken: string) {
     expires_at: expiresAt,
     user: { id: 'u1', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '' },
   });
-}
-
-function replyWith(body: unknown) {
-  const fetchMock = jest.fn().mockImplementation(
-    async () =>
-      new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-  );
-  global.fetch = fetchMock as unknown as typeof fetch;
-  return fetchMock;
 }
 
 const media = { id: 'm1', title: 'Severance', media_type: 'tv' };
