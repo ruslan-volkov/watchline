@@ -4,7 +4,7 @@ import type { Client } from '@/lib/createClient';
 import type { Track } from '@/lib/events';
 
 /** Who is signed in, as the hooks need it. */
-export interface Session {
+export interface SignedInUser {
   userId: string;
   /** The profile's IANA time zone, or null until the profile is read. */
   timeZone: string | null;
@@ -13,7 +13,7 @@ export interface Session {
 interface ClientValue {
   client: Client;
   track: Track;
-  session: Session | null;
+  session: SignedInUser | null;
 }
 
 const ClientContext = createContext<ClientValue | undefined>(undefined);
@@ -49,6 +49,6 @@ export function useAnalytics(): Track {
 }
 
 /** The signed-in user, or null when signed out. */
-export function useSession(): Session | null {
+export function useSession(): SignedInUser | null {
   return useClientValue().session;
 }

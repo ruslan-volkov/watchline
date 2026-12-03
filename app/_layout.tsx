@@ -17,7 +17,7 @@ import { EntryError } from '@/features/watch/entryError';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
-import { ClientProvider, type Session } from '@/lib/clientContext';
+import { ClientProvider, type SignedInUser } from '@/lib/clientContext';
 import { queryPersistOptions } from '@/lib/queryPersist';
 import { supabase } from '@/lib/supabase';
 
@@ -54,7 +54,7 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth();
   const userId = session?.user.id ?? null;
   const timeZone = profile?.timezone ?? null;
-  const clientSession = useMemo<Session | null>(
+  const clientSession = useMemo<SignedInUser | null>(
     () => (userId ? { userId, timeZone } : null),
     [userId, timeZone],
   );
