@@ -41,7 +41,7 @@ Run locally with `supabase start` then `npm run test:db`. CI runs the same.
 
 ## After the schema changes
 
-- Regenerate `src/types/db.ts` from the local database (`supabase gen types typescript --local > src/types/db.ts`) and fix the type errors it surfaces; `npm run typecheck` must pass.
+- Regenerate `apps/mobile/src/types/db.ts` from the local database (`supabase gen types typescript --local > apps/mobile/src/types/db.ts`) and fix the type errors it surfaces; `npm run typecheck` must pass.
 - If an Edge Function's access changed, update its `service_role` grants in the same migration.
 
 ## Shipping

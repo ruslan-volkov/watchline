@@ -5,7 +5,7 @@ import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
 import { useClient } from '@/lib/clientContext';
 import type { WatchStatus } from '@/media/types';
-import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
 import { type EntryChange, fetchMediaCopy } from './api';
 import { cascadeUndo } from './cascadeUndo';
 import { EntryError } from './entryError';

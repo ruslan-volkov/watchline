@@ -1,4 +1,4 @@
-import type { CatalogueRef } from '../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
 import type { Client } from '@/lib/createClient';
 import type { WatchStatus } from '@/media/types';
 import type { Tables } from '@/types/db';

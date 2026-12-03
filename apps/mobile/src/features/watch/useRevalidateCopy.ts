@@ -6,8 +6,8 @@ import { useClient } from '@/lib/clientContext';
 import type {
   CatalogueErrorKind,
   CatalogueRef,
-} from '../../../supabase/functions/sync-media/catalogue';
-import { isFresh } from '../../../supabase/functions/sync-media/freshness';
+} from '../../../../../supabase/functions/sync-media/catalogue';
+import { isFresh } from '../../../../../supabase/functions/sync-media/freshness';
 import type { MediaCopy } from './mediaCopy';
 import { watchKeys } from './watchKeys';
 
