@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { mediaKeys } from '@/features/media/mediaKeys';
 import { track } from '@/lib/analytics';
 import { mediaProvider } from '@/media/provider';
 import type { MediaType } from '@/media/types';
-import { ArrError, describeArrError, fetchQualityProfiles } from './api';
+import { ArrError, describeArrError, fetchQualityProfiles, type QualityProfile } from './api';
 import { useNasConfig } from './NasConfigContext';
 import { nasKeys } from './nasKeys';
 import { getMovieState, requestMovie, type RequestResult } from './radarr';
@@ -15,8 +14,23 @@ import { isInFlight, NONE, type DownloadState } from './state';
 
 export type DownloadScope = { type: 'movie' } | SeriesScope;
 
-/** What the screen shows afterwards: a toast on success, an alert on failure. */
-export type DownloadOutcome = { ok: boolean; message: string };
+/**
+ * The screen's Quality Profile choice for one Download Request, among what the NAS
+ * offers. Resolves with the profile id, `undefined` for the default one, or null if
+ * the user backed out.
+ */
+export type ChooseProfile = (choice: {
+  profiles: QualityProfile[];
+  defaultId: number | null;
+}) => Promise<number | undefined | null>;
+
+/**
+ * What the screen shows afterwards: a toast once requested, an alert when the request
+ * or the NAS's Quality Profiles failed, nothing when the user backed out.
+ */
+export type DownloadOutcome =
+  | { kind: 'requested' | 'failed' | 'profilesUnavailable'; message: string }
+  | { kind: 'cancelled' };
 
 /** How often a title still in flight is re-read, while its screen is open. */
 const POLL_MS = 10_000;
@@ -81,37 +95,25 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         }),
     );
 
-  /**
-   * Lets the user pick a quality profile for this download. Resolves with the
-   * profile id, `undefined` for "the default one", or null if they backed out.
-   */
-  const chooseProfile = async (): Promise<number | undefined | null> => {
-    if (!serviceConfig) return null;
-    let profiles;
-    try {
-      profiles = await fetchQualityProfiles(serviceConfig);
-    } catch (e) {
-      Alert.alert('Profils indisponibles', describeArrError(e, service));
-      return null;
+  /** Asks the NAS for the title, with the default Quality Profile unless `chooseProfile`
+   *  picks another. */
+  const request = async (
+    scope: DownloadScope,
+    chooseProfile?: ChooseProfile,
+  ): Promise<DownloadOutcome> => {
+    if (!serviceConfig) return { kind: 'failed', message: 'Le NAS n’est pas configuré.' };
+    let profileId: number | undefined;
+    if (chooseProfile) {
+      let profiles: QualityProfile[];
+      try {
+        profiles = await fetchQualityProfiles(serviceConfig);
+      } catch (e) {
+        return { kind: 'profilesUnavailable', message: describeArrError(e, service) };
+      }
+      const picked = await chooseProfile({ profiles, defaultId: serviceConfig.qualityProfileId });
+      if (picked === null) return { kind: 'cancelled' };
+      profileId = picked;
     }
-    return new Promise((resolve) => {
-      Alert.alert(
-        'Profil de qualité',
-        'Pour ce téléchargement uniquement.',
-        [
-          ...profiles.map((p) => ({
-            text: p.id === serviceConfig.qualityProfileId ? `${p.name} (défaut)` : p.name,
-            onPress: () => resolve(p.id === serviceConfig.qualityProfileId ? undefined : p.id),
-          })),
-          { text: 'Annuler', style: 'cancel' as const, onPress: () => resolve(null) },
-        ],
-        { cancelable: true, onDismiss: () => resolve(null) },
-      );
-    });
-  };
-
-  const request = async (scope: DownloadScope, profileId?: number): Promise<DownloadOutcome> => {
-    if (!serviceConfig) return { ok: false, message: 'Le NAS n’est pas configuré.' };
     setPending(true);
     try {
       let result: RequestResult;
@@ -122,7 +124,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         const id = tvdbId ?? (await mediaProvider.getTvdbId(tmdbId));
         if (id === null) {
           return {
-            ok: false,
+            kind: 'failed',
             message: 'Cette série n’a pas d’identifiant TVDB, Sonarr ne peut pas la trouver.',
           };
         }
@@ -137,7 +139,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
       });
       void qc.invalidateQueries({ queryKey: nasKeys.all });
       return {
-        ok: true,
+        kind: 'requested',
         message: result === 'requested' ? 'Demandé au NAS' : 'Déjà sur le NAS',
       };
     } catch (e) {
@@ -146,11 +148,11 @@ export function useDownloads(tmdbId: number, mediaType: MediaType) {
         scope: scope.type,
         reason: e instanceof ArrError ? e.kind : 'other',
       });
-      return { ok: false, message: describeArrError(e, service) };
+      return { kind: 'failed', message: describeArrError(e, service) };
     } finally {
       setPending(false);
     }
   };
 
-  return { enabled, pending, stateOf, seriesState, chooseProfile, request };
+  return { enabled, pending, stateOf, seriesState, request };
 }

@@ -20,7 +20,7 @@ import { RatingStars } from '@/components/RatingStars';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
-import { useDownloads, type DownloadScope } from '@/features/nas/useDownloads';
+import { type ChooseProfile, type DownloadScope, useDownloads } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import type { EntryChange } from '@/features/watch/api';
 import { entryErrorMessage } from '@/features/watch/entryError';
@@ -149,20 +149,38 @@ export default function MediaDetail() {
     await saveMarks(media.markSeason(seasonNumber));
   };
 
+  // The Quality Profile for one Download Request, picked on a long press; the haptic
+  // marks the request going out, as a plain tap does.
+  const chooseProfile: ChooseProfile = ({ profiles, defaultId }) =>
+    new Promise((resolve) => {
+      const pick = (choice: number | undefined) => {
+        tapHaptic();
+        resolve(choice);
+      };
+      Alert.alert(
+        'Profil de qualité',
+        'Pour ce téléchargement uniquement.',
+        [
+          ...profiles.map((p) => ({
+            text: p.id === defaultId ? `${p.name} (défaut)` : p.name,
+            onPress: () => pick(p.id === defaultId ? undefined : p.id),
+          })),
+          { text: 'Annuler', style: 'cancel' as const, onPress: () => resolve(null) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(null) },
+      );
+    });
+
   // Tap asks the NAS for the title with its default quality profile; a long
   // press lets the user pick another one first.
-  const startDownload = async (scope: DownloadScope, chooseProfile = false) => {
+  const startDownload = async (scope: DownloadScope, choose = false) => {
     if (downloads.pending) return;
-    let profileId: number | undefined;
-    if (chooseProfile) {
-      const picked = await downloads.chooseProfile();
-      if (picked === null) return;
-      profileId = picked;
-    }
-    tapHaptic();
-    const outcome = await downloads.request(scope, profileId);
-    if (outcome.ok) setToast({ message: outcome.message });
-    else Alert.alert('Téléchargement impossible', outcome.message);
+    if (!choose) tapHaptic();
+    const outcome = await downloads.request(scope, choose ? chooseProfile : undefined);
+    if (outcome.kind === 'requested') setToast({ message: outcome.message });
+    else if (outcome.kind === 'failed') Alert.alert('Téléchargement impossible', outcome.message);
+    else if (outcome.kind === 'profilesUnavailable')
+      Alert.alert('Profils indisponibles', outcome.message);
   };
 
   const confirmRemove = () => {

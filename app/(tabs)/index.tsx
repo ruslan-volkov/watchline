@@ -103,7 +103,15 @@ export default function Timeline() {
   };
   /** The row's check: Mark its Next Episode, or set its Movie Completed. */
   const onMarkOf = (row: HomeRow) => {
-    if (row.episode) return row.markNext;
+    const { markNext } = row;
+    if (row.episode) {
+      return markNext
+        ? () =>
+            void markNext().catch((e: unknown) =>
+              Alert.alert('Épisode non marqué', entryErrorMessage(e)),
+            )
+        : undefined;
+    }
     const { movieMediaId } = row;
     return movieMediaId ? () => void completeMovie(movieMediaId, row.title) : undefined;
   };

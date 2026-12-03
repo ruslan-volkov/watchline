@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
 import { CardRow } from '@/components/CardRow';
@@ -14,6 +14,7 @@ import { SkeletonList } from '@/components/SkeletonRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { entryErrorMessage } from '@/features/watch/entryError';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useNowWatching, type NowWatchingCardData } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
@@ -71,6 +72,7 @@ function Section({
  *  check to mark the next episode watched without opening the detail. */
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
   const ep = card.nextEpisode;
+  const { markNext } = card;
   return (
     <CardRow
       seed={`${card.entry.media.tmdb_id}`}
@@ -82,10 +84,14 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       onPress={onPress}
       right={
         // Only once the Next Episode has Aired: you can't have watched one that isn't out.
-        card.markNext && ep ? (
+        markNext && ep ? (
           <AnimatedCheck
             resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
-            onMark={card.markNext}
+            onMark={() =>
+              void markNext().catch((e: unknown) =>
+                Alert.alert('Épisode non marqué', entryErrorMessage(e)),
+              )
+            }
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined
