@@ -222,9 +222,9 @@ select is(
 
 -- That assertion reads pg_default_acl, which only records grants naming a role. It cannot
 -- see one held through PUBLIC, and on this local image a new function in `public` is still
--- EXECUTE-able by anon that way -- measured, and left open on purpose (see
--- FORMATION-DEPLOIEMENT.md, palier 3). So assert the behaviour too, for the object kind
--- 0017 does settle: the table rolls back with the rest of this test.
+-- EXECUTE-able by anon that way -- measured, and left open on purpose. So assert the
+-- behaviour too, for the object kind 0017 does settle: the table rolls back with the rest
+-- of this test.
 create table public.zzz_default_privileges_probe (id uuid primary key default gen_random_uuid());
 select is(
   (select coalesce(string_agg(privilege_type, ',' order by privilege_type), '')
