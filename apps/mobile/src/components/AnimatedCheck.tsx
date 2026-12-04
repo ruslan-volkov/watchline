@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, {
   Easing,
@@ -14,22 +14,18 @@ import { successHaptic } from '@/lib/haptics';
 interface Props {
   /** Called when tapped (after the green fill starts). */
   onMark: () => void;
-  /** Changes when the target advances (e.g. next episode) → resets the fill. */
-  resetKey: string;
   accessibilityLabel: string;
 }
 
 /** Circular "mark watched" check with a green fill confirmation. Shared by the
- *  home backlog-style rows and the watchlist "En cours" rows. */
-export function AnimatedCheck({ onMark, resetKey, accessibilityLabel }: Props) {
+ *  home backlog-style rows and the watchlist "En cours" rows.
+ *
+ *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
+ *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check. */
+export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
   const fill = useSharedValue(0);
-
-  useEffect(() => {
-    setConfirmed(false);
-    fill.value = 0;
-  }, [resetKey, fill]);
 
   const fillStyle = useAnimatedStyle(() => ({
     opacity: fill.value,

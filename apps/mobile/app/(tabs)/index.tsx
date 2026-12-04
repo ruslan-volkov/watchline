@@ -257,7 +257,7 @@ export default function Timeline() {
                           right={
                             onMark ? (
                               <AnimatedCheck
-                                resetKey={
+                                key={
                                   item.episode
                                     ? `${item.episode.seasonNumber}-${item.episode.episodeNumber}`
                                     : item.key
