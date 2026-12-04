@@ -171,26 +171,12 @@ jobs:
 
       - name: Install dependencies
         if: steps.batch.outputs.numbers != '[]'
-        run: npm ci
+        # Same flag as ci.yml: the Expo dependency tree needs it.
+        run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
         if: steps.batch.outputs.numbers != '[]'
         run: npm install -g @anthropic-ai/claude-code
-
-      - name: Cache agent-browser's Chrome
-        if: steps.batch.outputs.numbers != '[]'
-        uses: actions/cache@v4
-        with:
-          path: ~/.agent-browser/browsers
-          key: agent-browser-0.27.0-${{ runner.os }}
-
-      - name: Install agent-browser
-        # The agent drives the app with it for screenshots and checks. Without
-        # it here, each run installs it mid-session.
-        if: steps.batch.outputs.numbers != '[]'
-        run: |
-          npm install -g agent-browser@0.27.0
-          agent-browser install
 
       - name: Explore
         if: steps.batch.outputs.numbers != '[]'

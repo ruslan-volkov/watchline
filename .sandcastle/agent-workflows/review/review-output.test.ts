@@ -38,6 +38,7 @@ const review = (overrides: Partial<Review> = {}): Review => ({
   spec: { verdict: 'pass', findings: '' },
   fixed: [],
   comments: [],
+  missingRules: [],
   ...overrides,
 });
 
@@ -72,6 +73,20 @@ describe('renderVerdict', () => {
     expect(verdict).toContain('## Spec: pass');
     expect(verdict).not.toContain('## Fixed in this run');
     expect(verdict).not.toContain('## Comments outside the diff');
+    expect(verdict).not.toContain('## Rules this review wanted and could not find');
+  });
+
+  it('lists the rules the review wanted and could not find', () => {
+    const verdict = renderVerdict(
+      review({ missingRules: ['A screen should not call Supabase directly.'] }),
+      [],
+    );
+
+    expect(verdict).toContain(
+      '## Rules this review wanted and could not find\n\n' +
+        'No standard covers these yet. Each one is a candidate for CODING_STANDARDS.md.\n\n' +
+        '- A screen should not call Supabase directly.\n',
+    );
   });
 
   it('lists what was fixed and the comments that could not go inline', () => {

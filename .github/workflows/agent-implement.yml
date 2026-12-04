@@ -60,8 +60,8 @@ name: Agent — Implement A Ticket
 #
 # WHO COMMITS
 #   The agent does, and the repo's own pre-commit hook runs on every commit it
-#   makes — `npm ci` installs it, through husky's `prepare` script, exactly as
-#   it does on your machine. When the hook rejects a commit, the agent reads
+#   makes — `npm ci` installs lefthook's, through the `prepare` script, exactly
+#   as it does on your machine. When the hook rejects a commit, the agent reads
 #   the failure, fixes its work and commits again. The hook is code from the
 #   repo, so it runs only where there is no token: every git command that
 #   holds one switches hooks off with `core.hooksPath=/dev/null`.
@@ -94,7 +94,7 @@ jobs:
     # Every other label on every other issue stops here, for free.
     if: github.event.label.name == 'agent:implement'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     env:
       GH_REPO: ${{ github.repository }}
@@ -132,31 +132,22 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        # Same flag as ci.yml: the Expo dependency tree needs it.
+        run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
-      - name: Cache agent-browser's Chrome
-        uses: actions/cache@v4
+      - uses: supabase/setup-cli@v1
         with:
-          path: ~/.agent-browser/browsers
-          key: agent-browser-0.27.0-${{ runner.os }}
+          version: 2.109.1
 
-      - name: Install agent-browser
-        # The agent drives the app with it for screenshots and checks. Without
-        # it here, each run installs it mid-session.
-        run: |
-          npm install -g agent-browser@0.27.0
-          agent-browser install
-
-      - name: Migrate and seed the database
-        # The agent gets a real database, because half of this repo's checks
-        # need one. It is disposable: a fresh one, migrated and seeded, on
-        # every run.
-        run: |
-          npm run db:migrate
-          npm run db:seed
+      - name: Start local Supabase
+        # The agent gets a real database, as ci.yml's `database` job does: a
+        # fresh Postgres with every migration and supabase/seed.sql applied,
+        # so `npm run test:db` and `supabase gen types --local` work. Same
+        # services left out as in ci.yml.
+        run: supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
 
       - name: Open the branch
         id: branch
@@ -167,10 +158,15 @@ jobs:
           git checkout -b "$BRANCH"
           # Where the agent starts. Anything after this is a commit it made.
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # `npm ci` ran husky, which points git at .husky/_. If it did not,
-          # the agent's commits would skip the hook without anyone noticing.
-          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
-            echo "::error::The pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)')."
+          # The agent commits through the repo's lefthook pre-commit hook
+          # (Biome, the typecheck and the file-size check, see lefthook.yml).
+          # `npm ci` installs it through the `prepare` script; install it again
+          # here so a skipped lifecycle script cannot leave it out, and fail if
+          # it is not there: the agent's commits would skip it unnoticed.
+          npx lefthook install
+          hook="$(git rev-parse --git-path hooks)/pre-commit"
+          if [ -n "$(git config core.hooksPath)" ] || ! grep -q lefthook "$hook" 2>/dev/null; then
+            echo "::error::The lefthook pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)', hook file $hook)."
             exit 1
           fi
 

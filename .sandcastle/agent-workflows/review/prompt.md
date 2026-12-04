@@ -29,11 +29,19 @@ questions:
   says "No spec available", skip the Spec axis and report `no spec`.
 - The standards sources must include `CODING_STANDARDS.md`.
 
+A file split that the 5000-token limit forced (`npm run check:size`, see
+`scripts/checkFileSize.ts`) is in scope for any ticket: tell both axes so. Check
+that the moved code did not change on the way with
+`git diff --color-moved=plain --color-moved-ws=allow-indentation-change origin/{{BASE_REF}}...HEAD`:
+moved lines that changed show up as plain additions and deletions.
+
 ## 2. Fix what you can
 
-A review that only lists findings hands the work to a person. For each finding
-you are sure of, that is in the scope of this pull request, and that you can
-fix without a product decision, fix it:
+A person should get **decisions** only: product behaviour the ticket leaves
+open, or a trade-off between two documented rules. Fix every other finding in
+the scope of this pull request yourself, however large: writing the tests a
+module lacks, deepening a module, extracting a shared component, moving logic
+out of a screen into `packages/domain`. For each one:
 
 - Make the change, test-first where it changes behaviour (call the Skill tool
   with `tdd`). If it touches `supabase/`, call it with `database-migrations`
@@ -50,9 +58,8 @@ fix without a product decision, fix it:
 - Add commits only. No `--amend`, rebase, reset or squash of commits that are
   already on the branch: the workflow pushes without force.
 
-Leave as findings, not fixes: judgement calls you are unsure of, missing
-behaviour the spec asks for that needs more than a small change, and anything
-that needs a person's decision. Leave `.github/` and `.sandcastle/` untouched.
+Leave as findings, not fixes, only what needs a person: a product decision, a
+trade-off between two documented rules, or behaviour the spec leaves open. Leave `.github/` and `.sandcastle/` untouched.
 
 Before you finish, run the whole Jest suite once (`npx jest --ci`), and
 `npm run test:db` if you changed anything under `supabase/`. Finish with a
@@ -70,7 +77,8 @@ but `<promise>COMPLETE</promise>`:
   "standards": { "verdict": "pass", "findings": "" },
   "spec": { "verdict": "fail", "findings": "- Missing: ... (spec: \"...\")" },
   "fixed": ["packages/client/src/x/api.ts returned an error shape; it now throws (CODING_STANDARDS.md, Fail by throwing)"],
-  "comments": [{ "path": "packages/client/src/x/api.ts", "line": 42, "body": "..." }]
+  "comments": [{ "path": "packages/client/src/x/api.ts", "line": 42, "body": "..." }],
+  "missingRules": ["A screen should not call Supabase directly: no standard says so."]
 }
 </review>
 ```
@@ -88,3 +96,6 @@ but `<promise>COMPLETE</promise>`:
   repo-relative; `line` is the line number in the file as it is at your last
   commit (the new side of the diff). Comment only on lines the diff changed or
   shows as context; the workflow moves any other comment into the verdict.
+- `missingRules`: one line per thing you wanted to fail the change for that no
+  standard covers, so you could not. A person reads this list to decide what
+  to add to `CODING_STANDARDS.md`. Empty when every finding had a source.

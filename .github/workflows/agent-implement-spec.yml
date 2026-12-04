@@ -1,13 +1,14 @@
 name: Agent — Implement A Spec
 
 # Works a spec's tickets through one at a time: survey picks the frontier
-# ticket, implement builds it into a draft PR, chain starts the next run.
+# ticket, implement builds it into a draft PR, chain starts the next run. A
+# spec with no tickets yet is cut first by decompose (agent-decompose.yml).
 # Why it is built this way, and what it needs (secrets, the
 # `agent:implement-spec` label): .sandcastle/agent-workflows/implement-spec/README.md
 
 on:
-  # 1. A person starts the build by labelling the spec issue, once /to-tickets
-  #    has cut it into sub-issues.
+  # 1. A person starts the build by labelling the spec issue: cut into
+  #    sub-issues by /to-tickets, or not yet, and decompose cuts it.
   issues:
     types: [labeled]
 
@@ -51,7 +52,7 @@ jobs:
     timeout-minutes: 5
 
     outputs:
-      # 'implement' | 'drained' | 'no-tickets' | 'no-spec'
+      # 'implement' | 'decompose' | 'drained' | 'no-tickets' | 'no-spec'
       mode: ${{ steps.survey.outputs.mode }}
       spec: ${{ steps.survey.outputs.spec }}
       ticket: ${{ steps.survey.outputs.ticket }}
@@ -121,10 +122,14 @@ jobs:
 
           total=$(jq 'length' /tmp/queue.json)
           if [ "$total" -eq 0 ]; then
-            # No chain on this: a person has to cut the spec first, and the
-            # next run after they do picks it up.
-            echo "::notice::Spec #$spec has no sub-issues, so there is nothing to build. Run /to-tickets on #$spec, review the tickets it proposes, and the next run builds them."
-            echo "mode=no-tickets" >> "$GITHUB_OUTPUT"
+            # LOOP ONE: no tickets yet, so decompose cuts the spec, unless a
+            # failed cut parked it. Run /to-tickets yourself to cut it instead.
+            if gh issue view "$spec" --json labels --jq '.labels[].name' | grep -qx "agent:blocked"; then
+              echo "::notice::Spec #$spec has no sub-issues and a failed cut parked it. Take agent:blocked off to retry, or run /to-tickets on it."
+              echo "mode=no-tickets" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=decompose" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
 
@@ -175,6 +180,15 @@ jobs:
           echo "Frontier ticket: #$ticket ($open_count open)"
           echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
           echo "mode=implement" >> "$GITHUB_OUTPUT"
+
+  # ── LOOP ONE: cut a spec with no tickets ────────────────────────────────────
+  decompose:
+    needs: survey
+    if: needs.survey.outputs.mode == 'decompose'
+    uses: ./.github/workflows/agent-decompose.yml
+    with:
+      spec: ${{ needs.survey.outputs.spec }}
+    secrets: inherit
 
   # ── implement one ticket ──────────────────────────────────────────────────
   # Like agent-implement.yml, but labels the ticket `agent:pr-open` so the
@@ -396,11 +410,12 @@ jobs:
   # The loop: start this workflow again for the next ticket. It stops only
   # when survey finds nothing to build. See "The chain" in the README.
   chain:
-    needs: [survey, implement]
+    needs: [survey, decompose, implement]
     if: |
       always() &&
       needs.survey.result == 'success' &&
-      needs.survey.outputs.mode == 'implement'
+      (needs.survey.outputs.mode == 'implement' ||
+       (needs.survey.outputs.mode == 'decompose' && needs.decompose.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
