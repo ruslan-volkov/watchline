@@ -1,4 +1,4 @@
-import type { ColorScheme } from './tokens';
+import type { ColorScheme } from '@watchline/tokens';
 
 /**
  * Deterministic placeholder poster color, keyed off a stable string (media id or

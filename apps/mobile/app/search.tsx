@@ -30,7 +30,7 @@ import { useTrack } from '@/features/watch/useTrack';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
-import { statusLabels } from '@/theme/tokens';
+import { statusLabels } from '@/theme/statusLabels';
 import type { MediaSummary, WatchStatus } from '@/media/types';
 
 function useDebounced<T>(value: T, ms = 250): T {

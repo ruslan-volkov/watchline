@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { statusLabels } from '@/theme/tokens';
+import { statusLabels } from '@/theme/statusLabels';
 import type { WatchStatus } from '@/media/types';
 
 /** Discreet status pill: light fill + same-hue text (never black-on-color). */

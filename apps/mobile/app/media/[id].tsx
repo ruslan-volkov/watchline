@@ -41,7 +41,7 @@ import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
 import { mediaKeys } from '@/features/media/mediaKeys';
-import { statusLabels } from '@/theme/tokens';
+import { statusLabels } from '@/theme/statusLabels';
 import type { MediaType, WatchStatus } from '@/media/types';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];

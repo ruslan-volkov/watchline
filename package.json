@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.14.2",
@@ -21,7 +22,7 @@
     "test": "jest",
     "test:db": "supabase test db",
     "test:e2e": "apps/mobile/scripts/e2e-ios.sh",
-    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p packages/tokens && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle",
     "check": "biome check .",
     "format": "biome format --write .",
     "postinstall": "patch-package",

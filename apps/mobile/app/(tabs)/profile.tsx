@@ -19,7 +19,7 @@ import { useRecommendations } from '@/features/recommendations/useRecommendation
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import type { Density } from '@/theme/tokens';
+import type { Density } from '@watchline/tokens';
 import type { Enums } from '@/types/db';
 
 type ThemePref = Enums<'theme_pref'>;

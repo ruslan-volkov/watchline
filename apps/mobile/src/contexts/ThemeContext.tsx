@@ -8,7 +8,7 @@ import {
   typography,
   type ColorScheme,
   type ColorTokens,
-} from '@/theme/tokens';
+} from '@watchline/tokens';
 import type { Enums } from '@/types/db';
 
 type ThemePreference = Enums<'theme_pref'>;

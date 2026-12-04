@@ -11,7 +11,7 @@ import { pausedEntries } from '@/features/watch/pausedEntries';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
-import { statusLabels } from '@/theme/tokens';
+import { statusLabels } from '@/theme/statusLabels';
 import type { MediaType } from '@/media/types';
 
 export default function Paused() {
