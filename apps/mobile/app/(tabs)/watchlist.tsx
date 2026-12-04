@@ -94,7 +94,7 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
         // Only once the Next Episode has Aired: you can't have watched one that isn't out.
         markNext && ep ? (
           <AnimatedCheck
-            resetKey={`${ep.seasonNumber}-${ep.episodeNumber}`}
+            key={`${ep.seasonNumber}-${ep.episodeNumber}`}
             onMark={() => void markNext().catch(alertMarkFailed)}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
