@@ -33,6 +33,11 @@ export interface Review {
   /** One line per finding the review fixed in a commit of its own. */
   fixed: string[];
   comments: InlineComment[];
+  /**
+   * Rules the review wanted to fail the change for that no standard covers,
+   * one line each. Candidates for CODING_STANDARDS.md.
+   */
+  missingRules: string[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -84,9 +89,14 @@ const parseComment = (value: unknown, index: number): InlineComment => {
 /** Parses the agent's review, throwing a message the agent can act on when it is wrong. */
 export const parseReview = (value: unknown): Review => {
   if (!isRecord(value)) throw new Error('The review must be a JSON object.');
-  const { standards, spec, fixed, comments } = value;
+  const { standards, spec, fixed, comments, missingRules } = value;
   if (!Array.isArray(fixed) || !fixed.every(isNonEmptyString)) {
     throw new Error('"fixed" must be an array of strings (empty when you fixed nothing).');
+  }
+  if (!Array.isArray(missingRules) || !missingRules.every(isNonEmptyString)) {
+    throw new Error(
+      '"missingRules" must be an array of strings (empty when every finding had a standard).',
+    );
   }
   if (!Array.isArray(comments)) {
     throw new Error('"comments" must be an array (empty when nothing is left to comment on).');
@@ -96,6 +106,7 @@ export const parseReview = (value: unknown): Review => {
     spec: parseAxis(spec, 'spec', SPEC_VERDICTS),
     fixed: fixed.map((line) => line.trim()),
     comments: comments.map(parseComment),
+    missingRules: missingRules.map((rule) => rule.trim()),
   };
 };
 

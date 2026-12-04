@@ -5,6 +5,7 @@ const review = (overrides: Record<string, unknown> = {}) => ({
   spec: { verdict: 'pass', findings: '' },
   fixed: [],
   comments: [],
+  missingRules: [],
   ...overrides,
 });
 
@@ -55,5 +56,14 @@ describe('parseReview', () => {
   it('rejects missing lists', () => {
     expect(() => parseReview(review({ fixed: undefined }))).toThrow('"fixed" must be an array');
     expect(() => parseReview(review({ comments: 'none' }))).toThrow('"comments" must be an array');
+    expect(() => parseReview(review({ missingRules: undefined }))).toThrow(
+      '"missingRules" must be an array of strings',
+    );
+  });
+
+  it('keeps the rules the review wanted, trimmed', () => {
+    expect(
+      parseReview(review({ missingRules: [' Hooks should not fetch directly. '] })).missingRules,
+    ).toEqual(['Hooks should not fetch directly.']);
   });
 });
