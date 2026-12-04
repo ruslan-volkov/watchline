@@ -1,13 +1,13 @@
 # Agent — Implement A Spec
 
-How `.github/workflows/agent-implement-spec.yml` works. The build agent it runs is `build.ts` in this folder, with its prompt in `build-prompt.md`. Why it is built this way: [ADR 0010](../../../docs/adr/0010-the-implement-spec-workflow-runs-one-ticket-at-a-time-on-one-token.md).
+How `.github/workflows/agent-implement-spec.yml` works. The build agent it runs is `build.ts` in this folder, with its prompt in `build-prompt.md`. The decompose agent is in `../decompose/`, run by `agent-decompose.yml`. Why it is built this way: [ADR 0010](../../../docs/adr/0010-the-implement-spec-workflow-runs-one-ticket-at-a-time-on-one-token.md).
 
 ## Cutting and building
 
-The workflow takes a _spec_ that has already been cut into tickets and works through those tickets on its own until none is left to build. Two halves, done by two different hands:
+The workflow takes a _spec_, cuts it into tickets if nobody has yet, and works through those tickets on its own until none is left to build. Two loops, as in the course repo it comes from:
 
-- **Cutting — a person, once per spec.** Someone runs the repo's `/to-tickets` skill on the spec issue. It proposes the tickets, the person reviews and approves the breakdown, and it publishes them as the spec's GitHub sub-issues, ordered by GitHub's native "blocked by" dependencies. This workflow never writes a ticket.
-- **Building — this workflow, once per ticket.** Take the frontier ticket — the lowest-numbered open sub-issue whose blockers are all closed (merged) — build it, open a draft PR, then start this workflow again. Finishing one ticket is what triggers the next: the chain.
+- **Loop one, cutting — once per spec, by a person or by the decompose agent.** Either someone runs the repo's `/to-tickets` skill on the spec issue, reviews the breakdown it proposes and publishes it, or they label the spec without doing that, and survey finds no tickets and calls `agent-decompose.yml`. Its agent cuts the spec the way `/to-tickets` does, with no one to approve the breakdown, and its publish job (no agent) creates the tickets. Both paths end the same way: the spec's GitHub sub-issues, ordered by GitHub's native "blocked by" dependencies. Decompose lives in its own file only because this one would pass the 5000-token limit with it.
+- **Loop two, building — this workflow, once per ticket.** Take the frontier ticket — the lowest-numbered open sub-issue whose blockers are all closed (merged) — build it, open a draft PR, then start this workflow again. Finishing one ticket is what triggers the next: the chain.
 
 ```
   /to-tickets (a person) ──► sub-issues + "blocked by" links on the spec
@@ -15,15 +15,15 @@ The workflow takes a _spec_ that has already been cut into tickets and works thr
   label / cron / self-dispatch
             │
             ▼
-       ┌─────────┐   no sub-issues: stop, ask for /to-tickets
-       │ survey  ├──────────────────────────────────────────►
-       └────┬────┘
-            │ a frontier ticket
-            ▼
-       ┌───────────┐
-       │ implement │ ──► draft PR ──► agent:review
-       └─────┬─────┘
-             ▼
+       ┌─────────┐   no sub-issues    ┌───────────┐
+       │ survey  ├───────────────────►│ decompose │──┐
+       └────┬────┘                    └───────────┘  │
+            │ a frontier ticket                      │
+            ▼                                        │
+       ┌───────────┐                                 │
+       │ implement │ ──► draft PR ──► agent:review   │
+       └─────┬─────┘                                 │
+             ▼                                       ▼
        ┌───────────────────────────────────────────────┐
        │ chain: gh workflow run (this file, again)     │
        └───────────────────────────────────────────────┘
@@ -31,7 +31,7 @@ The workflow takes a _spec_ that has already been cut into tickets and works thr
 
 `survey` runs every time and decides whether this run builds anything. The workflow has no memory between runs; the issues on GitHub are the state.
 
-Label a spec that has no sub-issues yet and the run stops with a notice asking you to run `/to-tickets` on it.
+A failed cut labels the spec `agent:blocked`, and survey then stops on it with a notice instead of cutting it again every hour. Take the label off to retry, or run `/to-tickets` on it yourself.
 
 ## When a ticket counts as done
 
@@ -75,6 +75,6 @@ Its last step labels the pull request `agent:review`, which wakes `agent-review.
 
 ## The chain
 
-Four lines of `gh` at the end of a run, starting the same workflow again — which surveys the queue afresh, finds the next frontier ticket, and builds that one. It runs after `implement`, whether the ticket was built or parked.
+Four lines of `gh` at the end of a run, starting the same workflow again — which surveys the queue afresh, finds the next frontier ticket, and builds that one. It runs after `implement`, whether the ticket was built or parked, and after a successful `decompose`.
 
 It stops when `survey` reports `drained`, `no-tickets` or `no-spec`. The chain has no counter and no limit, so an empty queue is the only brake on it.

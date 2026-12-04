@@ -1,0 +1,206 @@
+name: Agent — Decompose A Spec
+
+# LOOP ONE of agent-implement-spec.yml, which calls this file when its survey
+# finds a spec with no tickets yet: an agent cuts the spec into tickets, the
+# way /to-tickets does. Run /to-tickets yourself instead and survey finds the
+# tickets and never calls this. Both paths end in the same place: the spec's
+# sub-issues, linked by native "blocked by" dependencies. A separate file only
+# because agent-implement-spec.yml would pass the 5000-token limit with it.
+#
+#   decompose  runs the agent. It reads the spec and the code and returns the
+#              tickets. It holds no GitHub token that can write.
+#   publish    runs no agent. It creates the tickets as sub-issues of the spec
+#              and links their blockers. The caller's chain then builds them.
+#   finish     marks the spec `agent:blocked` if either job failed, so the
+#              hourly survey stops retrying it.
+#
+# Where the person comes in: every ticket's pull request is a draft that a
+# person merges, and a ticket is only built once its blockers have merged. To
+# stop after the cut, take `agent:implement-spec` off the spec.
+
+on:
+  workflow_call:
+    inputs:
+      spec:
+        description: "The spec issue to cut."
+        required: true
+        type: string
+
+jobs:
+  decompose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    outputs:
+      # The spec already has sub-issues: nothing to cut.
+      skip: ${{ steps.spec.outputs.skip }}
+      tickets: ${{ steps.tickets.outputs.json }}
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      SPEC: ${{ inputs.spec }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Claim the spec and read it
+        id: spec
+        env:
+          # The PAT, before the agent exists. Nothing after this step gets it.
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh label create "agent:in-progress" --color FBCA04 \
+            --description "An agent is working on this right now" || true
+          gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
+          # Survey only calls this for a spec with no sub-issues; check again,
+          # in case a person ran /to-tickets while this run waited in the queue.
+          subs=$(gh api "repos/$GH_REPO/issues/$SPEC/sub_issues" --jq 'length')
+          if [ "$subs" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          gh issue edit "$SPEC" --add-label "agent:in-progress"
+          gh issue comment "$SPEC" --body "Cutting into tickets — [logs](${RUN_URL}). <!-- factory:status -->"
+
+          # Same filter as the other agent workflows: only comments by people
+          # with write access, minus the factory's own status lines. The text
+          # goes straight into a file, never through the shell.
+          gh issue view "$SPEC" --json number,title,body,comments \
+            | jq '.comments |= map(select(
+                (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                and (.body | contains("<!-- factory:status -->") | not)))' \
+            | jq -r '
+                "# Spec #\(.number): " + .title + "\n\n" + .body
+                + (if (.comments | length) > 0
+                   then "\n\n## Comments\n"
+                     + ([.comments[] | "\n### " + .author.login + " (" + .createdAt + ")\n\n" + .body + "\n"] | join(""))
+                   else "" end)' > /tmp/spec.md
+          cat /tmp/spec.md
+
+      - name: Checkout
+        if: steps.spec.outputs.skip == 'false'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        if: steps.spec.outputs.skip == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.spec.outputs.skip == 'false'
+        # Same flag as ci.yml: the Expo dependency tree needs it.
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Claude Code
+        if: steps.spec.outputs.skip == 'false'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Cut the spec
+        if: steps.spec.outputs.skip == 'false'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        # tickets.json, shaped and validated by
+        # .sandcastle/agent-workflows/decompose/tickets-schema.ts.
+        run: npx tsx .sandcastle/agent-workflows/decompose/decompose.ts
+
+      - name: Hand the tickets to the publish job
+        id: tickets
+        if: steps.spec.outputs.skip == 'false'
+        run: echo "json=$(jq -c . "$RUNNER_TEMP/tickets.json")" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: decompose
+    if: needs.decompose.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # No checkout and no agent. It writes with FACTORY_PAT, and it is the only
+    # job that can. The tickets are data here, never code.
+    permissions: {}
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      SPEC: ${{ inputs.spec }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Publish the tickets as sub-issues
+        env:
+          # Through env, never pasted into the script: an agent wrote it.
+          TICKETS: ${{ needs.decompose.outputs.tickets }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TICKETS" > /tmp/tickets.json
+          # The schema already checked the plan; check the one rule the loop
+          # below relies on, so a bad plan writes nothing.
+          jq -e '.tickets | length > 0' /tmp/tickets.json >/dev/null
+          jq -e '[.tickets[] | . as $t | .blocked_by[] | select(. >= $t.position)] | length == 0' /tmp/tickets.json >/dev/null \
+            || { echo "A ticket is blocked by a later position. Nothing was written." >&2; exit 1; }
+
+          # Blockers first, so every blocker exists before the ticket it
+          # blocks. Position → issue number goes in /tmp/numbers.json.
+          echo '{}' > /tmp/numbers.json
+          for pos in $(jq -r '.tickets | sort_by(.position) | .[].position' /tmp/tickets.json); do
+            ticket="$(jq -c --argjson p "$pos" '.tickets[] | select(.position == $p)' /tmp/tickets.json)"
+            jq -r '.title' <<< "$ticket" > /tmp/title.txt
+            { printf '## Parent\n\n#%s\n\n' "$SPEC"; jq -r '.body' <<< "$ticket"; } > /tmp/body.md
+
+            url="$(gh issue create --title "$(cat /tmp/title.txt)" --body-file /tmp/body.md)"
+            number="${url##*/}"
+            id="$(gh api "repos/$GH_REPO/issues/$number" --jq .id)"
+            gh api --method POST "repos/$GH_REPO/issues/$SPEC/sub_issues" -F sub_issue_id="$id" --silent
+
+            for blocker in $(jq -r '.blocked_by[]' <<< "$ticket"); do
+              blocker_number="$(jq -r --arg b "$blocker" '.[$b]' /tmp/numbers.json)"
+              blocker_id="$(gh api "repos/$GH_REPO/issues/$blocker_number" --jq .id)"
+              gh api --method POST "repos/$GH_REPO/issues/$number/dependencies/blocked_by" \
+                -F issue_id="$blocker_id" --silent
+            done
+
+            jq --arg p "$pos" --argjson n "$number" '. + {($p): $n}' /tmp/numbers.json > /tmp/numbers.next
+            mv /tmp/numbers.next /tmp/numbers.json
+            echo "Ticket $pos → #$number"
+          done
+
+      - name: Report the cut on the spec
+        run: |
+          set -euo pipefail
+          list="$(jq -r --slurpfile n /tmp/numbers.json '
+            .tickets | sort_by(.position) | .[]
+            | "- #\($n[0][.position | tostring]) \(.title)"
+              + (if (.blocked_by | length) > 0
+                 then " (blocked by " + ([.blocked_by[] | "#\($n[0][tostring])"] | join(", ")) + ")"
+                 else "" end)' /tmp/tickets.json)"
+          printf 'Decomposed into %s ticket(s) — [logs](%s). The chain takes it from here; take `agent:implement-spec` off to stop it.\n\n%s\n' \
+            "$(jq '.tickets | length' /tmp/tickets.json)" "$RUN_URL" "$list" > /tmp/comment.md
+          gh issue comment "$SPEC" --body-file /tmp/comment.md
+          gh issue edit "$SPEC" --remove-label "agent:in-progress" || true
+
+  finish:
+    needs: [decompose, publish]
+    if: always() && needs.decompose.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      SPEC: ${{ inputs.spec }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Mark blocked on failure
+        if: contains(needs.*.result, 'failure')
+        run: |
+          gh issue edit "$SPEC" --remove-label "agent:in-progress" --add-label "agent:blocked" || true
+          gh issue comment "$SPEC" --body \
+            "Decompose run **failed** — [logs](${RUN_URL}). If it failed while publishing, some tickets may already exist: delete them, then take \`agent:blocked\` off the spec to retry. <!-- factory:status -->"
