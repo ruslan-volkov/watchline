@@ -11,7 +11,7 @@ import { type MediaType, pausedEntries } from '@watchline/domain';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
-import { statusLabels } from '@/theme/tokens';
+import { statusLabels } from '@/theme/statusLabels';
 
 export default function Paused() {
   const { colors } = useTheme();

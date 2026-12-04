@@ -1,14 +1,15 @@
 import { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { useAuth } from '@/contexts/AuthContext';
 import {
   colorTokens,
   statusColors,
   typography,
   type ColorScheme,
   type ColorTokens,
-} from '@/theme/tokens';
+} from '@watchline/tokens';
+
+import { useAuth } from '@/contexts/AuthContext';
 import type { Enums } from '@watchline/domain';
 
 type ThemePreference = Enums<'theme_pref'>;
