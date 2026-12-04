@@ -8,7 +8,7 @@ Personal Movie & Series tracking — "a lighter TV Time". React Native (Expo) + 
 - **Supabase** (Postgres, e-mail Auth, RLS)
 - **TanStack Query** for server state
 - **PostHog** for product analytics (`apps/mobile/src/lib/analytics.ts`), a no-op without `EXPO_PUBLIC_POSTHOG_KEY`
-- Media data: **TMDB** (`apps/mobile/src/media/tmdb.ts`) behind the `MediaProvider` interface. Falls back to the mock (`apps/mobile/src/media/mock.ts`) automatically when `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` is missing.
+- Media data: **TMDB** (`packages/client/src/catalogue/tmdb.ts`) behind the `MediaProvider` interface. Falls back to the mock (`packages/client/src/catalogue/mock.ts`) automatically when `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` is missing.
 
 ## Configuration
 
@@ -37,7 +37,9 @@ hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirm
 Needs Node 22.13+ or 24.3+ (`engines` in `package.json`); [`.nvmrc`](.nvmrc) pins 22.
 
 The repo is an npm-workspaces monorepo: the Expo app lives in [`apps/mobile`](apps/mobile), the
-pure rules and the generated database types in [`packages/domain`](packages/domain) (ADR 0006).
+pure rules and the generated database types in [`packages/domain`](packages/domain), the data
+access (Supabase client factory, `api` functions, Catalogue, NAS requests, query keys) in
+[`packages/client`](packages/client) (ADR 0006).
 Install from the root (one install for every workspace), run the app from `apps/mobile`:
 
 ```bash

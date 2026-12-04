@@ -69,8 +69,8 @@ but `<promise>COMPLETE</promise>`:
 {
   "standards": { "verdict": "pass", "findings": "" },
   "spec": { "verdict": "fail", "findings": "- Missing: ... (spec: \"...\")" },
-  "fixed": ["apps/mobile/src/features/x/api.ts returned an error shape; it now throws (CODING_STANDARDS.md, Fail by throwing)"],
-  "comments": [{ "path": "apps/mobile/src/features/x/api.ts", "line": 42, "body": "..." }]
+  "fixed": ["packages/client/src/x/api.ts returned an error shape; it now throws (CODING_STANDARDS.md, Fail by throwing)"],
+  "comments": [{ "path": "packages/client/src/x/api.ts", "line": 42, "body": "..." }]
 }
 </review>
 ```
