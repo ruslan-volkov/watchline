@@ -1,5 +1,9 @@
-import { isFinishedSeries, releaseLine } from './releaseLine';
-import type { EpisodeInfo, MediaDetails } from '@/media/types';
+import {
+  type EpisodeInfo,
+  isFinishedSeries,
+  type MediaDetails,
+  releaseLine,
+} from '@watchline/domain';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);

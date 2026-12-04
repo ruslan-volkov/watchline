@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { mediaProvider } from '@/media/provider';
-import type { MediaSummary } from '@/media/types';
+import type { MediaSummary } from '@watchline/domain';
 import { searchKeys } from './searchKeys';
 
 /** Search the active media source (mock today, TMDB later). */

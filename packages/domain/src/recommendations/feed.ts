@@ -1,7 +1,7 @@
-import type { PublicProfile } from '@/features/friends/profile';
-import type { MediaRow } from '@/features/watch/entry';
-import type { MediaSummary } from '@/media/types';
-import type { Tables } from '@/types/db';
+import type { PublicProfile } from '../friends/profile';
+import type { MediaRow } from '../watch/entry';
+import type { MediaSummary } from '../media/types';
+import type { Tables } from '../db';
 
 /**
  * A recommendation with what a list row needs. `inbox` is what the recipient did with
@@ -13,9 +13,6 @@ export interface RecommendationWithDetails extends Tables<'recommendations'> {
   recipient: PublicProfile | null;
   inbox: Pick<Tables<'recommendation_inbox'>, 'seen_at' | 'dismissed_at'> | null;
 }
-
-/** Kept in one place so the screen can move without touching what links to it. */
-export const RECOMMENDATIONS_ROUTE = '/recommendations';
 
 export type Direction = 'received' | 'sent';
 export type FeedFilter = 'all' | Direction;

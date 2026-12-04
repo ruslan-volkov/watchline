@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { MediaDetails, MediaType } from '@/media/types';
-import { releaseLine } from './releaseLine';
+import { type MediaDetails, type MediaType, releaseLine } from '@watchline/domain';
 
 interface Props {
   details: MediaDetails;

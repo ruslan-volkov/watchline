@@ -1,5 +1,6 @@
 import { config, fakeArr, type Call } from './fakeFetch';
-import { getSeriesStates, requestSeries, stateOfEpisodes } from './sonarr';
+import { stateOfEpisodes } from '@watchline/domain';
+import { getSeriesStates, requestSeries } from './sonarr';
 
 const ep = (id: number, seasonNumber: number, episodeNumber: number, hasFile = false) => ({
   id,

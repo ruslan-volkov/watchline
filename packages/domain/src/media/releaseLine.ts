@@ -1,5 +1,5 @@
-import { daysUntil, longDateLabel } from '@/utils/timeGrouping';
-import type { MediaDetails } from '@/media/types';
+import { daysUntil, longDateLabel } from '../time/timeGrouping';
+import type { MediaDetails } from './types';
 
 export interface ReleaseLine {
   text: string;

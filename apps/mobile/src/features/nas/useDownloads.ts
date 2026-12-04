@@ -4,13 +4,18 @@ import { useState } from 'react';
 import { mediaKeys } from '@/features/media/mediaKeys';
 import { useAnalytics } from '@/lib/clientContext';
 import { mediaProvider } from '@/media/provider';
-import type { MediaType } from '@/media/types';
+import {
+  type DownloadState,
+  isInFlight,
+  type MediaType,
+  NONE,
+  stateOfEpisodes,
+} from '@watchline/domain';
 import { ArrError, describeArrError, fetchQualityProfiles, type QualityProfile } from './api';
 import type { NasConfig } from './config';
 import { nasKeys } from './nasKeys';
 import { getMovieState, requestMovie, type RequestResult } from './radarr';
-import { getSeriesStates, requestSeries, stateOfEpisodes, type SeriesScope } from './sonarr';
-import { isInFlight, NONE, type DownloadState } from './state';
+import { getSeriesStates, requestSeries, type SeriesScope } from './sonarr';
 
 export type DownloadScope = { type: 'movie' } | SeriesScope;
 

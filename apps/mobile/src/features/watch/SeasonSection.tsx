@@ -6,9 +6,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
 import type { DownloadScope, useDownloads } from '@/features/nas/useDownloads';
-import { airDateLabel } from '@/utils/timeGrouping';
-import type { CopyEpisode, CopySeason } from './mediaCopy';
-import type { MarkRef } from './seriesProgress';
+import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
 
 interface Props {
   season: CopySeason;

@@ -1,6 +1,6 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database } from '@/types/db';
+import type { Database } from '@watchline/domain';
 
 /** The typed Supabase client the `api` functions read and write through. */
 export type Client = SupabaseClient<Database>;

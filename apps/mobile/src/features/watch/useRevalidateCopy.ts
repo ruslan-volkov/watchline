@@ -8,7 +8,7 @@ import type {
   CatalogueRef,
 } from '../../../../../supabase/functions/sync-media/catalogue';
 import { isFresh } from '../../../../../supabase/functions/sync-media/freshness';
-import type { MediaCopy } from './mediaCopy';
+import type { MediaCopy } from '@watchline/domain';
 import { watchKeys } from './watchKeys';
 
 /**

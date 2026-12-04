@@ -1,5 +1,5 @@
-import type { EpisodeInfo, MediaType, SeasonInfo } from '@/media/types';
-import type { Enums } from '@/types/db';
+import type { EpisodeInfo, MediaType, SeasonInfo } from '../media/types';
+import type { Enums } from '../db';
 
 /** A Series' Run, as the copy stores it. A Movie has no Run. */
 export type Run = Enums<'media_run'>;

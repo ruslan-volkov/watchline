@@ -1,0 +1,9 @@
+{
+  "name": "@watchline/domain",
+  "version": "1.0.0",
+  "private": true,
+  "//": "Pure TypeScript and the generated database types (ADR 0006), consumed as source with no build step.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

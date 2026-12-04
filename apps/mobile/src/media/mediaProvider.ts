@@ -1,4 +1,4 @@
-import type { MediaDetails, MediaSummary, MediaType, ShowStatus } from './types';
+import type { MediaDetails, MediaSummary, MediaType, ShowStatus } from '@watchline/domain';
 
 /**
  * The single seam between the app and the media source. The mock implements it

@@ -1,6 +1,5 @@
 import type { Client } from '@/lib/createClient';
-import type { Tables } from '@/types/db';
-import type { PublicProfile } from './profile';
+import type { PublicProfile, Tables } from '@watchline/domain';
 
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing

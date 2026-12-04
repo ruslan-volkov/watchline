@@ -1,4 +1,4 @@
-import type { MediaType, WatchStatus } from '@/media/types';
+import type { MediaType, WatchStatus } from '@watchline/domain';
 
 /**
  * The analytics vocabulary: every event the app records, with its typed

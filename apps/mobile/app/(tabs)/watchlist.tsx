@@ -15,7 +15,13 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import type { NowWatchingCardData } from '@/features/watch/nowWatchingCard';
+import {
+  daysUntil,
+  type EntryWithMedia,
+  type MediaType,
+  type NowWatchingCardData,
+  releaseSubtitle,
+} from '@watchline/domain';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { watchKeys } from '@/features/watch/watchKeys';
@@ -23,9 +29,6 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import { daysUntil, releaseSubtitle } from '@/utils/timeGrouping';
-import type { EntryWithMedia } from '@/features/watch/entry';
-import type { MediaType } from '@/media/types';
 
 type Filter = 'all' | 'movie' | 'tv';
 const FILTERS: { key: Filter; label: string }[] = [

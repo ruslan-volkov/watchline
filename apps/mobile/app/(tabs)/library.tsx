@@ -23,8 +23,7 @@ import { watchKeys } from '@/features/watch/watchKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import type { EntryWithMedia } from '@/features/watch/entry';
-import type { MediaType, WatchStatus } from '@/media/types';
+import type { EntryWithMedia, MediaType, WatchStatus } from '@watchline/domain';
 
 type Sort = 'recent' | 'rating' | 'az';
 const SORTS: { key: Sort; label: string }[] = [

@@ -1,6 +1,5 @@
+import { Constants } from '@watchline/domain';
 import { statusColors } from '@watchline/tokens';
-
-import { Constants } from '@/types/db';
 
 // The tokens package declares its own status keys because it imports nothing;
 // this keeps them in step with the database's `watch_status` enum.

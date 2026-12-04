@@ -15,13 +15,12 @@ import { useFriends } from '@/features/friends/useFriends';
 import { SERVICES, serviceLabels } from '@/features/nas/config';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
-import type { PushRegistrationResult } from '@/features/notifications/attempt';
-import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/feed';
+import type { Enums, PushRegistrationResult } from '@watchline/domain';
+import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
 import { useRecommendations } from '@/features/recommendations/useRecommendations';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import type { Enums } from '@/types/db';
 
 type ThemePref = Enums<'theme_pref'>;
 

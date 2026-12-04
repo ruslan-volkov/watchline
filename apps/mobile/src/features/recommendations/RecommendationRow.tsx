@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardRow } from '@/components/CardRow';
 import { useTheme } from '@/contexts/ThemeContext';
 import { nudgeBlock } from '../../../../../supabase/functions/recommend-media/rules';
-import type { RecommendationItem } from './feed';
+import type { RecommendationItem } from '@watchline/domain';
 
 interface Props {
   item: RecommendationItem;

@@ -1,5 +1,10 @@
-import { type MarkRef, seriesProgress } from './seriesProgress';
-import type { CopyEpisode, CopySeason, SeriesCopy } from './mediaCopy';
+import {
+  type CopyEpisode,
+  type CopySeason,
+  type MarkRef,
+  type SeriesCopy,
+  seriesProgress,
+} from '@watchline/domain';
 
 const TODAY = '2026-12-01';
 

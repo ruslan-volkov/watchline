@@ -1,5 +1,9 @@
-import type { CopyEpisode, CopySeason, SeriesCopy } from './mediaCopy';
-import { nowWatchingCard } from './nowWatchingCard';
+import {
+  type CopyEpisode,
+  type CopySeason,
+  nowWatchingCard,
+  type SeriesCopy,
+} from '@watchline/domain';
 
 const TODAY = '2026-12-01';
 

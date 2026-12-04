@@ -1,4 +1,4 @@
-import type { WatchStatus } from '@/media/types';
+import type { WatchStatus } from '@watchline/domain';
 
 /** What each watch status reads as in the app. */
 export const statusLabels: Record<WatchStatus, string> = {

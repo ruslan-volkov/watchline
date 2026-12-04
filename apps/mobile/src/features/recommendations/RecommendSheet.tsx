@@ -17,9 +17,8 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFriends } from '@/features/friends/useFriends';
-import type { MediaSummary } from '@/media/types';
+import { alreadyRecommendedTo, type MediaSummary } from '@watchline/domain';
 import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
-import { alreadyRecommendedTo } from './feed';
 import { useRecommendationMutations } from './useRecommendationMutations';
 import { useRecommendations } from './useRecommendations';
 

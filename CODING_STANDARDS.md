@@ -78,7 +78,7 @@ the glossary says are erased: **Remove** and **Delete Account**.
 ## Enumerations live in the schema
 
 A status string the code compares against is a Postgres enum in a migration,
-and the code uses its generated type from `apps/mobile/src/types/db.ts`, not a literal
+and the code uses its generated type from `@watchline/domain` (`packages/domain/src/db.ts`), not a literal
 repeated in several files.
 
 ```ts
@@ -88,7 +88,7 @@ type WatchStatus = Enums<'watch_status'>;
 ## Inject the clock
 
 A function that calls `Date.now()` or `new Date()` cannot be tested at a
-fixed moment. Take the time as an argument, as `apps/mobile/src/features/watch/seriesProgress.ts`
+fixed moment. Take the time as an argument, as `packages/domain/src/watch/seriesProgress.ts`
 takes `today`.
 
 ## Keep secrets on the server
@@ -119,8 +119,8 @@ return <RatingSheet key={entry.id} entry={entry} />;
 
 When the server trims, lowercases or measures a value before it stores it,
 the client applies the same rule before it compares or counts. Put the
-function in `apps/mobile/src/lib/` or the feature's folder, and import it from both the
-app and `supabase/functions/` where the server side is TypeScript. A
+function in `packages/domain` and import it from `@watchline/domain`; where the server
+side is an Edge Function, it keeps its own copy (docs/adr/0009). A
 **Username** is unique regardless of case, so the client lowercases before it
 checks one.
 

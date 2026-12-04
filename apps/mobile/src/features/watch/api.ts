@@ -1,11 +1,15 @@
 import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
 import type { Client } from '@/lib/createClient';
-import type { WatchStatus } from '@/media/types';
-import type { Tables } from '@/types/db';
-import type { EntryWithMedia, MediaRow, WatchEntryRow } from './entry';
-import type { MediaCopy } from './mediaCopy';
-import { toEntryError } from './entryError';
-import type { MarkRef } from './seriesProgress';
+import {
+  type EntryWithMedia,
+  type MarkRef,
+  type MediaCopy,
+  type MediaRow,
+  type Tables,
+  toEntryError,
+  type WatchEntryRow,
+  type WatchStatus,
+} from '@watchline/domain';
 
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 

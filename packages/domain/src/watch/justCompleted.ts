@@ -1,4 +1,4 @@
-import type { WatchStatus } from '@/media/types';
+import type { WatchStatus } from '../media/types';
 
 interface StatusChange {
   previousStatus: WatchStatus | null;

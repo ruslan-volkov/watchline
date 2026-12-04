@@ -10,7 +10,7 @@ import {
 } from '@watchline/tokens';
 
 import { useAuth } from '@/contexts/AuthContext';
-import type { Enums } from '@/types/db';
+import type { Enums } from '@watchline/domain';
 
 type ThemePreference = Enums<'theme_pref'>;
 

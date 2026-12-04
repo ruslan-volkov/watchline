@@ -1,4 +1,4 @@
-import type { Tables } from '@/types/db';
+import type { Tables } from '../db';
 
 export type MediaRow = Tables<'media'>;
 export type WatchEntryRow = Tables<'watch_entries'>;

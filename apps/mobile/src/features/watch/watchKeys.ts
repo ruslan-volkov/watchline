@@ -1,4 +1,4 @@
-import type { MediaType } from '@/media/types';
+import type { MediaType } from '@watchline/domain';
 
 /**
  * Every query key for the signed-in user's watch data, all under
