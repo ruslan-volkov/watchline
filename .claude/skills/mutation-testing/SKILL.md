@@ -5,7 +5,7 @@ description: Running Stryker and reading its mutation report from JSON — list 
 
 # Running it
 
-`npm run test:mutation` mutates `packages/domain` and runs only the `domain` Jest project against each mutant. A full run takes about three minutes.
+`npm run test:mutation` mutates `packages/domain` and the non-React modules of `packages/client`, and writes one report for both. A mutant runs only its own package's tests (`domain` or `client`). What is left out (tests, hooks, `.tsx`, test doubles, generated code) is listed in `notMutated` in `stryker.config.mjs`. A full run takes about three minutes.
 
 Scope a run to the files you changed, in seconds:
 
