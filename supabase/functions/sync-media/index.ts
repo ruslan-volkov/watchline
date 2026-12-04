@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { requiredEnv } from '../_shared/env.ts';
 import type { Catalogue } from './catalogue.ts';
 import { fixtureCatalogue } from './fixtureCatalogue.ts';
 import { supabaseMediaStore } from './store.ts';
@@ -19,15 +20,10 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
-/** An env var the runtime always injects; refuse to boot without it. */
-function required(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`sync-media: ${name} is not set`);
-  return value;
-}
-const SUPABASE_URL = required('SUPABASE_URL');
-const ANON_KEY = required('SUPABASE_ANON_KEY');
-const SERVICE_ROLE_KEY = required('SUPABASE_SERVICE_ROLE_KEY');
+// Env vars the runtime always injects; refuse to boot without them.
+const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
+const ANON_KEY = requiredEnv('SUPABASE_ANON_KEY', (name) => Deno.env.get(name));
+const SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) => Deno.env.get(name));
 
 // Without a token the sync answers from fixtures: local development, Maestro and an empty
 // local backend all work offline, against the same Media the app's offline search shows.
