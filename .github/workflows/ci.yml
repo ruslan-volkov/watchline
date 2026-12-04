@@ -23,6 +23,9 @@ jobs:
       - name: Format and lint
         run: npx biome ci .
 
+      - name: Workspace boundaries
+        run: npm run check:deps
+
       - name: Typecheck
         run: npm run typecheck
 
