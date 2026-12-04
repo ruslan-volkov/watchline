@@ -35,8 +35,9 @@ side update it.
 
 Screens in `apps/mobile/app/` get their data from the feature's hooks and
 its `api.ts` in `packages/client/src/<feature>/`, and do not query the
-Supabase client themselves. A query in a screen splits the feature's rules across two files,
-and the feature's tests stop covering what the screen shows.
+Supabase client themselves. A query in a screen splits the feature's rules
+across two files, and the feature's tests stop covering what the screen
+shows.
 
 ## Arrange tests through the module under test
 

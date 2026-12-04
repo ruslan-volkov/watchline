@@ -10,7 +10,6 @@
     "@supabase/supabase-js": "^2.110.1",
     "@watchline/domain": "*"
   },
-  "//": "React and TanStack Query are the app's: one copy each in the install, so the hooks share the app's QueryClient and React.",
   "peerDependencies": {
     "@tanstack/react-query": "^5.101.2",
     "react": "^19.3.0"
