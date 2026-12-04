@@ -82,23 +82,25 @@ logs.
 
 ## EAS environments
 
+Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.
+
 An EAS build doesn't read `.env`: its `EXPO_PUBLIC_*` values come from EAS environments, and
-`eas.json` maps each profile to its own (`development`, `preview`, `production`). Switching
+`apps/mobile/eas.json` maps each profile to its own (`development`, `preview`, `production`). Switching
 environment is therefore a build change, not a file change.
 
 `production` points at the production project and `preview` at staging. `development` is
 empty on purpose: those profiles load JS from Metro, which reads `.env` locally. Inspect with
 `eas env:list --environment <env>`.
 
-Each non-production profile also sets `APP_VARIANT` (`app.config.js`), which gives its build its
+Each non-production profile also sets `APP_VARIANT` (`apps/mobile/app.config.js`), which gives its build its
 own name and bundle ID, so it installs next to the TestFlight app instead of replacing it:
 `development` builds "Watchline Dev" (`com.rvolkov.watchline.dev`) and `preview` builds
 "Watchline Staging" (`com.rvolkov.watchline.staging`). The first preview build for a new
 bundle ID has to run in an interactive terminal: EAS registers the ID with Apple and creates
 its ad hoc profile there.
 
-> ⚠️ `eas env:pull` writes to `.env.local` by default, the file
-> `scripts/use-local-backend.sh` uses to point at the local stack. Always pass `--path`,
+> ⚠️ `eas env:pull` writes to `apps/mobile/.env.local` by default, the file
+> `apps/mobile/scripts/use-local-backend.sh` uses to point at the local stack. Always pass `--path`,
 > otherwise your local dev silently goes back to production.
 
 ## E-mail confirmation

@@ -1,0 +1,143 @@
+// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens free-standing,
+// no platform module in domain or client, no cycles. Runs in `npm run check`.
+// Deno imports in supabase/functions (`npm:`, `jsr:`, URLs) don't resolve under Node and are left alone.
+
+// A module path, resolved under node_modules or left as written when it doesn't resolve.
+const modules = (names) => `(^(node_modules/)?|/node_modules/)(${names.join('|')})(/|$)`;
+
+const reactNative = ['react-native', 'react-native-[^/]+', '@react-native[^/]*/[^/]+'];
+const expo = ['expo', 'expo-[^/]+', '@expo/[^/]+'];
+const analytics = ['posthog-react-native', 'posthog-js'];
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-package-imports-an-app',
+      comment: 'A package is shared by every app, so it never reaches into one (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/' },
+      to: { path: '^apps/' },
+    },
+    {
+      name: 'domain-imports-no-workspace',
+      comment: 'domain sits at the bottom: it imports no other workspace (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/domain/' },
+      to: { path: '^(apps|packages|supabase)/', pathNot: '^packages/domain/' },
+    },
+    {
+      name: 'domain-imports-no-platform',
+      comment:
+        'domain is pure TypeScript: no React, React Native, Expo, Supabase or TanStack module (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/domain/' },
+      to: {
+        path: modules([
+          'react',
+          'react-dom',
+          ...reactNative,
+          ...expo,
+          '@supabase/[^/]+',
+          '@tanstack/[^/]+',
+          ...analytics,
+        ]),
+      },
+    },
+    {
+      name: 'client-imports-only-domain',
+      comment:
+        'client imports domain and the sync-media files it shares with the Edge Function, no other workspace (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/client/' },
+      to: {
+        path: '^(apps|packages|supabase)/',
+        pathNot:
+          '^(packages/(client|domain)/|supabase/functions/sync-media/(catalogue|freshness|fixtures)[.]ts$)',
+      },
+    },
+    {
+      name: 'client-imports-only-its-dependencies',
+      comment: 'client imports an npm module only when its own package.json declares it.',
+      severity: 'error',
+      from: { path: '^packages/client/' },
+      to: { dependencyTypes: ['npm-no-pkg', 'npm-unknown'] },
+    },
+    {
+      name: 'client-imports-no-platform',
+      comment:
+        'client runs on mobile and web: no React Native, Expo or analytics module (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/client/' },
+      to: { path: modules([...reactNative, ...expo, ...analytics]) },
+    },
+    {
+      name: 'domain-and-client-import-no-node-builtin',
+      comment: 'domain and client run on mobile and web, where Node built-ins do not exist.',
+      severity: 'error',
+      from: { path: '^packages/(domain|client)/' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'packages-are-imported-by-name',
+      comment: 'A workspace imports another package by its name, never by a relative path (#115).',
+      severity: 'error',
+      from: { path: '^((apps|packages)/[^/]+)/' },
+      to: { path: '^packages/', pathNot: '^$1/', dependencyTypes: ['local'] },
+    },
+    {
+      name: 'packages-are-imported-through-their-entry',
+      comment: 'A workspace imports another package only through the entry its exports resolve to.',
+      severity: 'error',
+      from: { path: '^((apps|packages)/[^/]+)/' },
+      to: { path: '^packages/[^/]+/', pathNot: '^($1/|packages/[^/]+/src/index[.]ts$)' },
+    },
+    {
+      name: 'only-client-imports-sync-media',
+      comment:
+        'The sync-media files shared with the Edge Function are reached through client only (ADR 0006).',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: '^supabase/functions/sync-media/' },
+    },
+    {
+      name: 'edge-functions-import-no-package',
+      comment:
+        'Edge Functions keep their own copies instead of importing a workspace package (ADR 0009).',
+      severity: 'error',
+      from: { path: '^supabase/functions/' },
+      to: { path: '^packages/' },
+    },
+    {
+      name: 'tokens-imports-nothing',
+      comment: 'tokens are values only, read by every app: they import nothing (ADR 0006).',
+      severity: 'error',
+      from: { path: '^packages/tokens/' },
+      to: { pathNot: '^packages/tokens/' },
+    },
+    {
+      name: 'not-to-unresolvable',
+      comment: 'An import that does not resolve slips past every path rule above.',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true, pathNot: '^(npm|jsr|https?):' },
+    },
+    {
+      name: 'no-circular',
+      comment: 'A cycle ties modules together so neither can change or move alone.',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '^apps/[^/]+/(ios|android|\\.expo)/' },
+    tsConfig: { fileName: 'apps/mobile/tsconfig.json' },
+    tsPreCompilationDeps: true,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+    },
+  },
+};

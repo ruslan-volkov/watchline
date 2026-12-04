@@ -1,0 +1,223 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+
+import { ProgressBar } from '@/components/ProgressBar';
+import { useTheme } from '@/contexts/ThemeContext';
+import { DownloadIcon } from '@/features/nas/DownloadControls';
+import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
+import type { DownloadScope, useDownloads } from '@watchline/client';
+
+interface Props {
+  season: CopySeason;
+  /** The Season's Aired Episodes, and how many of them are Marked. */
+  aired: CopyEpisode[];
+  watched: number;
+  open: boolean;
+  onToggleOpen: () => void;
+  isMarked: (episode: MarkRef) => boolean;
+  isAired: (episode: CopyEpisode) => boolean;
+  accent: string;
+  downloads: ReturnType<typeof useDownloads>;
+  onDownload: (scope: DownloadScope, askForProfile?: boolean) => void;
+  /** The Season's check: Mark every Aired Episode, or take them all back. */
+  onToggleSeason: () => void;
+  onToggleEpisode: (episode: CopyEpisode) => void;
+}
+
+/** One Season on the detail screen: its header with Progress and check, and its Episodes. */
+export function SeasonSection({
+  season,
+  aired,
+  watched,
+  open,
+  onToggleOpen,
+  isMarked,
+  isAired,
+  accent,
+  downloads,
+  onDownload,
+  onToggleSeason,
+  onToggleEpisode,
+}: Props) {
+  const { colors } = useTheme();
+  // Progress and the Season's check count Aired Episodes only, so a Season still airing
+  // can reach 100% before all of its Episodes exist.
+  const total = aired.length;
+  const frac = total ? watched / total : 0;
+  return (
+    <View style={styles.season}>
+      <Pressable style={styles.seasonHeader} onPress={onToggleOpen} accessibilityRole="button">
+        <Ionicons
+          name={open ? 'chevron-down' : 'chevron-forward'}
+          size={18}
+          color={colors.textMeta}
+          style={styles.seasonChevron}
+        />
+        <Text style={[styles.seasonName, { color: colors.textPrimary }]}>{season.name}</Text>
+        <View style={styles.seasonRight}>
+          <Text style={[styles.seasonCount, { color: colors.textMeta }]}>
+            {watched}/{total}
+          </Text>
+          {downloads.enabled && aired.length > 0 ? (
+            <DownloadIcon
+              state={downloads.stateOf(aired)}
+              disabled={downloads.pending}
+              onPress={() => onDownload({ type: 'season', seasonNumber: season.seasonNumber })}
+              onLongPress={() =>
+                onDownload({ type: 'season', seasonNumber: season.seasonNumber }, true)
+              }
+            />
+          ) : null}
+          <Pressable
+            onPress={onToggleSeason}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={watched === total ? 'Décocher la saison' : 'Marquer la saison vue'}
+            style={[
+              styles.seasonCheck,
+              {
+                borderColor: watched > 0 ? accent : colors.border,
+                backgroundColor: total > 0 && watched === total ? accent : 'transparent',
+              },
+            ]}
+          >
+            {total > 0 && watched === total ? (
+              <Ionicons name="checkmark" size={17} color="#fff" />
+            ) : watched > 0 ? (
+              <View style={[styles.partialDash, { backgroundColor: accent }]} />
+            ) : null}
+          </Pressable>
+        </View>
+      </Pressable>
+      {open ? (
+        <Animated.View entering={FadeIn.duration(160)}>
+          <ProgressBar
+            progress={frac}
+            color={accent}
+            trackColor={colors.surfaceAlt}
+            height={5}
+            radius={3}
+            style={{ marginBottom: 10 }}
+          />
+          {season.episodes.map((ep) => {
+            const isWatched = isMarked(ep);
+            const unaired = !isAired(ep);
+            // Aired episodes toggle freely; an unaired one stays tappable
+            // only to *unmark* it if it was checked by mistake (self-heal).
+            const canToggle = !unaired || isWatched;
+            return (
+              <Pressable
+                key={`${ep.seasonNumber}-${ep.episodeNumber}`}
+                onPress={() => (canToggle ? onToggleEpisode(ep) : undefined)}
+                disabled={!canToggle}
+                style={styles.episode}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isWatched, disabled: !canToggle }}
+              >
+                <Text
+                  style={[
+                    styles.episodeText,
+                    {
+                      color: unaired
+                        ? colors.textMeta
+                        : isWatched
+                          ? colors.textMeta
+                          : colors.textPrimary,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {ep.episodeNumber}. {ep.title}
+                </Text>
+                {unaired && ep.airDate ? (
+                  <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
+                    {airDateLabel(ep.airDate, new Date())}
+                  </Text>
+                ) : null}
+                {downloads.enabled && !unaired ? (
+                  <View style={styles.episodeDownload}>
+                    <DownloadIcon
+                      state={downloads.stateOf([ep])}
+                      disabled={downloads.pending}
+                      onPress={() =>
+                        onDownload({
+                          type: 'episode',
+                          seasonNumber: ep.seasonNumber,
+                          episodeNumber: ep.episodeNumber,
+                        })
+                      }
+                      onLongPress={() =>
+                        onDownload(
+                          {
+                            type: 'episode',
+                            seasonNumber: ep.seasonNumber,
+                            episodeNumber: ep.episodeNumber,
+                          },
+                          true,
+                        )
+                      }
+                    />
+                  </View>
+                ) : null}
+                {unaired && !isWatched ? (
+                  <View style={[styles.checkbox, { borderColor: 'transparent' }]}>
+                    <Ionicons name="time-outline" size={18} color={colors.textMeta} />
+                  </View>
+                ) : (
+                  <View
+                    style={[
+                      styles.checkbox,
+                      {
+                        borderColor: isWatched ? accent : colors.border,
+                        backgroundColor: isWatched ? accent : 'transparent',
+                      },
+                    ]}
+                  >
+                    {isWatched ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  season: { marginTop: 20 },
+  seasonHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  seasonChevron: { marginRight: 6 },
+  seasonName: { fontSize: 16, fontWeight: '700', flex: 1 },
+  seasonRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  seasonCount: { fontSize: 13, fontWeight: '600' },
+  seasonCheck: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  partialDash: { width: 12, height: 2.5, borderRadius: 2 },
+  episode: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 12,
+  },
+  episodeText: { flex: 1, fontSize: 15, fontWeight: '500' },
+  episodeDate: { fontSize: 12, fontWeight: '600', marginLeft: 8 },
+  episodeDownload: { marginLeft: 12 },
+});

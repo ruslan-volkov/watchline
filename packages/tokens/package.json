@@ -1,0 +1,9 @@
+{
+  "name": "@watchline/tokens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Watchline's colour, spacing, radius and type values. Imports nothing (docs/adr/0006).",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

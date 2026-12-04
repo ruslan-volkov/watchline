@@ -1,0 +1,22 @@
+{
+  "name": "@watchline/client",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Watchline's data access: the Supabase client factory, the api functions, the Catalogue, the NAS requests, the query keys, and the TanStack Query hooks with their provider (docs/adr/0006). Consumed as source with no build step.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.1",
+    "@watchline/domain": "*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.101.2",
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.101.2",
+    "@types/react": "~19.3.0",
+    "react": "19.3.0"
+  }
+}

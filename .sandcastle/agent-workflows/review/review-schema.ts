@@ -70,7 +70,9 @@ const parseComment = (value: unknown, index: number): InlineComment => {
     path.startsWith('a/') ||
     path.startsWith('b/')
   ) {
-    throw new Error(`${at}.path must be a repo-relative path such as "src/lib/foo.ts".`);
+    throw new Error(
+      `${at}.path must be a repo-relative path such as "apps/mobile/src/lib/foo.ts".`,
+    );
   }
   if (typeof line !== 'number' || !Number.isInteger(line) || line < 1) {
     throw new Error(`${at}.line must be a line number, 1 or more.`);

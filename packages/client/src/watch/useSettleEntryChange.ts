@@ -1,0 +1,25 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+
+import type { EntryChange } from './api';
+import { watchKeys } from './watchKeys';
+import type { EntryWithMedia } from '@watchline/domain';
+
+/**
+ * Writes what a Status-moving action returned into the cache (the entry's Marks, and the
+ * entry in the user's list), then refreshes the lists built from them.
+ */
+export function useSettleEntryChange() {
+  const qc = useQueryClient();
+  return useCallback(
+    (change: EntryChange) => {
+      qc.setQueryData(watchKeys.progress(change.entry.id), change.marks);
+      qc.setQueryData<EntryWithMedia[]>(watchKeys.entries(), (list) =>
+        list?.map((e) => (e.id === change.entry.id ? { ...e, ...change.entry } : e)),
+      );
+      void qc.invalidateQueries({ queryKey: watchKeys.entries() });
+      void qc.invalidateQueries({ queryKey: watchKeys.progressAllAny() });
+    },
+    [qc],
+  );
+}

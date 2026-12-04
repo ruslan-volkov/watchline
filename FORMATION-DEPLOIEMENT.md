@@ -430,7 +430,7 @@ lié par `extra.eas.projectId`.
 **`production` était correctement câblé. `preview` et `development` étaient vides.**
 
 Un build `preview` partait donc sans aucune variable Supabase. Pas en silence :
-`src/lib/supabase.ts` lève au chargement si l'URL ou la clé manquent, donc l'app plante au
+`src/lib/supabaseConfig.ts` lève au chargement si l'URL ou la clé manquent, donc l'app plante au
 lancement avec un message explicite — même discipline fail-closed que le digest du palier 1.
 Mais « ça plante tout de suite » n'est une bonne nouvelle que parce que personne n'avait
 encore essayé.
@@ -459,7 +459,7 @@ et le tableau de bord, pas le bundle. En `secret`, le build casserait, un secret
 disponible à l'inlining.
 
 La seule correction réelle est de sortir TMDB du client : un Edge Function proxy, le jeton
-restant côté serveur. C'est un changement d'architecture — `src/media/tmdb.ts` appelle TMDB
+restant côté serveur. C'est un changement d'architecture — `packages/client/src/catalogue/tmdb.ts` appelle TMDB
 en direct — pas une case à cocher, donc noté ici et pas décidé seul. Entre-temps le jeton est
 en lecture seule et révocable depuis le compte TMDB.
 

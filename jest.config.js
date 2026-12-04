@@ -1,13 +1,45 @@
+// One Jest run for the whole repo: `npx jest <path>` works from here for any test file.
+// Each project only looks under its own rootDir, so the agent worktrees under .claude/
+// (stale copies of the app) are never collected.
+
+// TypeScript through Babel, no Expo: for the projects that must run in plain Node.
+const typescriptTransform = {
+  '\\.ts$': [
+    'babel-jest',
+    {
+      presets: ['@babel/preset-typescript'],
+      plugins: ['@babel/plugin-transform-modules-commonjs'],
+    },
+  ],
+};
+
+// Node, not jest-expo: the tests prove the package runs without any platform.
+const platformFreePackage = (name) => ({
+  displayName: name,
+  rootDir: `<rootDir>/packages/${name}`,
+  testEnvironment: 'node',
+  transform: typescriptTransform,
+});
+
 module.exports = {
-  preset: 'jest-expo',
-  setupFiles: ['<rootDir>/jest.setup.js'],
-  // Agent worktrees under .claude/ hold stale copies of src/.
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.claude/'],
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-  transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg))',
+  projects: [
+    '<rootDir>/apps/mobile',
+    platformFreePackage('domain'),
+    platformFreePackage('client'),
+    {
+      // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
+      displayName: 'functions',
+      rootDir: '<rootDir>/supabase/functions',
+      preset: 'jest-expo',
+    },
+    {
+      displayName: 'sandcastle',
+      rootDir: '<rootDir>/.sandcastle',
+      testEnvironment: 'node',
+      // Sandcastle's own worktrees are checkouts of the repo.
+      testPathIgnorePatterns: ['/node_modules/', '<rootDir>/worktrees/'],
+      modulePathIgnorePatterns: ['<rootDir>/worktrees/'],
+      transform: typescriptTransform,
+    },
   ],
 };

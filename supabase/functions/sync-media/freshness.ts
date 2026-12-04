@@ -1,5 +1,5 @@
 // When a copy is fresh enough to use as it is. Shared by sync.ts, which skips the Catalogue
-// for a fresh copy, and the app (src/features/watch/useMedia.ts), which only asks
+// for a fresh copy, and the app (packages/client/src/watch/useRevalidateCopy.ts), which only asks
 // sync-media to refresh a stale one. No imports, so both runtimes can load it.
 
 /**

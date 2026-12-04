@@ -7,17 +7,22 @@ Personal Movie & Series tracking — "a lighter TV Time". React Native (Expo) + 
 - **Expo** (SDK 54, compatible with the installed Expo Go) + **expo-router** + TypeScript
 - **Supabase** (Postgres, e-mail Auth, RLS)
 - **TanStack Query** for server state
-- **PostHog** for product analytics (`src/lib/analytics.ts`), a no-op without `EXPO_PUBLIC_POSTHOG_KEY`
-- Media data: **TMDB** (`src/media/tmdb.ts`) behind the `MediaProvider` interface. Falls back to the mock (`src/media/mock.ts`) automatically when `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` is missing.
+- **PostHog** for product analytics (`apps/mobile/src/lib/analytics.ts`), a no-op without `EXPO_PUBLIC_POSTHOG_KEY`
+- Media data: **TMDB** (`packages/client/src/catalogue/tmdb.ts`) behind the `MediaProvider` interface. Falls back to the mock (`packages/client/src/catalogue/mock.ts`) automatically when `EXPO_PUBLIC_TMDB_ACCESS_TOKEN` is missing.
 
 ## Configuration
 
-The repo names no Supabase project: `.env` (not committed) decides which one the app talks
-to, `.env.local` overrides it, and `scripts/use-local-backend.sh` writes the latter to point
-at the local stack. Copy `.env.example` → `.env` and fill in both variables.
+The repo names no Supabase project: `apps/mobile/.env` (not committed) decides which one the
+app talks to, `apps/mobile/.env.local` overrides it, and `apps/mobile/scripts/use-local-backend.sh`
+writes the latter to point at the local stack. Copy `apps/mobile/.env.example` →
+`apps/mobile/.env` and fill in both variables.
+
+Coming from a checkout made before the app moved into `apps/mobile`? Expo only reads env
+files from the app's folder: move your `.env` and `.env.local` from the repo root into
+`apps/mobile/`, and delete the old root `ios/`.
 
 > ⚠️ `EXPO_PUBLIC_*` variables are inlined at build time: after editing `.env`, restart
-> Metro with a cleared cache — `npm start -- --clear`.
+> Metro with a cleared cache — `npm start -- --clear` in `apps/mobile`.
 
 Analytics from dev builds go to the same PostHog project, tagged `app_env=development`:
 filter on that in PostHog rather than dropping them, otherwise the instrumentation can't be
@@ -31,8 +36,15 @@ hosted projects (migrations, Edge Functions, secrets, EAS builds, e-mail confirm
 
 Needs Node 22.13+ or 24.3+ (`engines` in `package.json`); [`.nvmrc`](.nvmrc) pins 22.
 
+The repo is an npm-workspaces monorepo: the Expo app lives in [`apps/mobile`](apps/mobile), the
+pure rules and the generated database types in [`packages/domain`](packages/domain), the data
+access (Supabase client factory, `api` functions, Catalogue, NAS requests, query keys, and the
+TanStack Query hooks with their provider) in [`packages/client`](packages/client) (ADR 0006).
+Install from the root (one install for every workspace), run the app from `apps/mobile`:
+
 ```bash
 npm install --legacy-peer-deps
+cd apps/mobile
 npm start
 ```
 Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Watchline Dev_ build.
@@ -51,6 +63,7 @@ The schema and the function run locally, without ever touching the cloud project
 ```bash
 supabase start                      # Postgres + Auth + Storage + Edge runtime (Docker)
 supabase db reset                   # replays every migration on an empty database
+cd apps/mobile
 ./scripts/use-local-backend.sh      # writes .env.local (takes precedence over .env)
 npm start                           # the app talks to the local backend
 ```
@@ -82,17 +95,17 @@ empty database. What to know:
   the repo drives _the same_ containers. A `supabase db reset` therefore fails someone
   else's e2e run, and a `supabase stop` kills it outright. Check with
   `docker ps --filter name=watchline` before resetting.
-- **NAS without a NAS** — `node scripts/fake-arr.mjs` simulates Radarr (:7878) and Sonarr
-  (:8989), API key `test-key`. The flow is covered by `.maestro/nas-download.yaml`.
+- **NAS without a NAS** — `node apps/mobile/scripts/fake-arr.mjs` simulates Radarr (:7878) and Sonarr
+  (:8989), API key `test-key`. The flow is covered by `apps/mobile/.maestro/nas-download.yaml`.
 - **Hosts** — the iOS simulator shares the machine's `localhost`. An Android emulator wants
   `10.0.2.2`, a physical device the LAN IP:
-  `./scripts/use-local-backend.sh 192.168.1.20`.
+  `apps/mobile/scripts/use-local-backend.sh 192.168.1.20`.
 
-Back to the cloud: delete `.env.local`.
+Back to the cloud: delete `apps/mobile/.env.local`.
 
 ## Checks
 
 ```bash
-npx tsc --noEmit              # typecheck
-npx expo export --platform ios --output-dir /tmp/wl-export   # sanity-check bundle
+npm run typecheck             # typecheck every workspace, from the root
+(cd apps/mobile && npx expo export --platform ios --output-dir /tmp/wl-export)   # sanity-check bundle
 ```

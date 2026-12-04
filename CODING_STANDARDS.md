@@ -33,10 +33,11 @@ side update it.
 
 ## A screen does not query data a feature owns
 
-Screens in `app/` get their data from the feature's hooks and `api.ts` in
-`src/features/<feature>/`, and do not import `@/lib/supabase` themselves. A
-query in a screen splits the feature's rules across two files, and the
-feature's tests stop covering what the screen shows.
+Screens in `apps/mobile/app/` get their data from the feature's hooks and
+its `api.ts` in `packages/client/src/<feature>/`, and do not query the
+Supabase client themselves. A query in a screen splits the feature's rules
+across two files, and the feature's tests stop covering what the screen
+shows.
 
 ## Arrange tests through the module under test
 
@@ -78,7 +79,7 @@ the glossary says are erased: **Remove** and **Delete Account**.
 ## Enumerations live in the schema
 
 A status string the code compares against is a Postgres enum in a migration,
-and the code uses its generated type from `src/types/db.ts`, not a literal
+and the code uses its generated type from `@watchline/domain` (`packages/domain/src/db.ts`), not a literal
 repeated in several files.
 
 ```ts
@@ -88,7 +89,7 @@ type WatchStatus = Enums<'watch_status'>;
 ## Inject the clock
 
 A function that calls `Date.now()` or `new Date()` cannot be tested at a
-fixed moment. Take the time as an argument, as `src/features/watch/seriesProgress.ts`
+fixed moment. Take the time as an argument, as `packages/domain/src/watch/seriesProgress.ts`
 takes `today`.
 
 ## Keep secrets on the server
@@ -119,8 +120,8 @@ return <RatingSheet key={entry.id} entry={entry} />;
 
 When the server trims, lowercases or measures a value before it stores it,
 the client applies the same rule before it compares or counts. Put the
-function in `src/lib/` or the feature's folder, and import it from both the
-app and `supabase/functions/` where the server side is TypeScript. A
+function in `packages/domain` and import it from `@watchline/domain`; where the server
+side is an Edge Function, it keeps its own copy (docs/adr/0009). A
 **Username** is unique regardless of case, so the client lowercases before it
 checks one.
 
