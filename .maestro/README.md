@@ -17,6 +17,7 @@ un titre marche sur une base locale vide.
 
 ```bash
 npm run test:e2e
+npm run test:e2e -- .maestro/friends.yaml   # seulement ces flows
 ```
 Le script (`scripts/e2e-ios.sh`) démarre Supabase local, construit l'app en **Release**
 (le bundle JS est embarqué : pas de Metro) avec `EXPO_PUBLIC_SUPABASE_*` pointant vers la
