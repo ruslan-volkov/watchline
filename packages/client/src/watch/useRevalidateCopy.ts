@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia, watchKeys } from '@watchline/client';
-import { useClient } from '@/lib/clientContext';
+import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia } from '../media/syncMedia';
+import { watchKeys } from './watchKeys';
+import { useClient } from '../clientContext';
 import type {
   CatalogueErrorKind,
   CatalogueRef,
-} from '../../../../../supabase/functions/sync-media/catalogue';
-import { isFresh } from '../../../../../supabase/functions/sync-media/freshness';
+} from '../../../../supabase/functions/sync-media/catalogue';
+import { isFresh } from '../../../../supabase/functions/sync-media/freshness';
 import type { MediaCopy } from '@watchline/domain';
 
 /**

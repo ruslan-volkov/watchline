@@ -19,7 +19,7 @@ import { TextField } from '@/components/TextField';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
-import { useClient } from '@/lib/clientContext';
+import { useClient } from '@watchline/client';
 
 export default function EditProfile() {
   const { colors } = useTheme();

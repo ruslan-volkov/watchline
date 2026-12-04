@@ -1,23 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import {
-  ArrError,
-  fetchQualityProfiles,
-  getMovieState,
-  getSeriesStates,
-  mediaKeys,
-  type NasConfig,
-  nasKeys,
-  type QualityProfile,
-  type RequestResult,
-  requestMovie,
-  requestSeries,
-  type SeriesScope,
-} from '@watchline/client';
-import { useAnalytics } from '@/lib/clientContext';
-import { mediaProvider } from '@/media/provider';
-import { describeArrError } from './arrCopy';
+import { mediaKeys } from '../media/mediaKeys';
+import { ArrError, fetchQualityProfiles, type QualityProfile } from './api';
+import type { NasConfig } from './arrConfig';
+import { DownloadError } from './downloadError';
+import { nasKeys } from './nasKeys';
+import { getMovieState, type RequestResult, requestMovie } from './radarr';
+import { getSeriesStates, requestSeries, type SeriesScope } from './sonarr';
+import { useAnalytics, useCatalogue } from '../clientContext';
 import {
   type DownloadState,
   isInFlight,
@@ -40,23 +31,9 @@ export type ChooseProfile = (choice: {
   defaultId: number | null;
 }) => Promise<ProfileChoice>;
 
-/** What a Download Request that went through gives the screen: its toast, or nothing
- *  when the user backed out of the Quality Profile choice. */
-export type DownloadOutcome = { kind: 'requested'; message: string } | { kind: 'cancelled' };
-
-/**
- * Why a Download Request failed: the NAS could not list its Quality Profiles, or the
- * request itself did not go through. The message says why, for the screen to show.
- */
-export class DownloadError extends Error {
-  constructor(
-    readonly reason: 'profiles' | 'request',
-    message: string,
-  ) {
-    super(message);
-    this.name = 'DownloadError';
-  }
-}
+/** What a Download Request that went through gives the screen: what the NAS did with it,
+ *  or nothing when the user backed out of the Quality Profile choice. */
+export type DownloadOutcome = { kind: 'requested'; result: RequestResult } | { kind: 'cancelled' };
 
 /** How often a title still in flight is re-read, while its screen is open. */
 const POLL_MS = 10_000;
@@ -70,6 +47,7 @@ const POLL_MS = 10_000;
 export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasConfig) {
   const qc = useQueryClient();
   const track = useAnalytics();
+  const catalogue = useCatalogue();
   const [pending, setPending] = useState(false);
 
   const isMovie = mediaType === 'movie';
@@ -80,7 +58,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   // Sonarr knows shows by TVDB id, which TMDB maps for us.
   const tvdb = useQuery({
     queryKey: mediaKeys.tvdbId(tmdbId),
-    queryFn: () => mediaProvider.getTvdbId(tmdbId),
+    queryFn: () => catalogue.getTvdbId(tmdbId),
     enabled: enabled && !isMovie,
     staleTime: Infinity,
   });
@@ -132,7 +110,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
     try {
       profiles = await fetchQualityProfiles(config);
     } catch (e) {
-      throw new DownloadError('profiles', describeArrError(e, service));
+      throw new DownloadError('profiles', service, { kind: 'nas', error: e });
     }
     const choice = await chooseProfile({ profiles, defaultId: config.qualityProfileId });
     if (choice.kind === 'cancel') return null;
@@ -141,7 +119,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
 
   /**
    * Asks the NAS for the title, with the default Quality Profile unless `chooseProfile`
-   * picks another. Rejects with a DownloadError when it did not go through.
+   * picks another. Rejects with a DownloadError, saying why, when it did not go through.
    */
   const request = async (
     scope: DownloadScope,
@@ -149,7 +127,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   ): Promise<DownloadOutcome> => {
     if (!serviceConfig) {
       if (chooseProfile) return { kind: 'cancelled' };
-      throw new DownloadError('request', 'Le NAS n’est pas configuré.');
+      throw new DownloadError('request', service, { kind: 'not-configured' });
     }
     let profileId: number | undefined;
     if (chooseProfile) {
@@ -164,12 +142,9 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
         result = await requestMovie(serviceConfig, tmdbId, profileId);
       } else {
         // Usually cached by now; a show TMDB cannot map to TVDB cannot be fetched.
-        const id = tvdbId ?? (await mediaProvider.getTvdbId(tmdbId));
+        const id = tvdbId ?? (await catalogue.getTvdbId(tmdbId));
         if (id === null) {
-          throw new DownloadError(
-            'request',
-            'Cette série n’a pas d’identifiant TVDB, Sonarr ne peut pas la trouver.',
-          );
+          throw new DownloadError('request', service, { kind: 'no-tvdb-id' });
         }
         result = await requestSeries(serviceConfig, id, scope, profileId);
       }
@@ -181,10 +156,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
         custom_profile: profileId !== undefined,
       });
       void qc.invalidateQueries({ queryKey: nasKeys.all });
-      return {
-        kind: 'requested',
-        message: result === 'requested' ? 'Demandé au NAS' : 'Déjà sur le NAS',
-      };
+      return { kind: 'requested', result };
     } catch (e) {
       if (e instanceof DownloadError) throw e;
       track('download_failed', {
@@ -192,7 +164,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
         scope: scope.type,
         reason: e instanceof ArrError ? e.kind : 'other',
       });
-      throw new DownloadError('request', describeArrError(e, service));
+      throw new DownloadError('request', service, { kind: 'nas', error: e });
     } finally {
       setPending(false);
     }

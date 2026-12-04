@@ -17,10 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { activityLine } from '@/features/friends/activityCopy';
-import { friendKeys } from '@watchline/client';
-import { useFriendMutations } from '@/features/friends/useFriendMutations';
-import { useFriends } from '@/features/friends/useFriends';
-import { useUserSearch } from '@/features/friends/useUserSearch';
+import { friendKeys, useFriendMutations, useFriends, useUserSearch } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function Friends() {

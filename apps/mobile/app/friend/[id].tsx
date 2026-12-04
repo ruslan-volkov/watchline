@@ -20,10 +20,9 @@ import { RatingStars } from '@/components/RatingStars';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { emptyActivityCopy } from '@/features/friends/activityCopy';
-import { useFriendEntries } from '@/features/friends/useFriendEntries';
-import { useFriends } from '@/features/friends/useFriends';
 import { track } from '@/lib/analytics';
 import type { MediaType } from '@watchline/domain';
+import { useFriendEntries, useFriends } from '@watchline/client';
 
 export default function FriendProfile() {
   const { colors } = useTheme();

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useAnalytics, useClient, useSession } from '@/lib/clientContext';
 import { registerForPushNotifications } from './registerPush';
 import type { PushRegistrationResult } from '@watchline/domain';
+import { useAnalytics, useClient, useSession } from '@watchline/client';
 
 /**
  * Registers the device's push token once a user is signed in, and keeps the

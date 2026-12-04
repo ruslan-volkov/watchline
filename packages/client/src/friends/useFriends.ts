@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useClient, useSession } from '@/lib/clientContext';
+import { useClient, useSession } from '../clientContext';
 import {
   fetchFriendActivity,
   fetchFriendships,
   type FriendActivity,
   type FriendProfile,
   type FriendshipWithProfiles,
-  friendKeys,
-} from '@watchline/client';
+} from './api';
+import { friendKeys } from './friendKeys';
 
 export interface AcceptedFriend {
   friendship: FriendshipWithProfiles;

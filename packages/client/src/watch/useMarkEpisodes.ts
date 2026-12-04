@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
-import { useAnalytics, useClient } from '@/lib/clientContext';
-import type { MarkMode } from '@/lib/events';
-import { type MarkRow, markEpisodes, unmarkEpisodes, watchKeys } from '@watchline/client';
+import { useAnalytics, useClient } from '../clientContext';
+import type { MarkMode } from '../analytics/events';
+import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
+import { watchKeys } from './watchKeys';
 import { justCompleted, type MarkRef } from '@watchline/domain';
 import { useSettleEntryChange } from './useSettleEntryChange';
 import { useToday } from './useToday';

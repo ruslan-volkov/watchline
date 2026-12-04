@@ -14,7 +14,7 @@ import { Button } from '@/components/Button';
 import { useTheme } from '@/contexts/ThemeContext';
 import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
 import type { RecommendationItem } from '@watchline/domain';
-import { useRecommendationMutations } from './useRecommendationMutations';
+import { useRecommendationMutations } from '@watchline/client';
 
 interface Props {
   /** The recommendation to nudge about; the sheet is open while there is one. */

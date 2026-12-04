@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { type EntryChange, watchKeys } from '@watchline/client';
+import type { EntryChange } from './api';
+import { watchKeys } from './watchKeys';
 import type { EntryWithMedia } from '@watchline/domain';
 
 /**

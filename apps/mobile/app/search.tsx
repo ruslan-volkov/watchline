@@ -22,15 +22,18 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useMediaSearch, useTrending } from '@/features/media/useMediaSearch';
 import { entryErrorMessage, type MediaSummary, type WatchStatus } from '@watchline/domain';
-import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { useTrack } from '@/features/watch/useTrack';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
 import { statusLabels } from '@/theme/statusLabels';
+import {
+  useMediaSearch,
+  useTrending,
+  useEntryMutations,
+  useTrack,
+  useWatchEntries,
+} from '@watchline/client';
 
 function useDebounced<T>(value: T, ms = 250): T {
   const [debounced, setDebounced] = useState(value);

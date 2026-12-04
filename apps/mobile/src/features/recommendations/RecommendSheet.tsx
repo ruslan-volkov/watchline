@@ -16,11 +16,9 @@ import {
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useFriends } from '@/features/friends/useFriends';
 import { alreadyRecommendedTo, type MediaSummary } from '@watchline/domain';
 import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
-import { useRecommendationMutations } from './useRecommendationMutations';
-import { useRecommendations } from './useRecommendations';
+import { useFriends, useRecommendationMutations, useRecommendations } from '@watchline/client';
 
 interface Props {
   visible: boolean;

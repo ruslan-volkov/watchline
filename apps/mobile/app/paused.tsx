@@ -8,10 +8,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaType, pausedEntries } from '@watchline/domain';
-import { useEntryMutations } from '@/features/watch/useEntryMutations';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { statusLabels } from '@/theme/statusLabels';
+import { useEntryMutations, useWatchEntries } from '@watchline/client';
 
 export default function Paused() {
   const { colors } = useTheme();

@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 
-import type { ChooseProfile, ProfileChoice } from '@/features/nas/useDownloads';
 import { entryErrorMessage } from '@watchline/domain';
+import type { ChooseProfile, ProfileChoice } from '@watchline/client';
 
 export interface AskButton<T> {
   text: string;

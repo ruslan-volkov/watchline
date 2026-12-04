@@ -21,14 +21,16 @@ import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
+import { describeDownloadError, downloadOutcomeMessage } from '@/features/nas/arrCopy';
+import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import {
+  type EntryChange,
+  mediaKeys,
   type ChooseProfile,
-  DownloadError,
   type DownloadScope,
   useDownloads,
-} from '@/features/nas/useDownloads';
-import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
-import { type EntryChange, mediaKeys } from '@watchline/client';
+  useMedia,
+} from '@watchline/client';
 import {
   entryErrorMessage,
   type MarkRef,
@@ -37,7 +39,6 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
-import { useMedia } from '@/features/watch/useMedia';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { mediaProvider } from '@/media/provider';
 import { askQualityProfile } from '@/lib/alerts';
@@ -173,13 +174,12 @@ export default function MediaDetail() {
     if (!askForProfile) tapHaptic();
     try {
       const outcome = await downloads.request(scope, askForProfile ? chooseProfile : undefined);
-      if (outcome.kind === 'requested') setToast({ message: outcome.message });
+      if (outcome.kind === 'requested') {
+        setToast({ message: downloadOutcomeMessage(outcome.result) });
+      }
     } catch (e) {
-      const profiles = e instanceof DownloadError && e.reason === 'profiles';
-      Alert.alert(
-        profiles ? 'Profils indisponibles' : 'Téléchargement impossible',
-        e instanceof Error ? e.message : String(e),
-      );
+      const { title, message } = describeDownloadError(e);
+      Alert.alert(title, message);
     }
   };
 
