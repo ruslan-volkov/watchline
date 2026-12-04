@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { otherProfile, otherUserId } from '@watchline/domain';
 import { useMemo } from 'react';
 
 import { useClient, useSession } from '../clientContext';
@@ -38,19 +39,11 @@ export function useFriends() {
 
   const friendships = useMemo(() => query.data ?? [], [query.data]);
 
-  const other = (f: FriendshipWithProfiles): FriendProfile | null =>
-    f.user_id === me ? f.addressee : f.requester;
-
-  // Read from the row, not from the embedded profile, which is missing whenever
-  // RLS declines to hand it over.
-  const otherId = (f: FriendshipWithProfiles): string =>
-    f.user_id === me ? f.friend_id : f.user_id;
-
   const acceptedFriends = useMemo<AcceptedFriend[]>(
     () =>
       friendships
         .filter((f) => f.status === 'accepted')
-        .map((f) => ({ friendship: f, profile: other(f) })),
+        .map((f) => ({ friendship: f, profile: otherProfile(f, me) })),
     [friendships, me],
   );
 
@@ -70,7 +63,7 @@ export function useFriends() {
     for (const f of friendships) {
       const relation: FriendRelation =
         f.status === 'accepted' ? 'friend' : f.friend_id === me ? 'incoming' : 'outgoing';
-      map.set(otherId(f), { relation, profile: other(f) });
+      map.set(otherUserId(f, me), { relation, profile: otherProfile(f, me) });
     }
     return map;
   }, [friendships, me]);
@@ -98,7 +91,6 @@ export function useFriends() {
     acceptedFriends,
     incoming,
     outgoing,
-    other,
     links,
     activityByUser,
   };
