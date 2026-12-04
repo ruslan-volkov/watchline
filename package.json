@@ -26,7 +26,7 @@
     "test:e2e": "apps/mobile/scripts/e2e-ios.sh",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p packages/domain && node node_modules/typescript7/bin/tsc --noEmit -p packages/client && node node_modules/typescript7/bin/tsc --noEmit -p packages/tokens && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle",
     "check": "biome check . && npm run check:deps",
-    "check:deps": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "check:deps": "depcruise apps packages supabase/functions --config .dependency-cruiser.cjs",
     "format": "biome format --write .",
     "postinstall": "patch-package",
     "prepare": "lefthook install"
