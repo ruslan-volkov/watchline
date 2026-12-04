@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import { RECOMMENDATIONS_ROUTE } from '@watchline/domain';
+import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
 
 const ROUTES: Record<string, Href> = {
   digest: '/(tabs)',

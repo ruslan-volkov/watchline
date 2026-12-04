@@ -14,9 +14,6 @@ export interface RecommendationWithDetails extends Tables<'recommendations'> {
   inbox: Pick<Tables<'recommendation_inbox'>, 'seen_at' | 'dismissed_at'> | null;
 }
 
-/** Kept in one place so the screen can move without touching what links to it. */
-export const RECOMMENDATIONS_ROUTE = '/recommendations';
-
 export type Direction = 'received' | 'sent';
 export type FeedFilter = 'all' | Direction;
 
