@@ -26,3 +26,17 @@ describe('requiredEnv', () => {
     expect(() => requiredEnv('SUPABASE_ANON_KEY', read)).toThrow('SUPABASE_ANON_KEY is not set');
   });
 });
+
+describe('requiredEnv without a reader', () => {
+  const runtime = globalThis as { Deno?: unknown };
+
+  afterEach(() => {
+    delete runtime.Deno;
+  });
+
+  it('reads the variable from Deno.env', () => {
+    runtime.Deno = { env: { get: environment({ SUPABASE_URL: 'http://localhost:54321' }) } };
+
+    expect(requiredEnv('SUPABASE_URL')).toBe('http://localhost:54321');
+  });
+});

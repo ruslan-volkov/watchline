@@ -22,10 +22,8 @@ function json(obj: unknown, status = 200): Response {
 }
 
 // Env vars the runtime always injects; refuse to boot without them.
-const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
-const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) =>
-  Deno.env.get(name),
-);
+const SUPABASE_URL = requiredEnv('SUPABASE_URL');
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 // Runs hourly (0018). Dates come from the copy of the Catalogue, which the nightly sync
 // refreshes at 02:00 UTC (0027); see digest.ts.
