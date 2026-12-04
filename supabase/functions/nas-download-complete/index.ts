@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
 import { describeEvent } from './event.ts';
 
@@ -11,6 +12,12 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+// Env vars the runtime always injects; refuse to boot without them.
+const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) =>
+  Deno.env.get(name),
+);
 
 /**
  * Receives Radarr / Sonarr webhooks and sends the Download Notification to
@@ -27,10 +34,7 @@ Deno.serve(async (req: Request) => {
   const event = await req.json().catch(() => null);
   if (!event || typeof event !== 'object') return json({ error: 'invalid body' }, 400);
 
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: owner, error: ownerError } = await admin
     .from('nas_webhook_tokens')
     .select('user_id')

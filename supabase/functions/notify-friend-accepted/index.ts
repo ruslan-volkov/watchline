@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
 import { friendAcceptedMessage } from './message.ts';
 
@@ -9,6 +10,13 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+// Env vars the runtime always injects; refuse to boot without them.
+const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
+const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY', (name) => Deno.env.get(name));
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) =>
+  Deno.env.get(name),
+);
 
 /**
  * Notifies the requester that their friend request was accepted — the mirror of
@@ -20,7 +28,7 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
-  const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: auth } },
   });
   const {
@@ -38,10 +46,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!friendshipId) return json({ error: 'friendshipId required' }, 400);
 
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   // Only the addressee can announce an acceptance, and only once the row really
   // says "accepted". The requester is read from that row, not from the body, so
