@@ -19,6 +19,9 @@ const platformFreePackage = (name) => ({
   rootDir: `<rootDir>/packages/${name}`,
   testEnvironment: 'node',
   transform: typescriptTransform,
+  // The package's own name resolves to its source, not through the node_modules symlink:
+  // in Stryker's sandbox that symlink points at the unmutated original.
+  moduleNameMapper: { [`^@watchline/${name}$`]: '<rootDir>/src/index.ts' },
 });
 
 module.exports = {

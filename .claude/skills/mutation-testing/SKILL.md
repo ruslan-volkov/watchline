@@ -1,7 +1,19 @@
 ---
 name: mutation-testing
-description: Reading a Stryker mutation report from JSON — list the surviving mutants and locate each one in the source. Use after `npm run test:mutation`, or when asked which mutants survived.
+description: Running Stryker and reading its mutation report from JSON — list the surviving mutants and locate each one in the source. Use to measure whether the tests catch a change, after `npm run test:mutation`, or when asked which mutants survived.
 ---
+
+# Running it
+
+`npm run test:mutation` mutates `packages/domain` and runs only the `domain` Jest project against each mutant. A full run takes about three minutes.
+
+Scope a run to the files you changed, in seconds:
+
+```bash
+npm run test:mutation -- --mutate 'packages/domain/src/watch/today.ts'
+```
+
+Incremental mode is on: a run re-tests only the mutants whose code or tests changed and reuses the rest from the cache, so a scoped run's report still lists the other files with their earlier results. For a fresh full measure, delete `reports/stryker-incremental.json` first.
 
 # Reading a mutation report
 

@@ -50,3 +50,7 @@ supabase/.temp/
 
 # Claude Code agent worktrees: full checkouts, kept out of EAS uploads
 .claude/worktrees/
+
+# Stryker: mutation reports, its incremental cache and its sandbox
+reports/
+.stryker-tmp/
