@@ -3,9 +3,24 @@
 
 export type MutationReport = { files: Record<string, { mutants: { status: string }[] }> };
 
-type Counts = { Killed: number; Timeout: number; Survived: number; NoCoverage: number };
+// The statuses the summary counts, in column order, with their column headings.
+const columns = [
+  { status: 'Killed', heading: 'Killed' },
+  { status: 'Timeout', heading: 'Timeout' },
+  { status: 'Survived', heading: 'Survived' },
+  { status: 'NoCoverage', heading: 'No coverage' },
+] as const;
+
+type Status = (typeof columns)[number]['status'];
+type Counts = Record<Status, number>;
 
 const noCounts = (): Counts => ({ Killed: 0, Timeout: 0, Survived: 0, NoCoverage: 0 });
+
+function isCounted(status: string): status is Status {
+  return columns.some((column) => column.status === status);
+}
+
+const tableRow = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`;
 
 // Stryker's score: detected mutants over valid ones. Errors and ignored mutants don't count.
 function score(counts: Counts): string {
@@ -26,25 +41,25 @@ export function mutationSummary(report: MutationReport): string {
     const counts = byPackage.get(name) ?? noCounts();
     byPackage.set(name, counts);
     for (const { status } of file.mutants) {
-      if (status in counts) {
-        counts[status as keyof Counts] += 1;
-        overall[status as keyof Counts] += 1;
+      if (isCounted(status)) {
+        counts[status] += 1;
+        overall[status] += 1;
       }
     }
   }
 
   const rows = [...byPackage.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(
-      ([name, c]) =>
-        `| ${name} | ${score(c)} | ${c.Killed} | ${c.Timeout} | ${c.Survived} | ${c.NoCoverage} |`,
+    .map(([name, counts]) =>
+      tableRow([name, score(counts), ...columns.map((column) => counts[column.status])]),
     );
+  const headings = ['Package', 'Score', ...columns.map((column) => column.heading)];
 
   return [
     `## Mutation score: ${score(overall)}`,
     '',
-    '| Package | Score | Killed | Timeout | Survived | No coverage |',
-    '| --- | --- | --- | --- | --- | --- |',
+    tableRow(headings),
+    tableRow(headings.map(() => '---')),
     ...rows,
     '',
   ].join('\n');

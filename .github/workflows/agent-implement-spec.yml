@@ -11,8 +11,8 @@ on:
   issues:
     types: [labeled]
 
-  # 2. The clock: once an hour it moves the queue on one ticket. Best-effort,
-  #    hence :17. See "The clock" in the README.
+  # 2. The clock: once an hour it moves the queue on one ticket. Why :17:
+  #    docs/adr/0010.
   schedule:
     - cron: "17 * * * *"
 
@@ -26,13 +26,13 @@ on:
         required: false
         type: string
 
-# A ceiling on the GITHUB_TOKEN, which now only checks the code out. Pushing,
-# labelling, commenting and dispatching all go through FACTORY_PAT.
+# A ceiling on the GITHUB_TOKEN, which only checks the code out. Every other
+# GitHub call uses FACTORY_PAT: docs/adr/0010.
 permissions:
   contents: read # the checkout
 
-# One run at a time, never cancelled; label runs that can do nothing get a
-# throwaway group. See "One run at a time" in the README.
+# One run at a time, never cancelled, and a throwaway group for label runs
+# that can do nothing: docs/adr/0010.
 concurrency:
   group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec') && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -320,8 +320,7 @@ jobs:
       - name: Open the draft PR
         id: ship
         env:
-          # GITHUB_TOKEN may not open a pull request (see the README). This
-          # step runs nothing the agent wrote.
+          # Why a PAT: docs/adr/0010. This step runs nothing the agent wrote.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
@@ -352,8 +351,7 @@ jobs:
       - name: Hand the pull request to the reviewer
         if: steps.ship.outputs.shipped == 'true'
         env:
-          # A label applied with GITHUB_TOKEN starts no workflow, so the
-          # reviewer would never wake. See "The implement job" in the README.
+          # Why a PAT: docs/adr/0010.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -386,9 +384,7 @@ jobs:
             gh issue comment "$TICKET" --body \
               "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Merging it closes this ticket and unblocks the tickets that depend on it. If you close the PR unmerged, take \`agent:pr-open\` off to have it built again. <!-- factory:status -->"
           else
-            # Left open on purpose. A failed ticket must not silently drain
-            # out of the queue, and it must not be retried forever either — so
-            # it is parked for a person.
+            # Parked, not closed: docs/adr/0010.
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
             gh issue edit "$TICKET" --add-label "agent:blocked"
@@ -411,7 +407,7 @@ jobs:
     steps:
       - name: Start the next ticket
         env:
-          # FACTORY_PAT for simplicity; this hop alone would not need it.
+          # Why FACTORY_PAT here too: docs/adr/0010.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
           SPEC: ${{ needs.survey.outputs.spec }}

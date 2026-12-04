@@ -21,9 +21,9 @@ function json(obj: unknown, status = 200): Response {
 }
 
 // Env vars the runtime always injects; refuse to boot without them.
-const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
-const ANON_KEY = requiredEnv('SUPABASE_ANON_KEY', (name) => Deno.env.get(name));
-const SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) => Deno.env.get(name));
+const SUPABASE_URL = requiredEnv('SUPABASE_URL');
+const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 // Without a token the sync answers from fixtures: local development, Maestro and an empty
 // local backend all work offline, against the same Media the app's offline search shows.
@@ -55,7 +55,7 @@ if (!CRON_SECRET) console.log('sync-media: no CRON_SECRET, scheduled runs are re
  */
 Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => null);
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const deps = { store: supabaseMediaStore(admin), catalogue, now: () => new Date() };
 
   const cadence = readCadence(body);
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
-  const caller = createClient(SUPABASE_URL, ANON_KEY, {
+  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: auth } },
   });
   const {

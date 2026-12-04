@@ -53,8 +53,8 @@ code arrives unchanged in its new home, and the new files follow every rule
 here.
 
 `scripts/checkFileSize.ts` enforces the limit, estimating tokens as characters
-÷ 4. It checks `.ts .tsx .js .jsx .mjs .cjs .sql .yml .yaml` files, minus the
-generated ones listed in `scripts/fileSize.ts`. The pre-commit hook runs it on
+÷ 4. Which files it checks, and which generated ones it skips, is set in
+`scripts/fileSize.ts`. The pre-commit hook runs it on
 the staged files; CI and `npm run check` run it on every tracked file. Run it
 yourself with `npm run check:size`.
 

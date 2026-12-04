@@ -12,11 +12,9 @@ function json(obj: unknown, status = 200): Response {
 }
 
 // Env vars the runtime always injects; refuse to boot without them.
-const SUPABASE_URL = requiredEnv('SUPABASE_URL', (name) => Deno.env.get(name));
-const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY', (name) => Deno.env.get(name));
-const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY', (name) =>
-  Deno.env.get(name),
-);
+const SUPABASE_URL = requiredEnv('SUPABASE_URL');
+const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 /**
  * Notifies the addressee of a friend request. Called by the app right after the
