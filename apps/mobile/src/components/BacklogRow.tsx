@@ -108,7 +108,7 @@ export function BacklogRow({ item, onOpen, onMark, onSnooze }: Props) {
       right={
         onMark ? (
           <AnimatedCheck
-            resetKey={epKey}
+            key={epKey}
             onMark={handleMark}
             accessibilityLabel={item.episode ? 'Marquer cet épisode vu' : 'Marquer comme vu'}
           />

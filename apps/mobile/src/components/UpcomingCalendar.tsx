@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   Dimensions,
   Pressable,
@@ -80,8 +80,13 @@ export function UpcomingCalendar({
     jumped.current = true;
   };
 
-  const step = (zoomIn: boolean) =>
-    setColumns((c) => (zoomIn ? Math.max(MIN_COLS, c - 1) : Math.min(MAX_COLS, c + 1)));
+  // Stable: it only uses a functional update of the columns, so the pinch
+  // gesture below is still built once.
+  const step = useCallback(
+    (zoomIn: boolean) =>
+      setColumns((c) => (zoomIn ? Math.max(MIN_COLS, c - 1) : Math.min(MAX_COLS, c + 1))),
+    [],
+  );
 
   const pinch = useMemo(
     () =>
@@ -90,7 +95,7 @@ export function UpcomingCalendar({
         if (e.scale > 1.2) runOnJS(step)(true);
         else if (e.scale < 0.85) runOnJS(step)(false);
       }),
-    [],
+    [step],
   );
 
   // Coarser grouping the further back we go: current year + future are grouped
