@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app against the local Supabase stack and runs the Maestro flows on the
 # iOS simulator. See .maestro/README.md.
+# Usage: apps/mobile/scripts/e2e-ios.sh [flow.yaml ...]  (npm run test:e2e -- .maestro/friends.yaml)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -57,4 +58,6 @@ until [ "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/functions/v1/sync-me
   sleep 1
 done
 
-maestro test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" .maestro
+# Flow paths given as arguments run alone; with none, the whole folder runs.
+[ $# -gt 0 ] || set -- .maestro
+maestro test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" "$@"

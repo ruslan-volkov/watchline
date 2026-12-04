@@ -9,7 +9,7 @@ Do these checks in this order before you report a code change as complete:
 1. `npx jest <path>` for each test file you changed
 2. `npm run typecheck`
 3. `npm run check` (Biome lint and format, then the workspace boundaries with dependency-cruiser)
-4. `npm run test:e2e` (Maestro, 6 to 8 minutes, not in CI), only when your change touches a screen or an `apps/mobile/.maestro/` flow
+4. `npm run test:e2e` (Maestro, 6 to 8 minutes, not in CI), only when your change touches a screen or an `apps/mobile/.maestro/` flow. In an `/implement-spec` ticket, skip it and list the flows your change touches in your summary: the orchestrator runs the suite once on the integration branch.
 
 Before a pull request is marked ready for review, run the full `npm run test:e2e` once on its branch.
 
