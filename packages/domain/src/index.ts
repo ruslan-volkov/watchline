@@ -1,4 +1,3 @@
-// The package's one entry point: apps and the other packages import from here, never a file inside.
 export * from './db';
 export * from './friends/profile';
 export * from './media/releaseLine';
