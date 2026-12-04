@@ -27,9 +27,10 @@
     "db:types": "supabase gen types typescript --local > packages/domain/src/db.ts",
     "test:e2e": "apps/mobile/scripts/e2e-ios.sh",
     "test:mutation": "stryker run",
-    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p packages/domain && node node_modules/typescript7/bin/tsc --noEmit -p packages/client && node node_modules/typescript7/bin/tsc --noEmit -p packages/tokens && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle",
-    "check": "biome check . && npm run check:deps",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p packages/domain && node node_modules/typescript7/bin/tsc --noEmit -p packages/client && node node_modules/typescript7/bin/tsc --noEmit -p packages/tokens && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle && node node_modules/typescript7/bin/tsc --noEmit -p scripts",
+    "check": "biome check . && npm run check:deps && npm run check:size",
     "check:deps": "depcruise apps packages supabase/functions --config .dependency-cruiser.cjs",
+    "check:size": "tsx scripts/checkFileSize.ts",
     "format": "biome format --write .",
     "postinstall": "patch-package",
     "prepare": "lefthook install"

@@ -44,5 +44,12 @@ module.exports = {
       modulePathIgnorePatterns: ['<rootDir>/worktrees/'],
       transform: typescriptTransform,
     },
+    {
+      // The repo's own checks, run by the pre-commit hook, CI and `npm run check`.
+      displayName: 'scripts',
+      rootDir: '<rootDir>/scripts',
+      testEnvironment: 'node',
+      transform: typescriptTransform,
+    },
   ],
 };
