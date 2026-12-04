@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import type { Density } from '@watchline/tokens';
+
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -19,7 +21,6 @@ import { useRecommendations } from '@/features/recommendations/useRecommendation
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import type { Density } from '@/theme/tokens';
 import type { Enums } from '@/types/db';
 
 type ThemePref = Enums<'theme_pref'>;

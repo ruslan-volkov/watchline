@@ -92,13 +92,6 @@ export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> =
   },
 };
 
-export const statusLabels: Record<StatusKey, string> = {
-  plan_to_watch: 'À voir',
-  watching: 'En cours',
-  completed: 'Vu',
-  dropped: 'Abandonné',
-};
-
 /** Spacing scale that shifts with density — same components, two rhythms. */
 export interface Spacing {
   xs: number;
