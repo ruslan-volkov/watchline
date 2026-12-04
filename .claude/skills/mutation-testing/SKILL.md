@@ -1,7 +1,23 @@
 ---
 name: mutation-testing
-description: Reading a Stryker mutation report from JSON — list the surviving mutants and locate each one in the source. Use after `npm run test:mutation`, or when asked which mutants survived.
+description: Running Stryker and reading its mutation report from JSON — list the surviving mutants and locate each one in the source. Use to measure whether the tests catch a change, after `npm run test:mutation`, or when asked which mutants survived.
 ---
+
+# Running it
+
+`npm run test:mutation` mutates `packages/domain` and the non-React modules of `packages/client`, and writes one report for both. A mutant runs only its own package's tests (`domain` or `client`). What is left out (tests, hooks, `.tsx`, test doubles, generated code) is listed in `notMutated` in `stryker.config.mjs`. A full run takes about three minutes.
+
+Scope a run to the files you changed, in seconds:
+
+```bash
+npm run test:mutation -- --mutate 'packages/domain/src/watch/today.ts'
+```
+
+Incremental mode is on: a run re-tests only the mutants whose code or tests changed and reuses the rest from the cache, so a scoped run's report still lists the other files with their earlier results. For a fresh full measure, delete `reports/stryker-incremental.json` first.
+
+A run fails when the score is below `thresholds.break` in `stryker.config.mjs`.
+
+CI runs the full suite without the cache every Monday, and on demand with `gh workflow run mutation.yml`. The job summary shows the score overall and per package; the `mutation-report` artifact holds the same `reports/mutation/` files this skill reads. Fetch it with `gh run download <run-id> -n mutation-report -D reports/mutation`.
 
 # Reading a mutation report
 

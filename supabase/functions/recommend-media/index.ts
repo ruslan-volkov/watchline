@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
 import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
@@ -10,6 +11,11 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+// Env vars the runtime always injects; refuse to boot without them.
+const SUPABASE_URL = requiredEnv('SUPABASE_URL');
+const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
+const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 /** The caller's accepted friends; none when they can't be read. */
 async function friendIds(admin: SupabaseClient, userId: string): Promise<Set<string>> {
@@ -36,7 +42,7 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
 
-  const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: auth } },
   });
   const {
@@ -48,10 +54,7 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => null);
   const message = cleanMessage(body?.message);
 
-  const admin = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   const friends = await friendIds(admin, user.id);
   const { data: sender, error: senderError } = await admin

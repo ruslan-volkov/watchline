@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,20 +23,25 @@ export default function Nas() {
   const userId = session?.user.id;
   const [webhook, setWebhook] = useState<WebhookState>({ status: 'loading' });
   // The writes may fail and the address still be there, so only the read decides what shows.
-  const loadWebhook = async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
-    setWebhook({ status: 'loading' });
-    await beforeLoad().catch(() => {});
-    await webhookApi.createToken(id).catch(() => {});
-    try {
-      const url = await webhookApi.fetchUrl(id);
-      setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
-    } catch {
-      setWebhook({ status: 'failed' });
-    }
-  };
+  // Stable while the app's client is (useNasWebhook memoizes on it), so the effect below
+  // still loads once per user id.
+  const loadWebhook = useCallback(
+    async (id: string, beforeLoad: () => Promise<void> = async () => {}) => {
+      setWebhook({ status: 'loading' });
+      await beforeLoad().catch(() => {});
+      await webhookApi.createToken(id).catch(() => {});
+      try {
+        const url = await webhookApi.fetchUrl(id);
+        setWebhook(url ? { status: 'ready', url } : { status: 'failed' });
+      } catch {
+        setWebhook({ status: 'failed' });
+      }
+    },
+    [webhookApi],
+  );
   useEffect(() => {
     if (userId) void loadWebhook(userId);
-  }, [userId]);
+  }, [userId, loadWebhook]);
 
   const confirmRegenerate = () => {
     if (!userId) return;

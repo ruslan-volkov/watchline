@@ -68,7 +68,10 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   // than retrying a request that takes seconds to time out.
   const movieState = useQuery({
     queryKey: nasKeys.movie(tmdbId),
-    queryFn: () => getMovieState(serviceConfig!, tmdbId),
+    queryFn: () => {
+      if (!serviceConfig) throw new DownloadError('request', service, { kind: 'not-configured' });
+      return getMovieState(serviceConfig, tmdbId);
+    },
     enabled: enabled && isMovie,
     retry: false,
     staleTime: 5_000,
@@ -76,7 +79,11 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   });
   const seriesStates = useQuery({
     queryKey: nasKeys.series(tvdbId),
-    queryFn: () => getSeriesStates(serviceConfig!, tvdbId!),
+    queryFn: () => {
+      if (!serviceConfig) throw new DownloadError('request', service, { kind: 'not-configured' });
+      if (tvdbId === null) throw new DownloadError('request', service, { kind: 'no-tvdb-id' });
+      return getSeriesStates(serviceConfig, tvdbId);
+    },
     enabled: enabled && !isMovie && tvdbId !== null,
     retry: false,
     staleTime: 5_000,

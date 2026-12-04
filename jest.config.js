@@ -19,6 +19,9 @@ const platformFreePackage = (name) => ({
   rootDir: `<rootDir>/packages/${name}`,
   testEnvironment: 'node',
   transform: typescriptTransform,
+  // The package's own name resolves to its source, not through the node_modules symlink:
+  // in Stryker's sandbox that symlink points at the unmutated original.
+  moduleNameMapper: { [`^@watchline/${name}$`]: '<rootDir>/src/index.ts' },
 });
 
 module.exports = {
@@ -39,6 +42,13 @@ module.exports = {
       // Sandcastle's own worktrees are checkouts of the repo.
       testPathIgnorePatterns: ['/node_modules/', '<rootDir>/worktrees/'],
       modulePathIgnorePatterns: ['<rootDir>/worktrees/'],
+      transform: typescriptTransform,
+    },
+    {
+      // The repo's own checks, run by the pre-commit hook, CI and `npm run check`.
+      displayName: 'scripts',
+      rootDir: '<rootDir>/scripts',
+      testEnvironment: 'node',
       transform: typescriptTransform,
     },
   ],

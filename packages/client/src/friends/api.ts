@@ -1,5 +1,5 @@
 import type { Client } from '../createClient';
-import type { PublicProfile, Tables } from '@watchline/domain';
+import type { FriendshipWith, PublicProfile, Tables } from '@watchline/domain';
 
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing
@@ -31,11 +31,8 @@ export function notifyFriendAccepted(client: Client, friendshipId: string): Prom
   return notify(client, 'notify-friend-accepted', { friendshipId });
 }
 
-/** A friendship with both linked profiles resolved (requester = user_id side). */
-export interface FriendshipWithProfiles extends FriendshipRow {
-  requester: FriendProfile | null;
-  addressee: FriendProfile | null;
-}
+/** A friendship row with both linked profiles resolved (requester = user_id side). */
+export type FriendshipWithProfiles = FriendshipRow & FriendshipWith<FriendProfile>;
 
 /** One line of a friend's passive activity ("Regarde …"). */
 export interface FriendActivity {

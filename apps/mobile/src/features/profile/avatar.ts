@@ -27,15 +27,17 @@ export async function pickAndUploadAvatar(
     quality: 0.6,
     base64: true,
   });
-  if (result.canceled || !result.assets[0]?.base64) return { status: 'cancelled' };
-
+  if (result.canceled) return { status: 'cancelled' };
   const asset = result.assets[0];
+  const base64 = asset?.base64;
+  if (!base64) return { status: 'cancelled' };
+
   const contentType = asset.mimeType ?? 'image/jpeg';
   const path = `${userId}/avatar.jpg`;
 
   const { error } = await client.storage
     .from('avatars')
-    .upload(path, decode(asset.base64!), { contentType, upsert: true });
+    .upload(path, decode(base64), { contentType, upsert: true });
   if (error) throw error;
 
   const { data } = client.storage.from('avatars').getPublicUrl(path);

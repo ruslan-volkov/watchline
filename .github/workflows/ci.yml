@@ -21,10 +21,14 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Format and lint
-        run: npx biome ci .
+        run: npx biome ci --error-on-warnings .
 
       - name: Workspace boundaries
         run: npm run check:deps
+
+      # Every tracked file, so one committed with --no-verify can't slip past the hook.
+      - name: File size
+        run: npm run check:size
 
       - name: Typecheck
         run: npm run typecheck

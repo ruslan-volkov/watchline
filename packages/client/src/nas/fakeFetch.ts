@@ -2,7 +2,8 @@ export interface Call {
   method: string;
   /** Path and query, without the host and `/api/v3`. */
   path: string;
-  body?: any;
+  /** The parsed JSON body, for assertions to compare against. */
+  body?: unknown;
 }
 
 /**
