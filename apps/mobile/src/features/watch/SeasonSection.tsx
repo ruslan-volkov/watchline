@@ -5,8 +5,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
-import type { DownloadScope, useDownloads } from '@/features/nas/useDownloads';
 import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
+import type { DownloadScope, useDownloads } from '@watchline/client';
 
 interface Props {
   season: CopySeason;

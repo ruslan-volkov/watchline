@@ -1,11 +1,7 @@
 import { useMemo } from 'react';
 
-import { useClient, useSupabaseUrl } from '@/lib/clientContext';
-import {
-  createNasWebhookToken,
-  deleteNasWebhookToken,
-  fetchNasWebhookUrl,
-} from '@watchline/client';
+import { useClient, useSupabaseUrl } from '../clientContext';
+import { createNasWebhookToken, deleteNasWebhookToken, fetchNasWebhookUrl } from './webhookApi';
 
 /**
  * The webhook token actions for the NAS screen, bound to the app's client and its project.

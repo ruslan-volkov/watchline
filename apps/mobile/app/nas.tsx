@@ -10,8 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { serviceLabels } from '@/features/nas/arrCopy';
-import { type ArrService, SERVICES } from '@watchline/client';
-import { useNasWebhook } from '@/features/nas/useNasWebhook';
+import { type ArrService, SERVICES, useNasWebhook } from '@watchline/client';
 import { askAlert } from '@/lib/alerts';
 
 type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };

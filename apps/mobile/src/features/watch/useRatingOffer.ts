@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react';
 
-import type { Surface } from '@/lib/events';
-import type { EntryChange } from '@watchline/client';
+import { type EntryChange, type Surface, useEntryMutations } from '@watchline/client';
 import { justCompleted } from '@watchline/domain';
-import { useEntryMutations } from './useEntryMutations';
 
 /** The Watch Entry the Rating sheet is open for, and the title it shows. */
 export interface RatingTarget {

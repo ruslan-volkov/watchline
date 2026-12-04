@@ -5,13 +5,13 @@ import { type ColorValue, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { useRecommendations } from '@/features/recommendations/useRecommendations';
 import {
   FLOATING_TAB_BAR_HEIGHT,
   FLOATING_TAB_BAR_MARGIN,
   floatingTabBarBackground,
   tabBarBottomOffset,
 } from '@/theme/layout';
+import { useRecommendations } from '@watchline/client';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 

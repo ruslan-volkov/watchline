@@ -1,14 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import PostHog from 'posthog-react-native';
-
-import type { Track } from '@/lib/events';
+import type { Track } from '@watchline/client';
 
 /**
  * Product analytics, behind one seam.
  *
  * Everything the app records goes through `track()`, whose event names and
- * payloads are typed in `events.ts` — so a renamed event breaks the build instead of
- * quietly splitting a funnel in two. The PostHog client is created lazily and
+ * payloads are typed in `@watchline/client` (`analytics/events.ts`) — so a
+ * renamed event breaks the build instead of quietly splitting a funnel in two. The PostHog client is created lazily and
  * only ever when two things hold: a project key is configured, and the user
  * hasn't opted out. With no `EXPO_PUBLIC_POSTHOG_KEY` the whole module is a
  * no-op (same spirit as the TMDB fallback), so the app runs unchanged for a

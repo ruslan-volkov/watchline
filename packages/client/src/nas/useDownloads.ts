@@ -1,23 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import {
-  ArrError,
-  DownloadError,
-  fetchQualityProfiles,
-  getMovieState,
-  getSeriesStates,
-  mediaKeys,
-  type NasConfig,
-  nasKeys,
-  type QualityProfile,
-  type RequestResult,
-  requestMovie,
-  requestSeries,
-  type SeriesScope,
-} from '@watchline/client';
-import { useAnalytics } from '@/lib/clientContext';
-import { mediaProvider } from '@/media/provider';
+import { mediaKeys } from '../media/mediaKeys';
+import { ArrError, fetchQualityProfiles, type QualityProfile } from './api';
+import type { NasConfig } from './arrConfig';
+import { DownloadError } from './downloadError';
+import { nasKeys } from './nasKeys';
+import { getMovieState, type RequestResult, requestMovie } from './radarr';
+import { getSeriesStates, requestSeries, type SeriesScope } from './sonarr';
+import { useAnalytics, useCatalogue } from '../clientContext';
 import {
   type DownloadState,
   isInFlight,
@@ -56,6 +47,7 @@ const POLL_MS = 10_000;
 export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasConfig) {
   const qc = useQueryClient();
   const track = useAnalytics();
+  const catalogue = useCatalogue();
   const [pending, setPending] = useState(false);
 
   const isMovie = mediaType === 'movie';
@@ -66,7 +58,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   // Sonarr knows shows by TVDB id, which TMDB maps for us.
   const tvdb = useQuery({
     queryKey: mediaKeys.tvdbId(tmdbId),
-    queryFn: () => mediaProvider.getTvdbId(tmdbId),
+    queryFn: () => catalogue.getTvdbId(tmdbId),
     enabled: enabled && !isMovie,
     staleTime: Infinity,
   });
@@ -150,7 +142,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
         result = await requestMovie(serviceConfig, tmdbId, profileId);
       } else {
         // Usually cached by now; a show TMDB cannot map to TVDB cannot be fetched.
-        const id = tvdbId ?? (await mediaProvider.getTvdbId(tmdbId));
+        const id = tvdbId ?? (await catalogue.getTvdbId(tmdbId));
         if (id === null) {
           throw new DownloadError('request', service, { kind: 'no-tvdb-id' });
         }

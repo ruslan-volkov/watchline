@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { syncMedia } from '../media/syncMedia';
 import {
-  syncMedia,
   dismissRecommendation,
   markAdded,
   markAllSeen,
   nudgeRecommendation,
   sendRecommendation,
-  recommendationKeys,
-} from '@watchline/client';
-import { useTrack } from '@/features/watch/useTrack';
-import { useAnalytics, useClient } from '@/lib/clientContext';
+} from './api';
+import { recommendationKeys } from './recommendationKeys';
+import { useTrack } from '../watch/useTrack';
+import { useAnalytics, useClient } from '../clientContext';
 import { type MediaSummary, mediaSummary, type RecommendationItem } from '@watchline/domain';
 
 /** Send, nudge, add and dismiss; all refresh the feed. */

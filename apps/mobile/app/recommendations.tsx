@@ -17,10 +17,12 @@ import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type FeedFilter, filterFeed, type RecommendationItem } from '@watchline/domain';
 import { NudgeSheet } from '@/features/recommendations/NudgeSheet';
-import { recommendationKeys } from '@watchline/client';
+import {
+  recommendationKeys,
+  useRecommendationMutations,
+  useRecommendations,
+} from '@watchline/client';
 import { RecommendationRow } from '@/features/recommendations/RecommendationRow';
-import { useRecommendationMutations } from '@/features/recommendations/useRecommendationMutations';
-import { useRecommendations } from '@/features/recommendations/useRecommendations';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 

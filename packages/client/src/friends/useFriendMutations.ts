@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics, useClient, useSession } from '@/lib/clientContext';
+import { useAnalytics, useClient, useSession } from '../clientContext';
 import {
   acceptFriendRequest,
   notifyFriendAccepted,
   notifyFriendRequest,
   removeFriendship,
   sendFriendRequest,
-  friendKeys,
-} from '@watchline/client';
+} from './api';
+import { friendKeys } from './friendKeys';
 
 /** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {

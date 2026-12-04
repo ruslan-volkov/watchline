@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
-import { useClient, useSession } from '@/lib/clientContext';
-import { fetchRecommendations, recommendationKeys } from '@watchline/client';
+import { useWatchEntries } from '../watch/useWatchEntries';
+import { useClient, useSession } from '../clientContext';
+import { fetchRecommendations } from './api';
+import { recommendationKeys } from './recommendationKeys';
 import { buildFeed } from '@watchline/domain';
 
 /** The feed of sent and received recommendations, and how many are still unseen. */

@@ -1,14 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef } from 'react';
 
-import {
-  fetchProgress,
-  syncMedia,
-  type EntryChange,
-  fetchMediaCopy,
-  watchKeys,
-} from '@watchline/client';
-import { useClient } from '@/lib/clientContext';
+import { fetchProgress } from '../episodes/api';
+import { syncMedia } from '../media/syncMedia';
+import { type EntryChange, fetchMediaCopy } from './api';
+import { watchKeys } from './watchKeys';
+import { useClient } from '../clientContext';
 import {
   cascadeUndo,
   EntryError,
@@ -16,7 +13,7 @@ import {
   seriesProgress,
   type WatchStatus,
 } from '@watchline/domain';
-import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useRevalidateCopy } from './useRevalidateCopy';

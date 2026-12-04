@@ -11,15 +11,12 @@ import { useAnalyticsConsent } from '@/contexts/AnalyticsContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useFriends } from '@/features/friends/useFriends';
 import { serviceLabels } from '@/features/nas/arrCopy';
-import { SERVICES } from '@watchline/client';
+import { SERVICES, useFriends, useRecommendations, useWatchEntries } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
-import { useRecommendations } from '@/features/recommendations/useRecommendations';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 

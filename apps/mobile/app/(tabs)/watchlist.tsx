@@ -22,9 +22,7 @@ import {
   type NowWatchingCardData,
   releaseSubtitle,
 } from '@watchline/domain';
-import { useNowWatching } from '@/features/watch/useNowWatching';
-import { useWatchEntries } from '@/features/watch/useWatchEntries';
-import { watchKeys } from '@watchline/client';
+import { watchKeys, useNowWatching, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';

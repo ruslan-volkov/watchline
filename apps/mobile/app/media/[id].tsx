@@ -22,9 +22,15 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { describeDownloadError, downloadOutcomeMessage } from '@/features/nas/arrCopy';
-import { type ChooseProfile, type DownloadScope, useDownloads } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
-import { type EntryChange, mediaKeys } from '@watchline/client';
+import {
+  type EntryChange,
+  mediaKeys,
+  type ChooseProfile,
+  type DownloadScope,
+  useDownloads,
+  useMedia,
+} from '@watchline/client';
 import {
   entryErrorMessage,
   type MarkRef,
@@ -33,7 +39,6 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
-import { useMedia } from '@/features/watch/useMedia';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { mediaProvider } from '@/media/provider';
 import { askQualityProfile } from '@/lib/alerts';

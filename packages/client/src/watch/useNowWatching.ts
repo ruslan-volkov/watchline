@@ -1,14 +1,11 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
-import {
-  fetchProgress,
-  syncMedia,
-  type EntryChange,
-  fetchMediaCopy,
-  watchKeys,
-} from '@watchline/client';
-import { useClient } from '@/lib/clientContext';
+import { fetchProgress } from '../episodes/api';
+import { syncMedia } from '../media/syncMedia';
+import { type EntryChange, fetchMediaCopy } from './api';
+import { watchKeys } from './watchKeys';
+import { useClient } from '../clientContext';
 import { type EntryWithMedia, nowWatchingCard, type NowWatchingCardData } from '@watchline/domain';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';

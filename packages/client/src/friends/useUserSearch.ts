@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { useClient } from '@/lib/clientContext';
-import { searchUsers, friendKeys } from '@watchline/client';
+import { useClient } from '../clientContext';
+import { searchUsers } from './api';
+import { friendKeys } from './friendKeys';
 import type { PublicProfile } from '@watchline/domain';
 
 /** Username search for adding friends (empty query returns nothing). */

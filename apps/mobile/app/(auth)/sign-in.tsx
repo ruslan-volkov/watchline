@@ -6,10 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
-import { signIn } from '@watchline/client';
+import { signIn, useClient } from '@watchline/client';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
-import { useClient } from '@/lib/clientContext';
 
 export default function SignIn() {
   const { colors } = useTheme();

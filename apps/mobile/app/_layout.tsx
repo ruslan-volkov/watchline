@@ -19,9 +19,9 @@ import { EntryError } from '@watchline/domain';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
-import { ClientProvider, type SignedInUser } from '@/lib/clientContext';
-import { createClient } from '@watchline/client';
+import { createClient, ClientProvider, type SignedInUser } from '@watchline/client';
 import { queryPersistOptions } from '@/lib/queryPersist';
+import { mediaProvider } from '@/media/provider';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
@@ -54,8 +54,8 @@ const queryClient = new QueryClient({
   }),
 });
 
-/** Hands the data hooks this app's Supabase client, its analytics and the signed-in user,
- *  from the auth context. */
+/** Hands the data hooks this app's Supabase client, its Catalogue, its analytics and the
+ *  signed-in user, from the auth context. */
 function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth();
   const userId = session?.user.id ?? null;
@@ -68,6 +68,7 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
     <ClientProvider
       client={client}
       supabaseUrl={supabaseConfig.url}
+      catalogue={mediaProvider}
       track={track}
       session={clientSession}
     >

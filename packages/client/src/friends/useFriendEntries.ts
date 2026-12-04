@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchEntries, friendKeys } from '@watchline/client';
-import { useClient } from '@/lib/clientContext';
+import { fetchEntries } from '../watch/api';
+import { friendKeys } from './friendKeys';
+import { useClient } from '../clientContext';
 
 /** A Friend's Watch Entries, for their screen. */
 export function useFriendEntries(friendId: string | undefined) {

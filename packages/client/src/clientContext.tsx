@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import type { Client } from '@watchline/client';
-import type { Track } from '@/lib/events';
+import type { Track } from './analytics/events';
+import type { MediaProvider } from './catalogue/mediaProvider';
+import type { Client } from './createClient';
 
 /** Who is signed in, as the hooks need it. */
 export interface SignedInUser {
@@ -14,6 +15,8 @@ interface ClientValue {
   client: Client;
   /** The Supabase project `client` was built for, for Edge Function addresses. */
   supabaseUrl: string;
+  /** The Catalogue the app reads from (createMediaProvider, with the app's TMDB token). */
+  catalogue: MediaProvider;
   track: Track;
   session: SignedInUser | null;
 }
@@ -22,19 +25,20 @@ const ClientContext = createContext<ClientValue | undefined>(undefined);
 
 /**
  * What the data hooks get from the app instead of importing it: the Supabase client and
- * its project URL, where analytics events go, and who is signed in. Each app provides it
- * once, near its root.
+ * its project URL, the Catalogue, where analytics events go, and who is signed in. Each app
+ * provides it once, near its root.
  */
 export function ClientProvider({
   client,
   supabaseUrl,
+  catalogue,
   track,
   session,
   children,
 }: ClientValue & { children: React.ReactNode }) {
   const value = useMemo(
-    () => ({ client, supabaseUrl, track, session }),
-    [client, supabaseUrl, track, session],
+    () => ({ client, supabaseUrl, catalogue, track, session }),
+    [client, supabaseUrl, catalogue, track, session],
   );
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
@@ -53,6 +57,11 @@ export function useClient(): Client {
 /** The URL of the Supabase project the client talks to. */
 export function useSupabaseUrl(): string {
   return useClientValue().supabaseUrl;
+}
+
+/** The Catalogue the app reads from. */
+export function useCatalogue(): MediaProvider {
+  return useClientValue().catalogue;
 }
 
 /** Records an analytics event through the function the app provided. */
