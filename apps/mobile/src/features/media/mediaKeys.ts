@@ -1,4 +1,4 @@
-import type { MediaType } from '@/media/types';
+import type { MediaType } from '@watchline/domain';
 
 /** Every query key for what the Catalogue says about one Media, under `mediaKeys.all`. */
 export const mediaKeys = {

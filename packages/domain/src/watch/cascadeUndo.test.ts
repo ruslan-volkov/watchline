@@ -1,4 +1,4 @@
-import { cascadeUndo } from './cascadeUndo';
+import { cascadeUndo } from '@watchline/domain';
 
 describe('cascadeUndo: what Undo does after a Cascade', () => {
   it('Removes the entry the Cascade created', () => {

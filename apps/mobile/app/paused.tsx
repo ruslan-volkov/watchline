@@ -7,12 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { useTheme } from '@/contexts/ThemeContext';
-import { pausedEntries } from '@/features/watch/pausedEntries';
+import { type MediaType, pausedEntries } from '@watchline/domain';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { track } from '@/lib/analytics';
 import { statusLabels } from '@/theme/tokens';
-import type { MediaType } from '@/media/types';
 
 export default function Paused() {
   const { colors } = useTheme();

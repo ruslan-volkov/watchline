@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useClient, useSession } from '@/lib/clientContext';
 import { fetchEntries } from './api';
-import type { EntryWithMedia } from './entry';
+import type { EntryWithMedia } from '@watchline/domain';
 import { watchKeys } from './watchKeys';
 
 /** Current user's watch entries (with media). Empty list until authenticated. */

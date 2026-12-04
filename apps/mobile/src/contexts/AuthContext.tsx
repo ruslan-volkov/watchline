@@ -13,7 +13,7 @@ import {
 import { track } from '@/lib/analytics';
 import type { Client } from '@/lib/createClient';
 import { queryPersister } from '@/lib/queryPersist';
-import type { Tables, TablesUpdate } from '@/types/db';
+import type { Tables, TablesUpdate } from '@watchline/domain';
 
 type Profile = Tables<'profiles'>;
 

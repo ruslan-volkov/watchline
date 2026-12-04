@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { syncMedia } from '@/features/media/syncMedia';
 import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { Surface } from '@/lib/events';
-import type { MediaSummary, WatchStatus } from '@/media/types';
+import type { MediaSummary, WatchStatus } from '@watchline/domain';
 import { setStatus, trackMedia } from './api';
 import { useSettleEntryChange } from './useSettleEntryChange';
 

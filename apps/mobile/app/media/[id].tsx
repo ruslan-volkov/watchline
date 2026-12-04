@@ -29,10 +29,14 @@ import {
 } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import type { EntryChange } from '@/features/watch/api';
-import { entryErrorMessage } from '@/features/watch/entryError';
-import { numberedSeasons } from '@/features/watch/mediaCopy';
+import {
+  entryErrorMessage,
+  type MarkRef,
+  type MediaType,
+  numberedSeasons,
+  type WatchStatus,
+} from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
-import type { MarkRef } from '@/features/watch/seriesProgress';
 import { useMedia } from '@/features/watch/useMedia';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { mediaProvider } from '@/media/provider';
@@ -42,7 +46,6 @@ import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
 import { mediaKeys } from '@/features/media/mediaKeys';
 import { statusLabels } from '@/theme/tokens';
-import type { MediaType, WatchStatus } from '@/media/types';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 

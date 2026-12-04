@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { syncMedia } from '@/features/media/syncMedia';
 import { useTrack } from '@/features/watch/useTrack';
 import { useAnalytics, useClient } from '@/lib/clientContext';
-import type { MediaSummary } from '@/media/types';
+import { type MediaSummary, mediaSummary, type RecommendationItem } from '@watchline/domain';
 import {
   dismissRecommendation,
   markAdded,
@@ -12,7 +12,6 @@ import {
   nudgeRecommendation,
   sendRecommendation,
 } from './api';
-import { mediaSummary, type RecommendationItem } from './feed';
 import { recommendationKeys } from './recommendationKeys';
 
 /** Send, nudge, add and dismiss; all refresh the feed. */

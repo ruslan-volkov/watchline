@@ -2,8 +2,8 @@
 // Kept free of Deno APIs so Jest can test it. Two adapters implement it: tmdbCatalogue.ts
 // in production, fixtureCatalogue.ts when TMDB_ACCESS_TOKEN is unset.
 //
-// The enums are written out here rather than imported from apps/mobile/src/types/db.ts: edge functions
-// are bundled on their own and can't reach into the app (see _shared/notify.ts).
+// The enums are written out here rather than imported from packages/domain/src/db.ts: edge functions
+// are bundled on their own and can't reach into the packages (see _shared/notify.ts).
 
 /** media_type in the database. */
 export type MediaType = 'movie' | 'tv';

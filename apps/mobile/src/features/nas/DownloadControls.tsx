@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { stateLabel, type DownloadState } from './state';
+import { type DownloadState, stateLabel } from '@watchline/domain';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 

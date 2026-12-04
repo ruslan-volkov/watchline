@@ -1,4 +1,10 @@
-import type { EpisodeInfo, MediaDetails, MediaSummary, MediaType, SeasonInfo } from './types';
+import type {
+  EpisodeInfo,
+  MediaDetails,
+  MediaSummary,
+  MediaType,
+  SeasonInfo,
+} from '@watchline/domain';
 import type { MediaProvider } from './mediaProvider';
 
 import { FIXTURES } from '../../../../supabase/functions/sync-media/fixtures';

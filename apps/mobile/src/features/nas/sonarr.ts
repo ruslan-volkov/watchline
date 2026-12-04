@@ -3,11 +3,11 @@ import type { ArrConfig } from './config';
 import type { RequestResult } from './radarr';
 import {
   aggregateState,
-  NONE,
-  stateFromQueueItem,
   type DownloadState,
+  NONE,
   type QueueItem,
-} from './state';
+  stateFromQueueItem,
+} from '@watchline/domain';
 
 /** What to download: the whole series, one season, or one episode. */
 export type SeriesScope =

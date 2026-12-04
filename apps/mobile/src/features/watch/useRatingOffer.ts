@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import type { Surface } from '@/lib/events';
 import type { EntryChange } from './api';
-import { justCompleted } from './justCompleted';
+import { justCompleted } from '@watchline/domain';
 import { useEntryMutations } from './useEntryMutations';
 
 /** The Watch Entry the Rating sheet is open for, and the title it shows. */

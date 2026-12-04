@@ -15,7 +15,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
-import { EntryError } from '@/features/watch/entryError';
+import { EntryError } from '@watchline/domain';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';

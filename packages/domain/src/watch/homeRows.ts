@@ -1,4 +1,4 @@
-import type { MediaType } from '@/media/types';
+import type { MediaType } from '../media/types';
 import {
   bucketRank,
   daysUntil,
@@ -6,7 +6,7 @@ import {
   proximityBucket,
   RECENT_WINDOW_DAYS,
   releaseSubtitle,
-} from '@/utils/timeGrouping';
+} from '../time/timeGrouping';
 import type { EntryWithMedia } from './entry';
 import type { NowWatchingCardData } from './nowWatchingCard';
 import type { MarkRef } from './seriesProgress';

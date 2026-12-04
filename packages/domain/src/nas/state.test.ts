@@ -1,4 +1,9 @@
-import { aggregateState, stateFromQueueItem, stateLabel, type DownloadState } from './state';
+import {
+  aggregateState,
+  stateFromQueueItem,
+  stateLabel,
+  type DownloadState,
+} from '@watchline/domain';
 
 const downloaded: DownloadState = { kind: 'downloaded' };
 const none: DownloadState = { kind: 'none' };

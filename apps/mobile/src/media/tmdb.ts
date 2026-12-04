@@ -5,7 +5,7 @@ import type {
   MediaType,
   SeasonInfo,
   ShowStatus,
-} from './types';
+} from '@watchline/domain';
 import type { MediaProvider } from './mediaProvider';
 
 const BASE = 'https://api.themoviedb.org/3';

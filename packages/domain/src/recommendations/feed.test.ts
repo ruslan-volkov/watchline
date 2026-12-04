@@ -3,7 +3,7 @@ import {
   buildFeed,
   filterFeed,
   type RecommendationWithDetails,
-} from './feed';
+} from '@watchline/domain';
 
 const ME = 'me';
 const JULIE = { id: 'julie', username: 'julie', avatar_url: null };

@@ -1,4 +1,4 @@
-import { todayIn } from './today';
+import { todayIn } from '@watchline/domain';
 
 // 23:30 UTC on 1 December: already 2 December in Paris, still 1 December in Los Angeles.
 const NEAR_MIDNIGHT = new Date('2026-12-01T23:30:00Z');

@@ -5,8 +5,8 @@
 /**
  * The four kinds of Notification. Each has its own switch, mapped in push_recipients.
  * Mirrors the `notification_kind` enum (0022), i.e. `Enums<'notification_kind'>` in
- * apps/mobile/src/types/db.ts. A copy, because the edge functions are bundled for Deno from
- * supabase/functions and an import reaching into apps/mobile/ isn't known to bundle. Change both
+ * packages/domain/src/db.ts. A copy, because the edge functions are bundled for Deno from
+ * supabase/functions and an import reaching into packages/ isn't known to bundle. Change both
  * together.
  */
 export type NotificationKind = 'digest' | 'friend_request' | 'recommendation' | 'download';

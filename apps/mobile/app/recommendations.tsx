@@ -15,11 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
-import {
-  filterFeed,
-  type FeedFilter,
-  type RecommendationItem,
-} from '@/features/recommendations/feed';
+import { type FeedFilter, filterFeed, type RecommendationItem } from '@watchline/domain';
 import { NudgeSheet } from '@/features/recommendations/NudgeSheet';
 import { recommendationKeys } from '@/features/recommendations/recommendationKeys';
 import { RecommendationRow } from '@/features/recommendations/RecommendationRow';

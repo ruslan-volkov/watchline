@@ -1,5 +1,5 @@
 import type { Client } from '@/lib/createClient';
-import type { RecommendationWithDetails } from './feed';
+import type { RecommendationWithDetails } from '@watchline/domain';
 
 /** Everything the current user sent or received. */
 export async function fetchRecommendations(client: Client): Promise<RecommendationWithDetails[]> {

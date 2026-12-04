@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { PushRegistrationResult } from './attempt';
+import type { PushRegistrationResult } from '@watchline/domain';
 import { usePushRegistration } from './usePushRegistration';
 
 // Registration runs once, at the root; screens read the outcome from here

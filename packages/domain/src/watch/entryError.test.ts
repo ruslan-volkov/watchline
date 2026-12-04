@@ -1,4 +1,4 @@
-import { EntryError, entryErrorMessage, toEntryError } from './entryError';
+import { EntryError, entryErrorMessage, toEntryError } from '@watchline/domain';
 
 describe('toEntryError', () => {
   it('turns a refused Mark into a typed error listing the Episodes', () => {

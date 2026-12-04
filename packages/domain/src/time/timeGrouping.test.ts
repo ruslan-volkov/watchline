@@ -6,7 +6,7 @@ import {
   proximityBucket,
   releaseSubtitle,
   RECENT,
-} from './timeGrouping';
+} from '@watchline/domain';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);

@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 
 import type { Client } from '@/lib/createClient';
 import type { Track } from '@/lib/events';
-import { attemptPushRegistration, type PushRegistrationResult } from './attempt';
+import { attemptPushRegistration, type PushRegistrationResult } from '@watchline/domain';
 
 export type { PushRegistrationResult };
 

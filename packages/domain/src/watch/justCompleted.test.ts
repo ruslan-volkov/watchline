@@ -1,5 +1,4 @@
-import type { WatchStatus } from '@/media/types';
-import { justCompleted } from './justCompleted';
+import { justCompleted, type WatchStatus } from '@watchline/domain';
 
 const change = (previousStatus: WatchStatus | null, status: WatchStatus) => ({
   previousStatus,

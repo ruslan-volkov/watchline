@@ -1,4 +1,4 @@
-import type { Enums } from '@/types/db';
+import type { Enums } from '../db';
 
 export type MediaType = Enums<'media_type'>;
 export type WatchStatus = Enums<'watch_status'>;

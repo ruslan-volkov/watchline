@@ -9,7 +9,7 @@ import {
   type ColorScheme,
   type ColorTokens,
 } from '@/theme/tokens';
-import type { Enums } from '@/types/db';
+import type { Enums } from '@watchline/domain';
 
 type ThemePreference = Enums<'theme_pref'>;
 

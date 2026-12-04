@@ -18,16 +18,18 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { UpcomingCalendar } from '@/components/UpcomingCalendar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { entryErrorMessage } from '@/features/watch/entryError';
 import {
   calendarItems as buildCalendarItems,
   catchUpRows,
+  dayMonthLabel,
+  entryErrorMessage,
   groupByBucket,
-  type HomeRow,
   hasHomeContent,
+  type HomeRow,
+  type MediaType,
   timelineRows,
   undatedRows,
-} from '@/features/watch/homeRows';
+} from '@watchline/domain';
 import { useEntryMutations } from '@/features/watch/useEntryMutations';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useTrack } from '@/features/watch/useTrack';
@@ -38,8 +40,6 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
-import { dayMonthLabel } from '@/utils/timeGrouping';
-import type { MediaType } from '@/media/types';
 
 /** How far the bottom-right floating cluster (Liste/Calendrier toggle stacked
  *  above the FAB) rises past the tab-bar clearance. Content pads this much extra

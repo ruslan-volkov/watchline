@@ -4,12 +4,15 @@ import { useCallback, useMemo, useRef } from 'react';
 import { fetchProgress } from '@/features/episodes/api';
 import { syncMedia } from '@/features/media/syncMedia';
 import { useClient } from '@/lib/clientContext';
-import type { WatchStatus } from '@/media/types';
+import {
+  cascadeUndo,
+  EntryError,
+  type MarkRef,
+  seriesProgress,
+  type WatchStatus,
+} from '@watchline/domain';
 import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
 import { type EntryChange, fetchMediaCopy } from './api';
-import { cascadeUndo } from './cascadeUndo';
-import { EntryError } from './entryError';
-import { type MarkRef, seriesProgress } from './seriesProgress';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useRevalidateCopy } from './useRevalidateCopy';

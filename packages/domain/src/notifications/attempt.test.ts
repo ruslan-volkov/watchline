@@ -1,4 +1,4 @@
-import { attemptPushRegistration, type PushRegistrationEnv } from './attempt';
+import { attemptPushRegistration, type PushRegistrationEnv } from '@watchline/domain';
 
 function env(over: Partial<PushRegistrationEnv> = {}): PushRegistrationEnv {
   return {

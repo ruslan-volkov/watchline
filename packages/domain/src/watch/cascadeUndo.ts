@@ -1,4 +1,4 @@
-import type { WatchStatus } from '@/media/types';
+import type { WatchStatus } from '../media/types';
 
 /**
  * What Undo does after a Cascade, from the Status the entry had before it: Remove the entry

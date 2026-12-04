@@ -1,7 +1,7 @@
-import type { PublicProfile } from '@/features/friends/profile';
-import type { MediaRow } from '@/features/watch/entry';
-import type { MediaSummary } from '@/media/types';
-import type { Tables } from '@/types/db';
+import type { PublicProfile } from '../friends/profile';
+import type { MediaRow } from '../watch/entry';
+import type { MediaSummary } from '../media/types';
+import type { Tables } from '../db';
 
 /**
  * A recommendation with what a list row needs. `inbox` is what the recipient did with
