@@ -2,8 +2,8 @@ import { ArrError, arrFetch, resolveTargets } from './api';
 import type { ArrConfig } from './config';
 import type { RequestResult } from './radarr';
 import {
-  aggregateState,
   type DownloadState,
+  episodeStateKey,
   NONE,
   type QueueItem,
   stateFromQueueItem,
@@ -26,9 +26,6 @@ interface SonarrEpisode {
   monitored: boolean;
   hasFile: boolean;
 }
-
-export const episodeStateKey = (seasonNumber: number, episodeNumber: number) =>
-  `${seasonNumber}x${episodeNumber}`;
 
 async function findSeries(config: ArrConfig, tvdbId: number): Promise<SonarrSeries | undefined> {
   const [series] = await arrFetch<SonarrSeries[]>(config, `/series?tvdbId=${tvdbId}`);
@@ -162,15 +159,4 @@ export async function getSeriesStates(
           : NONE;
   }
   return states;
-}
-
-/** The state of a group of episodes, read from `getSeriesStates`'s record. */
-export function stateOfEpisodes(
-  states: Record<string, DownloadState> | null | undefined,
-  episodes: { seasonNumber: number; episodeNumber: number }[],
-): DownloadState {
-  if (!states) return NONE;
-  return aggregateState(
-    episodes.map((e) => states[episodeStateKey(e.seasonNumber, e.episodeNumber)] ?? NONE),
-  );
 }

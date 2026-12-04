@@ -48,6 +48,21 @@ export function aggregateState(states: DownloadState[]): DownloadState {
   return NONE;
 }
 
+/** How a series' per-episode states are keyed. */
+export const episodeStateKey = (seasonNumber: number, episodeNumber: number) =>
+  `${seasonNumber}x${episodeNumber}`;
+
+/** The state of a group of episodes, read from a record keyed by `episodeStateKey`. */
+export function stateOfEpisodes(
+  states: Record<string, DownloadState> | null | undefined,
+  episodes: { seasonNumber: number; episodeNumber: number }[],
+): DownloadState {
+  if (!states) return NONE;
+  return aggregateState(
+    episodes.map((e) => states[episodeStateKey(e.seasonNumber, e.episodeNumber)] ?? NONE),
+  );
+}
+
 /** True while something is still moving, i.e. worth polling for. */
 export function isInFlight(state: DownloadState | undefined): boolean {
   return state?.kind === 'downloading' || state?.kind === 'queued';

@@ -1,8 +1,10 @@
 import {
   aggregateState,
+  type DownloadState,
+  episodeStateKey,
   stateFromQueueItem,
   stateLabel,
-  type DownloadState,
+  stateOfEpisodes,
 } from '@watchline/domain';
 
 const downloaded: DownloadState = { kind: 'downloaded' };
@@ -70,5 +72,42 @@ describe('stateLabel', () => {
     expect(stateLabel(none, 'Télécharger')).toBe('Télécharger');
     expect(stateLabel({ kind: 'downloading', progress: 0.424 }, 'x')).toBe('Téléchargement · 42 %');
     expect(stateLabel({ kind: 'partial', done: 3, total: 10 }, 'x')).toBe('3/10 sur le NAS');
+  });
+});
+
+describe('stateOfEpisodes', () => {
+  const states: Record<string, DownloadState> = {
+    [episodeStateKey(1, 1)]: downloaded,
+    [episodeStateKey(1, 2)]: { kind: 'wanted' },
+    [episodeStateKey(2, 1)]: downloaded,
+  };
+
+  it('aggregates the listed episodes, by season and episode number', () => {
+    expect(
+      stateOfEpisodes(states, [
+        { seasonNumber: 1, episodeNumber: 1 },
+        { seasonNumber: 2, episodeNumber: 1 },
+      ]),
+    ).toEqual(downloaded);
+    expect(
+      stateOfEpisodes(states, [
+        { seasonNumber: 1, episodeNumber: 1 },
+        { seasonNumber: 1, episodeNumber: 2 },
+      ]),
+    ).toEqual({ kind: 'partial', done: 1, total: 2 });
+  });
+
+  it('counts an episode the NAS does not list as none', () => {
+    expect(
+      stateOfEpisodes(states, [
+        { seasonNumber: 1, episodeNumber: 1 },
+        { seasonNumber: 3, episodeNumber: 1 },
+      ]),
+    ).toEqual({ kind: 'partial', done: 1, total: 2 });
+  });
+
+  it('is none when the NAS does not know the series', () => {
+    expect(stateOfEpisodes(null, [{ seasonNumber: 1, episodeNumber: 1 }])).toEqual(none);
+    expect(stateOfEpisodes(undefined, [{ seasonNumber: 1, episodeNumber: 1 }])).toEqual(none);
   });
 });
