@@ -12,7 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFriends } from '@/features/friends/useFriends';
-import { SERVICES, serviceLabels } from '@/features/nas/config';
+import { SERVICES, serviceLabels } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';

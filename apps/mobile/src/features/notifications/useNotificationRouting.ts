@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { recommendationKeys } from '@/features/recommendations/recommendationKeys';
+import { recommendationKeys } from '@watchline/client';
 import { createTapRoutes } from './tapRoutes';
 
 /**

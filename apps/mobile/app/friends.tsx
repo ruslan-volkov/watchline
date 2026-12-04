@@ -17,7 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { activityLine } from '@/features/friends/activityCopy';
-import { friendKeys } from '@/features/friends/friendKeys';
+import { friendKeys } from '@watchline/client';
 import { useFriendMutations } from '@/features/friends/useFriendMutations';
 import { useFriends } from '@/features/friends/useFriends';
 import { useUserSearch } from '@/features/friends/useUserSearch';

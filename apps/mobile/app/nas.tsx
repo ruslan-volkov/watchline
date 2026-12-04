@@ -9,7 +9,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
-import { type ArrService, SERVICES, serviceLabels } from '@/features/nas/config';
+import { type ArrService, SERVICES, serviceLabels } from '@watchline/client';
 import { useNasWebhook } from '@/features/nas/useNasWebhook';
 import { askAlert } from '@/lib/alerts';
 

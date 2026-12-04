@@ -20,7 +20,7 @@ import { PushRegistrationProvider } from '@/features/notifications/PushRegistrat
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
 import { ClientProvider, type SignedInUser } from '@/lib/clientContext';
-import { createClient } from '@/lib/createClient';
+import { createClient } from '@watchline/client';
 import { queryPersistOptions } from '@/lib/queryPersist';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 

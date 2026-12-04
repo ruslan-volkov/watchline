@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import type { Client } from '@/lib/createClient';
+import type { Client } from '@watchline/client';
 import type { Track } from '@/lib/events';
 
 /** Who is signed in, as the hooks need it. */

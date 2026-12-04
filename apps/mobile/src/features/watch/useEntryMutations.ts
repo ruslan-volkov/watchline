@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { Surface } from '@/lib/events';
-import { type EntryPatch, removeEntry, updateEntry } from './api';
-import { watchKeys } from './watchKeys';
+import { type EntryPatch, removeEntry, updateEntry, watchKeys } from '@watchline/client';
 
 /**
  * Rate, pause and remove entries; all refresh the user's watch data. Removing is keyed by

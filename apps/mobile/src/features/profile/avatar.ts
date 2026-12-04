@@ -1,7 +1,7 @@
 import { decode } from 'base64-arraybuffer';
 import * as ImagePicker from 'expo-image-picker';
 
-import type { Client } from '@/lib/createClient';
+import type { Client } from '@watchline/client';
 
 export interface AvatarPickResult {
   status: 'uploaded' | 'cancelled' | 'denied';

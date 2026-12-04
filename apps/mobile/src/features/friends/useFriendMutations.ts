@@ -7,8 +7,8 @@ import {
   notifyFriendRequest,
   removeFriendship,
   sendFriendRequest,
-} from './api';
-import { friendKeys } from './friendKeys';
+  friendKeys,
+} from '@watchline/client';
 
 /** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {

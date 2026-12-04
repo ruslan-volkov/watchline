@@ -24,6 +24,13 @@ module.exports = {
       transform: typescriptTransform,
     },
     {
+      // Node, not jest-expo: the tests prove the package runs without any platform.
+      displayName: 'client',
+      rootDir: '<rootDir>/packages/client',
+      testEnvironment: 'node',
+      transform: typescriptTransform,
+    },
+    {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
       displayName: 'functions',
       rootDir: '<rootDir>/supabase/functions',

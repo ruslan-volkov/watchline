@@ -1,8 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef } from 'react';
 
-import { fetchProgress } from '@/features/episodes/api';
-import { syncMedia } from '@/features/media/syncMedia';
+import {
+  fetchProgress,
+  syncMedia,
+  type EntryChange,
+  fetchMediaCopy,
+  watchKeys,
+} from '@watchline/client';
 import { useClient } from '@/lib/clientContext';
 import {
   cascadeUndo,
@@ -12,14 +17,12 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
-import { type EntryChange, fetchMediaCopy } from './api';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useRevalidateCopy } from './useRevalidateCopy';
 import { useTrack } from './useTrack';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
-import { watchKeys } from './watchKeys';
 
 /** What a Mark returns: the change, the Episodes it Marked, and how to take it back. */
 export interface MarkResult {

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import type { Surface } from '@/lib/events';
-import type { EntryChange } from './api';
+import type { EntryChange } from '@watchline/client';
 import { justCompleted } from '@watchline/domain';
 import { useEntryMutations } from './useEntryMutations';
 

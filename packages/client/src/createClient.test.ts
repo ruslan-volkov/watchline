@@ -1,4 +1,4 @@
-import { fetchEntries } from '@/features/watch/api';
+import { fetchEntries } from './watch/api';
 import { type Client, createClient } from './createClient';
 import { memoryStorage, replyWith } from './fakeSupabase';
 

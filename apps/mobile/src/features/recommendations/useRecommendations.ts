@@ -3,9 +3,8 @@ import { useMemo } from 'react';
 
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
 import { useClient, useSession } from '@/lib/clientContext';
-import { fetchRecommendations } from './api';
+import { fetchRecommendations, recommendationKeys } from '@watchline/client';
 import { buildFeed } from '@watchline/domain';
-import { recommendationKeys } from './recommendationKeys';
 
 /** The feed of sent and received recommendations, and how many are still unseen. */
 export function useRecommendations() {

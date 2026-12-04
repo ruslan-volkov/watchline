@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 import type { RecommendationWithDetails } from '@watchline/domain';
 
 /** Everything the current user sent or received. */

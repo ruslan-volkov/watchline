@@ -1,11 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { syncMedia } from '@/features/media/syncMedia';
+import { syncMedia, setStatus, trackMedia } from '@watchline/client';
 import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { Surface } from '@/lib/events';
 import type { MediaSummary, WatchStatus } from '@watchline/domain';
-import { setStatus, trackMedia } from './api';
 import { useSettleEntryChange } from './useSettleEntryChange';
 
 /**

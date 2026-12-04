@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 
 /** Signs in with e-mail and password; the auth listener routes onward. */
 export async function signIn(client: Client, email: string, password: string): Promise<void> {

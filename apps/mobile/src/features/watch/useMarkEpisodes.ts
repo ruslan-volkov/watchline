@@ -3,11 +3,10 @@ import { useCallback, useMemo } from 'react';
 
 import { useAnalytics, useClient } from '@/lib/clientContext';
 import type { MarkMode } from '@/lib/events';
-import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
+import { type MarkRow, markEpisodes, unmarkEpisodes, watchKeys } from '@watchline/client';
 import { justCompleted, type MarkRef } from '@watchline/domain';
 import { useSettleEntryChange } from './useSettleEntryChange';
 import { useToday } from './useToday';
-import { watchKeys } from './watchKeys';
 
 export interface MarkVars {
   mediaId: string;

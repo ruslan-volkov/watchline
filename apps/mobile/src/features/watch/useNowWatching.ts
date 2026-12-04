@@ -1,15 +1,18 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
-import { fetchProgress } from '@/features/episodes/api';
-import { syncMedia } from '@/features/media/syncMedia';
+import {
+  fetchProgress,
+  syncMedia,
+  type EntryChange,
+  fetchMediaCopy,
+  watchKeys,
+} from '@watchline/client';
 import { useClient } from '@/lib/clientContext';
-import { type EntryChange, fetchMediaCopy } from './api';
 import { type EntryWithMedia, nowWatchingCard, type NowWatchingCardData } from '@watchline/domain';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
-import { watchKeys } from './watchKeys';
 
 /** Each query's data, in order, and whether any is still loading the first time. Kept
  *  outside the hook so useQueries returns the same object until a result changes. */
