@@ -1,0 +1,40 @@
+name: Mutation
+
+# The full Stryker run, weekly and by hand. Never on a push or a pull request: it takes
+# minutes, and the per-PR CI stays fast. Scope and threshold live in stryker.config.mjs.
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays, 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # --force re-tests every mutant whatever the incremental cache holds, so the score
+      # is authoritative. Fails when the score is below `thresholds.break`.
+      - name: Mutation tests
+        run: npm run test:mutation -- --force
+
+      - name: Score in the job summary
+        if: ${{ !cancelled() }}
+        run: npx tsx scripts/writeMutationSummary.ts >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: error

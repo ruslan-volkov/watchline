@@ -1,5 +1,6 @@
-// Mutation testing, on demand: `npm run test:mutation`. Read the report with the
-// `mutation-testing` skill. Neither the pre-commit hook nor the per-PR CI runs it.
+// Mutation testing, on demand: `npm run test:mutation`, and weekly in CI
+// (.github/workflows/mutation.yml). Read the report with the `mutation-testing` skill.
+// Neither the pre-commit hook nor the per-PR CI runs it.
 
 // What is left out of mutation, in one place: tests, generated code, test doubles, and
 // the React side of `packages/client` (hooks and `.tsx`), which has no fast unit tests.
@@ -41,6 +42,7 @@ export default {
   reporters: ['html', 'json', 'clear-text', 'progress'],
   incremental: true,
   incrementalFile: 'reports/stryker-incremental.json',
-  // Report only, until a baseline score is known.
-  thresholds: { break: null },
+  // A score below `break` fails the run. Set from the combined baseline of #140, 51.92%,
+  // minus 5 points, rounded down: 46. Raise it by hand as the score rises; never lower it.
+  thresholds: { break: 46 },
 };
