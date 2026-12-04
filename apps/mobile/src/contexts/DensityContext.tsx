@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import { useAuth } from '@/contexts/AuthContext';
 import { spacingByDensity, type Density, type Spacing } from '@watchline/tokens';
+
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DensityContextValue {
   density: Density;
