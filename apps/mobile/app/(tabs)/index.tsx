@@ -35,7 +35,7 @@ import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { useTrack } from '@/features/watch/useTrack';
 import { useNowWatching } from '@/features/watch/useNowWatching';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
-import { watchKeys } from '@/features/watch/watchKeys';
+import { watchKeys } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';

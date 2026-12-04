@@ -1,5 +1,5 @@
-import type { CatalogueRef } from '../../../../../supabase/functions/sync-media/catalogue';
-import type { Client } from '@/lib/createClient';
+import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
+import type { Client } from '../createClient';
 import {
   type EntryWithMedia,
   type MarkRef,

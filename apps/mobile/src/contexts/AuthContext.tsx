@@ -11,7 +11,7 @@ import {
 } from 'react';
 
 import { track } from '@/lib/analytics';
-import type { Client } from '@/lib/createClient';
+import type { Client } from '@watchline/client';
 import { queryPersister } from '@/lib/queryPersist';
 import type { Tables, TablesUpdate } from '@watchline/domain';
 

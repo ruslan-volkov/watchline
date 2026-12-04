@@ -8,8 +8,8 @@ import {
   type FriendActivity,
   type FriendProfile,
   type FriendshipWithProfiles,
-} from './api';
-import { friendKeys } from './friendKeys';
+  friendKeys,
+} from '@watchline/client';
 
 export interface AcceptedFriend {
   friendship: FriendshipWithProfiles;

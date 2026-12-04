@@ -1,7 +1,7 @@
 appId: com.rvolkov.watchline.dev
 name: Sign up, pick a username, add a title to the watchlist
 # Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
-# TMDB is absent from that build, so search answers from src/media/mock.ts.
+# TMDB is absent from that build, so search answers from packages/client/src/catalogue/mock.ts.
 ---
 - runFlow:
     file: subflows/sign-up.yaml

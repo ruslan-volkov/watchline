@@ -17,7 +17,7 @@ import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type FeedFilter, filterFeed, type RecommendationItem } from '@watchline/domain';
 import { NudgeSheet } from '@/features/recommendations/NudgeSheet';
-import { recommendationKeys } from '@/features/recommendations/recommendationKeys';
+import { recommendationKeys } from '@watchline/client';
 import { RecommendationRow } from '@/features/recommendations/RecommendationRow';
 import { useRecommendationMutations } from '@/features/recommendations/useRecommendationMutations';
 import { useRecommendations } from '@/features/recommendations/useRecommendations';

@@ -1,9 +1,23 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { mediaKeys } from '@/features/media/mediaKeys';
+import {
+  ArrError,
+  fetchQualityProfiles,
+  getMovieState,
+  getSeriesStates,
+  mediaKeys,
+  type NasConfig,
+  nasKeys,
+  type QualityProfile,
+  type RequestResult,
+  requestMovie,
+  requestSeries,
+  type SeriesScope,
+} from '@watchline/client';
 import { useAnalytics } from '@/lib/clientContext';
 import { mediaProvider } from '@/media/provider';
+import { describeArrError } from './arrCopy';
 import {
   type DownloadState,
   isInFlight,
@@ -11,11 +25,6 @@ import {
   NONE,
   stateOfEpisodes,
 } from '@watchline/domain';
-import { ArrError, describeArrError, fetchQualityProfiles, type QualityProfile } from './api';
-import type { NasConfig } from './config';
-import { nasKeys } from './nasKeys';
-import { getMovieState, requestMovie, type RequestResult } from './radarr';
-import { getSeriesStates, requestSeries, type SeriesScope } from './sonarr';
 
 export type DownloadScope = { type: 'movie' } | SeriesScope;
 

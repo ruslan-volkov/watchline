@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 import type { Tables } from '@watchline/domain';
 
 export type EpisodeProgressRow = Tables<'episode_progress'>;

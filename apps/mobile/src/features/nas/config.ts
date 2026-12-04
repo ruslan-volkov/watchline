@@ -1,22 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-export type ArrService = 'radarr' | 'sonarr';
-
-export const SERVICES: ArrService[] = ['radarr', 'sonarr'];
-
-export const serviceLabels: Record<ArrService, string> = { radarr: 'Radarr', sonarr: 'Sonarr' };
-
-export interface ArrConfig {
-  url: string;
-  apiKey: string;
-  /** Quality profile new downloads are requested with; null until one is picked. */
-  qualityProfileId: number | null;
-  /** Root folder new titles are added under; null until one is picked. */
-  rootFolderPath: string | null;
-}
-
-export type NasConfig = Partial<Record<ArrService, ArrConfig>>;
+import { type ArrConfig, type ArrService, type NasConfig, SERVICES } from '@watchline/client';
 
 // The API key goes to the keychain; everything else is plain AsyncStorage. It
 // must never sit in React Query: the query cache is persisted to AsyncStorage

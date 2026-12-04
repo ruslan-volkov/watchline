@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia } from '@/features/media/syncMedia';
+import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia, watchKeys } from '@watchline/client';
 import { useClient } from '@/lib/clientContext';
 import type {
   CatalogueErrorKind,
@@ -9,7 +9,6 @@ import type {
 } from '../../../../../supabase/functions/sync-media/catalogue';
 import { isFresh } from '../../../../../supabase/functions/sync-media/freshness';
 import type { MediaCopy } from '@watchline/domain';
-import { watchKeys } from './watchKeys';
 
 /**
  * Stale-while-revalidate for one Media's copy, once per Media per mount. When the stored

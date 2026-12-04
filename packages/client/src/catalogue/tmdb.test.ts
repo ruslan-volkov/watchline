@@ -1,4 +1,6 @@
-import { tmdbMediaProvider } from './tmdb';
+import { createTmdbMediaProvider } from './tmdb';
+
+const tmdbMediaProvider = createTmdbMediaProvider('tmdb-token');
 
 function mockResults(results: object[]) {
   global.fetch = jest.fn().mockResolvedValue({

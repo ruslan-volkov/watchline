@@ -1,6 +1,6 @@
 import type { Ionicons } from '@expo/vector-icons';
 
-import type { FriendProfile } from './api';
+import type { FriendProfile } from '@watchline/client';
 import type { FriendLink } from './useFriends';
 
 /** One line under a friend's name in the list. */

@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 import { nasWebhookUrl } from './webhook';
 
 /** Gives the user a webhook token if they have none yet; an existing one is kept. */

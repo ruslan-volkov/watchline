@@ -30,7 +30,7 @@ cat > .env.local <<EOF
 # Reload the app (shake → Reload) after changing this file.
 EXPO_PUBLIC_SUPABASE_URL=$api
 EXPO_PUBLIC_SUPABASE_ANON_KEY=$anon
-# Empty on purpose: the app falls back to src/media/mock.ts, so local work needs
+# Empty on purpose: the app falls back to packages/client/src/catalogue/mock.ts, so local work needs
 # no TMDB token.
 EXPO_PUBLIC_TMDB_ACCESS_TOKEN=
 EOF

@@ -1,5 +1,5 @@
-import { type Client, createClient } from '@/lib/createClient';
-import { memoryStorage, replyWith } from '@/lib/fakeSupabase';
+import { type Client, createClient } from '../createClient';
+import { memoryStorage, replyWith } from '../fakeSupabase';
 import { fetchNasWebhookUrl } from './webhookApi';
 
 const realFetch = global.fetch;

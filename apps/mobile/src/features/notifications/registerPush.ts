@@ -3,7 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import type { Client } from '@/lib/createClient';
+import type { Client } from '@watchline/client';
 import type { Track } from '@/lib/events';
 import { attemptPushRegistration, type PushRegistrationResult } from '@watchline/domain';
 

@@ -28,7 +28,7 @@ import {
   useDownloads,
 } from '@/features/nas/useDownloads';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
-import type { EntryChange } from '@/features/watch/api';
+import { type EntryChange, mediaKeys } from '@watchline/client';
 import {
   entryErrorMessage,
   type MarkRef,
@@ -44,7 +44,6 @@ import { askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
-import { mediaKeys } from '@/features/media/mediaKeys';
 import { statusLabels } from '@/theme/statusLabels';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];

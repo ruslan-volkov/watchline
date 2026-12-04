@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 import type { PublicProfile, Tables } from '@watchline/domain';
 
 /**

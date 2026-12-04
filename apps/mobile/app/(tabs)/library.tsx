@@ -19,7 +19,7 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useProgressForEntries } from '@/features/watch/useProgressForEntries';
 import { useWatchEntries } from '@/features/watch/useWatchEntries';
-import { watchKeys } from '@/features/watch/watchKeys';
+import { watchKeys } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';

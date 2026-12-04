@@ -13,16 +13,19 @@ const typescriptTransform = {
   ],
 };
 
+// Node, not jest-expo: the tests prove the package runs without any platform.
+const platformFreePackage = (name) => ({
+  displayName: name,
+  rootDir: `<rootDir>/packages/${name}`,
+  testEnvironment: 'node',
+  transform: typescriptTransform,
+});
+
 module.exports = {
   projects: [
     '<rootDir>/apps/mobile',
-    {
-      // Node, not jest-expo: the tests prove the package runs without any platform.
-      displayName: 'domain',
-      rootDir: '<rootDir>/packages/domain',
-      testEnvironment: 'node',
-      transform: typescriptTransform,
-    },
+    platformFreePackage('domain'),
+    platformFreePackage('client'),
     {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
       displayName: 'functions',

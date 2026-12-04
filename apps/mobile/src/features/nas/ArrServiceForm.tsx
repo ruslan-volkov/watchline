@@ -5,14 +5,16 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  describeArrError,
+  type ArrConfig,
+  type ArrService,
   fetchQualityProfiles,
   fetchRootFolders,
-  testConnection,
   type QualityProfile,
   type RootFolder,
-} from './api';
-import { normalizeUrl, serviceLabels, type ArrConfig, type ArrService } from './config';
+  testConnection,
+} from '@watchline/client';
+import { describeArrError, serviceLabels } from './arrCopy';
+import { normalizeUrl } from './config';
 import { useNasConfig } from './NasConfigContext';
 
 const defaultPorts: Record<ArrService, number> = { radarr: 7878, sonarr: 8989 };

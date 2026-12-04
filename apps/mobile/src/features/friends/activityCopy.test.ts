@@ -1,5 +1,5 @@
 import { activityLine, emptyActivityCopy } from './activityCopy';
-import type { FriendProfile } from './api';
+import type { FriendProfile } from '@watchline/client';
 
 const profile = (activity_visible: boolean): FriendProfile => ({
   id: 'u1',

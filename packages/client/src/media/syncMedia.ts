@@ -1,10 +1,10 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import type { Client } from '@/lib/createClient';
+import type { Client } from '../createClient';
 import type {
   CatalogueErrorKind,
   CatalogueRef,
-} from '../../../../../supabase/functions/sync-media/catalogue';
+} from '../../../../supabase/functions/sync-media/catalogue';
 
 /** What sync-media answers: the copy to use, and whether it was just refreshed. */
 export interface MediaSync {

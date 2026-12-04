@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import type { EntryChange } from './api';
+import { type EntryChange, watchKeys } from '@watchline/client';
 import type { EntryWithMedia } from '@watchline/domain';
-import { watchKeys } from './watchKeys';
 
 /**
  * Writes what a Status-moving action returned into the cache (the entry's Marks, and the
