@@ -26,6 +26,10 @@ jobs:
       - name: Workspace boundaries
         run: npm run check:deps
 
+      # Every tracked file, so one committed with --no-verify can't slip past the hook.
+      - name: File size
+        run: npm run check:size
+
       - name: Typecheck
         run: npm run typecheck
 
