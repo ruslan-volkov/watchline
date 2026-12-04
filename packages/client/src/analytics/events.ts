@@ -22,14 +22,15 @@ export type Surface =
 export type MarkMode = 'next' | 'manual' | 'cascade';
 
 /**
- * The full event vocabulary. `void` means the event carries no properties of
- * its own (the autocaptured person/device/app properties still ride along).
+ * The full event vocabulary. `undefined` means the event carries no properties of
+ * its own (the autocaptured person/device/app properties still ride along), so it
+ * is tracked with its name alone.
  */
 export interface EventProps {
   signed_up: { method: 'email' };
   signed_in: { method: 'email' };
-  signed_out: void;
-  onboarding_completed: void;
+  signed_out: undefined;
+  onboarding_completed: undefined;
 
   entry_added: { media_type: MediaType; status: WatchStatus; tmdb_id: number; source: Surface };
   entry_status_changed: { status: WatchStatus; source: Surface };
@@ -44,8 +45,8 @@ export interface EventProps {
   media_opened: { media_type: MediaType; tmdb_id: number; source: Surface };
   search_performed: { query_length: number; result_count: number };
 
-  friend_request_sent: void;
-  friend_request_accepted: void;
+  friend_request_sent: undefined;
+  friend_request_accepted: undefined;
 
   recommendation_sent: {
     media_type: MediaType;
@@ -54,7 +55,7 @@ export interface EventProps {
     has_message: boolean;
   };
   recommendation_nudged: { has_message: boolean };
-  recommendation_dismissed: void;
+  recommendation_dismissed: undefined;
 
   /** `scope`: what was asked for. `custom_profile`: a quality profile picked by hand. */
   download_requested: {
@@ -79,5 +80,5 @@ export type AnalyticsEvent = keyof EventProps;
 
 /** Records one event. The app supplies it; it does nothing when analytics is off. */
 export type Track = <E extends AnalyticsEvent>(
-  ...args: EventProps[E] extends void ? [event: E] : [event: E, props: EventProps[E]]
+  ...args: EventProps[E] extends undefined ? [event: E] : [event: E, props: EventProps[E]]
 ) => void;

@@ -1,4 +1,4 @@
-import { ArrError, fetchQualityProfiles, fetchRootFolders, testConnection } from './api';
+import { fetchQualityProfiles, fetchRootFolders, testConnection } from './api';
 
 const target = { url: 'http://192.168.1.20:7878', apiKey: 'key' };
 
