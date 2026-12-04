@@ -15,6 +15,10 @@ npm run test:mutation -- --mutate 'packages/domain/src/watch/today.ts'
 
 Incremental mode is on: a run re-tests only the mutants whose code or tests changed and reuses the rest from the cache, so a scoped run's report still lists the other files with their earlier results. For a fresh full measure, delete `reports/stryker-incremental.json` first.
 
+A run fails when the score is below `thresholds.break` in `stryker.config.mjs`.
+
+CI runs the full suite without the cache every Monday, and on demand with `gh workflow run mutation.yml`. The job summary shows the score overall and per package; the `mutation-report` artifact holds the same `reports/mutation/` files this skill reads. Fetch it with `gh run download <run-id> -n mutation-report -D reports/mutation`.
+
 # Reading a mutation report
 
 `npm run test:mutation` writes three files below `reports/`, and `.gitignore` excludes all of them. Read the report, not the cache:
