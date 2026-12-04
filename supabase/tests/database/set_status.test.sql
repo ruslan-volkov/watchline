@@ -1,10 +1,11 @@
 -- Setting a Status by hand and adding a Media: set_status and track_media move the Status
 -- in one transaction (GLOSSARY.md: Status, Completed, Mark), and update_entry can no longer
 -- change it. Tests act as a signed-in user, seed the copy through apply_media_snapshot as
--- production does, and set the clock through `app.now`.
+-- production does, and set the clock through `app.now`. Completed again and Dropped are
+-- tested in set_status_completed_again.test.sql and set_status_dropped.test.sql.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(55);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -233,64 +234,6 @@ select is(
   pg_temp.error_of($$ select public.set_status('00000000-0000-0000-0000-0000000000ff', 'watching') $$),
   'not_synced', 'a Media with no row at all fails with not_synced');
 
--- ============ Completed again on a Completed Series ============
--- Les Copains d'abord: Alice completes it on 2 December, then the Catalogue lists a new
--- Episode in the same Season (no Reopen). Setting Completed again Marks it, as Completed
--- from any other Status would.
-reset role;
-create function pg_temp.copains(p_episodes text) returns void language plpgsql as $$
-begin
-  perform public.apply_media_snapshot(format($json${
-    "tmdb_id": 200006, "media_type": "tv", "title": "Les Copains d'abord",
-    "poster_path": null, "backdrop_path": null, "release_date": "2025-05-01", "run": "ended",
-    "seasons": [{"season_number": 1, "name": "Saison 1", "episodes": [%s]}]}$json$,
-    p_episodes)::jsonb);
-end;
-$$;
-create function pg_temp.copains_id() returns uuid language sql as $$
-  select id from public.media where tmdb_id = 200006 and media_type = 'tv';
-$$;
-set local role service_role;
-select pg_temp.copains($$
-  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
-  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"}$$);
-set local role authenticated;
-select public.set_status(pg_temp.copains_id(), 'completed');
-reset role;
-set local role service_role;
-select pg_temp.copains($$
-  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
-  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"},
-  {"episode_number": 3, "title": "Le voisin", "air_date": "2025-05-15"}$$);
-set local role authenticated;
-select is(
-  (select format('%s marks=%s', e.status,
-            (select count(*) from public.episode_progress p where p.entry_id = e.id))
-     from public.watch_entries e where e.media_id = pg_temp.copains_id()),
-  'completed marks=2', 'a new Episode in the same Season leaves the Series Completed');
-select set_config('app.now', '2026-12-06 12:00:00+00', true);
-create temporary table copains_again on commit drop as
-  select public.set_status(pg_temp.copains_id(), 'completed') as r;
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status') from copains_again),
-  'completed started=2026-12-02 finished=2026-12-02 previous=completed',
-  'Completed again on a Completed Series keeps its dates');
-select is((select pg_temp.marks_of(r) from copains_again), array['S1E1', 'S1E2', 'S1E3'],
-  'Completed again on a Completed Series Marks every numbered Episode not yet Marked');
-reset role;
-set local role service_role;
-select pg_temp.copains($$
-  {"episode_number": 1, "title": "La colocation", "air_date": "2025-05-01"},
-  {"episode_number": 2, "title": "Le loyer", "air_date": "2025-05-08"},
-  {"episode_number": 3, "title": "Le voisin", "air_date": "2025-05-15"},
-  {"episode_number": 4, "title": "Épisode 4", "air_date": null}$$);
-set local role authenticated;
-select is(
-  pg_temp.error_of($$ select public.set_status(pg_temp.copains_id(), 'completed') $$),
-  'not_all_aired: [{"season_number": 1, "episode_number": 4}]',
-  'Completed again still needs every Episode Aired');
-select set_config('app.now', '2026-12-02 03:00:00+00', true);
-
 -- ============ Adding a Media ============
 -- track_media creates the entry with the chosen Status, and leaves a tracked one alone.
 select set_config('app.now', '2026-12-05 12:00:00+00', true);
@@ -370,96 +313,6 @@ select is(
   (select format('%s rating=%s snoozed=%s', status, rating, snoozed)
      from public.watch_entries where id = (select id from comete_entry)),
   'plan_to_watch rating=4.0 snoozed=t', 'the Rating and Paused are saved, the Status untouched');
-
--- ============ Dropped ============
--- Carol's entries. Dropping touches neither date; leaving Dropped follows the rules of the
--- Status it goes to. Unmark leaves a Dropped Series Dropped, and Mark resumes it.
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
-
--- A Movie through every transition to and from Dropped.
-select set_config('app.now', '2026-12-01 12:00:00+00', true);
-select public.set_status((select id from comete), 'watching');
-select set_config('app.now', '2026-12-02 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from comete), 'dropped') as r) x),
-  'dropped started=2026-12-01 finished= previous=watching',
-  'Watching → Dropped keeps started_at');
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from comete), 'plan_to_watch') as r) x),
-  'plan_to_watch started=2026-12-01 finished= previous=dropped',
-  'Dropped → Plan to Watch keeps started_at');
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from comete), 'dropped') as r) x),
-  'dropped started=2026-12-01 finished= previous=plan_to_watch',
-  'Plan to Watch → Dropped touches no date');
-select set_config('app.now', '2026-12-04 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from comete), 'watching') as r) x),
-  'watching started=2026-12-01 finished= previous=dropped',
-  'Dropped → Watching keeps the first started_at');
-select public.set_status((select id from comete), 'dropped');
-select set_config('app.now', '2026-12-05 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from comete), 'completed') as r) x),
-  'completed started=2026-12-01 finished=2026-12-05 previous=dropped',
-  'Dropped → Completed sets finished_at today');
-
--- Bureau 14: Completed on 1 December, then Dropped.
-select set_config('app.now', '2026-12-01 12:00:00+00', true);
-select public.set_status((select id from bureau), 'completed');
-select set_config('app.now', '2026-12-03 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from bureau), 'dropped') as r) x),
-  'dropped started=2026-12-01 finished=2026-12-01 previous=completed',
-  'Completed → Dropped keeps both dates');
-select set_config('app.now', '2026-12-04 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.set_status((select id from bureau), 'dropped') as r) x),
-  'dropped started=2026-12-01 finished=2026-12-01 previous=dropped',
-  'setting Dropped again changes nothing');
-select is(
-  (select pg_temp.entry_of(r) || ' marks=' || array_to_string(pg_temp.marks_of(r), ',')
-     from (select public.unmark_episodes((select id from bureau),
-             '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]') as r) x),
-  'dropped started=2026-12-01 finished=2026-12-01 marks=',
-  'Unmarking leaves a Dropped Series Dropped, with its dates');
-select set_config('app.now', '2026-12-05 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.mark_episodes((select id from bureau),
-             '[{"season_number": 1, "episode_number": 1}]') as r) x),
-  'watching started=2026-12-01 finished= previous=dropped',
-  'a Mark resumes a Dropped Series: Watching, started_at kept, the old finished_at cleared');
-select public.set_status((select id from bureau), 'dropped');
-select set_config('app.now', '2026-12-06 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.mark_episodes((select id from bureau),
-             '[{"season_number": 1, "episode_number": 2}]') as r) x),
-  'completed started=2026-12-01 finished=2026-12-06 previous=dropped',
-  'a Mark that leaves no numbered Episode unmarked takes a Dropped Series to Completed');
-
--- Les Veilleurs: Dropped before ever starting it.
-select set_config('app.now', '2026-12-10 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || coalesce(r->>'previous_status', 'null')
-     from (select public.set_status((select id from veilleurs), 'dropped') as r) x),
-  'dropped started= finished= previous=null',
-  'Dropped on an untracked Media tracks it with no dates');
-select set_config('app.now', '2026-12-11 12:00:00+00', true);
-select is(
-  (select pg_temp.entry_of(r) || ' previous=' || (r->>'previous_status')
-     from (select public.mark_episodes((select id from veilleurs),
-             '[{"season_number": 1, "episode_number": 1}]') as r) x),
-  'watching started=2026-12-11 finished= previous=dropped',
-  'a Mark on a Dropped Series never started sets started_at today');
 
 select * from finish();
 rollback;

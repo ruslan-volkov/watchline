@@ -1,109 +1,9 @@
 name: Agent — Implement A Spec
 
-# ═══════════════════════════════════════════════════════════════════════════
-# THE WHOLE FACTORY, IN ONE FILE
-#
-# Everything before this ran once, on one ticket, because a person put a label
-# on it. This one takes a *spec* that has already been cut into tickets, and
-# works through those tickets on its own until none is left to build — and if
-# nobody ever labels anything, a clock starts it anyway.
-#
-# Two halves, done by two different hands. Keep them apart in your head while
-# you read:
-#
-#   CUTTING — A PERSON, ONCE PER SPEC.  Someone runs the repo's /to-tickets
-#     skill on the spec issue. It proposes the tickets, the person reviews and
-#     approves the breakdown, and it publishes them as the spec's GitHub
-#     sub-issues, ordered by GitHub's native "blocked by" dependencies. This
-#     workflow never writes a ticket. It only reads the ones a person approved.
-#
-#   BUILDING — THIS WORKFLOW, ONCE PER TICKET.  Take the frontier ticket — the
-#     lowest-numbered open sub-issue whose blockers are all closed (merged) —
-#     build it, open a draft PR, then start this workflow again. Finishing one
-#     ticket is what triggers the next. That is the chain, and it is four lines
-#     at the bottom of this file.
-#
-# THE SHAPE, AS A PICTURE
-#
-#   /to-tickets (a person) ──► sub-issues + "blocked by" links on the spec
-#
-#   label / cron / self-dispatch
-#             │
-#             ▼
-#        ┌─────────┐   no sub-issues: stop, ask for /to-tickets
-#        │ survey  ├──────────────────────────────────────────►
-#        └────┬────┘
-#             │ a frontier ticket
-#             ▼
-#        ┌───────────┐
-#        │ implement │ ──► draft PR ──► agent:review
-#        └─────┬─────┘
-#              ▼
-#        ┌───────────────────────────────────────────────┐
-#        │ chain: gh workflow run (this file, again)     │
-#        └───────────────────────────────────────────────┘
-#
-#   `survey` runs every time and decides whether this run builds anything.
-#   The workflow has no memory between runs; the issues on GitHub are the
-#   state. That is the trick — the issues are the program counter.
-#
-# WHAT IT IS POINTED AT
-#
-#   A Watchline spec issue, as /to-spec writes it, whose tickets /to-tickets
-#   has published as its sub-issues. The build agent works each ticket
-#   test-first with the tdd skill (and database-migrations when the schema
-#   changes), and runs the AGENTS.md checks before every commit. Its prompt
-#   sits next to its script in .sandcastle/agent-workflows/implement-spec/.
-#
-#   Label a spec that has no sub-issues yet and the run stops with a notice
-#   asking you to run /to-tickets on it. It does not cut the spec itself.
-#
-# WHEN A TICKET COUNTS AS DONE
-#
-#   When its pull request MERGES, not when it opens. Every ticket builds on a
-#   fresh branch off the default branch, so a ticket that depends on another
-#   needs that one's code merged first. The PR says `Closes #<ticket>`, so the
-#   merge closes the ticket; until then it carries `agent:pr-open` and stays out
-#   of the frontier. The chain therefore builds every ticket it can, then stops
-#   with the rest waiting on a merge — and the next hourly cron tick after
-#   you merge picks the queue up again.
-#
-# WHAT IT NEEDS
-#
-#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. The build agent
-#                               is a Sandcastle script in
-#                               .sandcastle/agent-workflows/implement-spec/.
-#   secrets.FACTORY_PAT       — a fine-grained PAT on this repository with
-#                               Issues, Pull requests, Contents, Workflows and
-#                               Actions, all read/write. Every step that talks
-#                               to GitHub uses it, and only those steps: no
-#                               agent step, and no step that runs code an
-#                               agent wrote, has it in its environment.
-#
-#                               That keeps it out of the agent's way, not out
-#                               of its reach: the agent shares a machine with
-#                               the later PAT steps, unsandboxed. The real
-#                               defence is who can reach the agent at all —
-#                               collaborator-only issues and comments, and
-#                               labels only a collaborator can apply.
-#
-#                               Why one token for everything? Simplicity, and
-#                               because two hops need it anyway. The draft PR:
-#                               by default the built-in GITHUB_TOKEN may not
-#                               open one. The `agent:review` label: one applied
-#                               with the built-in token lands, and starts no
-#                               workflow, so the reviewer would never wake.
-#                               Once a PAT has to be in the room, every other
-#                               call may as well be the same PAT.
-#   secrets.GITHUB_TOKEN      — supplied by Actions, and used for the checkout
-#                               and nothing else. `permissions:` shrinks it to
-#                               match.
-#   The `agent:implement-spec` label. A fresh clone of this repository does
-#     not have it, and no workflow can create the label that starts it. Create
-#     it once (the cron and the button need no label):
-#       gh label create "agent:implement-spec" --color 5319E7 \
-#         --description "Work this spec through the implement-spec queue"
-# ═══════════════════════════════════════════════════════════════════════════
+# Works a spec's tickets through one at a time: survey picks the frontier
+# ticket, implement builds it into a draft PR, chain starts the next run.
+# Why it is built this way, and what it needs (secrets, the
+# `agent:implement-spec` label): .sandcastle/agent-workflows/implement-spec/README.md
 
 on:
   # 1. A person starts the build by labelling the spec issue, once /to-tickets
@@ -111,21 +11,8 @@ on:
   issues:
     types: [labeled]
 
-  # 2. The clock. Once an hour it looks at the spec's tickets and moves them
-  #    on one ticket, whether or not anyone asked. This is the trigger that
-  #    makes the factory a thing that runs rather than a thing you run: the queue
-  #    drains overnight and you read pull requests in the morning. It is also
-  #    what restarts a chain that stopped to wait for a merge (see WHEN A
-  #    TICKET COUNTS AS DONE). With no spec labelled, a tick is one `gh` call
-  #    in a job that exits in seconds.
-  #
-  #    Two honest caveats, because they will bite you on the day:
-  #      • GitHub schedules are best-effort. A cron on a busy hour can land
-  #        several minutes late, and the top of the hour is the worst slot
-  #        there is — hence :17, not :00. Do not stand in front of a camera
-  #        waiting for it.
-  #      • GitHub disables scheduled workflows in a repository with no commits
-  #        for sixty days, and emails the owner. A quiet repo stops on its own.
+  # 2. The clock: once an hour it moves the queue on one ticket. Best-effort,
+  #    hence :17. See "The clock" in the README.
   schedule:
     - cron: "17 * * * *"
 
@@ -144,27 +31,16 @@ on:
 permissions:
   contents: read # the checkout
 
-# One run of this workflow at a time, repo-wide, and never cancelled. The queue
-# is shared state: two runs at once would both pick the same frontier ticket
-# and build it twice. `cancel-in-progress: false` matters just as much — a
-# cron tick must not kill a build that is halfway through.
-#
-# Only the runs that can do something join that group. Every label on every
-# issue starts this workflow, and the factory's own labels do too now that
-# FACTORY_PAT applies them (`agent:in-progress` when it claims a ticket,
-# `agent:blocked` when it parks one). A group holds one running run and one
-# waiting run, and a newcomer replaces the one waiting — so those label runs,
-# left in the group, could bump the chain's next run out of the queue. Every
-# other label gets a throwaway group of its own, and is skipped for free.
+# One run at a time, never cancelled; label runs that can do nothing get a
+# throwaway group. See "One run at a time" in the README.
 concurrency:
   group: ${{ (github.event_name != 'issues' || github.event.label.name == 'agent:implement-spec') && 'agent-implement-spec' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   # ── survey ────────────────────────────────────────────────────────────────
-  # Reads the spec's tickets and decides what this run is. No agent, no
-  # checkout — just `gh` and `jq`, so it is cheap enough to run every hour
-  # forever.
+  # Reads the spec's tickets and decides what this run is: `gh` and `jq`
+  # only. See "The survey job" in the README.
   survey:
     # Label runs are filtered here; cron and dispatch runs carry no label and
     # fall through.
@@ -211,14 +87,8 @@ jobs:
           echo "spec=$spec" >> "$GITHUB_OUTPUT"
           echo "Working spec #$spec"
 
-          # 2. Its tickets: the spec's sub-issues, each with its labels and
-          #    the issues it is blocked by, in one GraphQL call. /to-tickets
-          #    wrote them; this workflow never does. GitHub allows at most 100
-          #    sub-issues per issue, so one page of 100 is all of them. A
-          #    ticket's blockers count as cleared only when every one of them
-          #    is closed — compared against `totalCount`, so a blocker beyond
-          #    the first page still holds the ticket back. A blocker may live
-          #    outside this spec; it must be closed all the same.
+          # 2. Its tickets: the spec's sub-issues, with their labels and
+          #    blockers, in one GraphQL call. See "The survey job" in the README.
           # The $variables below are GraphQL's, not the shell's.
           # shellcheck disable=SC2016
           gh api graphql \
@@ -258,19 +128,9 @@ jobs:
             exit 0
           fi
 
-          # 3. The frontier: open tickets whose blockers are all closed. A
-          #    ticket closes when its pull request merges (`Closes #n`), so
-          #    closed means merged. The lowest issue number goes first.
-          #
-          # `agent:blocked` is the label the implement job puts on a ticket it
-          # could not finish. Such a ticket stays OPEN on purpose — a failure
-          # must not drain silently out of the queue — so without this filter
-          # every cron tick picks the same broken ticket, forever. Parked means
-          # out of the frontier until a person takes the label off.
-          #
-          # `agent:pr-open` is the label it puts on a ticket it built. That
-          # ticket stays open until its pull request merges, and is not built
-          # again in the meantime.
+          # 3. The frontier: open, unblocked, neither `agent:blocked` (parked)
+          #    nor `agent:pr-open` (built). Lowest number first. See "The
+          #    survey job" in the README.
           ticket=$(jq -r '
             [ .[]
               | select(.state == "OPEN")
@@ -317,15 +177,8 @@ jobs:
           echo "mode=implement" >> "$GITHUB_OUTPUT"
 
   # ── implement one ticket ──────────────────────────────────────────────────
-  # Identical in spirit to agent-implement.yml, with one difference that makes
-  # it a queue rather than a one-off: it labels the ticket it built
-  # `agent:pr-open`, which takes it out of the next run's frontier. Its pull
-  # request closes it on merge, and that is what makes the tickets depending
-  # on it buildable.
-  #
-  # Like agent-implement.yml, every run pushes to a branch of its own: the run
-  # id is in the name. A parked ticket that a person puts back in the queue is
-  # built on a new branch, not pushed onto the one the failed run left.
+  # Like agent-implement.yml, but labels the ticket `agent:pr-open` so the
+  # next survey skips it. See "The implement job" in the README.
   implement:
     needs: survey
     if: needs.survey.outputs.mode == 'implement'
@@ -467,10 +320,8 @@ jobs:
       - name: Open the draft PR
         id: ship
         env:
-          # One of the two hops that made FACTORY_PAT necessary: by default
-          # the built-in GITHUB_TOKEN is not allowed to open a pull request,
-          # so `gh pr create` with it fails. This step runs nothing the agent
-          # wrote: it reads the agent's summary as text and hands it to `gh`.
+          # GITHUB_TOKEN may not open a pull request (see the README). This
+          # step runs nothing the agent wrote.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
@@ -501,12 +352,8 @@ jobs:
       - name: Hand the pull request to the reviewer
         if: steps.ship.outputs.shipped == 'true'
         env:
-          # The other hop that made FACTORY_PAT necessary, and the line the
-          # whole chain ends on. agent-review.yml triggers on `pull_request: [labeled]`, and
-          # a label applied with the built-in token does not fire a workflow —
-          # GitHub suppresses that so a workflow cannot trigger itself. With
-          # GITHUB_TOKEN the label lands, the run goes green, and the reviewer
-          # never wakes: the last link in the chain breaks and says nothing.
+          # A label applied with GITHUB_TOKEN starts no workflow, so the
+          # reviewer would never wake. See "The implement job" in the README.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -550,24 +397,8 @@ jobs:
           fi
 
   # ── THE CHAIN ─────────────────────────────────────────────────────────────
-  #
-  # This is the loop. Four lines of `gh` at the end of a run, starting the same
-  # workflow again — which surveys the queue afresh, finds the next frontier
-  # ticket, and builds that one. Nothing schedules the queue and nothing holds
-  # it in memory. Each run ends by asking for the next.
-  #
-  # It runs after `implement`, to take the next ticket.
-  #
-  # It stops when `survey` reports `drained`, `no-tickets` or `no-spec` — that
-  # is, when a run looks at the spec and finds nothing to build. The chain has no counter and no
-  # limit, so an empty queue is genuinely the only brake on it. That is worth
-  # sitting with before you point this at your own repository.
-  #
-  # It re-dispatches after a *failed* ticket too, and that is deliberate: the
-  # implement job parks a ticket it could not finish with `agent:blocked`, and
-  # `survey` skips a parked ticket, so the next run moves on to a different one
-  # instead of rebuilding the failure. Without that filter this `always()` would
-  # be an infinite retry of the same broken ticket, with a cron on top of it.
+  # The loop: start this workflow again for the next ticket. It stops only
+  # when survey finds nothing to build. See "The chain" in the README.
   chain:
     needs: [survey, implement]
     if: |
@@ -580,14 +411,7 @@ jobs:
     steps:
       - name: Start the next ticket
         env:
-          # FACTORY_PAT, like every other call in this file — for simplicity,
-          # not because this hop needs it. `workflow_dispatch` is the one
-          # event the built-in GITHUB_TOKEN *is* allowed to start (with
-          # `actions: write`); it is labels and pushes it cannot. One token
-          # for the whole factory is easier to reason about than two, and
-          # the draft PR and the `agent:review` label above need the PAT
-          # anyway. The cost: the PAT
-          # needs Actions: write for this line.
+          # FACTORY_PAT for simplicity; this hop alone would not need it.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
           SPEC: ${{ needs.survey.outputs.spec }}
