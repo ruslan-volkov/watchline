@@ -36,13 +36,13 @@ describe('requestSeries', () => {
     });
 
     expect(result).toBe('requested');
-    const add = calls.find((c) => c.method === 'POST' && c.path === '/series')!;
-    expect(add.body).toMatchObject({
+    const add = calls.find((c) => c.method === 'POST' && c.path === '/series');
+    expect(add?.body).toMatchObject({
       qualityProfileId: 4,
       rootFolderPath: '/data/media',
       addOptions: { monitor: 'none', searchForMissingEpisodes: false },
     });
-    expect(calls.find((c) => c.path === '/episode/monitor')!.body).toEqual({
+    expect(calls.find((c) => c.path === '/episode/monitor')?.body).toEqual({
       episodeIds: [3],
       monitored: true,
     });
@@ -55,15 +55,21 @@ describe('requestSeries', () => {
   it('monitors only the missing episodes of a season', async () => {
     const calls = fakeArr(known);
     await requestSeries(config, 1, { type: 'season', seasonNumber: 1 });
-    expect(calls.find((c) => c.path === '/episode/monitor')!.body.episodeIds).toEqual([3]);
-    expect(calls.at(-1)!.body).toEqual({ name: 'SeasonSearch', seriesId: 10, seasonNumber: 1 });
+    expect(calls.find((c) => c.path === '/episode/monitor')?.body).toEqual({
+      episodeIds: [3],
+      monitored: true,
+    });
+    expect(calls.at(-1)?.body).toEqual({ name: 'SeasonSearch', seriesId: 10, seasonNumber: 1 });
   });
 
   it('skips specials when asking for the whole series', async () => {
     const calls = fakeArr(known);
     await requestSeries(config, 1, { type: 'series' });
-    expect(calls.find((c) => c.path === '/episode/monitor')!.body.episodeIds).toEqual([3, 4]);
-    expect(calls.at(-1)!.body).toEqual({ name: 'SeriesSearch', seriesId: 10 });
+    expect(calls.find((c) => c.path === '/episode/monitor')?.body).toEqual({
+      episodeIds: [3, 4],
+      monitored: true,
+    });
+    expect(calls.at(-1)?.body).toEqual({ name: 'SeriesSearch', seriesId: 10 });
   });
 
   it('does nothing for an episode already on the NAS', async () => {
@@ -77,7 +83,7 @@ describe('requestSeries', () => {
   it('changes the series profile only when one is picked', async () => {
     const calls = fakeArr(known);
     await requestSeries(config, 1, { type: 'season', seasonNumber: 2 }, 9);
-    expect(calls.find((c) => c.path === '/series/editor')!.body).toEqual({
+    expect(calls.find((c) => c.path === '/series/editor')?.body).toEqual({
       seriesIds: [10],
       qualityProfileId: 9,
     });
@@ -128,7 +134,7 @@ describe('getSeriesStates', () => {
       return [{ episodeId: 3, status: 'downloading', size: 100, sizeleft: 50 }];
     });
 
-    const states = (await getSeriesStates(config, 1))!;
+    const states = await getSeriesStates(config, 1);
 
     expect(states).toEqual({
       '1x1': { kind: 'downloaded' },

@@ -66,6 +66,7 @@ export function SkeletonList({ count = 5 }: { count?: number }) {
   return (
     <View accessibilityLabel="Chargement" accessible>
       {Array.from({ length: count }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: identical placeholders that never reorder; the index is their identity.
         <SkeletonRow key={i} />
       ))}
     </View>
