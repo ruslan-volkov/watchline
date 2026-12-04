@@ -1,10 +1,4 @@
-import {
-  ArrError,
-  describeArrError,
-  fetchQualityProfiles,
-  fetchRootFolders,
-  testConnection,
-} from './api';
+import { ArrError, fetchQualityProfiles, fetchRootFolders, testConnection } from './api';
 
 const target = { url: 'http://192.168.1.20:7878', apiKey: 'key' };
 
@@ -77,18 +71,5 @@ describe('lookups', () => {
   it('keeps only the path of root folders', async () => {
     reply({ body: [{ id: 1, path: '/data/media/movies', freeSpace: 123 }] });
     expect(await fetchRootFolders(target)).toEqual([{ path: '/data/media/movies' }]);
-  });
-});
-
-describe('describeArrError', () => {
-  it('names the service and says what to do', () => {
-    expect(describeArrError(new ArrError('unauthorized'), 'sonarr')).toContain('Sonarr');
-    expect(describeArrError(new ArrError('wrong-app', 'Sonarr'), 'radarr')).toBe(
-      'Cette adresse répond comme Sonarr, pas comme Radarr.',
-    );
-  });
-
-  it('does not leak a foreign error’s message', () => {
-    expect(describeArrError(new Error('secret'), 'radarr')).not.toContain('secret');
   });
 });

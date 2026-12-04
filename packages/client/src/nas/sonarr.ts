@@ -1,5 +1,5 @@
 import { ArrError, arrFetch, resolveTargets } from './api';
-import type { ArrConfig } from './config';
+import type { ArrConfig } from './arrConfig';
 import type { RequestResult } from './radarr';
 import {
   type DownloadState,

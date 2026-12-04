@@ -18,7 +18,7 @@ export * from './media/mediaKeys';
 export * from './media/searchKeys';
 export * from './media/syncMedia';
 export * from './nas/api';
-export * from './nas/config';
+export * from './nas/arrConfig';
 export * from './nas/nasKeys';
 export * from './nas/radarr';
 export * from './nas/sonarr';

@@ -7,14 +7,13 @@ import { useTheme } from '@/contexts/ThemeContext';
 import {
   type ArrConfig,
   type ArrService,
-  describeArrError,
   fetchQualityProfiles,
   fetchRootFolders,
   type QualityProfile,
   type RootFolder,
-  serviceLabels,
   testConnection,
 } from '@watchline/client';
+import { describeArrError, serviceLabels } from './arrCopy';
 import { normalizeUrl } from './config';
 import { useNasConfig } from './NasConfigContext';
 

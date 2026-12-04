@@ -2,8 +2,6 @@ export type ArrService = 'radarr' | 'sonarr';
 
 export const SERVICES: ArrService[] = ['radarr', 'sonarr'];
 
-export const serviceLabels: Record<ArrService, string> = { radarr: 'Radarr', sonarr: 'Sonarr' };
-
 export interface ArrConfig {
   url: string;
   apiKey: string;

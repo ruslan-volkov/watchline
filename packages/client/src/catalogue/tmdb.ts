@@ -13,22 +13,6 @@ const IMG = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP = 'https://image.tmdb.org/t/p/w780';
 const LANG = 'fr-FR';
 
-async function tmdbGet<T>(
-  token: string,
-  path: string,
-  params: Record<string, string> = {},
-): Promise<T> {
-  const url = new URL(`${BASE}${path}`);
-  url.searchParams.set('language', LANG);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-
-  const res = await fetch(url.toString(), {
-    headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
-  });
-  if (!res.ok) throw new Error(`TMDB ${res.status} on ${path}`);
-  return res.json() as Promise<T>;
-}
-
 function posterUrl(path: string | null | undefined): string | null {
   return path ? `${IMG}${path}` : null;
 }
@@ -87,8 +71,17 @@ function toEpisode(e: TmdbEpisode | null | undefined): EpisodeInfo | null {
 
 /** Real TMDB implementation of the app's MediaProvider seam, reading with `token`. */
 export function createTmdbMediaProvider(token: string): MediaProvider {
-  const tmdb = <T>(path: string, params?: Record<string, string>) =>
-    tmdbGet<T>(token, path, params);
+  async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+    const url = new URL(`${BASE}${path}`);
+    url.searchParams.set('language', LANG);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+
+    const res = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`TMDB ${res.status} on ${path}`);
+    return res.json() as Promise<T>;
+  }
 
   return {
     async search(query: string): Promise<MediaSummary[]> {

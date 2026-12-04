@@ -3,7 +3,6 @@ import { useState } from 'react';
 
 import {
   ArrError,
-  describeArrError,
   fetchQualityProfiles,
   getMovieState,
   getSeriesStates,
@@ -18,6 +17,7 @@ import {
 } from '@watchline/client';
 import { useAnalytics } from '@/lib/clientContext';
 import { mediaProvider } from '@/media/provider';
+import { describeArrError } from './arrCopy';
 import {
   type DownloadState,
   isInFlight,

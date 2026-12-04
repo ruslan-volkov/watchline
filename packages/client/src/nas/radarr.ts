@@ -1,5 +1,5 @@
 import { ArrError, arrFetch, resolveTargets } from './api';
-import type { ArrConfig } from './config';
+import type { ArrConfig } from './arrConfig';
 import { type DownloadState, NONE, type QueueItem, stateFromQueueItem } from '@watchline/domain';
 
 export type RequestResult = 'requested' | 'already-downloaded';
