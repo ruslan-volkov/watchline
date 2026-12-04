@@ -119,8 +119,8 @@ return <RatingSheet key={entry.id} entry={entry} />;
 
 When the server trims, lowercases or measures a value before it stores it,
 the client applies the same rule before it compares or counts. Put the
-function in `apps/mobile/src/lib/` or the feature's folder, and import it from both the
-app and `supabase/functions/` where the server side is TypeScript. A
+function in `packages/domain` and import it from `@watchline/domain`; where the server
+side is an Edge Function, it keeps its own copy (docs/adr/0009). A
 **Username** is unique regardless of case, so the client lowercases before it
 checks one.
 
