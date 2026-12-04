@@ -29,9 +29,9 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `tdd` to build the ticket;
-   - merges the integration branch tip into its own branch before reporting done
+   - rebases its branch onto the integration branch tip before reporting done (`git rebase <integration branch>`), never merging the integration branch into its own
 
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
+5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**, as a merge commit: `git merge --no-ff <ticket branch> -m "Merge #<ticket>: <ticket title>"`. If the branch no longer applies cleanly, rebase it onto the integration branch tip first. Never rebase the integration branch itself: if the default branch moves during the spec, merge the default branch into the integration branch.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
@@ -39,6 +39,6 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 8. Once the code-review fixes merge, run `npm run test:e2e` on the integration branch. When flows fail, hand them to a fresh **implementer subagent** with the failing flow paths and the Maestro output; it checks its fix with `npm run test:e2e -- <flow paths>`. After each fix merges, run the whole suite again. Done when one full run passes on the integration branch tip.
 
-9. If a draft PR exists, mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+9. If a draft PR exists, mark it ready for review. It merges to the default branch with a merge commit, never a squash (see `docs/adr/0010-the-implement-spec-workflow-runs-one-ticket-at-a-time-on-one-token.md`). Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
 10. Clean up all **implementer subagent** worktrees.
