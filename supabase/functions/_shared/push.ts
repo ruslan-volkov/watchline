@@ -11,17 +11,27 @@ import {
   type PushTicket,
   type Recipient,
 } from './notify.ts';
+import { readInPages } from './pages.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
-/** Reads recipients through push_recipients and forgets devices through forget_push_tokens (0022). Needs a service-role client. */
+/**
+ * Reads recipients through push_recipients and forgets devices through forget_push_tokens
+ * (0022). Needs a service-role client. A page of users can own more devices than the Data
+ * API answers at once, so the devices are read a range at a time.
+ */
 export function supabaseStore(admin: SupabaseClient): PushStore {
   return {
-    async recipients(userIds, kind) {
-      const { data, error } = await admin.rpc('push_recipients', { user_ids: userIds, kind });
-      if (error) throw new Error(`push_recipients failed: ${error.message}`);
-      return (data ?? []) as Recipient[];
-    },
+    recipients: (userIds, kind) =>
+      readInPages(async (from, to) => {
+        const { data, error } = await admin
+          .rpc('push_recipients', { user_ids: userIds, kind })
+          .order('user_id')
+          .order('token')
+          .range(from, to);
+        if (error) throw new Error(`push_recipients failed: ${error.message}`);
+        return (data ?? []) as Recipient[];
+      }),
     async forget(tokens) {
       const { data, error } = await admin.rpc('forget_push_tokens', { tokens });
       if (error) throw new Error(`forget_push_tokens failed: ${error.message}`);
