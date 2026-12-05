@@ -516,6 +516,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      digest_due_users: {
+        Args: { after?: string; page_size?: number }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      digest_items: {
+        Args: { p_users: string[] }
+        Returns: {
+          backdrop_path: string
+          date: string
+          entry_id: string
+          episode_number: number
+          episode_title: string
+          kind: Database["public"]["Enums"]["timeline_item_kind"]
+          media_id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string
+          season_number: number
+          title: string
+          tmdb_id: number
+          user_id: string
+        }[]
+      }
       due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       mark_episodes: {
@@ -575,6 +599,23 @@ export type Database = {
         }
         Returns: Json
       }
+      timeline_items: {
+        Args: never
+        Returns: {
+          backdrop_path: string
+          date: string
+          entry_id: string
+          episode_number: number
+          episode_title: string
+          kind: Database["public"]["Enums"]["timeline_item_kind"]
+          media_id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string
+          season_number: number
+          title: string
+          tmdb_id: number
+        }[]
+      }
       track_media: {
         Args: {
           p_media_id: string
@@ -602,6 +643,7 @@ export type Database = {
         | "recommendation"
         | "download"
       theme_pref: "system" | "light" | "dark"
+      timeline_item_kind: "release" | "premiere" | "episode"
       watch_status: "plan_to_watch" | "watching" | "completed" | "dropped"
     }
     CompositeTypes: {
@@ -744,6 +786,7 @@ export const Constants = {
         "download",
       ],
       theme_pref: ["system", "light", "dark"],
+      timeline_item_kind: ["release", "premiere", "episode"],
       watch_status: ["plan_to_watch", "watching", "completed", "dropped"],
     },
   },

@@ -16,4 +16,6 @@ export * from './watch/mediaCopy';
 export * from './watch/nowWatchingCard';
 export * from './watch/pausedEntries';
 export * from './watch/seriesProgress';
+export * from './watch/timeline';
+export * from './watch/timelineMarks';
 export * from './watch/today';

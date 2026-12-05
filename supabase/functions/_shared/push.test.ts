@@ -1,0 +1,81 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { Recipient } from './notify';
+import { READ_PAGE_SIZE } from './pages';
+import { supabaseStore } from './push';
+
+/**
+ * A client whose push_recipients holds `rows` and answers at most `maxRows` of them per
+ * request, as the Data API does; records each call's function, arguments, order and range.
+ */
+function stubClient(rows: Recipient[], maxRows = 1000, error: { message: string } | null = null) {
+  const calls: { fn: string; args: unknown; order: string[]; range?: [number, number] }[] = [];
+  const client = {
+    rpc(fn: string, args: unknown) {
+      const call: (typeof calls)[number] = { fn, args, order: [] };
+      calls.push(call);
+      const query = {
+        order(column: string) {
+          call.order.push(column);
+          return query;
+        },
+        range(from: number, to: number) {
+          call.range = [from, to];
+          return query;
+        },
+        // biome-ignore lint/suspicious/noThenProperty: a stand-in for supabase-js's thenable query.
+        then(resolve: (answer: unknown) => void) {
+          const [from, to] = call.range ?? [0, rows.length - 1];
+          const data = rows.slice(from, Math.min(to + 1, from + maxRows));
+          resolve(error ? { data: null, error } : { data, error: null });
+        },
+      };
+      return query;
+    },
+  };
+  return { client: client as unknown as SupabaseClient, calls };
+}
+
+const devices = (count: number): Recipient[] =>
+  Array.from({ length: count }, (_, i) => ({
+    user_id: `user-${String(Math.floor(i / 10)).padStart(3, '0')}`,
+    token: `token-${String(i).padStart(5, '0')}`,
+  }));
+
+describe('supabaseStore: recipients', () => {
+  it('reads every device of 120 users with ten devices each, past the 1000-row cap', async () => {
+    const all = devices(1200);
+    const { client } = stubClient(all);
+
+    await expect(supabaseStore(client).recipients(['user-000'], 'digest')).resolves.toEqual(all);
+  });
+
+  it('reads push_recipients one bounded range at a time, in a stable order', async () => {
+    const { client, calls } = stubClient(devices(READ_PAGE_SIZE + 1));
+
+    await supabaseStore(client).recipients(['user-000', 'user-001'], 'digest');
+
+    expect(calls).toEqual([
+      {
+        fn: 'push_recipients',
+        args: { user_ids: ['user-000', 'user-001'], kind: 'digest' },
+        order: ['user_id', 'token'],
+        range: [0, READ_PAGE_SIZE - 1],
+      },
+      {
+        fn: 'push_recipients',
+        args: { user_ids: ['user-000', 'user-001'], kind: 'digest' },
+        order: ['user_id', 'token'],
+        range: [READ_PAGE_SIZE, 2 * READ_PAGE_SIZE - 1],
+      },
+    ]);
+  });
+
+  it('throws when a range cannot be read', async () => {
+    const { client } = stubClient([], 1000, { message: 'timeout' });
+
+    await expect(supabaseStore(client).recipients(['user-000'], 'digest')).rejects.toThrow(
+      'push_recipients failed: timeout',
+    );
+  });
+});

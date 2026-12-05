@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
   const digest = createDigest({ store: supabaseDigestStore(admin), notify: notifier(admin) });
 
   try {
-    return json(await digest(new Date()));
+    return json(await digest());
   } catch (error) {
     console.error('daily-digest: failed', error);
     return json({ error: (error as Error).message }, 500);

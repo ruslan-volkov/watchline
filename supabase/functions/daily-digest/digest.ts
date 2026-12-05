@@ -1,72 +1,52 @@
-// The Daily Digest: who is due this hour, which of their titles are out today, and the
-// wording. Kept free of Deno APIs so Jest can test it; the Supabase adapter is ./store.ts.
+// The Daily Digest: the message of each due user, sent a page at a time. Kept free of Deno
+// APIs so Jest can test it; the Supabase adapter is ./store.ts.
 //
-// Air Dates and Release Dates come from the copy of the Catalogue, never from TMDB: the
-// nightly sync (0027, 02:00 UTC) keeps the copy fresh. The digest itself stays hourly and
-// matches each user's local digest hour, so a digest due before 02:00 UTC (01:00 in Paris
-// in winter) reads the previous night's copy.
+// The database decides everything else. Who is due this hour is digest_due_users (0033);
+// what is out today for them is digest_items (0036): exactly their Timeline's
+// « Aujourd'hui », "today" being their own day. Both are read once per page of users, and
+// each read is itself bounded (./store.ts, ../_shared/pages.ts).
 //
-// Which titles it picks is unchanged from the TMDB version, "today" included (the UTC
-// date). Aligning it with the Timeline's « Aujourd'hui » belongs to the Agenda work.
+// Dates come from the copy of the Catalogue, which the nightly sync refreshes at 02:00 UTC
+// (0027). A Digest due before then (01:00 in Paris in winter) reads the previous night's
+// copy.
 
 import type { Notify, NotifyResult, PushText } from '../_shared/notify.ts';
 
-export interface DigestProfile {
-  id: string;
-  /** A `time` value like "09:00:00"; 09:00 when null. */
-  digestTime: string | null;
-  /** IANA time zone; Paris when missing or invalid. */
-  timezone: string | null;
-}
+/**
+ * The kind of a Timeline item: the `timeline_item_kind` enum (0034), copied here
+ * (docs/adr/0009).
+ */
+export type TimelineItemKind = 'release' | 'premiere' | 'episode';
 
-export interface DigestMedia {
-  id: string;
-  mediaType: 'movie' | 'tv';
+/** One title out today, as digest_items() returns it. */
+export interface DigestItem {
+  kind: TimelineItemKind;
   title: string;
-  releaseDate: string | null;
-}
-
-export interface DigestEntry {
-  userId: string;
-  status: string;
-  media: DigestMedia | null;
 }
 
 /** Where the Digest reads. Every method throws when it can't read. */
 export interface DigestStore {
-  profiles(): Promise<DigestProfile[]>;
-  /** The given users the Digest can reach: switch on and at least one device. */
-  reachable(userIds: string[]): Promise<string[]>;
-  entries(userIds: string[]): Promise<DigestEntry[]>;
-  /** The given Series that have an Episode with an Air Date of `day` in the copy. */
-  seriesAiringOn(mediaIds: string[], day: string): Promise<string[]>;
+  /**
+   * Up to `pageSize` users due now, in id order, after the user `after` (from the start
+   * when null). Due: Digest on, a device, and their local hour now is their Digest hour.
+   */
+  dueUsers(after: string | null, pageSize: number): Promise<string[]>;
+  /**
+   * Each user's titles out today, in their own time zone, by user. A user with nothing out
+   * has no key.
+   */
+  items(userIds: string[]): Promise<Record<string, DigestItem[]>>;
 }
 
 const NOTHING: NotifyResult = { sent: 0, failed: 0, forgotten: 0 };
 
-function hourIn(date: Date, zone: string): number {
-  const h = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hour: '2-digit',
-    hour12: false,
-  }).format(date);
-  return Number(h) % 24;
-}
-
-/** Hour (0-23) at `date` in `tz`; Paris when the zone is missing or invalid. */
-function hourInTz(date: Date, tz: string | null): number {
-  try {
-    return hourIn(date, tz || 'Europe/Paris');
-  } catch (_e) {
-    return hourIn(date, 'Europe/Paris');
-  }
-}
-
-function digestHour(t: string | null): number {
-  return t ? Number(t.slice(0, 2)) % 24 : 9;
-}
-
-function wording(titles: string[]): PushText {
+/**
+ * The Digest's French title and body: up to three titles, otherwise two and « +N », an
+ * Episode suffixed « (nouvel épisode) ». Null when nothing is out: no Digest.
+ */
+export function digestMessage(items: DigestItem[]): PushText | null {
+  if (items.length === 0) return null;
+  const titles = items.map((i) => (i.kind === 'episode' ? `${i.title} (nouvel épisode)` : i.title));
   const body =
     titles.length <= 3
       ? titles.join(', ')
@@ -76,51 +56,47 @@ function wording(titles: string[]): PushText {
   return { title, body };
 }
 
-/** Sends the Digest to every user due at `now`. Throws when a read fails, before sending anything. */
-export function createDigest({ store, notify }: { store: DigestStore; notify: Notify }) {
-  return async function digest(now: Date): Promise<NotifyResult> {
-    const today = now.toISOString().slice(0, 10);
+/** Users per page: one digest_items read and one notify() for each. */
+export const DIGEST_PAGE_SIZE = 200;
 
-    const dueIds = (await store.profiles())
-      .filter((p) => hourInTz(now, p.timezone) === digestHour(p.digestTime))
-      .map((p) => p.id);
-    if (dueIds.length === 0) return NOTHING;
+/**
+ * Sends the Digest to every user due now, a page at a time. Throws when a read fails; the
+ * pages already sent stay sent.
+ */
+export function createDigest({
+  store,
+  notify,
+  pageSize = DIGEST_PAGE_SIZE,
+}: {
+  store: DigestStore;
+  notify: Notify;
+  pageSize?: number;
+}) {
+  return async function digest(): Promise<NotifyResult> {
+    const total: NotifyResult = { ...NOTHING };
 
-    // Only users the Digest can reach are worth reading entries for. notify() asks again
-    // when sending.
-    const userIds = [...new Set(await store.reachable(dueIds))];
-    if (userIds.length === 0) return NOTHING;
+    let after: string | null = null;
+    for (;;) {
+      const page = await store.dueUsers(after, pageSize);
+      if (page.length === 0) break;
 
-    const entries = await store.entries(userIds);
-    const watchingSeries = [
-      ...new Set(
-        entries
-          .filter((e) => e.status === 'watching' && e.media?.mediaType === 'tv')
-          .map((e) => (e.media as DigestMedia).id),
-      ),
-    ];
-    const airing = new Set(
-      watchingSeries.length > 0 ? await store.seriesAiringOn(watchingSeries, today) : [],
-    );
-
-    const perUser: Record<string, PushText> = {};
-    for (const uid of userIds) {
-      const titles: string[] = [];
-      for (const e of entries.filter((x) => x.userId === uid)) {
-        const m = e.media;
-        if (!m) continue;
-        if (m.mediaType === 'movie' && e.status === 'plan_to_watch' && m.releaseDate === today) {
-          titles.push(m.title);
-        }
-        if (m.mediaType === 'tv' && e.status === 'watching' && airing.has(m.id)) {
-          titles.push(`${m.title} (nouvel épisode)`);
-        }
+      const items = await store.items(page);
+      const perUser: Record<string, PushText> = {};
+      for (const uid of page) {
+        const text = digestMessage(items[uid] ?? []);
+        if (text) perUser[uid] = text;
       }
-      if (titles.length > 0) perUser[uid] = wording(titles);
-    }
+      const recipients = Object.keys(perUser);
+      if (recipients.length > 0) {
+        const sent = await notify(recipients, 'digest', { perUser });
+        total.sent += sent.sent;
+        total.failed += sent.failed;
+        total.forgotten += sent.forgotten;
+      }
 
-    const recipients = Object.keys(perUser);
-    if (recipients.length === 0) return NOTHING;
-    return notify(recipients, 'digest', { perUser });
+      if (page.length < pageSize) break;
+      after = page[page.length - 1];
+    }
+    return total;
   };
 }
