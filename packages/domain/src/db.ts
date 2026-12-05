@@ -522,6 +522,23 @@ export type Database = {
           user_id: string
         }[]
       }
+      digest_items: {
+        Args: { p_user: string }
+        Returns: {
+          backdrop_path: string
+          date: string
+          entry_id: string
+          episode_number: number
+          episode_title: string
+          kind: string
+          media_id: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string
+          season_number: number
+          title: string
+          tmdb_id: number
+        }[]
+      }
       due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       mark_episodes: {

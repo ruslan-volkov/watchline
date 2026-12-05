@@ -2,25 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseDigestStore } from './store';
 
-/** A client whose every query and rpc answers `answer`, and that records the tables and functions it read. */
+/** A client whose every rpc answers `answer`, and that records the functions it called. */
 function stubClient(answer: { data: unknown; error: { message: string } | null }) {
-  const tables: string[] = [];
   const rpcs: unknown[][] = [];
-  const query: Record<string, unknown> = {};
-  for (const method of ['select', 'in', 'eq']) query[method] = () => query;
-  // biome-ignore lint/suspicious/noThenProperty: a PostgREST query is awaited as a thenable.
-  query.then = (resolve: (v: unknown) => unknown) => Promise.resolve(answer).then(resolve);
   const client = {
-    from: (table: string) => {
-      tables.push(table);
-      return query;
-    },
     rpc: async (fn: string, args: unknown) => {
       rpcs.push([fn, args]);
       return answer;
     },
   };
-  return { client: client as unknown as SupabaseClient, tables, rpcs };
+  return { client: client as unknown as SupabaseClient, rpcs };
 }
 
 describe('supabaseDigestStore', () => {
@@ -29,8 +20,7 @@ describe('supabaseDigestStore', () => {
 
   it.each([
     ['due users', () => store.dueUsers(null, 200)],
-    ['watch entries', () => store.entries('alice')],
-    ['episodes', () => store.seriesAiringOn(['veilleurs'], '2026-12-01')],
+    ['digest items', () => store.items('alice')],
   ])('throws when reading %s fails', async (what, read) => {
     await expect(read()).rejects.toThrow(`${what}`);
   });
@@ -42,12 +32,19 @@ describe('supabaseDigestStore', () => {
     expect(rpcs).toEqual([['digest_due_users', { after: 'aaron', page_size: 200 }]]);
   });
 
-  it('reads Air Dates from the copy', async () => {
-    const { client, tables } = stubClient({ data: [{ media_id: 'veilleurs' }], error: null });
+  it("reads a user's titles of today from digest_items", async () => {
+    const { client, rpcs } = stubClient({
+      data: [
+        { kind: 'episode', title: 'Les Veilleurs', media_id: 'veilleurs' },
+        { kind: 'release', title: 'Comète', media_id: 'comete' },
+      ],
+      error: null,
+    });
 
-    await expect(
-      supabaseDigestStore(client).seriesAiringOn(['veilleurs', 'bureau'], '2026-12-01'),
-    ).resolves.toEqual(['veilleurs']);
-    expect(tables).toEqual(['episodes']);
+    await expect(supabaseDigestStore(client).items('alice')).resolves.toEqual([
+      { kind: 'episode', title: 'Les Veilleurs' },
+      { kind: 'release', title: 'Comète' },
+    ]);
+    expect(rpcs).toEqual([['digest_items', { p_user: 'alice' }]]);
   });
 });
