@@ -1,16 +1,10 @@
-// Where the Digest reads, in Supabase. Needs a service-role client: it reads every user's
-// profile and entries, and the copy of the Catalogue (SELECT granted in 0023 and 0024).
+// Where the Digest reads, in Supabase. Needs a service-role client: it calls
+// digest_due_users (0033), reads due users' entries, and the copy of the Catalogue (SELECT
+// granted in 0023 and 0024).
 // Every read checks its error and throws, so a failed read never looks like "nothing out".
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import { supabaseStore } from '../_shared/push.ts';
-import type { DigestEntry, DigestProfile, DigestStore } from './digest.ts';
-
-interface ProfileRow {
-  id: string;
-  digest_time: string | null;
-  timezone: string | null;
-}
+import type { DigestEntry, DigestStore } from './digest.ts';
 
 interface EntryRow {
   user_id: string;
@@ -25,28 +19,19 @@ interface EntryRow {
 
 export function supabaseDigestStore(admin: SupabaseClient): DigestStore {
   return {
-    async profiles(): Promise<DigestProfile[]> {
-      const { data, error } = await admin.from('profiles').select('id, digest_time, timezone');
-      if (error) throw new Error(`reading profiles failed: ${error.message}`);
-      return ((data ?? []) as ProfileRow[]).map((p) => ({
-        id: p.id,
-        digestTime: p.digest_time,
-        timezone: p.timezone,
-      }));
+    async dueUsers(after, pageSize) {
+      const { data, error } = await admin.rpc('digest_due_users', {
+        after,
+        page_size: pageSize,
+      });
+      if (error) throw new Error(`reading due users failed: ${error.message}`);
+      return ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
     },
-    async reachable(userIds) {
-      try {
-        const recipients = await supabaseStore(admin).recipients(userIds, 'digest');
-        return recipients.map((r) => r.user_id);
-      } catch (error) {
-        throw new Error(`reading recipients failed: ${(error as Error).message}`);
-      }
-    },
-    async entries(userIds): Promise<DigestEntry[]> {
+    async entries(userId): Promise<DigestEntry[]> {
       const { data, error } = await admin
         .from('watch_entries')
         .select('user_id, status, media(id, media_type, title, release_date)')
-        .in('user_id', userIds);
+        .eq('user_id', userId);
       if (error) throw new Error(`reading watch entries failed: ${error.message}`);
       return ((data ?? []) as unknown as EntryRow[]).map((e) => ({
         userId: e.user_id,

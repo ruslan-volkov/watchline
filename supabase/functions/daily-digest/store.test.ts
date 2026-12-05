@@ -2,9 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseDigestStore } from './store';
 
-/** A client whose every query and rpc answers `answer`, and that records the tables it read. */
+/** A client whose every query and rpc answers `answer`, and that records the tables and functions it read. */
 function stubClient(answer: { data: unknown; error: { message: string } | null }) {
   const tables: string[] = [];
+  const rpcs: unknown[][] = [];
   const query: Record<string, unknown> = {};
   for (const method of ['select', 'in', 'eq']) query[method] = () => query;
   // biome-ignore lint/suspicious/noThenProperty: a PostgREST query is awaited as a thenable.
@@ -14,9 +15,12 @@ function stubClient(answer: { data: unknown; error: { message: string } | null }
       tables.push(table);
       return query;
     },
-    rpc: async () => answer,
+    rpc: async (fn: string, args: unknown) => {
+      rpcs.push([fn, args]);
+      return answer;
+    },
   };
-  return { client: client as unknown as SupabaseClient, tables };
+  return { client: client as unknown as SupabaseClient, tables, rpcs };
 }
 
 describe('supabaseDigestStore', () => {
@@ -24,12 +28,18 @@ describe('supabaseDigestStore', () => {
   const store = supabaseDigestStore(failing);
 
   it.each([
-    ['profiles', () => store.profiles()],
-    ['recipients', () => store.reachable(['alice'])],
-    ['watch entries', () => store.entries(['alice'])],
+    ['due users', () => store.dueUsers(null, 200)],
+    ['watch entries', () => store.entries('alice')],
     ['episodes', () => store.seriesAiringOn(['veilleurs'], '2026-12-01')],
   ])('throws when reading %s fails', async (what, read) => {
     await expect(read()).rejects.toThrow(`${what}`);
+  });
+
+  it('reads one page of due users from digest_due_users', async () => {
+    const { client, rpcs } = stubClient({ data: [{ user_id: 'alice' }], error: null });
+
+    await expect(supabaseDigestStore(client).dueUsers('aaron', 200)).resolves.toEqual(['alice']);
+    expect(rpcs).toEqual([['digest_due_users', { after: 'aaron', page_size: 200 }]]);
   });
 
   it('reads Air Dates from the copy', async () => {

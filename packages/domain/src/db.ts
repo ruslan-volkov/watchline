@@ -516,6 +516,12 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      digest_due_users: {
+        Args: { after?: string; page_size?: number }
+        Returns: {
+          user_id: string
+        }[]
+      }
       due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
       mark_episodes: {
