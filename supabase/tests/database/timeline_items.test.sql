@@ -4,7 +4,7 @@
 -- apply_media_snapshot as production does, and the clock is pinned through `app.now`.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000007a', 'alice@test.local'),
@@ -192,11 +192,19 @@ set local role anon;
 select throws_ok('select * from public.timeline_items()', '42501', null, 'anon cannot call it');
 reset role;
 
+-- Alice and Bob are friends, and Alice's activity is visible: the policies let Bob read her
+-- Watch Entries and Marks, but her items are still not his.
+insert into public.friendships (user_id, friend_id, status) values
+  ('00000000-0000-0000-0000-00000000007a', '00000000-0000-0000-0000-00000000007b', 'accepted');
+
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000007b","role":"authenticated"}', true);
 set local role authenticated;
+select ok(exists (select 1 from public.watch_entries
+                   where user_id = '00000000-0000-0000-0000-00000000007a'),
+  'Bob can read his friend Alice''s Watch Entries');
 select is((select string_agg(t.title, ', ') from public.timeline_items() t), 'Le film de Bob',
-  'Bob sees only his own items');
+  'Bob sees only his own items, not his visible friend''s');
 reset role;
 
 select * from finish();
