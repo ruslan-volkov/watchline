@@ -45,6 +45,7 @@ export * from './watch/useMedia';
 export * from './watch/useNowWatching';
 export * from './watch/useProgressForEntries';
 export * from './watch/useRevalidateCopy';
+export * from './watch/useTimelineItems';
 export * from './watch/useSettleEntryChange';
 export * from './watch/useToday';
 export * from './watch/useTrack';

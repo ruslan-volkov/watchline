@@ -198,3 +198,41 @@ describe('seriesProgress: Specials and Episodes the copy no longer lists', () =>
     );
   });
 });
+
+/**
+ * The Next Episode cases timeline_items() is tested on (supabase/tests/database/
+ * timeline_items.test.sql), on the same copy and day: the two rules must agree.
+ */
+describe('seriesProgress: the Next Episode, as timeline_items() decides it', () => {
+  const SQL_TODAY = '2026-12-01';
+  const copy = series([
+    season(0, [ep(0, 1, '2026-12-01')]),
+    season(1, [ep(1, 1, '2026-11-01'), ep(1, 2, '2026-11-08'), ep(1, 3, '2026-12-02')]),
+    season(2, [ep(2, 1, '2026-12-20'), ep(2, 2, null)]),
+  ]);
+  const next = (given: MarkRef[]) => {
+    const e = seriesProgress(copy, given, SQL_TODAY).nextEpisode;
+    return e ? `${label(e)} ${e.airDate ?? 'undated'}` : null;
+  };
+  const all = marks([1, 1], [1, 2], [1, 3], [2, 1], [2, 2]);
+
+  it.each([
+    ['nothing Marked: the first Episode', marks(), 'S1E1 2026-11-01'],
+    ['behind: the Next Episode, not the one airing tomorrow', marks([1, 1]), 'S1E2 2026-11-08'],
+    ['up to date: the Episode still to air', marks([1, 1], [1, 2]), 'S1E3 2026-12-02'],
+    ['a skipped Episode does not come back, in a later Season', marks([1, 3]), 'S2E1 2026-12-20'],
+    ['a Next Episode with no Air Date', marks([1, 1], [2, 1]), 'S2E2 undated'],
+    ['a Special does not move it', marks([0, 1]), 'S1E1 2026-11-01'],
+    ['a Mark the copy no longer lists does not count', marks([1, 1], [5, 1]), 'S1E2 2026-11-08'],
+    ['caught up: none', all, null],
+  ])('%s', (_case, given, expected) => {
+    expect(next(given)).toBe(expected);
+  });
+
+  it.each([
+    ['caught up on a Running Series is waiting for a date', 'running', true],
+    ['caught up on an Ended Series is not', 'ended', false],
+  ] as const)('%s', (_case, run, waiting) => {
+    expect(seriesProgress({ ...copy, run }, all, SQL_TODAY).awaitingDate).toBe(waiting);
+  });
+});

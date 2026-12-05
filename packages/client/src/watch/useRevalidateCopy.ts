@@ -47,6 +47,7 @@ export function useRevalidateCopy(
           // The entries list embeds the Media row too.
           void qc.invalidateQueries({ queryKey: watchKeys.media(mediaType, tmdbId) });
           void qc.invalidateQueries({ queryKey: watchKeys.entries() });
+          void qc.invalidateQueries({ queryKey: watchKeys.timeline() });
         }
       })
       .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));

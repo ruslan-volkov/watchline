@@ -20,22 +20,22 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
   calendarItems as buildCalendarItems,
-  catchUpRows,
   dayMonthLabel,
   entryErrorMessage,
-  groupByBucket,
+  groupTimeline,
   hasHomeContent,
   type HomeRow,
   type MediaType,
-  timelineRows,
-  undatedRows,
 } from '@watchline/domain';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import {
   watchKeys,
   useEntryMutations,
+  useMarkEpisodes,
   useTrack,
   useNowWatching,
+  useTimelineItems,
+  useToday,
   useWatchEntries,
 } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -53,8 +53,12 @@ export default function Timeline() {
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
+  const { data: items } = useTimelineItems();
+  const today = useToday();
   const rating = useRatingOffer('home');
-  const { cards } = useNowWatching((change, entry) => rating.offer(change, entry.media.title));
+  // Only the calendar still builds on the cards.
+  const { cards } = useNowWatching();
+  const { mark } = useMarkEpisodes();
   const { update } = useEntryMutations('home');
   const { setStatus } = useTrack('home');
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -106,12 +110,14 @@ export default function Timeline() {
   };
   /** The row's check: Mark its Next Episode, or set its Movie Completed. */
   const onMarkOf = (row: HomeRow) => {
-    const { markNext } = row;
-    if (row.episode) {
-      return markNext ? () => void markNext().catch(alertMarkFailed) : undefined;
+    const { episode } = row;
+    if (row.check === 'episode' && episode) {
+      return () =>
+        void mark({ mediaId: row.mediaId, entryId: row.entryId, episodes: [episode], mode: 'next' })
+          .then((change) => rating.offer(change, row.title))
+          .catch(alertMarkFailed);
     }
-    const { movieMediaId } = row;
-    return movieMediaId ? () => void completeMovie(movieMediaId, row.title) : undefined;
+    return row.check === 'movie' ? () => void completeMovie(row.mediaId, row.title) : undefined;
   };
   const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
@@ -121,12 +127,11 @@ export default function Timeline() {
     router.push({ pathname: '/media/[id]', params: { id: String(tmdbId), type } });
   };
 
-  const grouped = useMemo(
-    () => groupByBucket(timelineRows(entries ?? [], cards, new Date())),
-    [entries, cards],
-  );
-  const catchUp = useMemo(() => catchUpRows(entries ?? [], cards, new Date()), [entries, cards]);
-  const undated = useMemo(() => undatedRows(entries ?? [], cards), [entries, cards]);
+  const {
+    timeline: grouped,
+    catchUp,
+    undated,
+  } = useMemo(() => groupTimeline(items ?? [], today), [items, today]);
   const calendarItems = useMemo(() => buildCalendarItems(entries ?? [], cards), [entries, cards]);
   const hasContent = hasHomeContent(entries ?? []);
 
