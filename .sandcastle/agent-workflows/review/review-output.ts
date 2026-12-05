@@ -87,6 +87,11 @@ export const renderVerdict = (review: Review, outside: InlineComment[]): string 
       `## Comments outside the diff\n\nGitHub only takes inline comments on lines the pull request changed, so these are here instead.\n\n${items.join('\n')}\n`,
     );
   }
+  if (review.missingRules.length > 0) {
+    parts.push(
+      `## Rules this review wanted and could not find\n\nNo standard covers these yet. Each one is a candidate for CODING_STANDARDS.md.\n\n${review.missingRules.map((rule) => `- ${rule}`).join('\n')}\n`,
+    );
+  }
   return parts.join('\n');
 };
 
