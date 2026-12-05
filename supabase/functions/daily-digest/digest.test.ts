@@ -1,9 +1,7 @@
 import type { Notify } from '../_shared/notify';
-import { createDigest, type DigestEntry, type DigestProfile, type DigestStore } from './digest';
+import { createDigest, type DigestEntry, type DigestStore } from './digest';
 
-// 08:30 UTC is 09:30 in Paris: Alice's default 09:00 digest is due.
 const NOW = new Date('2026-12-01T08:30:00Z');
-const alice: DigestProfile = { id: 'alice', digestTime: '09:00:00', timezone: 'Europe/Paris' };
 
 const veilleurs = {
   id: 'veilleurs',
@@ -12,22 +10,25 @@ const veilleurs = {
   releaseDate: null,
 };
 
-/** The database as the Digest reads it; `airing` lists which Series have an Episode on which day. */
+/**
+ * The database as the Digest reads it. `due` is who digest_due_users() answers, in id
+ * order; `airing` lists which Series have an Episode on which day.
+ */
 function fakeStore({
-  profiles = [alice],
-  reachable = profiles.map((p) => p.id),
+  due = ['alice'],
   entries = [],
   airing = {},
 }: {
-  profiles?: DigestProfile[];
-  reachable?: string[];
+  due?: string[];
   entries?: DigestEntry[];
   airing?: Record<string, string[]>;
 }): DigestStore {
   return {
-    profiles: async () => profiles,
-    reachable: async (userIds) => userIds.filter((id) => reachable.includes(id)),
-    entries: async (userIds) => entries.filter((e) => userIds.includes(e.userId)),
+    dueUsers: async (after, pageSize) => {
+      const start = after === null ? 0 : due.indexOf(after) + 1;
+      return due.slice(start, start + pageSize);
+    },
+    entries: async (userId) => entries.filter((e) => e.userId === userId),
     seriesAiringOn: async (mediaIds, day) => mediaIds.filter((id) => airing[day]?.includes(id)),
   };
 }
@@ -108,29 +109,31 @@ describe('the Daily Digest', () => {
     });
   });
 
-  it('only sends to users whose digest hour it is in their time zone and who can be reached', async () => {
+  it('pages through the due users, sending each page its own Digests', async () => {
     const notify = sent();
-    const bob: DigestProfile = {
-      id: 'bob',
-      digestTime: '09:00:00',
-      timezone: 'America/Los_Angeles',
-    };
-    const carol: DigestProfile = { id: 'carol', digestTime: null, timezone: null };
-    const dan: DigestProfile = { id: 'dan', digestTime: '09:00:00', timezone: 'Europe/Paris' };
+    const users = ['alice', 'bob', 'carol', 'dan', 'erin'];
     const store = fakeStore({
-      profiles: [alice, bob, carol, dan],
-      reachable: ['alice', 'bob', 'carol'],
-      entries: ['alice', 'bob', 'carol', 'dan'].map((userId) => ({
-        userId,
-        status: 'watching',
-        media: veilleurs,
-      })),
+      due: users,
+      entries: users
+        .filter((u) => u !== 'carol')
+        .map((userId) => ({ userId, status: 'watching', media: veilleurs })),
       airing: { '2026-12-01': ['veilleurs'] },
     });
+    const dueUsers = jest.spyOn(store, 'dueUsers');
 
-    await createDigest({ store, notify })(NOW);
+    const result = await createDigest({ store, notify, pageSize: 2 })(NOW);
 
-    expect(notify).toHaveBeenCalledWith(['alice', 'carol'], 'digest', expect.anything());
+    expect(dueUsers.mock.calls).toEqual([
+      [null, 2],
+      ['bob', 2],
+      ['dan', 2],
+    ]);
+    expect(notify.mock.calls.map(([userIds]) => userIds)).toEqual([
+      ['alice', 'bob'],
+      ['dan'],
+      ['erin'],
+    ]);
+    expect(result).toEqual({ sent: 3, failed: 0, forgotten: 0 });
   });
 
   it('counts the titles and shortens a long list', async () => {
