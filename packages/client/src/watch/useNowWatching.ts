@@ -73,6 +73,7 @@ export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWith
           if (!result.refreshed) return;
           void qc.invalidateQueries({ queryKey: watchKeys.media('tv', e.media.tmdb_id) });
           void qc.invalidateQueries({ queryKey: watchKeys.entries() });
+          void qc.invalidateQueries({ queryKey: watchKeys.timeline() });
         })
         .catch(() => {});
     }

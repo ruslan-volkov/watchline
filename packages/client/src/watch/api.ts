@@ -6,6 +6,7 @@ import {
   type MediaCopy,
   type MediaRow,
   type Tables,
+  type TimelineItem,
   toEntryError,
   type WatchEntryRow,
   type WatchStatus,
@@ -214,4 +215,45 @@ export async function fetchMediaCopy(client: Client, ref: CatalogueRef): Promise
       }))
       .sort((a, b) => a.seasonNumber - b.seasonNumber),
   };
+}
+
+/** A timeline_items() row. The generated type can't tell which columns are null: these are. */
+interface TimelineItemRow {
+  entry_id: string;
+  media_id: string;
+  tmdb_id: number;
+  media_type: TimelineItem['mediaType'];
+  title: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  kind: TimelineItem['kind'];
+  date: string | null;
+  season_number: number | null;
+  episode_number: number | null;
+  episode_title: string | null;
+}
+
+/** The signed-in user's Timeline items (timeline_items(), 0034). */
+export async function fetchTimelineItems(client: Client): Promise<TimelineItem[]> {
+  const { data, error } = await client.rpc('timeline_items');
+  if (error) throw error;
+  return ((data ?? []) as unknown as TimelineItemRow[]).map((r) => ({
+    entryId: r.entry_id,
+    mediaId: r.media_id,
+    tmdbId: r.tmdb_id,
+    mediaType: r.media_type,
+    title: r.title,
+    posterPath: r.poster_path,
+    backdropPath: r.backdrop_path,
+    kind: r.kind,
+    date: r.date,
+    episode:
+      r.season_number === null || r.episode_number === null
+        ? null
+        : {
+            seasonNumber: r.season_number,
+            episodeNumber: r.episode_number,
+            title: r.episode_title ?? '',
+          },
+  }));
 }

@@ -12,6 +12,8 @@ export const watchKeys = {
     [...watchKeys.all, 'media', mediaType, tmdbId] as const,
   /** The signed-in user's Watch Entries, with their Media. */
   entries: () => [...watchKeys.all, 'entries'] as const,
+  /** What's coming up for the signed-in user: timeline_items() (0034). */
+  timeline: () => [...watchKeys.all, 'timeline'] as const,
   /** Every Episode Marked in one Watch Entry. */
   progress: (entryId: string) => [...watchKeys.all, 'progress', entryId] as const,
   /** Every Episode Marked across several Watch Entries at once. */

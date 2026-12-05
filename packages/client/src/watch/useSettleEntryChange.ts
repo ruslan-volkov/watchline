@@ -7,7 +7,7 @@ import type { EntryWithMedia } from '@watchline/domain';
 
 /**
  * Writes what a Status-moving action returned into the cache (the entry's Marks, and the
- * entry in the user's list), then refreshes the lists built from them.
+ * entry in the user's list), then refreshes the lists built from them, the Timeline items included.
  */
 export function useSettleEntryChange() {
   const qc = useQueryClient();
@@ -19,6 +19,8 @@ export function useSettleEntryChange() {
       );
       void qc.invalidateQueries({ queryKey: watchKeys.entries() });
       void qc.invalidateQueries({ queryKey: watchKeys.progressAllAny() });
+      // A Mark moves the Next Episode on; a Status moves the entry in or out.
+      void qc.invalidateQueries({ queryKey: watchKeys.timeline() });
     },
     [qc],
   );
