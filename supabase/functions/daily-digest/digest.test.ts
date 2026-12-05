@@ -1,35 +1,63 @@
 import type { Notify } from '../_shared/notify';
-import { createDigest, type DigestEntry, type DigestStore } from './digest';
+import { createDigest, type DigestItem, type DigestStore, digestMessage } from './digest';
 
-const NOW = new Date('2026-12-01T08:30:00Z');
+const comete: DigestItem = { kind: 'release', title: 'Comète' };
+const veilleurs: DigestItem = { kind: 'episode', title: 'Les Veilleurs' };
+const premiere: DigestItem = { kind: 'premiere', title: 'Bureau 14' };
 
-const veilleurs = {
-  id: 'veilleurs',
-  mediaType: 'tv' as const,
-  title: 'Les Veilleurs',
-  releaseDate: null,
-};
+describe('digestMessage', () => {
+  it('announces one Movie by its title', () => {
+    expect(digestMessage([comete])).toEqual({ title: 'Une sortie aujourd’hui', body: 'Comète' });
+  });
+
+  it('suffixes an Episode « (nouvel épisode) », and not a Premiere', () => {
+    expect(digestMessage([veilleurs])).toEqual({
+      title: 'Une sortie aujourd’hui',
+      body: 'Les Veilleurs (nouvel épisode)',
+    });
+    expect(digestMessage([premiere])).toEqual({
+      title: 'Une sortie aujourd’hui',
+      body: 'Bureau 14',
+    });
+  });
+
+  it('lists up to three titles', () => {
+    expect(digestMessage([comete, veilleurs, premiere])).toEqual({
+      title: "3 sorties aujourd'hui",
+      body: 'Comète, Les Veilleurs (nouvel épisode), Bureau 14',
+    });
+  });
+
+  it('shortens four or more to two and « +N »', () => {
+    const fifth: DigestItem = { kind: 'release', title: 'Signal' };
+    expect(digestMessage([veilleurs, comete, premiere, fifth])).toEqual({
+      title: "4 sorties aujourd'hui",
+      body: 'Les Veilleurs (nouvel épisode), Comète +2',
+    });
+  });
+
+  it('is no message when nothing is out', () => {
+    expect(digestMessage([])).toBeNull();
+  });
+});
 
 /**
  * The database as the Digest reads it. `due` is who digest_due_users() answers, in id
- * order; `airing` lists which Series have an Episode on which day.
+ * order; `items` is what digest_items() answers for each user.
  */
 function fakeStore({
   due = ['alice'],
-  entries = [],
-  airing = {},
+  items = {},
 }: {
   due?: string[];
-  entries?: DigestEntry[];
-  airing?: Record<string, string[]>;
+  items?: Record<string, DigestItem[]>;
 }): DigestStore {
   return {
     dueUsers: async (after, pageSize) => {
       const start = after === null ? 0 : due.indexOf(after) + 1;
       return due.slice(start, start + pageSize);
     },
-    entries: async (userId) => entries.filter((e) => e.userId === userId),
-    seriesAiringOn: async (mediaIds, day) => mediaIds.filter((id) => airing[day]?.includes(id)),
+    items: async (userId) => items[userId] ?? [],
   };
 }
 
@@ -41,31 +69,39 @@ const sent = () =>
   }));
 
 describe('the Daily Digest', () => {
-  it('lists a Watching Series with an Episode airing today in the copy', async () => {
+  it('sends each due user their own message, built from their items of today', async () => {
     const notify = sent();
     const store = fakeStore({
-      entries: [{ userId: 'alice', status: 'watching', media: veilleurs }],
-      airing: { '2026-12-01': ['veilleurs'] },
+      due: ['alice', 'bob'],
+      items: { alice: [veilleurs], bob: [comete, premiere] },
     });
 
-    const result = await createDigest({ store, notify })(NOW);
+    const result = await createDigest({ store, notify })();
 
-    expect(notify).toHaveBeenCalledWith(['alice'], 'digest', {
+    expect(notify).toHaveBeenCalledWith(['alice', 'bob'], 'digest', {
       perUser: {
         alice: { title: 'Une sortie aujourd’hui', body: 'Les Veilleurs (nouvel épisode)' },
+        bob: { title: "2 sorties aujourd'hui", body: 'Comète, Bureau 14' },
       },
     });
     expect(result).toEqual({ sent: 1, failed: 0, forgotten: 0 });
   });
 
-  it('leaves out a Watching Series with no Episode airing today', async () => {
+  it('sends no Digest to a user with nothing out today', async () => {
     const notify = sent();
-    const store = fakeStore({
-      entries: [{ userId: 'alice', status: 'watching', media: veilleurs }],
-      airing: { '2026-11-30': ['veilleurs'] },
-    });
+    const store = fakeStore({ due: ['alice', 'bob'], items: { bob: [comete] } });
 
-    await expect(createDigest({ store, notify })(NOW)).resolves.toEqual({
+    await createDigest({ store, notify })();
+
+    expect(notify).toHaveBeenCalledWith(['bob'], 'digest', {
+      perUser: { bob: { title: 'Une sortie aujourd’hui', body: 'Comète' } },
+    });
+  });
+
+  it('sends nothing at all when nobody has anything out', async () => {
+    const notify = sent();
+
+    await expect(createDigest({ store: fakeStore({}), notify })()).resolves.toEqual({
       sent: 0,
       failed: 0,
       forgotten: 0,
@@ -73,55 +109,16 @@ describe('the Daily Digest', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('lists a Movie on the Watchlist released today, and nothing that is not Watching or Plan to Watch', async () => {
-    const notify = sent();
-    const comete = {
-      id: 'comete',
-      mediaType: 'movie' as const,
-      title: 'Comète',
-      releaseDate: '2026-12-01',
-    };
-    const signal = {
-      id: 'signal',
-      mediaType: 'movie' as const,
-      title: 'Signal',
-      releaseDate: '2026-12-01',
-    };
-    const bureau = {
-      id: 'bureau',
-      mediaType: 'tv' as const,
-      title: 'Bureau 14',
-      releaseDate: null,
-    };
-    const store = fakeStore({
-      entries: [
-        { userId: 'alice', status: 'plan_to_watch', media: comete },
-        { userId: 'alice', status: 'completed', media: signal },
-        { userId: 'alice', status: 'plan_to_watch', media: bureau },
-      ],
-      airing: { '2026-12-01': ['bureau'] },
-    });
-
-    await createDigest({ store, notify })(NOW);
-
-    expect(notify).toHaveBeenCalledWith(['alice'], 'digest', {
-      perUser: { alice: { title: 'Une sortie aujourd’hui', body: 'Comète' } },
-    });
-  });
-
   it('pages through the due users, sending each page its own Digests', async () => {
     const notify = sent();
     const users = ['alice', 'bob', 'carol', 'dan', 'erin'];
     const store = fakeStore({
       due: users,
-      entries: users
-        .filter((u) => u !== 'carol')
-        .map((userId) => ({ userId, status: 'watching', media: veilleurs })),
-      airing: { '2026-12-01': ['veilleurs'] },
+      items: Object.fromEntries(users.filter((u) => u !== 'carol').map((u) => [u, [veilleurs]])),
     });
     const dueUsers = jest.spyOn(store, 'dueUsers');
 
-    const result = await createDigest({ store, notify, pageSize: 2 })(NOW);
+    const result = await createDigest({ store, notify, pageSize: 2 })();
 
     expect(dueUsers.mock.calls).toEqual([
       [null, 2],
@@ -136,37 +133,16 @@ describe('the Daily Digest', () => {
     expect(result).toEqual({ sent: 3, failed: 0, forgotten: 0 });
   });
 
-  it('counts the titles and shortens a long list', async () => {
-    const notify = sent();
-    const series = ['A', 'B', 'C', 'D'].map((t) => ({
-      userId: 'alice',
-      status: 'watching',
-      media: { id: t, mediaType: 'tv' as const, title: t, releaseDate: null },
-    }));
-    const store = fakeStore({ entries: series, airing: { '2026-12-01': ['A', 'B', 'C', 'D'] } });
-
-    await createDigest({ store, notify })(NOW);
-
-    expect(notify).toHaveBeenCalledWith(['alice'], 'digest', {
-      perUser: {
-        alice: {
-          title: "4 sorties aujourd'hui",
-          body: 'A (nouvel épisode), B (nouvel épisode) +2',
-        },
-      },
-    });
-  });
-
-  it('sends nothing when the copy cannot be read', async () => {
+  it("sends nothing when a user's items cannot be read", async () => {
     const notify = sent();
     const store: DigestStore = {
-      ...fakeStore({ entries: [{ userId: 'alice', status: 'watching', media: veilleurs }] }),
-      seriesAiringOn: async () => {
-        throw new Error('reading episodes failed: timeout');
+      ...fakeStore({ items: { alice: [comete] } }),
+      items: async () => {
+        throw new Error('reading digest items failed: timeout');
       },
     };
 
-    await expect(createDigest({ store, notify })(NOW)).rejects.toThrow('reading episodes failed');
+    await expect(createDigest({ store, notify })()).rejects.toThrow('reading digest items failed');
     expect(notify).not.toHaveBeenCalled();
   });
 });
