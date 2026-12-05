@@ -61,6 +61,20 @@ export interface GroupedTimeline {
   catchUp: HomeRow[];
   /** Not dated yet: « Pas encore daté ». */
   undated: HomeRow[];
+  /** Every dated item at its date, past and future, by date. */
+  calendar: CalendarItem[];
+}
+
+/** A title on the calendar, at its date. */
+export interface CalendarItem {
+  key: string;
+  date: string;
+  seed: string;
+  title: string;
+  posterPath: string | null;
+  subtitle: string;
+  tmdbId: number;
+  mediaType: MediaType;
 }
 
 const label = (e: MarkRef) => `S${e.seasonNumber}E${e.episodeNumber}`;
@@ -102,25 +116,44 @@ const catchUpSubtitle = (item: TimelineItem) => {
   return item.episode ? `${label(item.episode)} · ${item.episode.title}` : '';
 };
 
+const calendarSubtitle = (item: TimelineItem) => {
+  if (item.kind === 'release') return 'Film';
+  if (item.kind === 'premiere') return 'Série';
+  return item.episode ? label(item.episode) : '';
+};
+
 const byDateThenTitle = (a: { date: string | null; title: string }, b: typeof a) =>
   (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title);
 
 /**
  * Splits the Timeline items (timeline_items()) on `today` (YYYY-MM-DD): the Timeline's
- * proximity groups, Catch-up for what came out more than RECENT_WINDOW_DAYS ago, and the
- * undated shelf.
+ * proximity groups, Catch-up for what came out more than RECENT_WINDOW_DAYS ago, the
+ * undated shelf, and the calendar (every dated item, past and future).
  */
 export function groupTimeline(items: readonly TimelineItem[], today: string): GroupedTimeline {
   const now = new Date(`${today}T00:00:00`);
   const groups = new Map<string, TimelineRow[]>();
   const catchUp: HomeRow[] = [];
   const undated: HomeRow[] = [];
+  const calendar: CalendarItem[] = [];
 
   for (const item of [...items].sort(byDateThenTitle)) {
     const { date } = item;
     if (date === null) {
       undated.push(row(item, `u-${item.entryId}`, undatedSubtitle(item), today));
-    } else if (daysUntil(date, now) < -RECENT_WINDOW_DAYS) {
+      continue;
+    }
+    calendar.push({
+      key: `k-${item.entryId}`,
+      date,
+      seed: `${item.tmdbId}`,
+      title: item.title,
+      posterPath: item.posterPath,
+      subtitle: calendarSubtitle(item),
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+    });
+    if (daysUntil(date, now) < -RECENT_WINDOW_DAYS) {
       catchUp.push(row(item, `c-${item.entryId}`, catchUpSubtitle(item), today));
     } else {
       const subtitle = releaseSubtitle(
@@ -139,5 +172,5 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
   const timeline = [...groups.entries()].sort(
     (a, b) => bucketRank(a[0]) - bucketRank(b[0]) || a[1][0].date.localeCompare(b[1][0].date),
   );
-  return { timeline, catchUp, undated };
+  return { timeline, catchUp, undated, calendar };
 }

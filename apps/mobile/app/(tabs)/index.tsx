@@ -19,7 +19,6 @@ import { UpcomingCalendar } from '@/components/UpcomingCalendar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  calendarItems as buildCalendarItems,
   dayMonthLabel,
   entryErrorMessage,
   groupTimeline,
@@ -33,7 +32,6 @@ import {
   useEntryMutations,
   useMarkEpisodes,
   useTrack,
-  useNowWatching,
   useTimelineItems,
   useToday,
   useWatchEntries,
@@ -56,8 +54,6 @@ export default function Timeline() {
   const { data: items } = useTimelineItems();
   const today = useToday();
   const rating = useRatingOffer('home');
-  // Only the calendar still builds on the cards.
-  const { cards } = useNowWatching();
   const { mark } = useMarkEpisodes();
   const { update } = useEntryMutations('home');
   const { setStatus } = useTrack('home');
@@ -131,8 +127,8 @@ export default function Timeline() {
     timeline: grouped,
     catchUp,
     undated,
+    calendar: calendarItems,
   } = useMemo(() => groupTimeline(items ?? [], today), [items, today]);
-  const calendarItems = useMemo(() => buildCalendarItems(entries ?? [], cards), [entries, cards]);
   const hasContent = hasHomeContent(entries ?? []);
 
   return (

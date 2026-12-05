@@ -165,3 +165,38 @@ describe('groupTimeline: the undated shelf', () => {
     expect(catchUp).toEqual([]);
   });
 });
+
+describe('groupTimeline: the calendar', () => {
+  it('holds every dated item at its date, past and future, with its wording', () => {
+    const { calendar } = groupTimeline(
+      [
+        movie('Vieux film', '2025-03-01'),
+        episode('Série en retard', '2026-10-01', 1, 2),
+        premiere('Série à venir', '2027-02-01'),
+        movie('Film à venir', '2026-12-16'),
+        episode('Épisode du jour', TODAY, 3, 4),
+      ],
+      TODAY,
+    );
+    expect(calendar.map((c) => `${c.date} ${c.title}: ${c.subtitle}`)).toEqual([
+      '2025-03-01 Vieux film: Film',
+      '2026-10-01 Série en retard: S1E2',
+      '2026-12-15 Épisode du jour: S3E4',
+      '2026-12-16 Film à venir: Film',
+      '2027-02-01 Série à venir: Série',
+    ]);
+  });
+
+  it('leaves out undated items', () => {
+    const { calendar } = groupTimeline(
+      [
+        movie('Film', null),
+        premiere('Série', null),
+        episode('Épisode', null, 2, 1),
+        upToDate('À jour'),
+      ],
+      TODAY,
+    );
+    expect(calendar).toEqual([]);
+  });
+});
