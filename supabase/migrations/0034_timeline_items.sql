@@ -21,13 +21,16 @@
 -- - No date range: every item comes back, and the phone splits them into the Timeline's
 --   groups, Catch-up and the undated shelf.
 --
--- Each row carries the Media fields the lists show, so one read draws them.
+-- Each row carries the Media fields the lists show, so one read draws them. The kind is an
+-- enum, so the phone and the Digest compare against the generated type, not a literal.
 --
 -- The rules sit in private.timeline_items(p_user), run as the caller: through the public
 -- function a signed-in user only ever passes their own id, and the policies still decide
 -- what they can read. The Digest (as service_role) can build on the private one for any
 -- user. Rejected: a view, which can't take the user and would hand friends' entries to
 -- anyone the policies let read them.
+
+create type public.timeline_item_kind as enum ('release', 'premiere', 'episode');
 
 create or replace function private.timeline_items(p_user_id uuid)
 returns table (
@@ -38,7 +41,7 @@ returns table (
   title text,
   poster_path text,
   backdrop_path text,
-  kind text,
+  kind public.timeline_item_kind,
   date date,
   season_number integer,
   episode_number integer,
@@ -51,7 +54,8 @@ stable
 as $$
   -- The Watchlist: a Movie's Release Date, a Series' Premiere.
   select e.id, m.id, m.tmdb_id, m.media_type, m.title, m.poster_path, m.backdrop_path,
-         case m.media_type when 'movie' then 'release' else 'premiere' end,
+         (case m.media_type when 'movie' then 'release' else 'premiere' end)
+           ::public.timeline_item_kind,
          m.release_date, null::integer, null::integer, null::text
     from public.watch_entries e
     join public.media m on m.id = e.media_id
@@ -61,7 +65,8 @@ as $$
 
   -- A Series being Watched: its Next Episode.
   select e.id, m.id, m.tmdb_id, m.media_type, m.title, m.poster_path, m.backdrop_path,
-         'episode', nx.air_date, nx.season_number, nx.episode_number, nx.title
+         'episode'::public.timeline_item_kind, nx.air_date,
+         nx.season_number, nx.episode_number, nx.title
     from public.watch_entries e
     join public.media m on m.id = e.media_id
     -- The furthest Marked numbered Episode the copy lists.
@@ -101,7 +106,7 @@ returns table (
   title text,
   poster_path text,
   backdrop_path text,
-  kind text,
+  kind public.timeline_item_kind,
   date date,
   season_number integer,
   episode_number integer,

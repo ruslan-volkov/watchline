@@ -1,3 +1,4 @@
+import type { Enums } from '../db';
 import type { MediaType } from '../media/types';
 import {
   bucketRank,
@@ -8,8 +9,11 @@ import {
 } from '../time/timeGrouping';
 import type { MarkRef } from './seriesProgress';
 
+/** What a Timeline item is: a Movie's Release Date, a Series' Premiere or its Next Episode. */
+export type TimelineItemKind = Enums<'timeline_item_kind'>;
+
 /**
- * One item of timeline_items() (0033): a Plan to Watch Movie at its Release Date
+ * One item of timeline_items() (0034): a Plan to Watch Movie at its Release Date
  * (`release`), a Plan to Watch Series at its Premiere (`premiere`), or a Watching Series at
  * its Next Episode (`episode`). `date` is null when it isn't announced; an `episode` item
  * with no `episode` is a Series the user is caught up on, waiting for more.
@@ -22,7 +26,7 @@ export interface TimelineItem {
   title: string;
   posterPath: string | null;
   backdropPath: string | null;
-  kind: 'release' | 'premiere' | 'episode';
+  kind: TimelineItemKind;
   date: string | null;
   episode: (MarkRef & { title: string }) | null;
 }

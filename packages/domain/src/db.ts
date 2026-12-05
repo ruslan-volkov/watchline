@@ -523,20 +523,21 @@ export type Database = {
         }[]
       }
       digest_items: {
-        Args: { p_user: string }
+        Args: { p_users: string[] }
         Returns: {
           backdrop_path: string
           date: string
           entry_id: string
           episode_number: number
           episode_title: string
-          kind: string
+          kind: Database["public"]["Enums"]["timeline_item_kind"]
           media_id: string
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path: string
           season_number: number
           title: string
           tmdb_id: number
+          user_id: string
         }[]
       }
       due_media: { Args: { p_cadence: string }; Returns: string[] }
@@ -606,7 +607,7 @@ export type Database = {
           entry_id: string
           episode_number: number
           episode_title: string
-          kind: string
+          kind: Database["public"]["Enums"]["timeline_item_kind"]
           media_id: string
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path: string
@@ -642,6 +643,7 @@ export type Database = {
         | "recommendation"
         | "download"
       theme_pref: "system" | "light" | "dark"
+      timeline_item_kind: "release" | "premiere" | "episode"
       watch_status: "plan_to_watch" | "watching" | "completed" | "dropped"
     }
     CompositeTypes: {
@@ -784,6 +786,7 @@ export const Constants = {
         "download",
       ],
       theme_pref: ["system", "light", "dark"],
+      timeline_item_kind: ["release", "premiere", "episode"],
       watch_status: ["plan_to_watch", "watching", "completed", "dropped"],
     },
   },
