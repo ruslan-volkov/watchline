@@ -1,10 +1,11 @@
--- digest_items(user): the titles of a user's Daily Digest, exactly their Timeline's
--- « Aujourd'hui » (GLOSSARY.md: Daily Digest, Timeline), "today" being their own day. The
+-- digest_items(users): the titles of each user's Daily Digest, exactly their Timeline's
+-- « Aujourd'hui » (GLOSSARY.md: Daily Digest, Timeline), "today" being their own day, for
+-- a page of users in one call. The
 -- copy is seeded through apply_media_snapshot as production does, and the clock is pinned
 -- through `app.now`.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000d1', 'alice@test.local'),
@@ -105,7 +106,7 @@ select pg_temp.track(pg_temp.movie(400020 + n, 'Le 1er ' || u.zone, '2026-12-01'
 -- A user's Digest titles, as `kind title`, in order.
 create function pg_temp.digest_of(p_user uuid) returns text language sql as $$
   select string_agg(d.kind || ' ' || d.title, ', ' order by d.title)
-    from public.digest_items(p_user) d;
+    from public.digest_items(array[p_user]) d;
 $$;
 
 -- 10:00 UTC on 1 December: 11:00 in Paris.
@@ -128,20 +129,37 @@ reset role;
 
 set local role service_role;
 select set_eq(
-  $$ select * from public.digest_items('00000000-0000-0000-0000-0000000000d1') $$,
+  $$ select entry_id, media_id, tmdb_id, media_type, title, poster_path, backdrop_path, kind,
+            date, season_number, episode_number, episode_title
+       from public.digest_items(array['00000000-0000-0000-0000-0000000000d1'::uuid]) $$,
   $$ select * from alice_today $$,
   'the Digest is the user''s timeline_items() dated today, row for row');
 
 select is(
-  (select count(*)::integer from public.digest_items('00000000-0000-0000-0000-0000000000d1') d
+  (select count(*)::integer from public.digest_items(
+                   array['00000000-0000-0000-0000-0000000000d1'::uuid]) d
     where d.title in ('Film en pause', 'Film vu', 'Série abandonnée', 'Tout vu en cours')), 0,
   'Paused, Completed and Dropped titles, and the undated « à jour », are not in the Digest');
 select is(
-  (select count(*)::integer from public.digest_items('00000000-0000-0000-0000-0000000000d1') d
+  (select count(*)::integer from public.digest_items(
+                   array['00000000-0000-0000-0000-0000000000d1'::uuid]) d
     where d.title = 'En retard'), 0,
   'an Episode airing today is not announced to a user behind on that Series');
 select is(pg_temp.digest_of('00000000-0000-0000-0000-0000000000d2'), 'release Le film de Bob',
   'each user gets only their own titles');
+
+-- ============ A page of users in one call ============
+select set_eq(
+  $$ select d.user_id, d.title
+       from public.digest_items(array['00000000-0000-0000-0000-0000000000d1',
+                                      '00000000-0000-0000-0000-0000000000d2']::uuid[]) d
+      where d.kind = 'release' $$,
+  $$ values ('00000000-0000-0000-0000-0000000000d1'::uuid, 'Sortie du jour'::text),
+            ('00000000-0000-0000-0000-0000000000d2'::uuid, 'Le film de Bob'::text) $$,
+  'one call reads a page of users, each row carrying its user');
+select is(
+  (select count(*)::integer from public.digest_items('{}'::uuid[])), 0,
+  'an empty page reads nothing');
 reset role;
 
 -- ============ A Returning Series, on its Return day ============
@@ -154,7 +172,8 @@ select pg_temp.series(400010, 'De retour', 'running', '2026-10-01', $json$[
 set local role service_role;
 select is(
   (select d.kind || ' S' || d.season_number || 'E' || d.episode_number
-     from public.digest_items('00000000-0000-0000-0000-0000000000d1') d
+     from public.digest_items(
+                   array['00000000-0000-0000-0000-0000000000d1'::uuid]) d
     where d.title = 'De retour'),
   'episode S2E1', 'a Returning Series is in the Digest on its Return day');
 
@@ -176,16 +195,19 @@ reset role;
 -- ============ Clients can't call it ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
-select throws_ok($$ select * from public.digest_items('00000000-0000-0000-0000-0000000000d1') $$,
+select throws_ok(
+  $$ select * from public.digest_items(array['00000000-0000-0000-0000-0000000000d1'::uuid]) $$,
   '42501', null, 'anon cannot call it');
 reset role;
 
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
 set local role authenticated;
-select throws_ok($$ select * from public.digest_items('00000000-0000-0000-0000-0000000000d1') $$,
+select throws_ok(
+  $$ select * from public.digest_items(array['00000000-0000-0000-0000-0000000000d1'::uuid]) $$,
   '42501', null, 'a signed-in user cannot call it, not even for themselves');
-select throws_ok($$ select * from public.digest_items('00000000-0000-0000-0000-0000000000d2') $$,
+select throws_ok(
+  $$ select * from public.digest_items(array['00000000-0000-0000-0000-0000000000d2'::uuid]) $$,
   '42501', null, 'a signed-in user cannot read someone else''s Digest');
 reset role;
 

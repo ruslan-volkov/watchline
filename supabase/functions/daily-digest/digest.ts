@@ -2,9 +2,9 @@
 // APIs so Jest can test it; the Supabase adapter is ./store.ts.
 //
 // The database decides everything else. Who is due this hour is digest_due_users (0033);
-// what is out today for them is digest_items (0035): exactly their Timeline's
-// « Aujourd'hui », "today" being their own day. Both are read a page or a user at a time,
-// so no read on the Digest's path is unbounded.
+// what is out today for them is digest_items (0036): exactly their Timeline's
+// « Aujourd'hui », "today" being their own day. Both are read once per page of users, and
+// each read is itself bounded (./store.ts, ../_shared/pages.ts).
 //
 // Dates come from the copy of the Catalogue, which the nightly sync refreshes at 02:00 UTC
 // (0027). A Digest due before then (01:00 in Paris in winter) reads the previous night's
@@ -12,9 +12,15 @@
 
 import type { Notify, NotifyResult, PushText } from '../_shared/notify.ts';
 
+/**
+ * The kind of a Timeline item: the `timeline_item_kind` enum (0034), copied here
+ * (docs/adr/0009).
+ */
+export type TimelineItemKind = 'release' | 'premiere' | 'episode';
+
 /** One title out today, as digest_items() returns it. */
 export interface DigestItem {
-  kind: 'release' | 'premiere' | 'episode';
+  kind: TimelineItemKind;
   title: string;
 }
 
@@ -25,8 +31,11 @@ export interface DigestStore {
    * when null). Due: Digest on, a device, and their local hour now is their Digest hour.
    */
   dueUsers(after: string | null, pageSize: number): Promise<string[]>;
-  /** The user's titles out today, in their own time zone. */
-  items(userId: string): Promise<DigestItem[]>;
+  /**
+   * Each user's titles out today, in their own time zone, by user. A user with nothing out
+   * has no key.
+   */
+  items(userIds: string[]): Promise<Record<string, DigestItem[]>>;
 }
 
 const NOTHING: NotifyResult = { sent: 0, failed: 0, forgotten: 0 };
@@ -47,10 +56,7 @@ export function digestMessage(items: DigestItem[]): PushText | null {
   return { title, body };
 }
 
-/**
- * Users per page. notify() reads every device of a page in one call, so this keeps that
- * read under the Data API's 1000 rows unless users average more than five devices.
- */
+/** Users per page: one digest_items read and one notify() for each. */
 export const DIGEST_PAGE_SIZE = 200;
 
 /**
@@ -74,9 +80,10 @@ export function createDigest({
       const page = await store.dueUsers(after, pageSize);
       if (page.length === 0) break;
 
+      const items = await store.items(page);
       const perUser: Record<string, PushText> = {};
       for (const uid of page) {
-        const text = digestMessage(await store.items(uid));
+        const text = digestMessage(items[uid] ?? []);
         if (text) perUser[uid] = text;
       }
       const recipients = Object.keys(perUser);

@@ -43,7 +43,7 @@ describe('digestMessage', () => {
 
 /**
  * The database as the Digest reads it. `due` is who digest_due_users() answers, in id
- * order; `items` is what digest_items() answers for each user.
+ * order; `items` is what digest_items() answers for each user of a page.
  */
 function fakeStore({
   due = ['alice'],
@@ -57,7 +57,8 @@ function fakeStore({
       const start = after === null ? 0 : due.indexOf(after) + 1;
       return due.slice(start, start + pageSize);
     },
-    items: async (userId) => items[userId] ?? [],
+    items: async (userIds) =>
+      Object.fromEntries(userIds.filter((u) => items[u]).map((u) => [u, items[u]])),
   };
 }
 
@@ -131,6 +132,16 @@ describe('the Daily Digest', () => {
       ['erin'],
     ]);
     expect(result).toEqual({ sent: 3, failed: 0, forgotten: 0 });
+  });
+
+  it("reads each page's items in one call, not one per user", async () => {
+    const users = ['alice', 'bob', 'carol', 'dan', 'erin'];
+    const store = fakeStore({ due: users, items: { alice: [veilleurs] } });
+    const items = jest.spyOn(store, 'items');
+
+    await createDigest({ store, notify: sent(), pageSize: 2 })();
+
+    expect(items.mock.calls).toEqual([[['alice', 'bob']], [['carol', 'dan']], [['erin']]]);
   });
 
   it("sends nothing when a user's items cannot be read", async () => {

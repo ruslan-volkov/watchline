@@ -1,3 +1,4 @@
+import type { Enums } from '../db';
 import type { MediaType } from '../media/types';
 import {
   bucketRank,
@@ -8,8 +9,11 @@ import {
 } from '../time/timeGrouping';
 import type { MarkRef } from './seriesProgress';
 
+/** What a Timeline item is: a Movie's Release Date, a Series' Premiere or its Next Episode. */
+export type TimelineItemKind = Enums<'timeline_item_kind'>;
+
 /**
- * One item of timeline_items() (0033): a Plan to Watch Movie at its Release Date
+ * One item of timeline_items() (0034): a Plan to Watch Movie at its Release Date
  * (`release`), a Plan to Watch Series at its Premiere (`premiere`), or a Watching Series at
  * its Next Episode (`episode`). `date` is null when it isn't announced; an `episode` item
  * with no `episode` is a Series the user is caught up on, waiting for more.
@@ -22,7 +26,7 @@ export interface TimelineItem {
   title: string;
   posterPath: string | null;
   backdropPath: string | null;
-  kind: 'release' | 'premiere' | 'episode';
+  kind: TimelineItemKind;
   date: string | null;
   episode: (MarkRef & { title: string }) | null;
 }
@@ -104,23 +108,35 @@ const row = (item: TimelineItem, key: string, subtitle: string, today: string): 
   };
 };
 
-const undatedSubtitle = (item: TimelineItem) => {
-  if (item.kind === 'release') return 'Film · sortie non datée';
-  if (item.kind === 'premiere') return 'Série · sortie non datée';
-  return item.episode ? `${label(item.episode)} · date non annoncée` : 'À jour · suite non datée';
+/** A row's subtitle in each place that doesn't show its date (the Timeline does). */
+interface Subtitles {
+  undated: string;
+  catchUp: string;
+  calendar: string;
+}
+
+const SUBTITLES: Record<TimelineItemKind, (episode: TimelineItem['episode']) => Subtitles> = {
+  release: () => ({
+    undated: 'Film · sortie non datée',
+    catchUp: 'Sorti · à voir',
+    calendar: 'Film',
+  }),
+  premiere: () => ({
+    undated: 'Série · sortie non datée',
+    catchUp: 'Dispo · à commencer',
+    calendar: 'Série',
+  }),
+  episode: (episode) =>
+    episode
+      ? {
+          undated: `${label(episode)} · date non annoncée`,
+          catchUp: `${label(episode)} · ${episode.title}`,
+          calendar: label(episode),
+        }
+      : { undated: 'À jour · suite non datée', catchUp: '', calendar: '' },
 };
 
-const catchUpSubtitle = (item: TimelineItem) => {
-  if (item.kind === 'release') return 'Sorti · à voir';
-  if (item.kind === 'premiere') return 'Dispo · à commencer';
-  return item.episode ? `${label(item.episode)} · ${item.episode.title}` : '';
-};
-
-const calendarSubtitle = (item: TimelineItem) => {
-  if (item.kind === 'release') return 'Film';
-  if (item.kind === 'premiere') return 'Série';
-  return item.episode ? label(item.episode) : '';
-};
+const subtitles = (item: TimelineItem) => SUBTITLES[item.kind](item.episode);
 
 const byDateThenTitle = (a: { date: string | null; title: string }, b: typeof a) =>
   (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title);
@@ -140,7 +156,7 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
   for (const item of [...items].sort(byDateThenTitle)) {
     const { date } = item;
     if (date === null) {
-      undated.push(row(item, `u-${item.entryId}`, undatedSubtitle(item), today));
+      undated.push(row(item, `u-${item.entryId}`, subtitles(item).undated, today));
       continue;
     }
     calendar.push({
@@ -149,12 +165,12 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
       seed: `${item.tmdbId}`,
       title: item.title,
       posterPath: item.posterPath,
-      subtitle: calendarSubtitle(item),
+      subtitle: subtitles(item).calendar,
       tmdbId: item.tmdbId,
       mediaType: item.mediaType,
     });
     if (daysUntil(date, now) < -RECENT_WINDOW_DAYS) {
-      catchUp.push(row(item, `c-${item.entryId}`, catchUpSubtitle(item), today));
+      catchUp.push(row(item, `c-${item.entryId}`, subtitles(item).catchUp, today));
     } else {
       const subtitle = releaseSubtitle(
         date,

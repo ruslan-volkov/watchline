@@ -5,7 +5,13 @@ import { useAnalytics, useClient } from '../clientContext';
 import type { MarkMode } from '../analytics/events';
 import { type MarkRow, markEpisodes, unmarkEpisodes } from './api';
 import { watchKeys } from './watchKeys';
-import { justCompleted, type MarkRef } from '@watchline/domain';
+import {
+  justCompleted,
+  type MarkRef,
+  type MediaCopy,
+  type TimelineItem,
+  withMarks,
+} from '@watchline/domain';
 import { useSettleEntryChange } from './useSettleEntryChange';
 import { useToday } from './useToday';
 
@@ -31,8 +37,10 @@ const sameEpisode = (row: MarkRow, ref: MarkRef) =>
  * Mark and Unmark, through the database functions that also move the Status (0025).
  *
  * Only the Marks change on screen before the server replies: they are written into the
- * entry's Marks straight away (so the Marks and Progress move at once) and rolled back if the
- * server refuses. The Status is shown once the server has returned it. Both reject with an
+ * entry's Marks straight away (so the Marks and Progress move at once), and the entry's
+ * Next Episode on the Timeline is worked out again from them against the cached copy of the
+ * Series (withMarks), so Home moves at once too, offline included. Both are rolled back if
+ * the server refuses. The Status is shown once the server has returned it. Both reject with an
  * EntryError, carrying the reason, when the database refused.
  */
 export function useMarkEpisodes() {
@@ -41,26 +49,50 @@ export function useMarkEpisodes() {
   const track = useAnalytics();
   const today = useToday();
 
-  /** Applies a change to the entry's Marks now; returns how to put them back. */
+  /**
+   * Applies a change to the entry's Marks now, and moves its Next Episode on the Timeline to
+   * match when the Marks and the Series' copy are both cached; returns how to put them back.
+   */
   const optimistic = useCallback(
     async (entryId: string | null, change: (rows: MarkRow[]) => MarkRow[]) => {
       if (!entryId) return undefined;
       const key = watchKeys.progress(entryId);
-      await qc.cancelQueries({ queryKey: key });
+      const timelineKey = watchKeys.timeline();
+      await Promise.all([
+        qc.cancelQueries({ queryKey: key }),
+        qc.cancelQueries({ queryKey: timelineKey }),
+      ]);
       const before = qc.getQueryData<MarkRow[]>(key);
-      qc.setQueryData<MarkRow[]>(key, (rows) => change(rows ?? []));
-      return { key, before };
+      const timelineBefore = qc.getQueryData<TimelineItem[]>(timelineKey);
+      const after = change(before ?? []);
+      qc.setQueryData<MarkRow[]>(key, after);
+
+      const item = timelineBefore?.find((i) => i.entryId === entryId && i.kind === 'episode');
+      const copy = item && qc.getQueryData<MediaCopy | null>(watchKeys.media('tv', item.tmdbId));
+      if (!timelineBefore || !before || !copy) return { key, before, timelineBefore: undefined };
+      const marks = after.map((m) => ({
+        seasonNumber: m.season_number,
+        episodeNumber: m.episode_number,
+      }));
+      qc.setQueryData(timelineKey, withMarks(timelineBefore, entryId, copy, marks, today));
+      return { key, before, timelineBefore };
     },
-    [qc],
+    [qc, today],
   );
 
   const rollback = useCallback(
     (
       ctx:
-        | { key: ReturnType<typeof watchKeys.progress>; before: MarkRow[] | undefined }
+        | {
+            key: ReturnType<typeof watchKeys.progress>;
+            before: MarkRow[] | undefined;
+            timelineBefore: TimelineItem[] | undefined;
+          }
         | undefined,
     ) => {
-      if (ctx) qc.setQueryData(ctx.key, ctx.before);
+      if (!ctx) return;
+      qc.setQueryData(ctx.key, ctx.before);
+      if (ctx.timelineBefore) qc.setQueryData(watchKeys.timeline(), ctx.timelineBefore);
     },
     [qc],
   );

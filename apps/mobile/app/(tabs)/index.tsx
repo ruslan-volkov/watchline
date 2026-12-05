@@ -35,6 +35,7 @@ import {
   useTimelineItems,
   useToday,
   useWatchEntries,
+  useWatchingSeries,
 } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
@@ -52,6 +53,9 @@ export default function Timeline() {
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const { data: items } = useTimelineItems();
+  // Copies the Series that have no copy yet, and keeps each copy and its Marks cached, so a
+  // Mark moves the Next Episode before the server replies.
+  useWatchingSeries();
   const today = useToday();
   const rating = useRatingOffer('home');
   const { mark } = useMarkEpisodes();
