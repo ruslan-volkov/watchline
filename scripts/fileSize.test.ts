@@ -15,13 +15,13 @@ describe('oversizedFiles', () => {
     const files = [
       { path: 'supabase/tests/set_status.test.sql', content: 'x'.repeat(24_000) },
       { path: 'apps/mobile/app/(tabs)/index.tsx', content: 'x'.repeat(100) },
-      { path: '.github/workflows/ci.yml', content: 'x'.repeat(30_000) },
+      { path: 'lefthook.yml', content: 'x'.repeat(30_000) },
       { path: 'stryker.config.mjs', content: 'x'.repeat(40_002) },
     ];
 
     expect(oversizedFiles(files)).toEqual([
       { path: 'supabase/tests/set_status.test.sql', tokens: 6000 },
-      { path: '.github/workflows/ci.yml', tokens: 7500 },
+      { path: 'lefthook.yml', tokens: 7500 },
       { path: 'stryker.config.mjs', tokens: 10_001 },
     ]);
   });
@@ -33,6 +33,14 @@ describe('oversizedFiles', () => {
       { path: 'package-lock.json', content: huge },
       { path: 'apps/mobile/assets/logo.svg', content: huge },
       { path: 'Dockerfile', content: huge },
+    ];
+
+    expect(oversizedFiles(files)).toEqual([]);
+  });
+
+  it('ignores GitHub workflows, whose split would change how they run', () => {
+    const files = [
+      { path: '.github/workflows/agent-implement-spec.yml', content: 'x'.repeat(40_000) },
     ];
 
     expect(oversizedFiles(files)).toEqual([]);

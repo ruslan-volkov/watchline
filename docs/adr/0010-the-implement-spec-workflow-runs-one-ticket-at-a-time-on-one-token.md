@@ -10,7 +10,7 @@
 
 ## A spec's branch reaches master with a merge commit
 
-The local `/implement-spec` skill builds a spec's tickets on one integration branch, `spec/<n>`, and its pull request merges to master with a merge commit, not a squash. Each ticket is its own commits plus one `Merge #<ticket>` commit, so `git blame` and `git bisect` point at the ticket that made a change, while `git log --first-parent master` still reads as one line per spec. To keep that history readable, a ticket branch catches up by rebasing onto the integration branch, never by merging the integration branch into itself. Other pull requests, one change each, are still squashed.
+The local `/implement-spec` skill builds a spec's tickets on one integration branch, `spec/<n>`, and so does the workflow for a spec labelled `agent:implement-spec-one-pr`, on `agent/spec-<n>`. That pull request merges to master with a merge commit, not a squash. Each ticket is its own commits plus one `Merge #<ticket>` commit, so `git blame` and `git bisect` point at the ticket that made a change, while `git log --first-parent master` still reads as one line per spec. To keep that history readable, a ticket branch catches up by rebasing onto the integration branch, never by merging the integration branch into itself. Other pull requests, one change each, are still squashed.
 
 ## Considered Options
 
