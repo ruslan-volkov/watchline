@@ -1,15 +1,23 @@
-# Ships supabase/migrations/ to the hosted projects: staging on every merge that
-# adds a migration, then production once a person approves the `production`
-# environment. See "Shipping" in .claude/skills/database-migrations/SKILL.md.
+# Ships the backend to the hosted projects: staging on every merge that adds a
+# migration or changes an Edge Function, then production once a person approves
+# the `production` environment. Each job pushes the migrations first, then
+# deploys the functions, which call database functions the migrations add.
+# See docs/deployment.md.
 #
-# Each job links its project, runs `supabase db push --dry-run`, and pushes only
-# when the dry run lists exactly what it expects:
+# Migrations: each job runs `supabase db push --dry-run`, and pushes only when
+# the dry run lists exactly what it expects:
 #   - staging, on a merge: the migration files the merge added. Anything else
 #     pending means the project and the files have drifted, and a person looks.
 #   - production: exactly what staging just pushed.
 # A migration that reads Vault (as 0018 and 0027 do) needs its secret in each
 # project's Vault first, so on a merge it stops before staging. Set the secrets,
 # then run this workflow by hand with `vault_ready`.
+#
+# Functions: every one is deployed whenever any changed (they all bundle
+# _shared/), with JWT verification as supabase/config.toml sets it. A function
+# has no history to dry-run against; the check is that every secret named in
+# supabase/functions/.env.example exists in the project. The workflow never sets
+# secrets: their values aren't in the repo. A run by hand deploys every function.
 #
 # Set up once, in Settings → Environments, `staging` and `production`: the
 # variable SUPABASE_PROJECT_REF in each (docs/deployment.md keeps the refs out
@@ -19,12 +27,15 @@
 # Postgres with a temporary role it creates through the access token, as it
 # does on a laptop after `supabase login`.
 
-name: Deploy migrations
+name: Deploy Supabase
 
 on:
   push:
     branches: [master]
-    paths: ["supabase/migrations/**"]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/config.toml"
   workflow_dispatch:
     inputs:
       vault_ready:
@@ -34,7 +45,7 @@ on:
 
 # One deploy at a time, never cancelled half-way through a push.
 concurrency:
-  group: deploy-migrations
+  group: deploy-supabase
   cancel-in-progress: false
 
 permissions:
@@ -42,15 +53,17 @@ permissions:
 
 jobs:
   staging:
-    # A run by hand can pick any branch: only master's migrations ship.
+    # A run by hand can pick any branch: only master ships.
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: staging
     outputs:
       pending: ${{ steps.dry.outputs.pending }}
+      functions: ${{ steps.changed.outputs.functions }}
     env:
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      BEFORE: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,7 +89,6 @@ jobs:
       - name: Dry run
         id: dry
         env:
-          BEFORE: ${{ github.event.before }}
           VAULT_READY: ${{ inputs.vault_ready }}
         run: |
           set -euo pipefail
@@ -94,9 +106,7 @@ jobs:
             fi
           fi
 
-          if [ ! -s /tmp/pending.txt ]; then
-            echo "Nothing to push."
-          else
+          if [ -s /tmp/pending.txt ]; then
             vault=$(cd supabase/migrations && grep -l 'vault\.' $(cat /tmp/pending.txt) || true)
             if [ -n "$vault" ] && [ "$VAULT_READY" != true ]; then
               echo "::error::These migrations read Vault: $vault. Set their secrets in both projects' Vault, then run this workflow by hand with vault_ready."
@@ -104,19 +114,59 @@ jobs:
             fi
           fi
           echo "pending=$(paste -sd' ' /tmp/pending.txt)" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Staging"
-            echo ""
-            if [ -s /tmp/pending.txt ]; then sed 's/^/- `/; s/$/`/' /tmp/pending.txt; else echo "Nothing to push."; fi
-          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Push
+      - name: Which functions ship
+        id: changed
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != push ] \
+            || [ -n "$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- supabase/functions supabase/config.toml)" ]; then
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "functions=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the functions' secrets
+        if: steps.changed.outputs.functions == 'true'
+        run: &check-secrets |
+          set -euo pipefail
+          grep -oE '^[A-Z][A-Z0-9_]*=' supabase/functions/.env.example | tr -d = | sort -u > /tmp/needed.txt
+          supabase secrets list -o json | jq -r '.[].name' | sort -u > /tmp/set.txt
+          missing=$(comm -23 /tmp/needed.txt /tmp/set.txt | paste -sd' ' -)
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets missing from the project: $missing. Set them with supabase secrets set (docs/deployment.md), then re-run this job."
+            exit 1
+          fi
+
+      - name: Push migrations
         if: steps.dry.outputs.pending != ''
         run: supabase db push
 
+      - name: Deploy functions
+        if: steps.changed.outputs.functions == 'true'
+        # Bundled by Supabase, so the runner needs no Docker.
+        run: &deploy-functions supabase functions deploy --use-api
+
+      - name: Summary
+        env:
+          PENDING: ${{ steps.dry.outputs.pending }}
+          FUNCTIONS: ${{ steps.changed.outputs.functions }}
+        run: &summary |
+          {
+            echo "### $GITHUB_JOB"
+            echo ""
+            echo "Migrations: ${PENDING:-none}"
+            echo ""
+            if [ "$FUNCTIONS" = true ]; then
+              echo "Functions: $(ls -d supabase/functions/*/ | xargs -n1 basename | grep -v '^_' | paste -sd' ' -)"
+            else
+              echo "Functions: unchanged"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   production:
     needs: staging
-    if: needs.staging.outputs.pending != ''
+    if: needs.staging.outputs.pending != '' || needs.staging.outputs.functions == 'true'
     runs-on: ubuntu-latest
     # Required reviewers: the approval is the check that staging looks right.
     environment: production
@@ -135,9 +185,6 @@ jobs:
         run: supabase link --project-ref "$PROJECT_REF"
 
       - name: Check the pooler is linked
-        # Runners have no IPv6, and the direct database address is IPv6 only, so
-        # the CLI must go through the IPv4 pooler that `supabase link` records.
-        # Link skips it without failing when the token can't read it.
         run: |
           if [ ! -s supabase/.temp/pooler-url ]; then
             echo "::error::supabase link recorded no pooler address, so the push would try IPv6 and fail. Give the token Connection pooling: Read (a scoped token's permissions can't change: create a new one)."
@@ -149,12 +196,26 @@ jobs:
           set -euo pipefail
           supabase db push --dry-run 2>&1 | tee /tmp/dry-run.txt
           grep -oE '[0-9]{4}_[a-z0-9_]+\.sql' /tmp/dry-run.txt | sort -u > /tmp/pending.txt || true
-          tr ' ' '\n' <<< "$EXPECTED" | sort -u > /tmp/expected.txt
+          echo "$EXPECTED" | tr ' ' '\n' | sed '/^$/d' | sort -u > /tmp/expected.txt
           if ! diff -u /tmp/expected.txt /tmp/pending.txt; then
             echo "::error::Production's pending migrations are not the ones staging just took (diff above). A person checks before anything ships."
             exit 1
           fi
-          { echo "### Production"; echo ""; sed 's/^/- `/; s/$/`/' /tmp/pending.txt; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Push
+      - name: Check the functions' secrets
+        if: needs.staging.outputs.functions == 'true'
+        run: *check-secrets
+
+      - name: Push migrations
+        if: env.EXPECTED != ''
         run: supabase db push
+
+      - name: Deploy functions
+        if: needs.staging.outputs.functions == 'true'
+        run: *deploy-functions
+
+      - name: Summary
+        env:
+          PENDING: ${{ needs.staging.outputs.pending }}
+          FUNCTIONS: ${{ needs.staging.outputs.functions }}
+        run: *summary
