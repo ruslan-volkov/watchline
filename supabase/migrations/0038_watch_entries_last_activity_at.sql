@@ -20,7 +20,12 @@
 -- and costs a scan of episode_progress for every Activity row.
 
 alter table public.watch_entries add column last_activity_at timestamptz;
+-- The backfill is not an edit: with watch_entries_set_updated_at on, it would set every
+-- entry's updated_at to the deploy time, and the owner's list, ordered by updated_at,
+-- would lose its order.
+alter table public.watch_entries disable trigger watch_entries_set_updated_at;
 update public.watch_entries set last_activity_at = updated_at;
+alter table public.watch_entries enable trigger watch_entries_set_updated_at;
 alter table public.watch_entries
   alter column last_activity_at set default now(),
   alter column last_activity_at set not null;

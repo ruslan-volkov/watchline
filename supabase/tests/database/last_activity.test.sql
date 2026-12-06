@@ -5,7 +5,7 @@
 -- the entry is set back to an old moment (as the table owner) and a move shows as now().
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local');
@@ -168,6 +168,10 @@ $$;
 
 select is(pg_temp.last_activity((select id from bureau)), '2024-06-01 12:00:00+00'::timestamptz,
   'an existing entry starts at its updated_at');
+select is((select updated_at from public.watch_entries
+            where id = pg_temp.entry_on((select id from bureau))),
+  '2024-06-01 12:00:00+00'::timestamptz,
+  'the backfill leaves updated_at as it was, so the owner''s list keeps its order');
 select col_not_null('public', 'watch_entries', 'last_activity_at', 'every entry has one');
 select col_default_is('public', 'watch_entries', 'last_activity_at', 'now()',
   'a new entry starts at now()');
