@@ -26,7 +26,7 @@ migrations first, then its functions, which call database functions the migratio
   it and re-run the job.
 - The token is a scoped one per environment (`gh secret set SUPABASE_ACCESS_TOKEN --env <env>`),
   limited to that project, with Project settings, API keys, API key secrets, Connection
-  pooling and Secrets at Read, and Database and Edge Functions at Read and write. Without
+  pooling and Edge function secrets at Read, and Database and Edge Functions at Read and write. Without
   Connection pooling, link records no IPv4 pooler and the push fails on the runner's missing
   IPv6.
 - Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
