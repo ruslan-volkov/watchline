@@ -41,23 +41,29 @@ create temporary table veilleurs on commit drop as
 reset role;
 grant select on bureau, veilleurs to authenticated;
 
--- Alice's entry on Bureau 14: Watching, S1E1 Marked, last active long ago.
-insert into public.watch_entries (id, user_id, media_id, status, started_at) values
-  ('11111111-1111-1111-1111-11111111111a', '00000000-0000-0000-0000-00000000000a',
-   (select id from bureau), 'watching', '2025-02-01');
-insert into public.episode_progress (entry_id, season_number, episode_number, watched_at) values
-  ('11111111-1111-1111-1111-11111111111a', 1, 1, '2025-02-01');
+-- Alice's entry on Bureau 14: Watching, S1E1 Marked.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+set local role authenticated;
+select public.mark_episodes((select id from bureau), '[{"season_number": 1, "episode_number": 1}]');
+reset role;
+
+-- The id her Mark gave the entry.
+create function pg_temp.alice_entry() returns uuid language sql as $$
+  select e.id from public.watch_entries e
+   where e.user_id = '00000000-0000-0000-0000-00000000000a'
+     and e.media_id = (select id from bureau);
+$$;
 
 -- Puts Alice's entry back to an old last_activity_at, as the owner.
 create function pg_temp.age_entry() returns void language sql security definer as $$
   update public.watch_entries set last_activity_at = '2020-01-01 00:00:00+00'
-   where id = '11111111-1111-1111-1111-11111111111a';
+   where id = pg_temp.alice_entry();
 $$;
 
 -- Whether Alice's entry moved to now() since it was aged.
 create function pg_temp.moved() returns boolean language sql security definer as $$
   select last_activity_at = now() from public.watch_entries
-   where id = '11111111-1111-1111-1111-11111111111a';
+   where id = pg_temp.alice_entry();
 $$;
 
 -- ============ Moves ============
@@ -85,28 +91,28 @@ select ok(pg_temp.moved(), 'an Unmark moves last_activity_at');
 -- ============ Doesn't move ============
 select pg_temp.age_entry();
 set local role authenticated;
-select public.update_entry('11111111-1111-1111-1111-11111111111a', '{"rating": 4}');
+select public.update_entry(pg_temp.alice_entry(), '{"rating": 4}');
 reset role;
 select ok(not pg_temp.moved(), 'a Rating doesn''t move last_activity_at');
 
 set local role authenticated;
-select public.update_entry('11111111-1111-1111-1111-11111111111a', '{"notes": "Culte."}');
+select public.update_entry(pg_temp.alice_entry(), '{"notes": "Culte."}');
 reset role;
 select ok(not pg_temp.moved(), 'notes don''t move last_activity_at');
 
 set local role authenticated;
-select public.update_entry('11111111-1111-1111-1111-11111111111a', '{"snoozed": true}');
+select public.update_entry(pg_temp.alice_entry(), '{"snoozed": true}');
 reset role;
 select ok(not pg_temp.moved(), 'Pausing doesn''t move last_activity_at');
 
 set local role authenticated;
-select public.update_entry('11111111-1111-1111-1111-11111111111a', '{"snoozed": false}');
+select public.update_entry(pg_temp.alice_entry(), '{"snoozed": false}');
 reset role;
 select ok(not pg_temp.moved(), 'unpausing doesn''t move last_activity_at');
 
 -- No function changes a date without a Status; whatever writes one, it isn't Activity.
 update public.watch_entries set started_at = '2025-03-01', finished_at = '2025-04-01'
- where id = '11111111-1111-1111-1111-11111111111a';
+ where id = pg_temp.alice_entry();
 select ok(not pg_temp.moved(), 'a date change doesn''t move last_activity_at');
 
 set local role authenticated;

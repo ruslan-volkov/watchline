@@ -34,11 +34,7 @@ export function notifyFriendAccepted(client: Client, friendshipId: string): Prom
 /** A friendship row with both linked profiles resolved (requester = user_id side). */
 export type FriendshipWithProfiles = FriendshipRow & FriendshipWith<FriendProfile>;
 
-/**
- * One title in a Friend's Activity: only what Activity contains (Status,
- * Rating and the Media to show), never the whole Watch Entry, so a column
- * added to Watch Entries later can't reach Friends by accident.
- */
+/** One title in a Friend's Activity (docs/adr/0011). */
 export interface Activity {
   id: string;
   user_id: string;
@@ -92,21 +88,31 @@ export async function removeFriendship(client: Client, friendshipId: string): Pr
   if (error) throw error;
 }
 
+/** The most titles one Activity read returns, most recently watched kept. */
+export const ACTIVITY_LIMIT = 500;
+
 /**
- * Friends' Activity: their Watching and Completed titles, most recently
- * watched first. RLS only returns rows of accepted Friends who share their
- * Activity, and never their Paused entries, so hidden Friends yield nothing.
+ * Friends' Activity, most recently watched first, up to `ACTIVITY_LIMIT`
+ * titles, optionally only those with one of `statuses`. The read rules leave
+ * out whatever a Friend may not see, so a Friend hiding their Activity yields
+ * nothing.
  */
-export async function fetchActivity(client: Client, friendIds: string[]): Promise<Activity[]> {
+export async function fetchActivity(
+  client: Client,
+  friendIds: readonly string[],
+  statuses?: readonly WatchStatus[],
+): Promise<Activity[]> {
   if (friendIds.length === 0) return [];
-  const { data, error } = await client
+  let query = client
     .from('watch_entries')
     .select(
       'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
     )
-    .in('user_id', friendIds)
-    .in('status', ['watching', 'completed'])
-    .order('last_activity_at', { ascending: false });
+    .in('user_id', friendIds);
+  if (statuses) query = query.in('status', statuses);
+  const { data, error } = await query
+    .order('last_activity_at', { ascending: false })
+    .limit(ACTIVITY_LIMIT);
   if (error) throw error;
   return data ?? [];
 }

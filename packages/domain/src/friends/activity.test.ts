@@ -1,4 +1,4 @@
-import { latestActivity, type WatchStatus } from '@watchline/domain';
+import { friendShelves, latestActivity, type WatchStatus } from '@watchline/domain';
 
 const row = (user_id: string, title: string, status: WatchStatus, last_activity_at: string) => ({
   user_id,
@@ -46,5 +46,38 @@ describe('latestActivity', () => {
     const lines = latestActivity([row('ana', 'Severance', 'completed', '2026-03-05T10:00:00Z')]);
 
     expect(lines.has('ana')).toBe(false);
+  });
+});
+
+describe('friendShelves', () => {
+  const titled = (title: string, status: WatchStatus, last_activity_at: string) =>
+    row('ana', title, status, last_activity_at);
+
+  it('shows Watching titles and Completed ones, most recently watched first', () => {
+    const shelves = friendShelves([
+      titled('Dark', 'completed', '2026-03-01T10:00:00Z'),
+      titled('Lost', 'watching', '2026-03-02T10:00:00Z'),
+      titled('Fargo', 'completed', '2026-03-05T10:00:00Z'),
+      titled('Severance', 'completed', '2026-03-03T10:00:00Z'),
+    ]);
+
+    expect(shelves.watching.map((r) => r.title)).toEqual(['Lost']);
+    expect(shelves.completed.map((r) => r.title)).toEqual(['Fargo', 'Severance', 'Dark']);
+    expect(shelves.empty).toBe(false);
+  });
+
+  it('leaves out Plan to Watch and Dropped titles, without calling the Friend empty', () => {
+    const shelves = friendShelves([
+      titled('Dark', 'plan_to_watch', '2026-03-01T10:00:00Z'),
+      titled('Lost', 'dropped', '2026-03-02T10:00:00Z'),
+    ]);
+
+    expect(shelves.watching).toEqual([]);
+    expect(shelves.completed).toEqual([]);
+    expect(shelves.empty).toBe(false);
+  });
+
+  it('calls a Friend with no Activity at all empty', () => {
+    expect(friendShelves([]).empty).toBe(true);
   });
 });

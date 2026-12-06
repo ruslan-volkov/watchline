@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
+import { friendShelves } from '@watchline/domain';
 
 import { fetchActivity } from './api';
 import { friendKeys } from './friendKeys';
 import { useClient } from '../clientContext';
 
-/** A Friend's Activity, for their screen. */
-export function useFriendEntries(friendId: string | undefined) {
+/** One Friend's Activity, sorted onto their screen's shelves. */
+export function useFriendActivity(friendId: string | undefined) {
   const client = useClient();
   return useQuery({
-    queryKey: friendKeys.entries(friendId ?? ''),
+    queryKey: friendKeys.activityOf(friendId ?? ''),
     queryFn: () => fetchActivity(client, [friendId as string]),
+    select: friendShelves,
     enabled: !!friendId,
   });
 }
