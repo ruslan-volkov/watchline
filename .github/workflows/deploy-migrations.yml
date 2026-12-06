@@ -39,6 +39,8 @@ permissions:
 
 jobs:
   staging:
+    # A run by hand can pick any branch: only master's migrations ship.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: staging
     outputs:
