@@ -481,6 +481,14 @@ jobs:
             --jq '"# Spec: " + .title + "\n\n" + .body' > /tmp/spec.md
           jq -r .title /tmp/ticket.json > /tmp/ticket-title.txt
           gh issue view "$SPEC" --json title --jq .title > /tmp/spec-title.txt
+          # One PR: the spec PR's body so far, without the footer this
+          # workflow adds, so the agent folds its ticket into it. The file
+          # existing is what tells the prompt it is in one-PR mode. Empty on
+          # the first ticket, before the PR exists.
+          if [ "$ONE_PR" = true ]; then
+            gh pr list --head "$SPEC_BRANCH" --state open --json body --jq '.[0].body // ""' \
+              | sed '/<!-- factory:footer -->/,$d' > /tmp/spec-pr.md
+          fi
           cat /tmp/ticket.md
 
       - name: Open the branch
@@ -599,13 +607,33 @@ jobs:
 
           # The spec's one PR, a draft from its first ticket on, so CI runs on
           # every merge. It closes the spec; the tickets close as they merge.
+          # Its body is the agent's /tmp/pr-body.md, the whole spec so far in
+          # the pr skill's structure, rewritten by every ticket. Below the
+          # marker, a footer this workflow owns; the next ticket's agent never
+          # sees it (see "Read the ticket and its spec").
+          if [ -s /tmp/pr-body.md ]; then
+            cp /tmp/pr-body.md /tmp/spec-pr-body.md
+          else
+            # No summary this time: keep the body the earlier tickets wrote.
+            cp /tmp/spec-pr.md /tmp/spec-pr-body.md
+          fi
+          {
+            echo ""
+            echo "<!-- factory:footer -->"
+            echo "---"
+            echo ""
+            echo "Closes #${SPEC}. Built ticket by ticket by agent-implement-spec, one merge commit per ticket; #${TICKET} last, by [this run](${RUN_URL})."
+            echo ""
+            echo "Merge with **Create a merge commit**, not squash (docs/adr/0010). The reviewer reads it once every ticket is in."
+          } >> /tmp/spec-pr-body.md
+
           pr=$(gh pr list --head "$SPEC_BRANCH" --state open --json url --jq '.[0].url // empty')
           if [ -z "$pr" ]; then
             base="$(gh repo view "$GH_REPO" --json defaultBranchRef --jq .defaultBranchRef.name)"
-            printf 'Closes #%s. Built ticket by ticket by agent-implement-spec, one merge commit per ticket.\n\nMerge with **Create a merge commit**, not squash (docs/adr/0010). The reviewer reads it once every ticket is in.\n' \
-              "$SPEC" > /tmp/spec-pr-body.md
             pr="$(gh pr create --draft --base "$base" --head "$SPEC_BRANCH" \
               --title "$(cat /tmp/spec-title.txt)" --body-file /tmp/spec-pr-body.md)"
+          else
+            gh pr edit "$pr" --body-file /tmp/spec-pr-body.md
           fi
           echo "url=$pr" >> "$GITHUB_OUTPUT"
           echo "merged=true" >> "$GITHUB_OUTPUT"
