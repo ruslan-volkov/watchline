@@ -1,0 +1,137 @@
+# Ships supabase/migrations/ to the hosted projects: staging on every merge that
+# adds a migration, then production once a person approves the `production`
+# environment. See "Shipping" in .claude/skills/database-migrations/SKILL.md.
+#
+# Each job links its project, runs `supabase db push --dry-run`, and pushes only
+# when the dry run lists exactly what it expects:
+#   - staging, on a merge: the migration files the merge added. Anything else
+#     pending means the project and the files have drifted, and a person looks.
+#   - production: exactly what staging just pushed.
+# A migration that reads Vault (as 0018 and 0027 do) needs its secret in each
+# project's Vault first, so on a merge it stops before staging. Set the secrets,
+# then run this workflow by hand with `vault_ready`.
+#
+# Set up once, in Settings → Environments, `staging` and `production`: the
+# variable SUPABASE_PROJECT_REF (docs/deployment.md keeps the refs out of the
+# repo) and the secret SUPABASE_DB_PASSWORD in each; required reviewers on
+# `production`. SUPABASE_ACCESS_TOKEN is a repository secret.
+
+name: Deploy migrations
+
+on:
+  push:
+    branches: [master]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      vault_ready:
+        description: "The pending migrations read Vault, and their secrets are set in both projects."
+        type: boolean
+        default: false
+
+# One deploy at a time, never cancelled half-way through a push.
+concurrency:
+  group: deploy-migrations
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      pending: ${{ steps.dry.outputs.pending }}
+    env:
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - name: Link staging
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Dry run
+        id: dry
+        env:
+          BEFORE: ${{ github.event.before }}
+          VAULT_READY: ${{ inputs.vault_ready }}
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee /tmp/dry-run.txt
+          grep -oE '[0-9]{4}_[a-z0-9_]+\.sql' /tmp/dry-run.txt | sort -u > /tmp/pending.txt || true
+          echo "Pending on staging:"; cat /tmp/pending.txt
+
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            # The files this merge added, compared with what staging lacks.
+            git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- supabase/migrations \
+              | xargs -r -n1 basename | sort -u > /tmp/added.txt
+            if ! diff -u /tmp/added.txt /tmp/pending.txt; then
+              echo "::error::Staging's pending migrations are not the ones this merge added (diff above). The project and the files have drifted: a person checks before anything ships."
+              exit 1
+            fi
+          fi
+
+          if [ ! -s /tmp/pending.txt ]; then
+            echo "Nothing to push."
+          else
+            vault=$(cd supabase/migrations && grep -l 'vault\.' $(cat /tmp/pending.txt) || true)
+            if [ -n "$vault" ] && [ "$VAULT_READY" != true ]; then
+              echo "::error::These migrations read Vault: $vault. Set their secrets in both projects' Vault, then run this workflow by hand with vault_ready."
+              exit 1
+            fi
+          fi
+          echo "pending=$(paste -sd' ' /tmp/pending.txt)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Staging"
+            echo ""
+            if [ -s /tmp/pending.txt ]; then sed 's/^/- `/; s/$/`/' /tmp/pending.txt; else echo "Nothing to push."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push
+        if: steps.dry.outputs.pending != ''
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+  production:
+    needs: staging
+    if: needs.staging.outputs.pending != ''
+    runs-on: ubuntu-latest
+    # Required reviewers: the approval is the check that staging looks right.
+    environment: production
+    env:
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      EXPECTED: ${{ needs.staging.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - name: Link production
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Dry run
+        run: |
+          set -euo pipefail
+          supabase db push --dry-run --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee /tmp/dry-run.txt
+          grep -oE '[0-9]{4}_[a-z0-9_]+\.sql' /tmp/dry-run.txt | sort -u > /tmp/pending.txt || true
+          tr ' ' '\n' <<< "$EXPECTED" | sort -u > /tmp/expected.txt
+          if ! diff -u /tmp/expected.txt /tmp/pending.txt; then
+            echo "::error::Production's pending migrations are not the ones staging just took (diff above). A person checks before anything ships."
+            exit 1
+          fi
+          { echo "### Production"; echo ""; sed 's/^/- `/; s/$/`/' /tmp/pending.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
