@@ -13,8 +13,9 @@
 #
 # Set up once, in Settings → Environments, `staging` and `production`: the
 # variable SUPABASE_PROJECT_REF in each (docs/deployment.md keeps the refs out
-# of the repo); required reviewers on `production`. SUPABASE_ACCESS_TOKEN is an
-# environment secret, a token scoped to that project (docs/deployment.md). No database password: given none, the CLI logs in to
+# of the repo); required reviewers on `production`. SUPABASE_ACCESS_TOKEN is
+# an environment secret, a token scoped to that project (permissions in
+# docs/deployment.md). No database password: given none, the CLI logs in to
 # Postgres with a temporary role it creates through the access token, as it
 # does on a laptop after `supabase login`.
 
