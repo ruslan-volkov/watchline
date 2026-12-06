@@ -51,6 +51,8 @@
   },
   "scripts": {
     "start": "expo start --dev-client --scheme watchlinedev",
+    "start:staging": "scripts/start-with-env.sh staging",
+    "start:production": "scripts/start-with-env.sh production",
     "android": "expo run:android",
     "ios": "APP_VARIANT=development expo run:ios",
     "ios:device": "APP_VARIANT=development expo run:ios --device",
