@@ -5,7 +5,7 @@
 -- here, run as the Guest below.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(17);
+select plan(21);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -59,6 +59,15 @@ select throws_ok('select private.is_guest()', '42501', null, 'anon cannot call i
 reset role;
 
 -- ============ The Guest keeps their own list ============
+-- alice keeps a list too, so "their own" below is something RLS has to prove.
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
+set local role authenticated;
+select public.track_media((select id from comete), 'watching');
+select public.mark_episodes((select id from bureau),
+  '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]');
+reset role;
+
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
 set local role authenticated;
@@ -75,13 +84,32 @@ select is(
     '[{"season_number": 1, "episode_number": 1}]')->'entry'->>'status'),
   'watching', 'a Guest Marks an Episode of an untracked Series, which tracks it as Watching');
 select is(
-  (select public.set_status((select id from bureau), 'completed')->'entry'->>'status'),
-  'completed', 'a Guest sets a Series Completed');
+  (select public.unmark_episodes((select id from bureau),
+    '[{"season_number": 1, "episode_number": 1}]')->'entry'->>'status'),
+  'watching', 'a Guest Unmarks that Episode');
+select is(
+  (select public.mark_episodes((select id from bureau),
+    '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]')
+    ->'entry'->>'status'),
+  'completed', 'a Guest Marks the last Episode with a Cascade, which Completes the Series');
 select is(
   (select count(*)::int from public.episode_progress p
      join public.watch_entries e on e.id = p.entry_id
     where e.media_id = (select id from bureau)),
-  2, 'the Cascade Marks every Aired Episode of the Guest''s Series');
+  2, 'the Cascade Marks both Episodes of the Guest''s Series');
+select is(
+  (select public.unmark_episodes((select id from bureau),
+    '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]')
+    ->'entry'->>'status'),
+  'watching', 'a Guest undoes the Cascade, which makes the Series Watching again');
+select is(
+  (select count(*)::int from public.episode_progress p
+     join public.watch_entries e on e.id = p.entry_id
+    where e.media_id = (select id from bureau)),
+  0, 'undoing the Cascade Unmarks both Episodes');
+select is(
+  (select public.set_status((select id from bureau), 'completed')->'entry'->>'status'),
+  'completed', 'a Guest sets a Series Completed');
 select is(
   (select public.unmark_episodes((select id from bureau),
     '[{"season_number": 1, "episode_number": 2}]')->'entry'->>'status'),
