@@ -74,7 +74,7 @@ export function useFriends() {
 
   const activityQuery = useQuery({
     queryKey: friendKeys.activity(friendIds),
-    queryFn: () => fetchActivity(client, friendIds),
+    queryFn: () => fetchActivity(client, friendIds, 'watching'),
     enabled: friendIds.length > 0,
   });
 

@@ -5,8 +5,9 @@
 export const friendKeys = {
   all: ['friends'] as const,
   friendships: () => [...friendKeys.all, 'friendships'] as const,
+  /** Friends' Watching titles, for the « Regarde … » line of the Friends list. */
   activity: (friendIds: readonly string[]) => [...friendKeys.all, 'activity', friendIds] as const,
-  /** One Friend's Watch Entries, shown on their screen. */
+  /** One Friend's Activity (never their Paused entries), shown on their screen. */
   entries: (friendId: string) => [...friendKeys.all, 'entries', friendId] as const,
   userSearch: (query: string) => [...friendKeys.all, 'user_search', query] as const,
 };

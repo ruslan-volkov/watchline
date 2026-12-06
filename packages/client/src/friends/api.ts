@@ -1,5 +1,11 @@
 import type { Client } from '../createClient';
-import type { ActivityEntry, FriendshipWith, PublicProfile, Tables } from '@watchline/domain';
+import type {
+  ActivityEntry,
+  FriendshipWith,
+  PublicProfile,
+  Tables,
+  WatchStatus,
+} from '@watchline/domain';
 
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing
@@ -81,20 +87,23 @@ export async function removeFriendship(client: Client, friendshipId: string): Pr
  * Friends' Activity, newest first by `last_activity_at`. Names its columns, never
  * `*`, so a column added to Watch Entries later can't reach Friends by accident.
  * The read rules only return rows of accepted Friends who share their Activity,
- * and never their Paused entries.
+ * and never their Paused entries. `status` narrows it to one Status, so the
+ * « Regarde … » line fetches Friends' Watching titles, not their whole libraries.
  */
 export async function fetchActivity(
   client: Client,
   friendIds: readonly string[],
+  status?: WatchStatus,
 ): Promise<ActivityEntry[]> {
   if (friendIds.length === 0) return [];
-  const { data, error } = await client
+  let query = client
     .from('watch_entries')
     .select(
       'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
     )
-    .in('user_id', [...friendIds])
-    .order('last_activity_at', { ascending: false });
+    .in('user_id', [...friendIds]);
+  if (status) query = query.eq('status', status);
+  const { data, error } = await query.order('last_activity_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as ActivityEntry[];
 }
