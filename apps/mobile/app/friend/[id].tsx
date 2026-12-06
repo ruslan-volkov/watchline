@@ -45,7 +45,7 @@ export default function FriendProfile() {
     () =>
       (entries ?? [])
         .filter((e) => e.status === 'completed')
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+        .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at)),
     [entries],
   );
 
