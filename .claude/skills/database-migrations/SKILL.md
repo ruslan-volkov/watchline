@@ -31,7 +31,7 @@ A **Guest** (ADR 0007) is an anonymous user: they hold `authenticated`, so every
 - **A refusal.** On a table, a restrictive policy next to the permissive ones: `create policy "<table>_no_guests" on public.<table> as restrictive for all to authenticated using (not private.is_guest()) with check (not private.is_guest());`. In a `security definer` function, which bypasses RLS, an explicit check: `if private.is_guest() then raise exception 'guest_not_allowed' using errcode = '42501'; end if;`.
 - **A pgTAP test run as a Guest**, in `guests.test.sql`: an `auth.users` row with `is_anonymous = true`, and JWT claims carrying `"is_anonymous": true`.
 
-`private.is_guest()` reads the caller's JWT. A function running as `service_role` (an Edge Function, a cron job) has no caller's JWT, so it identifies Guests by `auth.users.is_anonymous` instead: `join auth.users u on u.id = ... where not u.is_anonymous`.
+`private.is_guest()` reads the caller's JWT. Code running as `service_role` (an Edge Function's admin client, a cron job) has no caller's JWT, so it identifies Guests by `auth.users.is_anonymous` instead, in SQL: `join auth.users u on u.id = ... where not u.is_anonymous`. The Data API doesn't serve `auth`, so an Edge Function needs a database function that does this join.
 
 ## Functions
 
