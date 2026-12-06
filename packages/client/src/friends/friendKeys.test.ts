@@ -11,12 +11,14 @@ beforeEach(() => {
 afterEach(() => qc.clear());
 
 describe('friendKeys', () => {
-  it("lets one invalidation of the feature reach an open Friend's entries", async () => {
+  it("lets one invalidation of the feature reach an open Friend's entries and Activity", async () => {
     qc.setQueryData(friendKeys.entries('friend-1'), []);
+    qc.setQueryData(friendKeys.activity(['friend-1']), []);
     qc.setQueryData(friendKeys.friendships(), []);
 
     await qc.invalidateQueries({ queryKey: friendKeys.all });
 
+    expect(qc.getQueryState(friendKeys.activity(['friend-1']))?.isInvalidated).toBe(true);
     expect(qc.getQueryState(friendKeys.entries('friend-1'))?.isInvalidated).toBe(true);
     expect(qc.getQueryState(friendKeys.friendships())?.isInvalidated).toBe(true);
   });

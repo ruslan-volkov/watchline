@@ -1,5 +1,6 @@
 export * from './db';
 export * from './friends/friendship';
+export * from './friends/activity';
 export * from './friends/profile';
 export * from './media/releaseLine';
 export * from './media/types';
