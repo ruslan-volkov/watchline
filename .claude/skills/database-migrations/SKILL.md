@@ -48,14 +48,14 @@ Run locally with `supabase start` then `npm run test:db`. CI runs the same.
 
 ## Shipping
 
-Both hosted projects' migration histories match these files (repaired 2026-11-26/27), so `supabase db push` is the way a migration ships. Staging first, then production:
+Both hosted projects' migration histories match these files (repaired 2026-11-26/27), so `supabase db push` is the way a migration ships. `.github/workflows/deploy-migrations.yml` runs it: staging first, then production.
 
-1. After the PR merges, push to staging (`lmagsjyusqjxpngpqqcn`): `supabase link --project-ref lmagsjyusqjxpngpqqcn`, then `supabase db push --dry-run`. The dry run must list exactly the new files. Then `supabase db push`.
-2. Check the change on staging. A free project pauses after 7 days of low activity, so restore it first if it's paused.
-3. Repeat on production (`ruagmrftlzfrispfmvsp`).
+1. When a PR adding a migration merges, the workflow pushes it to staging. It runs `supabase db push --dry-run` first and pushes only if the dry run lists exactly the files the merge added.
+2. Check the change on staging. A free project pauses after 7 days of low activity, so restore it first if it's paused; the staging job fails on a paused project.
+3. Approve the `production` environment on the run. Production is pushed only if its dry run lists exactly what staging took.
 
-A migration that reads a Vault secret (as `0018` does) needs that secret in each project's Vault before it's pushed; say so in the PR description.
+A migration that reads a Vault secret (as `0018` and `0027` do) needs that secret in each project's Vault before it's pushed; say so in the PR description. The workflow stops before staging on such a migration: set the secrets, then run it by hand (`gh workflow run deploy-migrations.yml -f vault_ready=true`).
 
 Never change the schema from the dashboard or the SQL editor: a change that bypasses the files is exactly the drift the repair removed. If a hotfix had to go in that way, write it as a migration file and mark it applied with `supabase migration repair`.
 
-A human runs the pushes. Don't run `db push` or `migration repair` against a hosted project yourself.
+Migrations reach the hosted projects only through that workflow, which a person approves for production. Leave `db push` and `migration repair` against a hosted project to the workflow and to a person.

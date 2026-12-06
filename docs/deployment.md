@@ -2,9 +2,27 @@
 
 There are two hosted Supabase projects, staging and production, and the repo names neither:
 `<ref>` stands for the target project's ID. Everything goes through staging before
-production, and nothing is automated: being on `master` doesn't mean being deployed.
+production. Migrations ship through a workflow; the rest is by hand, so being on `master`
+doesn't mean being deployed.
 
 ## Migrations
+
+`.github/workflows/deploy-migrations.yml` ships them. A merge to `master` that adds a migration
+pushes it to staging, after a dry run that must list exactly the files the merge added. Check
+the change on staging, then approve the run's `production` environment: production is pushed
+after a dry run that must list exactly what staging took. Either job fails rather than push
+anything else.
+
+- A migration that reads Vault stops the workflow before staging. Set the secret in both
+  projects' Vault, then `gh workflow run deploy-migrations.yml -f vault_ready=true`.
+- A free project pauses after 7 days of low activity, and the staging job then fails: restore
+  it and re-run the job.
+- Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
+  `production`), required reviewers on `production`, and the repository secret
+  `SUPABASE_ACCESS_TOKEN`. No database password: the CLI logs in with a temporary role it
+  creates through the token, as it does after `supabase login` on a laptop.
+
+By hand, only when the workflow can't (it never links your machine to a project):
 
 ```bash
 supabase link --project-ref <ref>
@@ -12,10 +30,6 @@ supabase db push --dry-run   # must list exactly the new files
 supabase db push
 supabase migration list      # every migration under Local and Remote
 ```
-
-Staging first, check the change, then production. If the dry run lists anything other than
-the new files, stop. A free project pauses after 7 days of low activity: restore it before
-pushing.
 
 - After the push, the CLI may print `Warning: failed to cache migrations catalog`
   (certificate `pgdelta-target-ca.crt` not found). That's its local cache, not the

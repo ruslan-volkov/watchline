@@ -29,8 +29,8 @@ If the ticket touches the database, call the Skill tool with
 `database-migrations` and follow it. A local Supabase is already running, with
 every migration and `supabase/seed.sql` applied, so `npm run test:db` works and
 `npm run db:types` regenerates the types into `packages/domain`. To replay migrations after adding one, run `supabase db reset`. Never
-run `supabase link`, `supabase db push` or `supabase migration repair`: a human
-ships migrations to the hosted projects.
+run `supabase link`, `supabase db push` or `supabase migration repair`: migrations
+reach the hosted projects through `deploy-migrations.yml` once they merge.
 
 You cannot run the app on a device or simulator here, and there is no browser
 build. Cover behaviour with Jest tests, and say in your summary what only a
