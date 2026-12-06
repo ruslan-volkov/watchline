@@ -198,7 +198,7 @@ export default function Friends() {
                           style={[styles.activity, { color: colors.textSecondary }]}
                           numberOfLines={1}
                         >
-                          {activityLine(activity?.title ?? null, profile)}
+                          {activityLine(activity?.media.title ?? null, profile)}
                         </Text>
                       </View>
                     </Pressable>
