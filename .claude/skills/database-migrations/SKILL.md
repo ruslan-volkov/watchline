@@ -12,6 +12,7 @@ Watchline's database is Supabase Postgres. The schema lives in `supabase/migrati
 - One concern per file, named `NNNN_snake_case_summary.sql`, numbered after the highest existing one. Never edit a migration that has shipped: write a new one.
 - Open with a comment that says **why**, not what: the problem, and what was considered and rejected. Read `0010`, `0011` and `0015` before writing one; they are the house style.
 - Every migration must replay on an empty database. CI starts a fresh Postgres and applies every file in order, so a migration that only works on top of production's history fails there.
+- A **backfill** (an `update` that fills existing rows) is not a user's edit, so it changes only the columns it fills. Before writing one, list the triggers on the table (`grep -rn "on public.<table>" supabase/migrations`). Wrap the `update` in `disable trigger` / `enable trigger` for each one that would also write the row: `watch_entries_set_updated_at` would otherwise move every entry's `updated_at` to the deploy time and reorder every user's list. That can't be undone after the push.
 
 ## Permissions: two layers, both required
 
@@ -36,6 +37,7 @@ Every migration that changes who can read or write what gets a pgTAP test in `su
 - `begin; select plan(N); ... select * from finish(); rollback;`
 - Fixtures inserted as the owner (RLS bypassed), then `set local role authenticated` plus the JWT claim for each user under test, `reset role` between actors.
 - Test the refusals, not only the happy path: the stranger, the hidden friend, the column a user must not update, the over-long value the check constraint rejects.
+- A backfill's test replays the migration over a row written before it (run the statements the CLI recorded in `supabase_migrations.schema_migrations` for that migration's name) and asserts both sides: the filled column holds the right value, and the columns the backfill leaves alone, `updated_at` included, hold exactly what they held before.
 
 Run locally with `supabase start` then `npm run test:db`. CI runs the same.
 
