@@ -54,7 +54,9 @@ here.
 
 `scripts/checkFileSize.ts` enforces the limit, estimating tokens as characters
 ÷ 4. Which files it checks, and which generated ones it skips, is set in
-`scripts/fileSize.ts`. The pre-commit hook runs it on
+`scripts/fileSize.ts`. GitHub workflows are exempt: splitting one into reusable
+workflows changes its inputs, secrets, permissions and runs, so it is never
+just a move. The pre-commit hook runs it on
 the staged files; CI and `npm run check` run it on every tracked file. Run it
 yourself with `npm run check:size`.
 
