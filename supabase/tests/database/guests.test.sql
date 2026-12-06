@@ -1,0 +1,121 @@
+-- Guests (GLOSSARY.md, ADR 0007): a Guest is a Supabase anonymous user. They hold the
+-- `authenticated` role and their JWT carries "is_anonymous": true. They keep their own
+-- list through the same functions as a User, and are refused everything else.
+-- private.is_guest() tells them apart. Each area that refuses Guests adds its refusals
+-- here, run as the Guest below.
+-- Run with `supabase test db` (needs `supabase start`).
+begin;
+select plan(17);
+
+-- Gaspard is a Guest, alice a User.
+insert into auth.users (id, email, is_anonymous) values
+  ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
+  ('00000000-0000-0000-0000-0000000000a9', null, true);
+update public.profiles set timezone = 'Europe/Paris'
+  where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9');
+select set_config('app.now', '2026-12-01 12:00:00+00', true);
+
+-- Bureau 14: Ended, two Episodes, all Aired. Comète: a Movie.
+set local role service_role;
+create temporary table bureau on commit drop as
+  select * from public.apply_media_snapshot($json${
+    "tmdb_id": 200002, "media_type": "tv", "title": "Bureau 14",
+    "poster_path": null, "backdrop_path": null, "release_date": "2025-01-10", "run": "ended",
+    "seasons": [
+      {"season_number": 1, "name": "Saison 1", "episodes": [
+        {"episode_number": 1, "title": "Le premier jour", "air_date": "2025-01-10"},
+        {"episode_number": 2, "title": "La dernière réunion", "air_date": "2025-01-17"}]}
+    ]}$json$::jsonb);
+create temporary table comete on commit drop as
+  select * from public.apply_media_snapshot($json${
+    "tmdb_id": 100002, "media_type": "movie", "title": "Comète",
+    "poster_path": null, "backdrop_path": null, "release_date": "2026-01-01", "run": null
+    }$json$::jsonb);
+reset role;
+grant select on bureau, comete to authenticated;
+
+-- ============ is_guest() ============
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select is(private.is_guest(), true, 'is_guest() is true for an anonymous JWT');
+reset role;
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
+set local role authenticated;
+select is(private.is_guest(), false, 'is_guest() is false for a User''s JWT');
+reset role;
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+set local role authenticated;
+select is(private.is_guest(), false, 'is_guest() is false for a JWT without the claim');
+reset role;
+
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select throws_ok('select private.is_guest()', '42501', null, 'anon cannot call is_guest()');
+reset role;
+
+-- ============ The Guest keeps their own list ============
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+
+select is(
+  (select public.track_media((select id from comete), 'plan_to_watch')->'entry'->>'status'),
+  'plan_to_watch', 'a Guest Tracks a Movie');
+select is(
+  (select public.set_status((select id from comete), 'completed')->'entry'->>'status'),
+  'completed', 'a Guest changes its Status');
+
+select is(
+  (select public.mark_episodes((select id from bureau),
+    '[{"season_number": 1, "episode_number": 1}]')->'entry'->>'status'),
+  'watching', 'a Guest Marks an Episode of an untracked Series, which tracks it as Watching');
+select is(
+  (select public.set_status((select id from bureau), 'completed')->'entry'->>'status'),
+  'completed', 'a Guest sets a Series Completed');
+select is(
+  (select count(*)::int from public.episode_progress p
+     join public.watch_entries e on e.id = p.entry_id
+    where e.media_id = (select id from bureau)),
+  2, 'the Cascade Marks every Aired Episode of the Guest''s Series');
+select is(
+  (select public.unmark_episodes((select id from bureau),
+    '[{"season_number": 1, "episode_number": 2}]')->'entry'->>'status'),
+  'watching', 'a Guest Unmarks an Episode, which makes the Series Watching again');
+
+select lives_ok(
+  $$ select public.update_entry(
+       (select id from public.watch_entries where media_id = (select id from comete)),
+       '{"rating": 4.5, "notes": "Revoir la fin", "snoozed": true}') $$,
+  'a Guest rates and updates their entry');
+select is(
+  (select format('rating=%s snoozed=%s', rating, snoozed::text)
+     from public.watch_entries where media_id = (select id from comete)),
+  'rating=4.5 snoozed=true', 'the Guest reads their Rating and Paused back');
+select is(
+  (select n.notes from public.watch_entry_notes n
+     join public.watch_entries e on e.id = n.entry_id
+    where e.media_id = (select id from comete)),
+  'Revoir la fin', 'the Guest reads their notes back');
+
+select is(
+  (select string_agg(m.title || ':' || e.status, ' ' order by m.title)
+     from public.watch_entries e join public.media m on m.id = e.media_id),
+  'Bureau 14:watching Comète:completed', 'the Guest reads their own Watch Entries');
+select is(
+  (select count(*)::int from public.episode_progress),
+  1, 'the Guest reads their own Marks');
+
+select lives_ok($$ select public.remove_entry((select id from comete)) $$,
+  'a Guest removes an entry');
+select is(
+  (select count(*)::int from public.watch_entries where media_id = (select id from comete)),
+  0, 'the removed entry is gone');
+reset role;
+
+select * from finish();
+rollback;
