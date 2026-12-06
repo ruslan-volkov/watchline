@@ -17,9 +17,12 @@ anything else.
   projects' Vault, then `gh workflow run deploy-migrations.yml -f vault_ready=true`.
 - A free project pauses after 7 days of low activity, and the staging job then fails: restore
   it and re-run the job.
+- The token is a scoped one per environment (`gh secret set SUPABASE_ACCESS_TOKEN --env <env>`),
+  limited to that project, with Project settings, API keys, API key secrets and Connection
+  pooling at Read, and Database at Read and write. Without Connection pooling, link records no
+  IPv4 pooler and the push fails on the runner's missing IPv6.
 - Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
-  `production`), required reviewers on `production`, and the repository secret
-  `SUPABASE_ACCESS_TOKEN`. No database password: the CLI logs in with a temporary role it
+  `production`), and required reviewers on `production`. No database password: the CLI logs in with a temporary role it
   creates through the token, as it does after `supabase login` on a laptop.
 
 By hand, only when the workflow can't (it never links your machine to a project):
