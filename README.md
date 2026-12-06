@@ -17,6 +17,13 @@ app talks to, `apps/mobile/.env.local` overrides it, and `apps/mobile/scripts/us
 writes the latter to point at the local stack. Copy `apps/mobile/.env.example` →
 `apps/mobile/.env` and fill in both variables.
 
+To switch between hosted projects without editing files, keep one file per project in
+`apps/mobile` (`.env.staging`, `.env.production`, both gitignored) holding at least
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and start Metro with
+`npm run start:staging` or `npm run start:production`. `scripts/start-with-env.sh` loads the
+named file into the shell, where it beats `.env` and `.env.local`, and clears Metro's cache.
+Keys the named file leaves out still come from `.env`.
+
 Coming from a checkout made before the app moved into `apps/mobile`? Expo only reads env
 files from the app's folder: move your `.env` and `.env.local` from the repo root into
 `apps/mobile/`, and delete the old root `ios/`.
