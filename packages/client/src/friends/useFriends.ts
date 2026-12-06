@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { otherProfile, otherUserId } from '@watchline/domain';
+import { type ActivityEntry, latestActivity, otherProfile, otherUserId } from '@watchline/domain';
 import { useMemo } from 'react';
 
 import { useClient, useSession } from '../clientContext';
 import {
-  fetchFriendActivity,
+  fetchActivity,
   fetchFriendships,
-  type FriendActivity,
   type FriendProfile,
   type FriendshipWithProfiles,
 } from './api';
@@ -75,13 +74,13 @@ export function useFriends() {
 
   const activityQuery = useQuery({
     queryKey: friendKeys.activity(friendIds),
-    queryFn: () => fetchFriendActivity(client, friendIds),
+    queryFn: () => fetchActivity(client, friendIds),
     enabled: friendIds.length > 0,
   });
 
   const activityByUser = useMemo(() => {
-    const map = new Map<string, FriendActivity>();
-    for (const a of activityQuery.data ?? []) map.set(a.user_id, a);
+    const map = new Map<string, ActivityEntry>();
+    for (const a of latestActivity(activityQuery.data ?? [])) map.set(a.user_id, a);
     return map;
   }, [activityQuery.data]);
 
