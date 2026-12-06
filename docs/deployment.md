@@ -2,30 +2,40 @@
 
 There are two hosted Supabase projects, staging and production, and the repo names neither:
 `<ref>` stands for the target project's ID. Everything goes through staging before
-production. Migrations ship through a workflow; the rest is by hand, so being on `master`
-doesn't mean being deployed.
+production. Migrations and Edge Functions ship through a workflow; the rest is by hand, so
+being on `master` doesn't mean being deployed.
 
-## Migrations
+## The deploy workflow
 
-`.github/workflows/deploy-migrations.yml` ships them. A merge to `master` that adds a migration
-pushes it to staging, after a dry run that must list exactly the files the merge added. Check
-the change on staging, then approve the run's `production` environment: production is pushed
-after a dry run that must list exactly what staging took. Either job fails rather than push
-anything else.
+`.github/workflows/deploy-supabase.yml` runs on a merge to `master` that adds a migration or
+changes an Edge Function (or `supabase/config.toml`). It ships staging, then waits: check the
+change on staging, then approve the run's `production` environment. Each project gets its
+migrations first, then its functions, which call database functions the migrations add.
 
+- Migrations: staging is pushed after a dry run that must list exactly the files the merge
+  added, production after one that must list exactly what staging took. Either job fails
+  rather than push anything else.
+- Functions: when any of them changed, every one is deployed (they all bundle `_shared/`),
+  with JWT verification as `supabase/config.toml` sets it. First, every secret named in
+  `supabase/functions/.env.example` must exist in the project, or the job fails before
+  pushing anything. A run by hand (`gh workflow run deploy-supabase.yml`) deploys every
+  function, which is how to catch a project up.
 - A migration that reads Vault stops the workflow before staging. Set the secret in both
-  projects' Vault, then `gh workflow run deploy-migrations.yml -f vault_ready=true`.
+  projects' Vault, then `gh workflow run deploy-supabase.yml -f vault_ready=true`.
 - A free project pauses after 7 days of low activity, and the staging job then fails: restore
   it and re-run the job.
 - The token is a scoped one per environment (`gh secret set SUPABASE_ACCESS_TOKEN --env <env>`),
-  limited to that project, with Project settings, API keys, API key secrets and Connection
-  pooling at Read, and Database at Read and write. Without Connection pooling, link records no
-  IPv4 pooler and the push fails on the runner's missing IPv6.
+  limited to that project, with Project settings, API keys, API key secrets, Connection
+  pooling and Secrets at Read, and Database and Edge Functions at Read and write. Without
+  Connection pooling, link records no IPv4 pooler and the push fails on the runner's missing
+  IPv6.
 - Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
   `production`), and required reviewers on `production`. No database password: the CLI logs in with a temporary role it
   creates through the token, as it does after `supabase login` on a laptop.
 
-By hand, only when the workflow can't (it never links your machine to a project):
+## Migrations by hand
+
+Only when the workflow can't (it never links your machine to a project):
 
 ```bash
 supabase link --project-ref <ref>
@@ -42,18 +52,21 @@ supabase migration list      # every migration under Local and Remote
 
 ## Edge Functions
 
+The workflow deploys them, but never sets their secrets: their values aren't in the repo.
+Set them once per project, and again whenever `supabase/functions/.env.example` gains one
+(the workflow stops until it exists):
+
 ```bash
 supabase secrets set --env-file supabase/functions/.env --project-ref <ref>
-supabase functions deploy daily-digest --project-ref <ref>
-supabase functions deploy notify-friend-request --project-ref <ref>
-supabase functions deploy notify-friend-accepted --project-ref <ref>
-supabase functions deploy recommend-media --project-ref <ref>
-supabase functions deploy sync-media --no-verify-jwt --project-ref <ref>
-supabase functions deploy nas-download-complete --no-verify-jwt --project-ref <ref>
 ```
 
-Deploy every function whose folder changed, and every function when `supabase/functions/_shared/`
-changed: all of them bundle it. Push the migrations first, because the functions call database
+By hand, only when the workflow can't, after the migrations:
+
+```bash
+supabase functions deploy --use-api --project-ref <ref>
+```
+
+Push the migrations first, because the functions call database
 functions they add (`push_recipients`, `forget_push_tokens`, `apply_media_snapshot`,
 `record_media_sync_failure`, `due_media`). Since `0023` the app can't write `media` itself, so adding a title
 fails until `sync-media` is deployed: deploy it right after pushing `0023`. Likewise, deploy
@@ -64,10 +77,10 @@ rejects, and it would keep JWT verification on.
 
 `nas-download-complete` skips JWT verification: Radarr and Sonarr don't send one, and the
 webhook address carries a personal token instead (`nas_webhook_tokens` table).
-`daily-digest` and `sync-media` skip it too, through `verify_jwt = false` in
-`supabase/config.toml`: `pg_cron` has no session, and the `x-cron-secret` header is its gate.
-`sync-media` checks a signed-in user's token itself for every other call. After deploying,
-check in the dashboard that all three still show JWT verification off.
+`daily-digest` and `sync-media` skip it too: `pg_cron` has no session, and the `x-cron-secret`
+header is its gate. `sync-media` checks a signed-in user's token itself for every other call.
+All three are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
+applies.
 
 ## Scheduled digest
 
