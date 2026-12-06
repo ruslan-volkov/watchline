@@ -416,6 +416,7 @@ export type Database = {
           created_at: string
           finished_at: string | null
           id: string
+          last_activity_at: string
           media_id: string
           rating: number | null
           snoozed: boolean
@@ -428,6 +429,7 @@ export type Database = {
           created_at?: string
           finished_at?: string | null
           id?: string
+          last_activity_at?: string
           media_id: string
           rating?: number | null
           snoozed?: boolean
@@ -440,6 +442,7 @@ export type Database = {
           created_at?: string
           finished_at?: string | null
           id?: string
+          last_activity_at?: string
           media_id?: string
           rating?: number | null
           snoozed?: boolean
