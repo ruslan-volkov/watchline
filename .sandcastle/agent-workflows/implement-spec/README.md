@@ -1,12 +1,12 @@
 # Agent — Implement A Spec
 
-How `.github/workflows/agent-implement-spec.yml` works. The build agent it runs is `build.ts` in this folder, with its prompt in `build-prompt.md`. The decompose agent is in `../decompose/`, run by `agent-decompose.yml`. Each ticket is built by `agent-build-ticket.yml`. Both are reusable workflows this one calls, in files of their own only to stay under the 5000-token limit. Why it is built this way: [ADR 0010](../../../docs/adr/0010-the-implement-spec-workflow-runs-one-ticket-at-a-time-on-one-token.md).
+How `.github/workflows/agent-implement-spec.yml` works. The build agent it runs is `build.ts` in this folder, with its prompt in `build-prompt.md`. The decompose agent it runs is in `../decompose/`. Everything is in the one workflow file, as in the course. Why it is built this way: [ADR 0010](../../../docs/adr/0010-the-implement-spec-workflow-runs-one-ticket-at-a-time-on-one-token.md).
 
 ## Cutting and building
 
 The workflow takes a _spec_, cuts it into tickets if nobody has yet, and works through those tickets on its own until none is left to build. Two loops, as in the course repo it comes from:
 
-- **Loop one, cutting — once per spec, by a person or by the decompose agent.** Either someone runs the repo's `/to-tickets` skill on the spec issue, reviews the breakdown it proposes and publishes it, or they label the spec without doing that, and survey finds no tickets and calls `agent-decompose.yml`. Its agent cuts the spec the way `/to-tickets` does, with no one to approve the breakdown, and its publish job (no agent) creates the tickets. Both paths end the same way: the spec's GitHub sub-issues, ordered by GitHub's native "blocked by" dependencies. Decompose lives in its own file only because this one would pass the 5000-token limit with it.
+- **Loop one, cutting — once per spec, by a person or by the decompose agent.** Either someone runs the repo's `/to-tickets` skill on the spec issue, reviews the breakdown it proposes and publishes it, or they label the spec without doing that, and survey finds no tickets and runs the `decompose` job. Its agent cuts the spec the way `/to-tickets` does, with no one to approve the breakdown, and its publish job (no agent) creates the tickets. Both paths end the same way: the spec's GitHub sub-issues, ordered by GitHub's native "blocked by" dependencies.
 - **Loop two, building — this workflow, once per ticket.** Take the frontier ticket — the lowest-numbered open sub-issue whose blockers are all closed (merged) — build it, open a draft PR, then start this workflow again. Finishing one ticket is what triggers the next: the chain.
 
 ```

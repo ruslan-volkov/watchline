@@ -3,7 +3,7 @@ import { standardSchema } from '../shared/standard-schema';
 // The decompose agent's answer: one spec cut into tickets, each with the
 // tickets that block it, the same shape /to-tickets publishes.
 //
-// agent-decompose.yml reads this from tickets.json and creates the issues in
+// agent-implement-spec.yml's publish job reads this from tickets.json and creates the issues in
 // position order, blockers first, as sub-issues of the spec with native
 // "blocked by" links. Positions are unique and every blocker is an earlier
 // position, so each blocker exists before the ticket that needs it, and the

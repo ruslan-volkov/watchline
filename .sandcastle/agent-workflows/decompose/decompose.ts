@@ -4,11 +4,11 @@ import * as path from 'node:path';
 import { claudeAgent, writeJson } from '../shared/common';
 import { ticketsSchema } from './tickets-schema';
 
-// The agent step of agent-decompose.yml. The workflow has saved the spec issue,
+// The agent step of agent-implement-spec.yml's decompose job. The workflow has saved the spec issue,
 // with its collaborators' comments, to /tmp/spec.md. The agent cuts it into
 // tickets the way the /to-tickets skill does, and ends with one <tickets>
 // block. It writes no code and holds no GitHub token: the publish job creates
-// the issues, then hands the spec to agent-implement-spec.yml.
+// the issues, and the chain then builds them.
 //
 // This script writes the plan to $OUTPUT_DIR/tickets.json for that job.
 
