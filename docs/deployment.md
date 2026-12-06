@@ -17,9 +17,10 @@ anything else.
   projects' Vault, then `gh workflow run deploy-migrations.yml -f vault_ready=true`.
 - A free project pauses after 7 days of low activity, and the staging job then fails: restore
   it and re-run the job.
-- Set up once, per environment (`staging`, `production`): the variable
-  `SUPABASE_PROJECT_REF` and the secret `SUPABASE_DB_PASSWORD`; required reviewers on
-  `production`; and the repository secret `SUPABASE_ACCESS_TOKEN`.
+- Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
+  `production`), required reviewers on `production`, and the repository secret
+  `SUPABASE_ACCESS_TOKEN`. No database password: the CLI logs in with a temporary role it
+  creates through the token, as it does after `supabase login` on a laptop.
 
 By hand, only when the workflow can't (it never links your machine to a project):
 
