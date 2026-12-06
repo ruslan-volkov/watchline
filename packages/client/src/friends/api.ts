@@ -84,10 +84,7 @@ export async function removeFriendship(client: Client, friendshipId: string): Pr
 }
 
 /**
- * Friends' Activity, newest first by `last_activity_at`. Names its columns, never
- * `*`, so a column added to Watch Entries later can't reach Friends by accident.
- * The read rules only return rows of accepted Friends who share their Activity,
- * and never their Paused entries. `status` narrows it to one Status, so the
+ * Friends' Activity, newest first by `last_activity_at` (docs/adr/0011). `status` narrows it to one Status, so the
  * « Regarde … » line fetches Friends' Watching titles, not their whole libraries.
  */
 export async function fetchActivity(
