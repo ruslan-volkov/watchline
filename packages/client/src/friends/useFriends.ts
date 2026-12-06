@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { latestActivity, otherProfile, otherUserId } from '@watchline/domain';
+import { latestActivity, NOW_WATCHING, otherProfile, otherUserId } from '@watchline/domain';
 import { useMemo } from 'react';
 
 import { useClient, useSession } from '../clientContext';
@@ -74,15 +74,18 @@ export function useFriends() {
 
   const activityQuery = useQuery({
     queryKey: friendKeys.activity(friendIds),
-    queryFn: () => fetchActivity(client, friendIds),
+    queryFn: () => fetchActivity(client, friendIds, NOW_WATCHING),
     enabled: friendIds.length > 0,
   });
 
   /** Each Friend's « Regarde … » title: their most recently watched Watching one. */
-  const activityByUser = useMemo(
-    () => latestActivity(activityQuery.data ?? []),
-    [activityQuery.data],
-  );
+  const watchingTitleByUser = useMemo(() => {
+    const titles = new Map<string, string>();
+    for (const [userId, row] of latestActivity(activityQuery.data ?? [])) {
+      titles.set(userId, row.media.title);
+    }
+    return titles;
+  }, [activityQuery.data]);
 
   return {
     isLoading: query.isLoading,
@@ -91,6 +94,6 @@ export function useFriends() {
     incoming,
     outgoing,
     links,
-    activityByUser,
+    watchingTitleByUser,
   };
 }

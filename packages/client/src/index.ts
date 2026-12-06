@@ -16,7 +16,7 @@ export * from './createClient';
 export * from './episodes/api';
 export * from './friends/api';
 export * from './friends/friendKeys';
-export * from './friends/useFriendEntries';
+export * from './friends/useFriendActivity';
 export * from './friends/useFriendMutations';
 export * from './friends/useFriends';
 export * from './friends/useUserSearch';

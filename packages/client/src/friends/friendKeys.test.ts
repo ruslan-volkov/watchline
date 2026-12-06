@@ -11,20 +11,20 @@ beforeEach(() => {
 afterEach(() => qc.clear());
 
 describe('friendKeys', () => {
-  it("lets one invalidation of the feature reach an open Friend's entries", async () => {
-    qc.setQueryData(friendKeys.entries('friend-1'), []);
+  it("lets one invalidation of the feature reach an open Friend's Activity", async () => {
+    qc.setQueryData(friendKeys.activityOf('friend-1'), []);
     qc.setQueryData(friendKeys.friendships(), []);
 
     await qc.invalidateQueries({ queryKey: friendKeys.all });
 
-    expect(qc.getQueryState(friendKeys.entries('friend-1'))?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(friendKeys.activityOf('friend-1'))?.isInvalidated).toBe(true);
     expect(qc.getQueryState(friendKeys.friendships())?.isInvalidated).toBe(true);
   });
 
-  it("keeps each Friend's entries apart", () => {
-    qc.setQueryData(friendKeys.entries('friend-1'), ['one']);
-    qc.setQueryData(friendKeys.entries('friend-2'), ['two']);
+  it("keeps each Friend's Activity apart", () => {
+    qc.setQueryData(friendKeys.activityOf('friend-1'), ['one']);
+    qc.setQueryData(friendKeys.activityOf('friend-2'), ['two']);
 
-    expect(qc.getQueryData(friendKeys.entries('friend-1'))).toEqual(['one']);
+    expect(qc.getQueryData(friendKeys.activityOf('friend-1'))).toEqual(['one']);
   });
 });

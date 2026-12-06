@@ -23,7 +23,7 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 export default function Friends() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { acceptedFriends, incoming, outgoing, links, activityByUser } = useFriends();
+  const { acceptedFriends, incoming, outgoing, links, watchingTitleByUser } = useFriends();
   const { send, accept, remove } = useFriendMutations();
   const { refreshing, onRefresh } = usePullRefresh([friendKeys.all]);
 
@@ -168,7 +168,7 @@ export default function Friends() {
               </Text>
             ) : (
               acceptedFriends.map(({ friendship, profile }) => {
-                const activity = profile ? activityByUser.get(profile.id) : undefined;
+                const watchingTitle = profile ? watchingTitleByUser.get(profile.id) : undefined;
                 return (
                   <View key={friendship.id} style={styles.row}>
                     <Pressable
@@ -198,7 +198,7 @@ export default function Friends() {
                           style={[styles.activity, { color: colors.textSecondary }]}
                           numberOfLines={1}
                         >
-                          {activityLine(activity?.media.title ?? null, profile)}
+                          {activityLine(watchingTitle ?? null, profile)}
                         </Text>
                       </View>
                     </Pressable>

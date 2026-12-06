@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -22,7 +21,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { emptyActivityCopy } from '@/features/friends/activityCopy';
 import { track } from '@/lib/analytics';
 import type { MediaType } from '@watchline/domain';
-import { useFriendEntries, useFriends } from '@watchline/client';
+import { useFriendActivity, useFriends } from '@watchline/client';
 
 export default function FriendProfile() {
   const { colors } = useTheme();
@@ -37,17 +36,10 @@ export default function FriendProfile() {
   const profile = link?.profile ?? null;
   const name = profile?.username ?? params.name ?? 'Ami';
 
-  const { data: entries, isLoading: entriesLoading } = useFriendEntries(friendId);
-  const isLoading = entriesLoading || linkLoading;
-
-  const watching = useMemo(() => (entries ?? []).filter((e) => e.status === 'watching'), [entries]);
-  const completed = useMemo(
-    () =>
-      (entries ?? [])
-        .filter((e) => e.status === 'completed')
-        .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at)),
-    [entries],
-  );
+  const { data: shelves, isLoading: activityLoading } = useFriendActivity(friendId);
+  const isLoading = activityLoading || linkLoading;
+  const watching = shelves?.watching ?? [];
+  const completed = shelves?.completed ?? [];
 
   const openMedia = (tmdbId: number, type: MediaType) => {
     track('media_opened', { media_type: type, tmdb_id: tmdbId, source: 'friend' });
@@ -57,7 +49,7 @@ export default function FriendProfile() {
   const cols = 3;
   const gap = 12;
   const posterW = (Dimensions.get('window').width - 20 * 2 - gap * (cols - 1)) / cols;
-  const empty = !isLoading && (entries?.length ?? 0) === 0;
+  const empty = !isLoading && (shelves?.empty ?? true);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
