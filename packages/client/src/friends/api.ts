@@ -1,5 +1,11 @@
 import type { Client } from '../createClient';
-import type { FriendshipWith, PublicProfile, Tables } from '@watchline/domain';
+import type {
+  ActivityEntry,
+  FriendshipWith,
+  PublicProfile,
+  Tables,
+  WatchStatus,
+} from '@watchline/domain';
 
 /**
  * A linked user's profile. Beyond the public fields it carries their sharing
@@ -33,13 +39,6 @@ export function notifyFriendAccepted(client: Client, friendshipId: string): Prom
 
 /** A friendship row with both linked profiles resolved (requester = user_id side). */
 export type FriendshipWithProfiles = FriendshipRow & FriendshipWith<FriendProfile>;
-
-/** One line of a friend's passive activity ("Regarde …"). */
-export interface FriendActivity {
-  user_id: string;
-  title: string;
-  tmdb_id: number;
-}
 
 /** Discovery via SECURITY DEFINER RPC (username match, excludes self). */
 export async function searchUsers(client: Client, q: string): Promise<PublicProfile[]> {
@@ -85,31 +84,24 @@ export async function removeFriendship(client: Client, friendshipId: string): Pr
 }
 
 /**
- * Latest "watching" title per friend. RLS only returns rows for accepted friends
- * whose activity_visible is true, so hidden friends simply yield nothing.
+ * Friends' Activity, newest first by `last_activity_at` (docs/adr/0011).
+ * `status` narrows it to one Status, so the « Regarde … » line fetches
+ * Friends' Watching titles, not their whole libraries.
  */
-export async function fetchFriendActivity(
+export async function fetchActivity(
   client: Client,
-  friendIds: string[],
-): Promise<FriendActivity[]> {
+  friendIds: readonly string[],
+  status?: WatchStatus,
+): Promise<ActivityEntry[]> {
   if (friendIds.length === 0) return [];
-  const { data, error } = await client
+  let query = client
     .from('watch_entries')
-    .select('user_id, updated_at, media(title, tmdb_id)')
-    .in('user_id', friendIds)
-    .eq('status', 'watching')
-    .order('updated_at', { ascending: false });
+    .select(
+      'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
+    )
+    .in('user_id', [...friendIds]);
+  if (status) query = query.eq('status', status);
+  const { data, error } = await query.order('last_activity_at', { ascending: false });
   if (error) throw error;
-
-  const seen = new Set<string>();
-  const out: FriendActivity[] = [];
-  for (const row of (data ?? []) as {
-    user_id: string;
-    media: { title: string; tmdb_id: number } | null;
-  }[]) {
-    if (!row.media || seen.has(row.user_id)) continue;
-    seen.add(row.user_id);
-    out.push({ user_id: row.user_id, title: row.media.title, tmdb_id: row.media.tmdb_id });
-  }
-  return out;
+  return (data ?? []) as ActivityEntry[];
 }
