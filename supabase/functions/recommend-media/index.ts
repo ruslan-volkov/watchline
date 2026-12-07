@@ -4,13 +4,7 @@ import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
 import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
-
-function json(obj: unknown, status = 200): Response {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
+import { json, senderOf } from './sender.ts';
 
 // Env vars the runtime always injects; refuse to boot without them.
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
@@ -33,23 +27,21 @@ async function friendIds(admin: SupabaseClient, userId: string): Promise<Set<str
  * Rows are written here rather than by the app, so that the friendship check and the
  * nudge limits can't be stepped around, and so that one call can't be replayed into
  * repeated pushes. verify_jwt is on, and the sender comes from their token, never from
- * the body.
+ * the body. A Guest is refused with 403 before anything is read or written.
  *
  * Body: `{ mediaId, recipientIds, message? }` to send, `{ recommendationId, message? }`
  * to nudge.
  */
 Deno.serve(async (req: Request) => {
-  const auth = req.headers.get('Authorization') ?? '';
-  if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
-
-  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: auth } },
+  const checked = await senderOf(req, async (authorization) => {
+    const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data, error } = await caller.auth.getUser();
+    return error ? null : data.user;
   });
-  const {
-    data: { user },
-    error: authError,
-  } = await caller.auth.getUser();
-  if (authError || !user) return json({ error: 'unauthorized' }, 401);
+  if ('refusal' in checked) return checked.refusal;
+  const user = checked.sender;
 
   const body = await req.json().catch(() => null);
   const message = cleanMessage(body?.message);

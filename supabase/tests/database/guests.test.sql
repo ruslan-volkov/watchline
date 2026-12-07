@@ -5,7 +5,7 @@
 -- here, run as the Guest below.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(21);
+select plan(29);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -144,6 +144,60 @@ select is(
   (select count(*)::int from public.watch_entries where media_id = (select id from comete)),
   0, 'the removed entry is gone');
 reset role;
+
+-- ============ Recommendations and Nudges ============
+-- A Guest has no Friends, so a Recommendation can only reach them through a row written
+-- before they were refused (or by a bug elsewhere). The fixtures below give the Guest an
+-- accepted friendship with alice and a Recommendation each way, so that every refusal
+-- here comes from the Guest rule, not from the friendship check or a missing row.
+insert into public.friendships (user_id, friend_id, status) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9', 'accepted');
+insert into public.recommendations (sender_id, recipient_id, media_id) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9',
+    (select id from bureau)),
+  ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a',
+    (select id from bureau));
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+
+select is((select count(*)::int from public.recommendations), 0,
+  'a Guest reads no Recommendation, sent or received');
+select is((select count(*)::int from public.recommendation_inbox), 0,
+  'a Guest reads no inbox row');
+
+select throws_ok(
+  $$ insert into public.recommendations (sender_id, recipient_id, media_id) values
+       ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a',
+        (select id from comete)) $$,
+  '42501', null, 'a Guest cannot send a Recommendation');
+select throws_ok(
+  $$ update public.recommendations set nudge_count = nudge_count + 1, last_nudged_at = now()
+      where sender_id = '00000000-0000-0000-0000-0000000000a9' $$,
+  '42501', null, 'a Guest cannot Nudge a Recommendation');
+select throws_ok(
+  $$ update public.recommendations set message = 'Alors ?'
+      where sender_id = '00000000-0000-0000-0000-0000000000a9' $$,
+  '42501', null, 'a Guest cannot rewrite a Recommendation''s message');
+
+-- The recipient's own columns, which a User may update: a Guest's updates reach no row.
+select is_empty(
+  $$ update public.recommendations set added_at = now()
+      where recipient_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
+  'a Guest cannot mark a received Recommendation added');
+select is_empty(
+  $$ update public.recommendation_inbox set seen_at = now(), dismissed_at = now()
+      where recipient_id = '00000000-0000-0000-0000-0000000000a9' returning recommendation_id $$,
+  'a Guest cannot mark a received Recommendation seen or Not for Me');
+reset role;
+
+select ok(
+  (select r.added_at is null and i.seen_at is null and i.dismissed_at is null
+     from public.recommendations r
+     join public.recommendation_inbox i on i.recommendation_id = r.id
+    where r.recipient_id = '00000000-0000-0000-0000-0000000000a9'),
+  'the Guest''s received Recommendation is unchanged');
 
 select * from finish();
 rollback;
