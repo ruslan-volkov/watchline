@@ -5,7 +5,7 @@
 -- here, run as the Guest below.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(55);
+select plan(47);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -167,19 +167,17 @@ select is((select count(*)::int from public.recommendations), 0,
 select is((select count(*)::int from public.recommendation_inbox), 0,
   'a Guest reads no inbox row');
 
-select throws_ok(
-  $$ insert into public.recommendations (sender_id, recipient_id, media_id) values
-       ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a',
-        (select id from comete)) $$,
-  '42501', null, 'a Guest cannot send a Recommendation');
-select throws_ok(
-  $$ update public.recommendations set nudge_count = nudge_count + 1, last_nudged_at = now()
-      where sender_id = '00000000-0000-0000-0000-0000000000a9' $$,
-  '42501', null, 'a Guest cannot Nudge a Recommendation');
-select throws_ok(
-  $$ update public.recommendations set message = 'Alors ?'
-      where sender_id = '00000000-0000-0000-0000-0000000000a9' $$,
-  '42501', null, 'a Guest cannot rewrite a Recommendation''s message');
+-- Sending and Nudging are not table writes for anyone: authenticated holds no grant for
+-- them (0014), so they go through recommend-media as service_role, and its 403 is the
+-- Guest's refusal (recommend-media/sender.test.ts). These two hold that path shut: if a
+-- grant ever opens a direct write, they fail, and the Guest needs a test here.
+select ok(not has_table_privilege('authenticated', 'public.recommendations', 'INSERT'),
+  'sending a Recommendation is not a table write: authenticated cannot insert one');
+select ok(
+  not has_column_privilege('authenticated', 'public.recommendations', 'nudge_count', 'UPDATE')
+    and not has_column_privilege('authenticated', 'public.recommendations', 'last_nudged_at', 'UPDATE')
+    and not has_column_privilege('authenticated', 'public.recommendations', 'message', 'UPDATE'),
+  'Nudging is not a table write: authenticated cannot update a Recommendation''s Nudge or message');
 
 -- The recipient's own columns, which a User may update: a Guest's updates reach no row.
 select is_empty(
@@ -198,88 +196,6 @@ select ok(
      join public.recommendation_inbox i on i.recommendation_id = r.id
     where r.recipient_id = '00000000-0000-0000-0000-0000000000a9'),
   'the Guest''s received Recommendation is unchanged');
-
--- ============ Profile, NAS and push ============
--- A Guest has no Profile settings, no NAS and no push. The sign-up trigger still gave
--- them a profile row, so a refused update below is one that had a row to reach.
-select is(
-  (select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000000a9'),
-  1, 'the sign-up trigger still creates a Guest''s profile row');
-
-select set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
-set local role authenticated;
-
-select is_empty(
-  $$ update public.profiles set username = 'gaspard'
-      where id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
-  'a Guest cannot set a Username');
-select is_empty(
-  $$ update public.profiles set avatar_url = 'https://example.test/gaspard.jpg'
-      where id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
-  'a Guest cannot set an Avatar on their profile');
-select is_empty(
-  $$ update public.profiles set digest_enabled = false, timezone = 'Asia/Tokyo'
-      where id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
-  'a Guest cannot change their notification switches or time zone');
-select throws_ok(
-  $$ insert into storage.objects (bucket_id, name, owner_id)
-     values ('avatars', '00000000-0000-0000-0000-0000000000a9/avatar.jpg',
-       '00000000-0000-0000-0000-0000000000a9') $$,
-  '42501', null, 'a Guest cannot upload an Avatar');
-select throws_ok(
-  $$ insert into public.nas_webhook_tokens (user_id)
-     values ('00000000-0000-0000-0000-0000000000a9') $$,
-  '42501', null, 'a Guest cannot save NAS settings');
-select throws_ok(
-  $$ insert into public.push_tokens (user_id, token)
-     values ('00000000-0000-0000-0000-0000000000a9', 'gaspard-phone') $$,
-  '42501', null, 'a Guest cannot register a push token');
-reset role;
-
--- The same upload from a User still goes through: the refusal is the Guest's alone.
-select set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
-set local role authenticated;
-select lives_ok(
-  $$ insert into storage.objects (bucket_id, name, owner_id)
-     values ('avatars', '00000000-0000-0000-0000-00000000000a/avatar.jpg',
-       '00000000-0000-0000-0000-00000000000a') $$,
-  'a User still uploads an Avatar');
-reset role;
-
-select is(
-  (select format('username=%s avatar=%s digest=%s tz=%s',
-     coalesce(username, '-'), coalesce(avatar_url, '-'), digest_enabled, timezone)
-     from public.profiles where id = '00000000-0000-0000-0000-0000000000a9'),
-  'username=- avatar=- digest=t tz=Europe/Paris', 'the Guest''s profile is unchanged');
-
--- ============ A Guest is never a push recipient ============
--- Rows written as the owner, as if registered before the refusal: the Guest has a device
--- and every switch on, and their Digest hour is now. alice is due too, so an empty answer
--- can't come from the clock or the switches.
-insert into public.push_tokens (user_id, token) values
-  ('00000000-0000-0000-0000-00000000000a', 'alice-phone'),
-  ('00000000-0000-0000-0000-0000000000a9', 'gaspard-tablet');
-update public.profiles set digest_time = '13:00'
-  where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9');
-
-set local role service_role;
-select is(
-  (select string_agg(k.kind || ':' || r.token, ' ' order by k.kind, r.token)
-     from unnest(enum_range(null::public.notification_kind)) k(kind)
-     cross join lateral public.push_recipients(
-       array['00000000-0000-0000-0000-00000000000a',
-             '00000000-0000-0000-0000-0000000000a9']::uuid[], k.kind) r),
-  'digest:alice-phone friend_request:alice-phone recommendation:alice-phone download:alice-phone',
-  'push_recipients never returns a Guest''s device, for any kind');
-select is(
-  array(select user_id from public.digest_due_users()
-         where user_id in ('00000000-0000-0000-0000-00000000000a',
-                           '00000000-0000-0000-0000-0000000000a9')),
-  array['00000000-0000-0000-0000-00000000000a']::uuid[],
-  'digest_due_users never returns a Guest');
-reset role;
 
 -- ============ Friends and Friend Requests ============
 -- A Guest has no Friends. bob has a Friend Request pending to the Guest, and alice's
@@ -387,6 +303,36 @@ select is(
   array(select username from public.search_profiles('gaspard')),
   array['gaspard_c'],
   'a User''s search never returns a Guest');
+reset role;
+
+-- ============ Each refusal holds on its own ============
+-- Activity's refusals sit behind another one, so the tests above stay green without them:
+-- the Friend read policy on watch_entries looks up the owner's profile, which a Guest
+-- can't read, and the one on episode_progress looks up watch_entries. Here the layer in
+-- front goes (rolled back with the test), and the refusal behind it is tested alone.
+-- Profile, NAS and push: guests_profile.test.sql.
+drop policy "profiles_select_guest_own" on public.profiles;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select ok(exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),
+  'with profiles open, the Guest reads alice''s profile');
+select is(
+  (select count(*)::int from public.watch_entries
+    where user_id <> '00000000-0000-0000-0000-0000000000a9'),
+  0, 'a Guest still reads no Friend''s Watch Entries, by their own refusal');
+reset role;
+
+drop policy "watch_entries_select_guest_own" on public.watch_entries;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select ok(exists (select 1 from public.watch_entries where id in (select id from alice_entries)),
+  'with Watch Entries open, the Guest reads alice''s');
+select is(
+  (select count(*)::int from public.episode_progress
+    where entry_id in (select id from alice_entries)),
+  0, 'a Guest still reads no Friend''s Marks, by their own refusal');
 reset role;
 
 select * from finish();
