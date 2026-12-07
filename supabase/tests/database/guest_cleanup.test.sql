@@ -4,7 +4,7 @@
 -- signed up, is never deleted. Catalogue rows stay, since every user shares them.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(25);
+select plan(26);
 
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
@@ -14,6 +14,8 @@ select set_config('app.now', '2026-12-01 12:00:00+00', true);
 --   kept29   Guest, signed in 29 days ago: kept.
 --   justin   Guest, signed in 30 days ago less one second: kept.
 --   writer   Guest, signed in a year ago, wrote to a Watch Entry 10 days ago: kept.
+--   stale    Guest, signed in a year ago, last wrote to a Watch Entry exactly 30 days ago:
+--            deleted.
 --   silent   Guest, never signed in, created 40 days ago, nothing written: deleted.
 --   newbie   Guest, never signed in, created 10 days ago: kept.
 --   alice    User, last seen two years ago: kept.
@@ -34,6 +36,8 @@ insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) va
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false,
      '2024-12-01 12:00:00+00', '2024-12-01 12:00:00+00'),
   ('00000000-0000-0000-0000-0000000000c7', 'gaspard@test.local', false,
+     '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000c8', null, true,
      '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00');
 
 -- Bureau 14: a Series with two Episodes. The Guests' and Users' entries point at it.
@@ -54,6 +58,7 @@ insert into public.watch_entries (user_id, media_id, status, rating)
     from (values
       ('00000000-0000-0000-0000-0000000000c1'::uuid),
       ('00000000-0000-0000-0000-0000000000c4'::uuid),
+      ('00000000-0000-0000-0000-0000000000c8'::uuid),
       ('00000000-0000-0000-0000-00000000000a'::uuid),
       ('00000000-0000-0000-0000-0000000000c7'::uuid)) as u (id);
 insert into public.watch_entry_notes (entry_id, notes)
@@ -69,6 +74,7 @@ alter table public.watch_entries disable trigger watch_entries_set_updated_at;
 update public.watch_entries set updated_at = case user_id
     when '00000000-0000-0000-0000-0000000000c1' then '2026-10-15 12:00:00+00'::timestamptz
     when '00000000-0000-0000-0000-0000000000c4' then '2026-11-21 12:00:00+00'::timestamptz
+    when '00000000-0000-0000-0000-0000000000c8' then '2026-11-01 12:00:00+00'::timestamptz
     else '2024-12-01 12:00:00+00'::timestamptz
   end;
 alter table public.watch_entries enable trigger watch_entries_set_updated_at;
@@ -78,6 +84,8 @@ select ok(not has_function_privilege('anon', 'private.delete_inactive_guests()',
   'anon cannot run the cleanup');
 select ok(not has_function_privilege('authenticated', 'private.delete_inactive_guests()', 'execute'),
   'authenticated (a User or a Guest) cannot run the cleanup');
+select ok(not has_function_privilege('service_role', 'private.delete_inactive_guests()', 'execute'),
+  'service_role (an Edge Function) cannot run the cleanup');
 select ok(not exists (
     select 1 from information_schema.routines
      where routine_schema = 'public' and routine_name = 'delete_inactive_guests'),
@@ -94,8 +102,8 @@ select ok(
   'the job calls the cleanup in SQL');
 
 -- ============ The run ============
-select is(private.delete_inactive_guests(), 2,
-  'the cleanup deletes the two inactive Guests and says so');
+select is(private.delete_inactive_guests(), 3,
+  'the cleanup deletes the three inactive Guests and says so');
 
 select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c1'),
   'a Guest whose last sign-in was 30 days ago is deleted');
@@ -104,16 +112,16 @@ select ok(not exists (select 1 from public.profiles where id = '00000000-0000-00
 select is((select count(*)::int from public.watch_entries
             where user_id = '00000000-0000-0000-0000-0000000000c1'), 0,
   'their Watch Entries go with them');
-select is((select count(*)::int from public.watch_entry_notes n
-            where not exists (select 1 from public.watch_entries w where w.id = n.entry_id)), 0,
-  'their Rating notes go with them');
-select is((select count(*)::int from public.episode_progress p
-            where not exists (select 1 from public.watch_entries w where w.id = p.entry_id)), 0,
-  'their Marks go with them');
 select is((select count(*)::int from public.watch_entry_notes), 0,
-  'no Rating note is left (only the deleted Guest had one)');
+  'their Rating notes go with them (only they had one)');
 select is((select count(*)::int from public.episode_progress), 0,
-  'no Mark is left (only the deleted Guest had any)');
+  'their Marks go with them (only they had any)');
+
+select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c8'),
+  'a Guest whose last write to a Watch Entry was exactly 30 days ago is deleted');
+select is((select count(*)::int from public.watch_entries
+            where user_id = '00000000-0000-0000-0000-0000000000c8'), 0,
+  'and their Watch Entry goes with them');
 
 select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c5'),
   'a Guest who never signed in or wrote, created 40 days ago, is deleted');
