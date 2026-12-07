@@ -116,6 +116,7 @@ jobs:
                         state
                         labels(first: 100) { nodes { name } }
                         blockedBy(first: 100) { totalCount nodes { number state } }
+                        closedByPullRequestsReferences(first: 10) { nodes { number state } }
                       }
                     }
                   }
@@ -127,10 +128,24 @@ jobs:
               | { number,
                   state,
                   labels: [ .labels.nodes[].name ],
-                  unblocked: (([ .blockedBy.nodes[] | select(.state == "CLOSED") ] | length) == .blockedBy.totalCount) }
+                  unblocked: (([ .blockedBy.nodes[] | select(.state == "CLOSED") ] | length) == .blockedBy.totalCount),
+                  blockers: [ .blockedBy.nodes[] | select(.state == "OPEN") | .number ],
+                  prs: [ .closedByPullRequestsReferences.nodes[] | select(.state == "OPEN") | .number ] }
             ] | sort_by(.number)
           ' /tmp/spec-tickets.json > /tmp/queue.json
           jq -c '.[]' /tmp/queue.json
+
+          # One comment on the spec says what the chain waits on, updated in
+          # place, and deleted once it moves again. Its factory:status marker
+          # keeps it out of the spec the agents read.
+          waiting_marker="<!-- factory:status --><!-- factory:waiting -->"
+          waiting_id=$(gh api "repos/$GH_REPO/issues/$spec/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"<!-- factory:waiting -->\")) | .id" | tail -1)
+          clear_waiting() {
+            if [ -n "$waiting_id" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$waiting_id" || true
+            fi
+          }
 
           total=$(jq 'length' /tmp/queue.json)
           if [ "$total" -eq 0 ]; then
@@ -169,12 +184,12 @@ jobs:
           fi
 
           if [ -z "$ticket" ]; then
-            if [ "$open_count" -eq 0 ]; then
-              echo "Nothing left to build for spec #$spec."
-              echo "mode=drained" >> "$GITHUB_OUTPUT"
-              # Every ticket merged: take the label off, so the cron stops
-              # surveying this spec and moves to the next one labelled.
-              if [ "$review_count" -eq 0 ] && [ "$parked_count" -eq 0 ]; then
+            echo "mode=drained" >> "$GITHUB_OUTPUT"
+            if [ "$open_count" -eq 0 ] && [ "$review_count" -eq 0 ] && [ "$parked_count" -eq 0 ]; then
+                echo "Nothing left to build for spec #$spec."
+                clear_waiting
+                # Every ticket merged: take the label off, so the cron stops
+                # surveying this spec and moves to the next one labelled.
                 note=""
                 if [ "$one_pr" = true ]; then
                   # One PR: the spec branch holds every ticket. The reviewer
@@ -189,17 +204,38 @@ jobs:
                 gh issue edit "$spec" --remove-label "$label"
                 gh issue comment "$spec" --body \
                   "Every sub-issue of #${spec} is closed. Took \`${label}\` off.${note} <!-- factory:status -->"
-              fi
             else
               # Open tickets exist but none can start: each waits on a pull
               # request to merge, on a parked ticket, or on a cycle. The chain
               # stops here; a cron tick after the next merge starts it again.
-              echo "::notice::Spec #$spec has $open_count ticket(s) still to build, all waiting on a merge or a person."
-              echo "mode=drained" >> "$GITHUB_OUTPUT"
+              echo "::notice::Spec #$spec waits on a person: $review_count pull request(s) to merge, $parked_count parked, $open_count blocked."
+              waiting=$(jq -r '
+                def refs: map("#\(.)") | join(", ");
+                .[] | select(.state == "OPEN")
+                | if (.labels | index("agent:pr-open")) then
+                    if (.prs | length) > 0 then "- #\(.number) is built: merge \(.prs | refs) to go on."
+                    else "- #\(.number) is labelled `agent:pr-open` with no open pull request: take the label off to have it built again." end
+                  elif (.labels | index("agent:blocked")) then
+                    "- #\(.number) is parked: take `agent:blocked` off to put it back in the queue."
+                  else "- #\(.number) waits on \(.blockers | refs)." end
+              ' /tmp/queue.json)
+              body=$(printf '%s\n\n%s\n\n%s %s' \
+                "The chain has stopped on #${spec} until a person acts:" "$waiting" \
+                "This comment follows the queue, and goes once the chain moves again." "$waiting_marker")
+              current=""
+              if [ -n "$waiting_id" ]; then
+                current=$(gh api "repos/$GH_REPO/issues/comments/$waiting_id" --jq .body)
+              fi
+              if [ -z "$waiting_id" ]; then
+                gh issue comment "$spec" --body "$body"
+              elif [ "$current" != "$body" ]; then
+                gh api -X PATCH "repos/$GH_REPO/issues/comments/$waiting_id" -f body="$body" > /dev/null
+              fi
             fi
             exit 0
           fi
 
+          clear_waiting
           echo "Frontier ticket: #$ticket ($open_count open)"
           echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
           echo "mode=implement" >> "$GITHUB_OUTPUT"

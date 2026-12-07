@@ -48,6 +48,8 @@ The first is the course's design. The second is Watchline's, for specs where you
 
 With `agent:implement-spec`: when its pull request MERGES, not when it opens. Every ticket builds on a fresh branch off the default branch, so a ticket that depends on another needs that one's code merged first. The PR says `Closes #<ticket>`, so the merge closes the ticket; until then it carries `agent:pr-open` and stays out of the frontier. The chain therefore builds every ticket it can, then stops with the rest waiting on a merge — and the next hourly cron tick after you merge picks the queue up again.
 
+While it waits, one comment on the spec says on what: each pull request to merge, each parked ticket, and each ticket with the tickets it waits on. Survey updates that comment in place every tick and deletes it once the chain moves again, so a spec with that comment is not finished, whatever its PRs say.
+
 ## What it needs
 
 - `secrets.CLAUDE_CODE_OAUTH_TOKEN` — the agent's auth token.
