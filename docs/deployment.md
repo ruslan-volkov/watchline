@@ -110,6 +110,14 @@ with its `CRON_SECRET` and refuses scheduled runs when that secret isn't set. Ea
 summary (`{ cadence, due, refreshed, failed }`) is in `net._http_response` and the function's
 logs.
 
+## Guest cleanup
+
+`0043_delete_inactive_guests.sql` adds `watchline-delete-inactive-guests` (`30 4 * * *`, UTC),
+which deletes every Guest inactive for 30 days, with their Watch Entries and Marks (ADR 0007).
+It runs `private.delete_inactive_guests()` in SQL, so it needs no Vault secret and no Edge
+Function: pushing `0043` turns it on in each project, staging first. Whether each run
+succeeded is in `cron.job_run_details`.
+
 ## EAS environments
 
 Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.
