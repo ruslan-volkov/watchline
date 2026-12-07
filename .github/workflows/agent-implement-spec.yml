@@ -114,6 +114,7 @@ jobs:
                       nodes {
                         number
                         state
+                        stateReason
                         labels(first: 100) { nodes { name } }
                         blockedBy(first: 100) { totalCount nodes { number state } }
                         closedByPullRequestsReferences(first: 10) { nodes { number state } }
@@ -127,6 +128,7 @@ jobs:
             [ .data.repository.issue.subIssues.nodes[]
               | { number,
                   state,
+                  stateReason,
                   labels: [ .labels.nodes[].name ],
                   unblocked: (([ .blockedBy.nodes[] | select(.state == "CLOSED") ] | length) == .blockedBy.totalCount),
                   blockers: [ .blockedBy.nodes[] | select(.state == "OPEN") | .number ],
@@ -202,8 +204,21 @@ jobs:
                   fi
                 fi
                 gh issue edit "$spec" --remove-label "$label"
-                gh issue comment "$spec" --body \
-                  "Every sub-issue of #${spec} is closed. Took \`${label}\` off.${note} <!-- factory:status -->"
+                body="Every sub-issue of #${spec} is closed. Took \`${label}\` off.${note}"
+                if [ "$one_pr" = true ]; then
+                  # The spec PR says `Closes #<spec>`: merging it closes the spec.
+                  gh issue comment "$spec" --body "$body <!-- factory:status -->"
+                else
+                  # Each ticket closed when its PR merged, so the spec is built,
+                  # unless a person closed a ticket as not planned: then the spec
+                  # stays open for them to decide.
+                  skipped=$(jq -r '[ .[] | select(.state == "CLOSED" and .stateReason != "COMPLETED") | "#\(.number)" ] | join(", ")' /tmp/queue.json)
+                  if [ -z "$skipped" ]; then
+                    gh issue close "$spec" --reason completed --comment "$body Closed it: every ticket was completed. <!-- factory:status -->"
+                  else
+                    gh issue comment "$spec" --body "$body Left it open: ${skipped} closed without being completed. <!-- factory:status -->"
+                  fi
+                fi
             else
               # Open tickets exist but none can start: each waits on a pull
               # request to merge, on a parked ticket, or on a cycle. The chain
