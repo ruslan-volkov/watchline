@@ -5,7 +5,7 @@
 -- here, run as the Guest below.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(21);
+select plan(47);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -143,6 +143,196 @@ select lives_ok($$ select public.remove_entry((select id from comete)) $$,
 select is(
   (select count(*)::int from public.watch_entries where media_id = (select id from comete)),
   0, 'the removed entry is gone');
+reset role;
+
+-- ============ Recommendations and Nudges ============
+-- A Guest has no Friends, so a Recommendation can only reach them through a row written
+-- before they were refused (or by a bug elsewhere). The fixtures below give the Guest an
+-- accepted friendship with alice and a Recommendation each way, so that every refusal
+-- here comes from the Guest rule, not from the friendship check or a missing row.
+insert into public.friendships (user_id, friend_id, status) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9', 'accepted');
+insert into public.recommendations (sender_id, recipient_id, media_id) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9',
+    (select id from bureau)),
+  ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a',
+    (select id from bureau));
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+
+select is((select count(*)::int from public.recommendations), 0,
+  'a Guest reads no Recommendation, sent or received');
+select is((select count(*)::int from public.recommendation_inbox), 0,
+  'a Guest reads no inbox row');
+
+-- Sending and Nudging are not table writes for anyone: authenticated holds no grant for
+-- them (0014), so they go through recommend-media as service_role, and its 403 is the
+-- Guest's refusal (recommend-media/sender.test.ts). These two hold that path shut: if a
+-- grant ever opens a direct write, they fail, and the Guest needs a test here.
+select ok(not has_table_privilege('authenticated', 'public.recommendations', 'INSERT'),
+  'sending a Recommendation is not a table write: authenticated cannot insert one');
+select ok(
+  not has_column_privilege('authenticated', 'public.recommendations', 'nudge_count', 'UPDATE')
+    and not has_column_privilege('authenticated', 'public.recommendations', 'last_nudged_at', 'UPDATE')
+    and not has_column_privilege('authenticated', 'public.recommendations', 'message', 'UPDATE'),
+  'Nudging is not a table write: authenticated cannot update a Recommendation''s Nudge or message');
+
+-- The recipient's own columns, which a User may update: a Guest's updates reach no row.
+select is_empty(
+  $$ update public.recommendations set added_at = now()
+      where recipient_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
+  'a Guest cannot mark a received Recommendation added');
+select is_empty(
+  $$ update public.recommendation_inbox set seen_at = now(), dismissed_at = now()
+      where recipient_id = '00000000-0000-0000-0000-0000000000a9' returning recommendation_id $$,
+  'a Guest cannot mark a received Recommendation seen or Not for Me');
+reset role;
+
+select ok(
+  (select r.added_at is null and i.seen_at is null and i.dismissed_at is null
+     from public.recommendations r
+     join public.recommendation_inbox i on i.recommendation_id = r.id
+    where r.recipient_id = '00000000-0000-0000-0000-0000000000a9'),
+  'the Guest''s received Recommendation is unchanged');
+
+-- ============ Friends and Friend Requests ============
+-- A Guest has no Friends. bob has a Friend Request pending to the Guest, and alice's
+-- accepted friendship from above still stands, so every refusal below had a row to reach.
+insert into auth.users (id, email, is_anonymous) values
+  ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false),
+  ('00000000-0000-0000-0000-00000000000c', 'carol@test.local', false);
+insert into public.friendships (user_id, friend_id, status) values
+  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000a9', 'pending');
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+
+select is((select count(*)::int from public.friendships), 0,
+  'a Guest reads no friendship, accepted or pending');
+select throws_ok(
+  $$ insert into public.friendships (user_id, friend_id)
+     values ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000c') $$,
+  '42501', null, 'a Guest cannot send a Friend Request');
+select is_empty(
+  $$ update public.friendships set status = 'accepted'
+      where user_id = '00000000-0000-0000-0000-00000000000b'
+        and friend_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
+  'a Guest cannot accept a Friend Request');
+select is_empty(
+  $$ delete from public.friendships
+      where user_id = '00000000-0000-0000-0000-00000000000b'
+        and friend_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
+  'a Guest cannot decline a Friend Request');
+reset role;
+
+select is(
+  (select string_agg(user_id::text || ':' || status, ' ' order by user_id)
+     from public.friendships where '00000000-0000-0000-0000-0000000000a9' in (user_id, friend_id)),
+  '00000000-0000-0000-0000-00000000000a:accepted 00000000-0000-0000-0000-00000000000b:pending',
+  'the Guest''s friendships are unchanged');
+
+-- ============ Activity ============
+-- alice is the Guest's accepted Friend, with her Activity visible: were the Guest a User,
+-- they would read her Watch Entries and Marks. Her Comète goes back to the Watchlist, so
+-- her Timeline has an item a Guest could otherwise reach.
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
+set local role authenticated;
+select public.set_status((select id from comete), 'plan_to_watch');
+select is(
+  (select count(*)::int from public.timeline_items()), 1, 'alice has an item on her Timeline');
+reset role;
+
+create temporary table alice_entries on commit drop as
+  select id from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000a';
+grant select on alice_entries to authenticated;
+select ok(
+  (select activity_visible from public.profiles where id = '00000000-0000-0000-0000-00000000000a')
+  and (select count(*) from public.episode_progress where entry_id in (select id from alice_entries)) = 2,
+  'alice''s Activity is visible and she has Marks');
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+
+select is(
+  (select count(*)::int from public.watch_entries
+    where user_id <> '00000000-0000-0000-0000-0000000000a9'),
+  0, 'a Guest reads no other user''s Watch Entries, a Friend''s visible ones included');
+select is(
+  (select count(*)::int from public.episode_progress
+    where entry_id in (select id from alice_entries)),
+  0, 'a Guest reads no other user''s episode progress');
+select is(
+  (select count(*)::int from private.timeline_items('00000000-0000-0000-0000-00000000000a')),
+  0, 'a Guest reads no other user''s Timeline');
+select is(
+  (select string_agg(m.title || ':' || e.status, ' ')
+     from public.watch_entries e join public.media m on m.id = e.media_id),
+  'Bureau 14:watching', 'a Guest still reads their own Watch Entries');
+select is(
+  (select count(*)::int from public.episode_progress), 1, 'a Guest still reads their own Marks');
+select is(
+  (select array_agg(id) from public.profiles),
+  array['00000000-0000-0000-0000-0000000000a9']::uuid[],
+  'a Guest reads their own profile and no one else''s');
+reset role;
+
+-- ============ User Search ============
+-- Usernames written as the owner: the Guest's as if set before the refusal, and carol's
+-- close enough to it that a search for the Guest's finds someone.
+update public.profiles set username = 'alice' where id = '00000000-0000-0000-0000-00000000000a';
+update public.profiles set username = 'bob' where id = '00000000-0000-0000-0000-00000000000b';
+update public.profiles set username = 'gaspard_c' where id = '00000000-0000-0000-0000-00000000000c';
+update public.profiles set username = 'gaspard' where id = '00000000-0000-0000-0000-0000000000a9';
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select is_empty($$ select * from public.search_profiles('') $$,
+  'search_profiles returns nothing to a Guest');
+reset role;
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
+set local role authenticated;
+select is(
+  array(select username from public.search_profiles('gaspard')),
+  array['gaspard_c'],
+  'a User''s search never returns a Guest');
+reset role;
+
+-- ============ Each refusal holds on its own ============
+-- Activity's refusals sit behind another one, so the tests above stay green without them:
+-- the Friend read policy on watch_entries looks up the owner's profile, which a Guest
+-- can't read, and the one on episode_progress looks up watch_entries. Here the layer in
+-- front goes (rolled back with the test), and the refusal behind it is tested alone.
+-- Profile, NAS and push: guests_profile.test.sql.
+drop policy "profiles_select_guest_own" on public.profiles;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select ok(exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),
+  'with profiles open, the Guest reads alice''s profile');
+select is(
+  (select count(*)::int from public.watch_entries
+    where user_id <> '00000000-0000-0000-0000-0000000000a9'),
+  0, 'a Guest still reads no Friend''s Watch Entries, by their own refusal');
+reset role;
+
+drop policy "watch_entries_select_guest_own" on public.watch_entries;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
+set local role authenticated;
+select ok(exists (select 1 from public.watch_entries where id in (select id from alice_entries)),
+  'with Watch Entries open, the Guest reads alice''s');
+select is(
+  (select count(*)::int from public.episode_progress
+    where entry_id in (select id from alice_entries)),
+  0, 'a Guest still reads no Friend''s Marks, by their own refusal');
 reset role;
 
 select * from finish();
