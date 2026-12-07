@@ -1,10 +1,11 @@
 -- Guest cleanup (ADR 0007): a Guest with no activity for 30 days or more is deleted with
 -- their data, silently. Last activity is the latest of the sign-in, the account's
--- creation and the last write to a Watch Entry (0043). A User, including a Guest who
+-- creation, the last session refresh (a visit, reading included) and the last write to a
+-- Watch Entry (0043). A User, including a Guest who
 -- signed up, is never deleted. Catalogue rows stay, since every user shares them.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(26);
+select plan(29);
 
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
@@ -18,6 +19,10 @@ select set_config('app.now', '2026-12-01 12:00:00+00', true);
 --            deleted.
 --   silent   Guest, never signed in, created 40 days ago, nothing written: deleted.
 --   newbie   Guest, never signed in, created 10 days ago: kept.
+--   reader   Guest, signed in a year ago, never wrote, refreshed a session 5 days ago:
+--            kept.
+--   lapsed   Guest, signed in a year ago, never wrote, last refreshed a session exactly
+--            30 days ago: deleted.
 --   alice    User, last seen two years ago: kept.
 --   signedup Guest who signed up (no longer anonymous), last seen a year ago: kept.
 insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) values
@@ -38,7 +43,20 @@ insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) va
   ('00000000-0000-0000-0000-0000000000c7', 'gaspard@test.local', false,
      '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00'),
   ('00000000-0000-0000-0000-0000000000c8', null, true,
+     '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000c9', null, true,
+     '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000ca', null, true,
      '2025-12-01 12:00:00+00', '2025-12-01 12:00:00+00');
+
+-- Their sessions, as GoTrue leaves them after a refresh: updated_at and refreshed_at (a
+-- timestamp without time zone, in UTC) both move. The lapsed one's updated_at is older,
+-- so only refreshed_at reaches the cutoff and the UTC reading of it is what is tested.
+insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000c9',
+     '2025-12-01 12:00:00+00', '2026-11-26 12:00:00+00', '2026-11-26 12:00:00'),
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000ca',
+     '2025-12-01 12:00:00+00', '2026-10-01 12:00:00+00', '2026-11-01 12:00:00');
 
 -- Bureau 14: a Series with two Episodes. The Guests' and Users' entries point at it.
 set local role service_role;
@@ -102,8 +120,8 @@ select ok(
   'the job calls the cleanup in SQL');
 
 -- ============ The run ============
-select is(private.delete_inactive_guests(), 3,
-  'the cleanup deletes the three inactive Guests and says so');
+select is(private.delete_inactive_guests(), 4,
+  'the cleanup deletes the four inactive Guests and says so');
 
 select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c1'),
   'a Guest whose last sign-in was 30 days ago is deleted');
@@ -137,6 +155,14 @@ select is((select count(*)::int from public.watch_entries
   'and keeps their Watch Entry');
 select ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c6'),
   'a Guest created 10 days ago who never signed in again is kept');
+
+select ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c9'),
+  'a Guest who never wrote but refreshed a session 5 days ago (came back to read) is kept');
+select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000ca'),
+  'a Guest whose last session refresh was exactly 30 days ago is deleted');
+select is((select count(*)::int from auth.sessions
+            where user_id = '00000000-0000-0000-0000-0000000000ca'), 0,
+  'and their session goes with them, so the browser holding it is signed out');
 
 select ok(exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000a'),
   'a User last active two years ago is kept');

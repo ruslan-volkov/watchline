@@ -5,19 +5,28 @@
 -- old. Catalogue rows (Media, Seasons, Episodes) the Guest caused stay: every user shares
 -- them, and the nightly sync only refreshes tracked ones.
 --
--- Last activity is greatest(auth.users.last_sign_in_at, auth.users.created_at, the
--- latest watch_entries.updated_at among the Guest's entries):
+-- Last activity is the latest of auth.users.last_sign_in_at, auth.users.created_at, the
+-- latest refresh of one of the Guest's sessions (auth.sessions) and the latest
+-- watch_entries.updated_at among the Guest's entries:
 -- - last_sign_in_at is the sign-in. It is null for a Guest GoTrue never signed in again,
 --   so created_at is the floor, which also covers a Guest who wrote nothing or Removed
 --   everything.
+-- - The session refresh is the visit. A Guest's access token lasts an hour (jwt_expiry),
+--   and supabase-js refreshes it when the app opens with an expired one, which moves the
+--   session's updated_at and refreshed_at. So a Guest who comes back only to read their
+--   list stays, as a User would: losing it silently would punish the Guest most likely to
+--   sign up. A token refresh does not move last_sign_in_at, which is why the sign-in alone
+--   is not enough. auth.sessions is GoTrue's table, not a public API: if an upgrade
+--   renames these columns, this migration's pgTAP test fails before the push.
 -- - watch_entries.updated_at is the write: the updated_at trigger (0001) moves it on every
 --   update of an entry, and every list function writes the entry, a Mark, a Rating, a note
 --   (0021) and Paused included. last_activity_at (0038) was rejected: it ignores Rating,
 --   notes and Paused, so a Guest who only rated titles for a month would look inactive.
 --   A Reopen (0026), which no person made, also moves updated_at; it can only keep a
 --   Guest longer, never delete one early.
--- Reading the list moves none of them: a Guest who only looks is inactive. A Remove
--- leaves no row to read, so it counts only through the sign-in that came with it.
+-- A Remove leaves no row to read, so it counts only through the session it came with.
+-- A tab left visible keeps refreshing its session, so a Guest who leaves Watchline on
+-- screen is kept too; that costs one Guest's rows, and the cleanup is for abandoned trials.
 --
 -- The deletion adds no delete path of its own. Deleting the auth.users row cascades to
 -- the profile (0001), then to watch_entries, then to episode_progress (Marks) and
@@ -50,15 +59,21 @@ declare
     - interval '30 days';
   v_deleted integer;
 begin
-  -- greatest() ignores the null last_sign_in_at. An entry written after the cutoff keeps
-  -- the Guest, which is the same as comparing the latest one.
+  -- greatest() ignores the null last_sign_in_at and refreshed_at. A session refreshed or
+  -- an entry written after the cutoff keeps the Guest, which is the same as comparing the
+  -- latest one.
   delete from auth.users u
    where u.is_anonymous
      and greatest(u.last_sign_in_at, u.created_at) <= v_cutoff
      and not exists (
        select 1 from public.watch_entries w
         where w.user_id = u.id
-          and w.updated_at > v_cutoff);
+          and w.updated_at > v_cutoff)
+     -- refreshed_at is a timestamp without time zone, in UTC.
+     and not exists (
+       select 1 from auth.sessions s
+        where s.user_id = u.id
+          and greatest(s.updated_at, s.refreshed_at at time zone 'UTC') > v_cutoff);
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;
