@@ -24,6 +24,15 @@ A table is reachable only when the role holds a **grant** and a **policy** lets 
 - `service_role` bypasses RLS but still needs grants: give each Edge Function only what it touches, and say which function in a comment.
 - Enable RLS on every new table in the same migration that creates it.
 
+### Guests
+
+A **Guest** (ADR 0007) is an anonymous user: they hold `authenticated`, so every policy and grant above lets them in. They may only keep their own list (Watch Entries, Marks, the list functions). Every new table or `security definer` function outside that scope needs both:
+
+- **A refusal.** On a table, a restrictive policy next to the permissive ones: `create policy "<table>_no_guests" on public.<table> as restrictive for all to authenticated using (not private.is_guest()) with check (not private.is_guest());`. In a `security definer` function, which bypasses RLS, an explicit check: `if private.is_guest() then raise exception 'guest_not_allowed' using errcode = '42501'; end if;`.
+- **A pgTAP test run as a Guest**, in `guests.test.sql`: an `auth.users` row with `is_anonymous = true`, and JWT claims carrying `"is_anonymous": true`.
+
+`private.is_guest()` reads the caller's JWT. Code running as `service_role` (an Edge Function's admin client, a cron job) has no caller's JWT, so it identifies Guests by `auth.users.is_anonymous` instead, in SQL: `join auth.users u on u.id = ... where not u.is_anonymous`. The Data API doesn't serve `auth`, so an Edge Function needs a database function that does this join.
+
 ## Functions
 
 - Helpers called only from policies live in the `private` schema (not served by PostgREST), so they don't become `/rest/v1/rpc/...` endpoints. See `0011`.
