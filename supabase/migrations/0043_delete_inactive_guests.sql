@@ -1,6 +1,6 @@
 -- ADR 0007: a Guest who never signs up is deleted with their data after 30 days without
 -- activity, silently. We have neither their email nor a device to warn, and an abandoned
--- trial would otherwise keep its anonymous account and its list forever. A User
+-- trial would otherwise keep its Guest and their list forever. A User
 -- (is_anonymous false, which includes a Guest who signed up) is never touched, however
 -- old. Catalogue rows (Media, Seasons, Episodes) the Guest caused stay: every user shares
 -- them, and the nightly sync only refreshes tracked ones.
@@ -8,7 +8,7 @@
 -- Last activity is greatest(auth.users.last_sign_in_at, auth.users.created_at, the
 -- latest watch_entries.updated_at among the Guest's entries):
 -- - last_sign_in_at is the sign-in. It is null for a Guest GoTrue never signed in again,
---   so created_at is the floor, which also covers a Guest who wrote nothing or Untracked
+--   so created_at is the floor, which also covers a Guest who wrote nothing or Removed
 --   everything.
 -- - watch_entries.updated_at is the write: the updated_at trigger (0001) moves it on every
 --   update of an entry, and every list function writes the entry, a Mark, a Rating, a note
@@ -16,7 +16,7 @@
 --   notes and Paused, so a Guest who only rated titles for a month would look inactive.
 --   A Reopen (0026), which no person made, also moves updated_at; it can only keep a
 --   Guest longer, never delete one early.
--- Reading the list moves none of them: a Guest who only looks is inactive. Untracking
+-- Reading the list moves none of them: a Guest who only looks is inactive. A Remove
 -- leaves no row to read, so it counts only through the sign-in that came with it.
 --
 -- The deletion adds no delete path of its own. Deleting the auth.users row cascades to
