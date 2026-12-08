@@ -9,7 +9,7 @@ import {
   type ColorTokens,
 } from '@watchline/tokens';
 
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@watchline/client';
 import type { Enums } from '@watchline/domain';
 
 type ThemePreference = Enums<'theme_pref'>;

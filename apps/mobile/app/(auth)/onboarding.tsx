@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@watchline/client';
 import { useTheme } from '@/contexts/ThemeContext';
 import { track } from '@/lib/analytics';
 

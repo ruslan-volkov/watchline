@@ -8,11 +8,16 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useAnalyticsConsent } from '@/contexts/AnalyticsContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { serviceLabels } from '@/features/nas/arrCopy';
-import { SERVICES, useFriends, useRecommendations, useWatchEntries } from '@watchline/client';
+import {
+  SERVICES,
+  useAuth,
+  useFriends,
+  useRecommendations,
+  useWatchEntries,
+} from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';

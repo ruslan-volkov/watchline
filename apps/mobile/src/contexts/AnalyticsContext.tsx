@@ -1,7 +1,7 @@
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@watchline/client';
 import {
   type AnalyticsProperties,
   identify,
