@@ -13,6 +13,29 @@ const analytics = ['posthog-react-native', 'posthog-js'];
 module.exports = {
   forbidden: [
     {
+      name: 'no-app-imports-another-app',
+      comment: 'The apps share code through the packages only, never with each other (ADR 0006).',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
+    },
+    {
+      name: 'apps-import-only-the-shared-packages',
+      comment:
+        'An app builds on client, domain, tokens and i18n, and no other workspace (ADR 0006).',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: '^packages/', pathNot: '^packages/(client|domain|tokens|i18n)/' },
+    },
+    {
+      name: 'web-imports-no-mobile-platform',
+      comment:
+        'The web app is not React Native (ADR 0005): no React Native, Expo or phone analytics.',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: modules([...reactNative, ...expo, 'posthog-react-native']) },
+    },
+    {
       name: 'no-package-imports-an-app',
       comment: 'A package is shared by every app, so it never reaches into one (ADR 0006).',
       severity: 'error',
@@ -140,7 +163,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^apps/[^/]+/(ios|android|\\.expo)/' },
+    exclude: { path: '^apps/[^/]+/(ios|android|\\.expo|dist)/' },
     tsConfig: { fileName: 'apps/mobile/tsconfig.json' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
