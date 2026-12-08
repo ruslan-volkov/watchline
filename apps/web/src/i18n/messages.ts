@@ -28,8 +28,26 @@ export type WebMessages = {
     title: string;
     body: string;
   };
-  home: {
-    line: string;
+  search: {
+    label: string;
+    placeholder: string;
+    trending: string;
+    results: string;
+    loading: string;
+    failed: string;
+    retry: string;
+    noResults: string;
+    noResultsHint: string;
+    movie: string;
+    series: string;
+    track: string;
+    trackAs: string;
+    remove: string;
+  };
+  media: {
+    notFound: string;
+    comingSoon: string;
+    back: string;
   };
   accountMenu: {
     open: string;
@@ -41,6 +59,9 @@ export type WebMessages = {
   };
   toast: {
     changeFailed: string;
+    removed: string;
+    undo: string;
+    undoFailed: string;
     dismiss: string;
   };
 };
@@ -69,8 +90,26 @@ const fr: WebMessages = {
     title: 'Termine la création de ton compte',
     body: 'Choisis ton nom d’utilisateur dans l’application Watchline sur ton téléphone, puis reviens ici.',
   },
-  home: {
-    line: 'Cherche un film ou une série pour commencer.',
+  search: {
+    label: 'Rechercher',
+    placeholder: 'Rechercher un film ou une série',
+    trending: 'Tendances cette semaine',
+    results: 'Résultats pour « {{query}} »',
+    loading: 'Recherche…',
+    failed: 'La recherche n’a pas abouti.',
+    retry: 'Réessayer',
+    noResults: 'Aucun résultat',
+    noResultsHint: 'Essaie un autre nom : orthographe ou titre original.',
+    movie: 'Film',
+    series: 'Série',
+    track: 'Ajouter',
+    trackAs: 'Ajouter {{title}} comme…',
+    remove: 'Retirer {{title}} de ton suivi',
+  },
+  media: {
+    notFound: 'Ce titre est introuvable.',
+    comingSoon: 'La fiche de ce titre arrive bientôt sur le web.',
+    back: 'Retour à la recherche',
   },
   accountMenu: {
     open: 'Compte',
@@ -82,6 +121,9 @@ const fr: WebMessages = {
   },
   toast: {
     changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
+    removed: 'Retiré de ton suivi',
+    undo: 'Annuler',
+    undoFailed: 'Le titre n’a pas pu être remis dans ton suivi.',
     dismiss: 'Fermer',
   },
 };
@@ -110,8 +152,26 @@ const en: WebMessages = {
     title: 'Finish setting up your account',
     body: 'Choose your username in the Watchline app on your phone, then come back here.',
   },
-  home: {
-    line: 'Search for a movie or a series to get started.',
+  search: {
+    label: 'Search',
+    placeholder: 'Search for a movie or a series',
+    trending: 'Trending this week',
+    results: 'Results for “{{query}}”',
+    loading: 'Searching…',
+    failed: 'The search didn’t go through.',
+    retry: 'Try again',
+    noResults: 'No results',
+    noResultsHint: 'Try another name: check the spelling, or use the original title.',
+    movie: 'Movie',
+    series: 'Series',
+    track: 'Add',
+    trackAs: 'Add {{title}} as…',
+    remove: 'Remove {{title}} from your lists',
+  },
+  media: {
+    notFound: 'This title can’t be found.',
+    comingSoon: 'This title’s page is coming to the web soon.',
+    back: 'Back to search',
   },
   accountMenu: {
     open: 'Account',
@@ -123,6 +183,9 @@ const en: WebMessages = {
   },
   toast: {
     changeFailed: 'Your change couldn’t be saved. Try again.',
+    removed: 'Removed from your lists',
+    undo: 'Undo',
+    undoFailed: 'The title couldn’t be put back on your lists.',
     dismiss: 'Close',
   },
 };

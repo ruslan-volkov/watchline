@@ -20,6 +20,15 @@ export function Toaster() {
           className="pointer-events-auto flex w-full max-w-md items-start gap-md rounded border border-border bg-surface p-md text-textPrimary shadow-lg"
         >
           <p className="min-w-0 flex-1">{t(toast.message)}</p>
+          {toast.action ? (
+            <button
+              type="button"
+              onClick={() => toasts.act(toast.id)}
+              className="shrink-0 font-bold text-accentInk"
+            >
+              {t(toast.action)}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => toasts.dismiss(toast.id)}

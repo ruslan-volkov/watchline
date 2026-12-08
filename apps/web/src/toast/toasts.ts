@@ -1,11 +1,13 @@
 import { EntryError } from '@watchline/domain';
 
 /** The web message a toast shows. */
-export type ToastMessage = 'toast.changeFailed';
+export type ToastMessage = 'toast.changeFailed' | 'toast.removed' | 'toast.undoFailed';
 
 export interface Toast {
   id: number;
   message: ToastMessage;
+  /** The label of the toast's button that undoes what it reports, if it has one. */
+  action?: 'toast.undo';
 }
 
 /** How long a toast stays before it hides itself. */
@@ -15,6 +17,13 @@ export interface Toasts {
   /** Shows that a change could not be saved, unless the page that asked already explains
    *  it (an `EntryError`, a refusal by the database's rules). */
   failed(error: unknown): void;
+  /** Shows that a Media was Removed, with an Undo that runs `undo`. */
+  removed(undo: () => void): void;
+  /** Shows that an Undo the database refused could not put the Media back. Any other
+   *  failure already shows through `failed`, from the query cache. */
+  undoFailed(error: unknown): void;
+  /** Runs a toast's action, once, and closes it. */
+  act(id: number): void;
   dismiss(id: number): void;
   getState(): readonly Toast[];
   subscribe(listener: () => void): () => void;
@@ -24,6 +33,7 @@ export interface Toasts {
 export function createToasts(): Toasts {
   let toasts: readonly Toast[] = [];
   let nextId = 1;
+  const actions = new Map<number, () => void>();
   const listeners = new Set<() => void>();
 
   function set(next: readonly Toast[]) {
@@ -32,16 +42,33 @@ export function createToasts(): Toasts {
   }
 
   function dismiss(id: number) {
+    actions.delete(id);
     if (toasts.some((toast) => toast.id === id)) set(toasts.filter((toast) => toast.id !== id));
+  }
+
+  function show(message: ToastMessage, action?: () => void) {
+    const toast: Toast = { id: nextId++, message, ...(action ? { action: 'toast.undo' } : {}) };
+    if (action) actions.set(toast.id, action);
+    set([...toasts, toast]);
+    setTimeout(() => dismiss(toast.id), SHOWN_FOR_MS);
   }
 
   return {
     failed(error) {
       if (error instanceof EntryError) return;
       console.warn('[change failed]', error);
-      const toast: Toast = { id: nextId++, message: 'toast.changeFailed' };
-      set([...toasts, toast]);
-      setTimeout(() => dismiss(toast.id), SHOWN_FOR_MS);
+      show('toast.changeFailed');
+    },
+    removed(undo) {
+      show('toast.removed', undo);
+    },
+    undoFailed(error) {
+      if (error instanceof EntryError) show('toast.undoFailed');
+    },
+    act(id) {
+      const action = actions.get(id);
+      dismiss(id);
+      action?.();
     },
     dismiss,
     getState: () => toasts,

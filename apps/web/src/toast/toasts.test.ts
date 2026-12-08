@@ -51,4 +51,44 @@ describe('createToasts', () => {
     jest.advanceTimersByTime(6_000);
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it('offers to Undo a Remove, and runs the Undo once when the User takes it', () => {
+    const toasts = createToasts();
+    const undo = jest.fn();
+    toasts.removed(undo);
+    const [toast] = toasts.getState();
+
+    expect(toast.message).toBe('toast.removed');
+    toasts.act(toast.id);
+    toasts.act(toast.id);
+
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('lets the Undo go once its toast hides itself', () => {
+    const toasts = createToasts();
+    const undo = jest.fn();
+    toasts.removed(undo);
+    const [toast] = toasts.getState();
+
+    jest.advanceTimersByTime(6_000);
+    toasts.act(toast.id);
+
+    expect(undo).not.toHaveBeenCalled();
+  });
+
+  it('says when an Undo the database refused could not put the Media back', () => {
+    const toasts = createToasts();
+    toasts.undoFailed(new EntryError('not_all_aired', []));
+
+    expect(toasts.getState().map((toast) => toast.message)).toEqual(['toast.undoFailed']);
+  });
+
+  it('leaves any other failed Undo to the toast every failed change shows', () => {
+    const toasts = createToasts();
+    toasts.undoFailed(new Error('network down'));
+
+    expect(toasts.getState()).toEqual([]);
+  });
 });

@@ -19,5 +19,8 @@ function supabaseConfig(env: ImportMetaEnv) {
   return { url, anonKey };
 }
 
+/** The Supabase project this build talks to. */
+export const supabase = supabaseConfig(import.meta.env);
+
 /** The web's one Supabase client (ADR 0006). */
-export const client = createClient({ storage: browserStorage, ...supabaseConfig(import.meta.env) });
+export const client = createClient({ storage: browserStorage, ...supabase });

@@ -48,7 +48,7 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
-        className="max-w-40 truncate rounded border border-border px-md py-sm font-semibold"
+        className="max-w-28 truncate rounded sm:max-w-40 border border-border px-md py-sm font-semibold"
       >
         {profile.username ?? t('accountMenu.open')}
       </button>
