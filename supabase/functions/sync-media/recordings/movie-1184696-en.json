@@ -1,0 +1,77 @@
+{
+  "adult": false,
+  "backdrop_path": "/2YFb5544lY4y2jXkg4kLK3yWTgC.jpg",
+  "belongs_to_collection": {
+    "id": 645,
+    "name": "James Bond Collection",
+    "poster_path": "/5KhvmlY1tvwrhDbfx2TvL8mYyFn.jpg",
+    "backdrop_path": "/iMyzpZiBLoojAbWt1WfxfnHuf2P.jpg"
+  },
+  "budget": 0,
+  "genres": [
+    {
+      "id": 28,
+      "name": "Action"
+    },
+    {
+      "id": 53,
+      "name": "Thriller"
+    }
+  ],
+  "homepage": "",
+  "id": 1184696,
+  "imdb_id": "tt13152476",
+  "origin_country": ["GB", "US"],
+  "original_language": "en",
+  "original_title": "Untitled James Bond Film",
+  "overview": "Bond 26 will be a reboot of the James Bond franchise, directed by Denis Villeneuve and written by Steven Knight.",
+  "popularity": 3.4407,
+  "poster_path": "/8OMvscwPobsdsfcqrl6pQ3SuaBz.jpg",
+  "production_companies": [
+    {
+      "id": 84041,
+      "logo_path": "/nw4kyc29QRpNtFbdsBHkRSFavvt.png",
+      "name": "Pascal Pictures",
+      "origin_country": "US"
+    },
+    {
+      "id": 437,
+      "logo_path": "/nu20mtwbEIhUNnQ5NXVhHsNknZj.png",
+      "name": "Heyday Films",
+      "origin_country": "GB"
+    },
+    {
+      "id": 210099,
+      "logo_path": "/g5oRCNCi8kNVb8gEoSoIcqkhjmR.png",
+      "name": "Amazon MGM Studios",
+      "origin_country": "US"
+    }
+  ],
+  "production_countries": [
+    {
+      "iso_3166_1": "GB",
+      "name": "United Kingdom"
+    },
+    {
+      "iso_3166_1": "US",
+      "name": "United States"
+    }
+  ],
+  "release_date": "",
+  "revenue": 0,
+  "runtime": 0,
+  "softcore": false,
+  "spoken_languages": [
+    {
+      "english_name": "English",
+      "iso_639_1": "en",
+      "name": "English"
+    }
+  ],
+  "status": "Planned",
+  "tagline": "",
+  "title": "Untitled James Bond Film",
+  "video": false,
+  "vote_average": 0.0,
+  "vote_count": 0
+}
