@@ -1,7 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { ClientProvider, mediaKeys, searchKeys, type Track, useAuth } from '@watchline/client';
+import {
+  ClientProvider,
+  mediaKeys,
+  searchKeys,
+  type Track,
+  useAuth,
+  watchKeys,
+} from '@watchline/client';
 import { pageLanguage } from '../account/preferences';
 import { webCatalogues } from './catalogue';
 import { client, supabase } from './supabase';
@@ -10,8 +17,9 @@ const catalogueIn = webCatalogues({ supabaseUrl: supabase.url, anonKey: supabase
 
 /**
  * What the data hooks need from the web: its Supabase client, the Catalogue through the
- * catalogue Edge Function in the User's Language, its analytics and who is signed in.
- * When the Language changes, what the Catalogue said in the other one is read again.
+ * catalogue Edge Function in the User's Language, its analytics, who is signed in, and the
+ * Language the Catalogue copy is read in. When the Language changes, what the Catalogue and
+ * the copy said in the other one is read again.
  */
 export function WebClientProvider({
   track,
@@ -30,6 +38,7 @@ export function WebClientProvider({
     shownIn.current = language;
     void queryClient.resetQueries({ queryKey: searchKeys.all });
     void queryClient.resetQueries({ queryKey: mediaKeys.all });
+    void queryClient.resetQueries({ queryKey: watchKeys.copies() });
   }, [language, queryClient]);
 
   return (
@@ -39,6 +48,7 @@ export function WebClientProvider({
       catalogue={catalogueIn(language)}
       track={track}
       session={user}
+      language={language}
     >
       {children}
     </ClientProvider>

@@ -30,7 +30,7 @@ export function SignInPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center p-screenPadding">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
       <p className="mb-sm font-extrabold tracking-wide text-accentInk">{t('common.brand')}</p>
       <h1 className="mb-xl text-2xl font-bold">{t('signIn.tagline')}</h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-md" noValidate>

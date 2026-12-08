@@ -17,9 +17,9 @@ export function Toaster() {
       {shown.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex w-full max-w-md items-start gap-md rounded border border-border bg-surface p-md text-textPrimary shadow-lg"
+          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-md rounded border border-border bg-surface p-md text-textPrimary shadow-lg"
         >
-          <p className="min-w-0 flex-1">{t(toast.message)}</p>
+          <p className="min-w-0 flex-1">{t(toast.message, { ...toast.values })}</p>
           {toast.action ? (
             <button
               type="button"

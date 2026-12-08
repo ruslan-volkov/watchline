@@ -1,5 +1,7 @@
 import { createContext, useContext, useMemo } from 'react';
 
+import type { Enums } from '@watchline/domain';
+
 import type { Track } from './analytics/events';
 import type { MediaProvider } from './catalogue/mediaProvider';
 import type { Client } from './createClient';
@@ -19,6 +21,8 @@ interface ClientValue {
   catalogue: MediaProvider;
   track: Track;
   session: SignedInUser | null;
+  /** The Language the User reads the Catalogue copy in; French when left out. */
+  language: Enums<'app_language'>;
 }
 
 const ClientContext = createContext<ClientValue | undefined>(undefined);
@@ -34,11 +38,13 @@ export function ClientProvider({
   catalogue,
   track,
   session,
+  language = 'fr',
   children,
-}: ClientValue & { children: React.ReactNode }) {
+}: Omit<ClientValue, 'language'> &
+  Partial<Pick<ClientValue, 'language'>> & { children: React.ReactNode }) {
   const value = useMemo(
-    () => ({ client, supabaseUrl, catalogue, track, session }),
-    [client, supabaseUrl, catalogue, track, session],
+    () => ({ client, supabaseUrl, catalogue, track, session, language }),
+    [client, supabaseUrl, catalogue, track, session, language],
   );
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
@@ -72,4 +78,9 @@ export function useAnalytics(): Track {
 /** The signed-in user, or null when signed out. */
 export function useSession(): SignedInUser | null {
   return useClientValue().session;
+}
+
+/** The Language the User reads the Catalogue copy in. */
+export function useLanguage(): Enums<'app_language'> {
+  return useClientValue().language;
 }

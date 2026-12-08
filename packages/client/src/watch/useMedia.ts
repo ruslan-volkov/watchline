@@ -5,7 +5,7 @@ import { fetchProgress } from '../episodes/api';
 import { syncMedia } from '../media/syncMedia';
 import { type EntryChange, fetchMediaCopy } from './api';
 import { watchKeys } from './watchKeys';
-import { useClient } from '../clientContext';
+import { useClient, useLanguage } from '../clientContext';
 import { EntryError, type MarkRef, seriesProgress, type WatchStatus } from '@watchline/domain';
 import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import { useEntryMutations } from './useEntryMutations';
@@ -19,7 +19,8 @@ const notSynced = () => Promise.reject(new EntryError('not_synced', []));
 const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
 
 /**
- * Everything a screen needs about one Media: Watchline's copy of it, the user's Watch
+ * Everything a screen needs about one Media: Watchline's copy of it in the User's Language
+ * (a change of Language resets `watchKeys.copies()`), the user's Watch
  * Entry, for a Series its Progress against the copy, and every action on it.
  *
  * Opening it shows the stored copy straight away, and refreshes it in the background when
@@ -30,10 +31,11 @@ const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
 export function useMedia(ref: CatalogueRef) {
   const { mediaType, tmdbId } = ref;
   const client = useClient();
+  const language = useLanguage();
 
   const copyQuery = useQuery({
     queryKey: watchKeys.media(mediaType, tmdbId),
-    queryFn: () => fetchMediaCopy(client, { mediaType, tmdbId }),
+    queryFn: () => fetchMediaCopy(client, { mediaType, tmdbId }, language),
   });
   const copy = copyQuery.data ?? null;
   const loaded = copyQuery.isSuccess;

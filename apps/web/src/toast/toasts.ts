@@ -1,11 +1,17 @@
 import { EntryError } from '@watchline/domain';
 
 /** The web message a toast shows. */
-export type ToastMessage = 'toast.changeFailed' | 'toast.removed' | 'toast.undoFailed';
+export type ToastMessage =
+  | 'toast.changeFailed'
+  | 'toast.removed'
+  | 'toast.undoFailed'
+  | 'toast.cascaded';
 
 export interface Toast {
   id: number;
   message: ToastMessage;
+  /** What the message counts, such as the Episodes a Cascade Marked. */
+  values?: { count: number };
   /** The label of the toast's button that undoes what it reports, if it has one. */
   action?: 'toast.undo';
 }
@@ -19,6 +25,8 @@ export interface Toasts {
   failed(error: unknown): void;
   /** Shows that a Media was Removed, with an Undo that runs `undo`. */
   removed(undo: () => void): void;
+  /** Shows that a Cascade Marked `count` Episodes, with an Undo that runs `undo`. */
+  cascaded(count: number, undo: () => void): void;
   /** Shows that an Undo the database refused could not put the Media back. Any other
    *  failure already shows through `failed`, from the query cache. */
   undoFailed(error: unknown): void;
@@ -46,8 +54,13 @@ export function createToasts(): Toasts {
     if (toasts.some((toast) => toast.id === id)) set(toasts.filter((toast) => toast.id !== id));
   }
 
-  function show(message: ToastMessage, action?: () => void) {
-    const toast: Toast = { id: nextId++, message, ...(action ? { action: 'toast.undo' } : {}) };
+  function show(message: ToastMessage, action?: () => void, values?: Toast['values']) {
+    const toast: Toast = {
+      id: nextId++,
+      message,
+      ...(action ? { action: 'toast.undo' } : {}),
+      ...(values ? { values } : {}),
+    };
     if (action) actions.set(toast.id, action);
     set([...toasts, toast]);
     setTimeout(() => dismiss(toast.id), SHOWN_FOR_MS);
@@ -61,6 +74,9 @@ export function createToasts(): Toasts {
     },
     removed(undo) {
       show('toast.removed', undo);
+    },
+    cascaded(count, undo) {
+      show('toast.cascaded', undo, { count });
     },
     undoFailed(error) {
       if (error instanceof EntryError) show('toast.undoFailed');
