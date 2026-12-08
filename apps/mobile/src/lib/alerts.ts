@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 
-import { entryErrorMessage } from '@watchline/domain';
+import { entryErrorMessage } from '@/lib/i18n';
 import type { ChooseProfile, ProfileChoice } from '@watchline/client';
 
 export interface AskButton<T> {

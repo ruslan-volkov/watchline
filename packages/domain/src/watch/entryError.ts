@@ -48,38 +48,23 @@ export function toEntryError<E extends DatabaseError>(error: E): EntryError | E 
   return new EntryError(error.message, refusedEpisodes(error.details));
 }
 
-const label = (episodes: MarkRef[]) =>
-  episodes.map((e) => `S${e.seasonNumber}E${e.episodeNumber}`).join(', ');
-
-/** At most three labels, then how many more. */
-function shortLabel(episodes: MarkRef[]): string {
-  const shown = label(episodes.slice(0, 3));
-  const more = episodes.length - 3;
-  return more > 0 ? `${shown} et ${more} autre${more > 1 ? 's' : ''}` : shown;
-}
+/** Why a change was refused, as a code and its values: each app words it in the User's
+ *  Language (`entryError.<kind>` in @watchline/i18n). `unknown` is any other failure. */
+export type EntryErrorCode =
+  | { kind: 'not_synced' | 'not_in_catalogue' | 'entry_not_found' | 'unknown' }
+  | {
+      kind: 'not_aired' | 'not_all_aired';
+      /** The refused Episodes (not_aired), or those that haven't Aired (not_all_aired). */
+      episodes: MarkRef[];
+      /** How many there are, for the plural. */
+      count: number;
+    };
 
 /** What to tell the user when the database refused a change (and a Mark was rolled back). */
-export function entryErrorMessage(error: unknown): string {
-  if (error instanceof EntryError) {
-    switch (error.kind) {
-      case 'not_aired':
-        return error.episodes.length > 1
-          ? `${label(error.episodes)} ne sont pas encore diffusés.`
-          : `${label(error.episodes)} n’est pas encore diffusé.`;
-      case 'not_all_aired': {
-        const why = 'la série ne peut pas encore être marquée vue.';
-        if (error.episodes.length === 0) return `Aucun épisode n’est encore diffusé : ${why}`;
-        return error.episodes.length > 1
-          ? `${shortLabel(error.episodes)} ne sont pas encore diffusés : ${why}`
-          : `${shortLabel(error.episodes)} n’est pas encore diffusé : ${why}`;
-      }
-      case 'not_in_catalogue':
-        return 'Cet épisode n’est plus au catalogue. Rouvre la fiche pour la mettre à jour.';
-      case 'not_synced':
-        return 'Les épisodes de ce titre ne sont pas encore disponibles. Réessaie dans un instant.';
-      case 'entry_not_found':
-        return 'Ce titre n’est plus dans ton suivi.';
-    }
+export function entryErrorCode(error: unknown): EntryErrorCode {
+  if (!(error instanceof EntryError)) return { kind: 'unknown' };
+  if (error.kind === 'not_aired' || error.kind === 'not_all_aired') {
+    return { kind: error.kind, episodes: error.episodes, count: error.episodes.length };
   }
-  return 'Impossible d’enregistrer pour le moment. Réessaie dans un instant.';
+  return { kind: error.kind };
 }

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaDetails, type MediaType, releaseLine } from '@watchline/domain';
+import { releaseText } from '@/lib/i18n';
 
 interface Props {
   details: MediaDetails;
@@ -59,7 +60,7 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
                 { color: release.upcoming ? colors.accentInk : colors.textSecondary },
               ]}
             >
-              {release.text}
+              {releaseText(release)}
             </Text>
           ) : null}
           {genres.length > 0 ? (

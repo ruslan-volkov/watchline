@@ -1,4 +1,4 @@
-// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens free-standing,
+// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens and i18n free-standing,
 // no platform module in domain or client, no cycles. Runs in `npm run check`.
 // Deno imports in supabase/functions (`npm:`, `jsr:`, URLs) don't resolve under Node and are left alone.
 
@@ -114,6 +114,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/tokens/' },
       to: { pathNot: '^packages/tokens/' },
+    },
+    {
+      name: 'i18n-imports-nothing',
+      comment:
+        'i18n holds the shared messages, read by every app: it imports nothing (ADR 0006). Its tests render them through i18next.',
+      severity: 'error',
+      from: { path: '^packages/i18n/', pathNot: '[.]test[.]ts$' },
+      to: { pathNot: '^packages/i18n/' },
     },
     {
       name: 'not-to-unresolvable',

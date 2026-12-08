@@ -9,6 +9,7 @@ The two apps share everything below the screens, so they can't drift apart, and 
 - **Amended (#126): React and TanStack Query are peer dependencies of `packages/client`**, so the hooks share the app's single React and QueryClient instead of bringing their own copies.
 - **Amended (#127): `packages/client` may import the `sync-media` files it shares with that Edge Function** (`catalogue.ts`, `freshness.ts`, `fixtures.ts`); they stay in `supabase/functions` so Deno deploys keep working, and no app imports them.
 - **`packages/tokens`** (`@watchline/tokens`): the colour, spacing and radius values, read by the React Native theme and by the Tailwind config. UI copy such as the status labels stays in each app. Because `tokens` imports nothing, its status keys are a local copy of the `watch_status` enum, kept in line by `statusColors.test.ts`.
+- **Amended (#167): `packages/i18n`** (`@watchline/i18n`) **holds the UI copy both apps share, in French and English**: the `Language` type and the default-Language rule, and typed i18next resources keyed by the codes `domain` returns, with the formatters they use (dates and Episode lists through `Intl`). Like `tokens`, it imports nothing, so its status keys are a local copy of the `watch_status` enum, kept in line by a test in the mobile app; only its tests import i18next, to render the messages. **`domain` returns codes and values, not text**: the Status label key, the release line, Series Progress and the entry errors are done; the rest of its French (`timeGrouping`, `timeline`, `nowWatchingCard`, `nas/state`, `friends/activity`, `pausedEntries`) follows with the "Mobile in English" spec. This replaces the rule above that the status labels stay in each app: copy both apps show lives in `i18n`, and screen copy stays in each app, in its own i18next namespace.
 - **Each app keeps** its routes, screens and components, and everything tied to its platform: session and settings storage, Notifications, haptics, image picking, analytics (`posthog-react-native` or `posthog-js`).
 
 ## Considered Options
@@ -18,5 +19,5 @@ The two apps share everything below the screens, so they can't drift apart, and 
 
 ## Consequences
 
-- dependency-cruiser enforces the direction: apps → `client` → `domain`, `tokens` free-standing, and nothing in `domain` or `client` reaching for a platform module.
+- dependency-cruiser enforces the direction: apps → `client` → `domain`, `tokens` and `i18n` free-standing, and nothing in `domain` or `client` reaching for a platform module.
 - The two hooks that call React Native's `Alert` today (`useNowWatching`, `useDownloads`) and the screens that import Supabase directly (#50) change before they move into `packages/client`.

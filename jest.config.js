@@ -29,6 +29,7 @@ module.exports = {
     '<rootDir>/apps/mobile',
     platformFreePackage('domain'),
     platformFreePackage('client'),
+    platformFreePackage('i18n'),
     {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
       displayName: 'functions',

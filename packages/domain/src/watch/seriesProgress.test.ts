@@ -4,6 +4,7 @@ import {
   type MarkRef,
   type SeriesCopy,
   seriesProgress,
+  seriesProgressLine,
 } from '@watchline/domain';
 
 const TODAY = '2026-12-01';
@@ -60,6 +61,24 @@ describe('seriesProgress: Next Episode', () => {
     ['none after the last Episode', marks([2, 3]), null],
   ])('%s', (_case, given, next) => {
     expect(label(seriesProgress(twoSeasons, given, TODAY).nextEpisode)).toBe(next);
+  });
+});
+
+describe('seriesProgressLine: what the details screen states', () => {
+  it('names the Next Episode, with the counts', () => {
+    const p = seriesProgress(twoSeasons, marks([1, 1], [1, 2]), TODAY);
+    expect(seriesProgressLine(p)).toEqual({
+      kind: 'next',
+      season: 1,
+      episode: 3,
+      watched: 2,
+      total: 6,
+    });
+  });
+
+  it('says up to date once nothing comes after the furthest Mark', () => {
+    const p = seriesProgress(twoSeasons, marks([2, 3]), TODAY);
+    expect(seriesProgressLine(p)).toEqual({ kind: 'upToDate', watched: 1, total: 6 });
   });
 });
 
