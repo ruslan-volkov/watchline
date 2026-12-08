@@ -5,14 +5,14 @@ The web app is the same signed-in Watchline as the mobile app, with every featur
 ## Considered Options
 
 - **Expo Router on the web, in the mobile app**: one UI codebase, but a desktop layout would mean `.web.tsx` variants or width switches on almost every screen, and React Native primitives give up what the web does well: real hover, `<table>`, native keyboard handling, accessibility.
-- **Next.js**: no page needs server rendering (no public pages, no SEO), so it adds a server model for nothing. A static SPA is enough and hosts anywhere.
+- **Next.js**: no page needs server rendering (no public pages, no SEO), so it adds a server model for nothing. A static SPA is enough and hosts anywhere. Its server would serve the web alone: anything server-side belongs in Supabase (Postgres functions, Edge Functions), where the mobile app reaches it too. The shared hooks are client-side TanStack Query, so Server Components would buy nothing. Revisit only for public pages that need link previews or indexing (a shareable Media page, say), and even then as a small addition beside the SPA.
 - **Mantine or hand-written CSS Modules** instead of shadcn/ui: shadcn's components are copied into the repo on Radix primitives, so they are accessible by default and agents can read and change them like any other code.
 
 ## Consequences
 
 - No web push. The phone stays the only Notification channel; the web shows the Daily Digest and Recommendations when it's opened.
 - No server, so the Supabase session lives in `localStorage` (Supabase's default), exposed to XSS. A strict Content-Security-Policy on Vercel limits that; it's the same level of risk ADR 0001 accepts for the NAS API key in the browser.
-- The TMDB token ships in the web bundle, as it already does in the mobile one. #55 (Media Search through the server-side Catalogue) gets measured when the web slice is built.
+- ~~The TMDB token ships in the web bundle, as it already does in the mobile one.~~ **Amended (phase 6): the TMDB token never ships in the web bundle**, where anyone can read it. The web reaches Media Search, Trending and Media details through an Edge Function with the anon key, which also serves Guests before they have a session. The slice measures that hop (#55); the measurement decides whether the mobile app follows, not whether the web does.
 - Each pull request gets a Vercel preview on staging; production points at production.
 - Playwright runs a handful of critical web journeys in CI against the local Supabase stack, on every pull request, the way pgTAP does for the database.
 - The monorepo uses npm workspaces, without Turborepo until CI is slow.
