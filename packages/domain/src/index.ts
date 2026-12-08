@@ -1,3 +1,4 @@
+export * from './auth/whereTo';
 export * from './db';
 export * from './friends/friendship';
 export * from './friends/activity';

@@ -5,22 +5,22 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
-import { EntryError } from '@watchline/domain';
+import { EntryError, whereTo } from '@watchline/domain';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
-import { createClient, ClientProvider, type SignedInUser } from '@watchline/client';
-import { queryPersistOptions } from '@/lib/queryPersist';
+import { AuthProvider, createClient, ClientProvider, useAuth } from '@watchline/client';
+import { areaOf, redirectFor } from '@/lib/guard';
+import { queryPersister, queryPersistOptions } from '@/lib/queryPersist';
 import { mediaProvider } from '@/media/provider';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 
@@ -54,65 +54,50 @@ const queryClient = new QueryClient({
   }),
 });
 
+/** The device's time zone, which the profile keeps in step for the Daily Digest. */
+const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** Drops the disk copy of the query cache, or the previous account's lists would be restored
+ *  on the next launch. */
+const dropPersistedCache = () => queryPersister.removeClient();
+
 /** Hands the data hooks this app's Supabase client, its Catalogue, its analytics and the
  *  signed-in user, from the auth context. */
 function AppClientProvider({ children }: { children: React.ReactNode }) {
-  const { session, profile } = useAuth();
-  const userId = session?.user.id ?? null;
-  const timeZone = profile?.timezone ?? null;
-  const clientSession = useMemo<SignedInUser | null>(
-    () => (userId ? { userId, timeZone } : null),
-    [userId, timeZone],
-  );
+  const { user } = useAuth();
   return (
     <ClientProvider
       client={client}
       supabaseUrl={supabaseConfig.url}
       catalogue={mediaProvider}
       track={track}
-      session={clientSession}
+      session={user}
     >
       {children}
     </ClientProvider>
   );
 }
 
-function useProtectedRoute() {
+/** Sends people where the navigation guard says, and tells whether to hold the splash. */
+function useProtectedRoute(): { waiting: boolean } {
   const { session, profile, initializing } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
+  const destination = whereTo({ session, profile, initializing, area: areaOf(segments) });
 
   useEffect(() => {
-    if (initializing) return;
-    // Session present but profile row not yet fetched: wait to avoid a flash.
-    if (session && !profile) return;
+    const href = redirectFor(destination);
+    if (href) router.replace(href);
+  }, [destination, router]);
 
-    const inAuthGroup = segments[0] === '(auth)';
-
-    if (!session) {
-      if (!inAuthGroup) router.replace('/(auth)/sign-in');
-      return;
-    }
-
-    if (profile && !profile.username) {
-      const onOnboarding = inAuthGroup && segments[1] === 'onboarding';
-      if (!onOnboarding) router.replace('/(auth)/onboarding');
-      return;
-    }
-
-    // Authenticated & onboarded: bounce away from root / auth screens.
-    if (segments.length === 0 || inAuthGroup) {
-      router.replace('/(tabs)');
-    }
-  }, [session, profile, initializing, segments, router]);
+  return { waiting: destination === 'wait' };
 }
 
 function RootNavigator() {
-  const { initializing, session, profile } = useAuth();
+  const { profile } = useAuth();
   const { colors, scheme } = useTheme();
-  useProtectedRoute();
+  const { waiting: gating } = useProtectedRoute();
 
-  const gating = initializing || (session && !profile);
   useNotificationRouting(!gating && !!profile?.username);
 
   // Reveal the app only once there's something real to show.
@@ -146,7 +131,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
-          <AuthProvider client={client}>
+          <AuthProvider
+            client={client}
+            timeZone={deviceTimeZone}
+            dropPersistedCache={dropPersistedCache}
+            track={track}
+          >
             <AppClientProvider>
               <ThemeProvider>
                 <DensityProvider>
