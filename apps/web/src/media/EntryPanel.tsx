@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { WatchStatus } from '@watchline/domain';
+import { Constants } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { Dialog, DialogActions, DialogButton } from './Dialog';
 import { RefusedChange } from './RefusedChange';
 import type { MediaPageState } from './useMediaPage';
 
-const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
+/** Every Status, in the order the schema declares them. */
+const STATUSES = Constants.public.Enums.watch_status;
 
 /**
  * The User's Watch Entry on a Media: its Status, which Tracks the Media when it has none,
