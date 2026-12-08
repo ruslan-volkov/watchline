@@ -2,8 +2,8 @@
 
 There are two hosted Supabase projects, staging and production, and the repo names neither:
 `<ref>` stands for the target project's ID. Everything goes through staging before
-production. Migrations and Edge Functions ship through a workflow; the rest is by hand, so
-being on `master` doesn't mean being deployed.
+production. Migrations, Edge Functions and the web app ship through workflows; the rest is by
+hand, so being on `master` doesn't mean being deployed.
 
 ## The deploy workflow
 
@@ -32,6 +32,102 @@ migrations first, then its functions, which call database functions the migratio
 - Set up once: the variable `SUPABASE_PROJECT_REF` in each environment (`staging`,
   `production`), and required reviewers on `production`. No database password: the CLI logs in with a temporary role it
   creates through the token, as it does after `supabase login` on a laptop.
+
+## The web app on Vercel
+
+`apps/web` is a static site on Vercel (ADR 0005), at Vercel subdomains for now: no custom
+domain. `.github/workflows/deploy-web.yml` deploys it; Vercel's Git integration is off, so
+nothing reaches Vercel any other way.
+
+- Each pull request that touches the web (`apps/web`, `packages`, the dependencies) gets a
+  preview built against staging. Its address is on the pull request, as a deployment to
+  `staging`.
+- A push to `master` deploys the staging site, then production once a person approves the
+  `production` environment: the same approval, and the same check of staging, as the
+  database.
+- A run by hand (`gh workflow run deploy-web.yml`) deploys `master` to staging, then
+  production after the approval, without waiting on any database run.
+
+### Deploy order
+
+The web never runs ahead of the database it calls. When the push also starts Deploy Supabase
+(a migration, an Edge Function or `supabase/config.toml`), each web job builds, then waits
+(`scripts/waitForDatabaseDeploy.ts`):
+
+- staging waits for Deploy Supabase's `staging` job, and fails if that job failed;
+- production waits for the whole Deploy Supabase run, and fails if any of it failed (a failed
+  `staging` job only skips the database `production` job).
+
+Both workflows wait for the `production` approval: approve them together. The web's
+production job waits up to 2 hours for the database's; past that it fails, and re-running it
+after the database shipped deploys it. A failed web job after a failed database job is
+expected: fix the database, then re-run both. A push that ships no database change deploys
+the web at once.
+
+### The Vercel projects
+
+Two projects, one per Supabase project, so that each environment holds one project ID and
+the staging site is a project's production domain, which Vercel's Deployment Protection
+leaves public. Previews are preview deployments of the staging project, so they ask for a
+Vercel login: that's the default protection, and fine for the developer.
+
+To recreate them, once per project (`watchline-staging`, `watchline`):
+
+1. Vercel → Add New → Project, without importing a repository, or `vercel project add
+   <name>`.
+2. Settings → General: Framework Preset Vite, Root Directory `apps/web`. The build command,
+   output directory, the SPA rewrite and the security headers (the Content-Security-Policy
+   among them) are in `apps/web/vercel.json`.
+3. Settings → Git: no connected repository (disconnect it if one is). The workflow is the
+   only way in.
+4. No environment variables in Vercel: the workflow writes the Vite env from GitHub's.
+
+The addresses are `https://watchline-staging.vercel.app` and `https://watchline.vercel.app`
+if the names were free; otherwise the project's Settings → Domains shows its own.
+
+### Secrets and variables
+
+The workflow reads them from the GitHub environment of the job: `staging` for previews and
+the staging site, `production` for production.
+
+| Name                     | Kind     | Value                                                                                                                        |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `VERCEL_TOKEN`           | secret   | A Vercel token (Account Settings → Tokens) scoped to the team that owns the projects. One token can serve both environments. |
+| `VERCEL_ORG_ID`          | variable | The team's ID (Team Settings → General), or the user's ID for a personal account.                                            |
+| `VERCEL_PROJECT_ID`      | variable | The environment's project ID (Project Settings → General).                                                                   |
+| `VITE_SUPABASE_URL`      | variable | The environment's Supabase project URL, `https://<ref>.supabase.co`.                                                         |
+| `VITE_SUPABASE_ANON_KEY` | variable | Its anon (publishable) key. It ships in the bundle, so it's a variable, not a secret.                                        |
+| `WEB_URL`                | variable | The site's address, as above. The job checks it sends the Content-Security-Policy after each deploy.                         |
+
+```bash
+gh secret set VERCEL_TOKEN --env staging      # then --env production
+gh variable set VERCEL_PROJECT_ID --env staging --body <id>
+```
+
+`staging` must accept deployments from every branch (Settings → Environments → staging →
+Deployment branches: No restriction), or previews wait forever. `production` keeps its
+required reviewers. Pull requests from forks and Dependabot get no environment secrets, so
+they get no preview.
+
+### Supabase URLs
+
+Each Supabase project's Authentication → URL Configuration lists its web addresses. Sign-in
+is by password and needs no redirect, but the e-mails Supabase sends (confirmation, password
+reset) link to the Site URL, and any other redirect must be listed.
+
+- Staging: Site URL `https://watchline-staging.vercel.app`; redirect URLs that address plus
+  the previews, `https://watchline-staging-*-<team-slug>.vercel.app/**`.
+- Production: Site URL `https://watchline.vercel.app`, and the same address in the redirect
+  URLs.
+
+Use the actual addresses from Vercel if the names differ.
+
+### The Catalogue's TMDB secret
+
+The web reaches Media Search, Trending and Media details only through the `catalogue` Edge
+Function, which reads the `TMDB_ACCESS_TOKEN` secret (ADR 0005). Without it, the function
+answers from its fixtures. Check it's set in both projects (`supabase secrets list
+--project-ref <ref>`); if not, set it as in [Edge Functions](#edge-functions).
 
 ## Migrations by hand
 

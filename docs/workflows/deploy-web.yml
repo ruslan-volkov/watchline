@@ -1,0 +1,222 @@
+# Move to .github/workflows/deploy-web.yml: the agent that wrote it may not touch .github/.
+#
+# Ships apps/web to Vercel, whose Git integration is off: this workflow is the only way in.
+#   - Each pull request: a preview, built against staging.
+#   - A push to master: the staging site, then production once a person approves the
+#     `production` environment, the same approval as Deploy Supabase's.
+# Each site waits for the database of the same push (scripts/waitForDatabaseDeploy.ts), so the
+# web never runs ahead of the database it calls: staging for Deploy Supabase's `staging` job,
+# production for its whole run. A push that ships no database change doesn't wait.
+#
+# Two Vercel projects, one per Supabase project, each with Root Directory `apps/web`: the
+# staging site is the staging project's production domain, and previews are that project's
+# preview deployments. Vite bakes the Supabase URL and anon key into the bundle, so each job
+# builds on the runner (`vercel build`) and uploads the result (`vercel deploy --prebuilt`).
+#
+# Set up once, in Settings → Environments, `staging` and `production` (docs/deployment.md):
+#   secret VERCEL_TOKEN; variables VERCEL_ORG_ID, VERCEL_PROJECT_ID, VITE_SUPABASE_URL,
+#   VITE_SUPABASE_ANON_KEY, WEB_URL (the site's https://<project>.vercel.app).
+# `staging` must accept every branch, for the previews.
+
+name: Deploy web
+
+on:
+  pull_request:
+    paths: &web
+      - "apps/web/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - "patches/**"
+      - ".nvmrc"
+      - ".npmrc"
+      - "scripts/databaseDeploy.ts"
+      - "scripts/waitForDatabaseDeploy.ts"
+      - ".github/workflows/deploy-web.yml"
+  push:
+    branches: [master]
+    paths: *web
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # scripts/waitForDatabaseDeploy.ts reads Deploy Supabase's runs.
+  actions: read
+
+env:
+  VERCEL_CLI: vercel@68.9.0
+
+jobs:
+  preview:
+    # Fork and Dependabot pull requests get no environment secrets.
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-web-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: &install |
+          npm ci --legacy-peer-deps
+          npm install --global "$VERCEL_CLI"
+
+      - name: Vite env
+        # Vite reads .env.production.local in `vite build`, whatever Vercel passes the build.
+        run: &vite-env |
+          set -euo pipefail
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set in the $ENVIRONMENT_NAME environment (docs/deployment.md)."
+              exit 1
+            fi
+          done
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' \
+            "$VITE_SUPABASE_URL" "$VITE_SUPABASE_ANON_KEY" > apps/web/.env.production.local
+        env:
+          ENVIRONMENT_NAME: staging
+
+      - name: Build
+        run: |
+          vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          vercel build --token="$VERCEL_TOKEN"
+
+      - name: Deploy the preview
+        id: deploy
+        run: |
+          set -euo pipefail
+          url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.WEB_URL }}
+    # One deploy at a time; a newer push replaces one still queued.
+    concurrency:
+      group: deploy-web-staging
+      cancel-in-progress: false
+    env: &site-env
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      WEB_URL: ${{ vars.WEB_URL }}
+      GH_TOKEN: ${{ github.token }}
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The push's diff tells whether Deploy Supabase runs too.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: *install
+
+      - name: Vite env
+        run: *vite-env
+        env:
+          ENVIRONMENT_NAME: staging
+
+      - name: Build
+        run: &build-site |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Wait for the staging database
+        timeout-minutes: 30
+        run: npx tsx scripts/waitForDatabaseDeploy.ts staging
+
+      - name: Deploy
+        run: &deploy-site |
+          set -euo pipefail
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "### $GITHUB_JOB: $WEB_URL ($url)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the Content-Security-Policy
+        run: &check-csp |
+          set -euo pipefail
+          if [ -z "$WEB_URL" ]; then
+            echo "::error::WEB_URL is not set in this environment (docs/deployment.md)."
+            exit 1
+          fi
+          # The production domain can take a few seconds to point at the new deployment.
+          for _ in 1 2 3 4 5 6; do
+            if curl -sSfI "$WEB_URL" | grep -qi '^content-security-policy:'; then
+              echo "$WEB_URL sends its Content-Security-Policy."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$WEB_URL answers without a Content-Security-Policy header (apps/web/vercel.json)."
+          exit 1
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    # Required reviewers: the approval is the check that staging looks right.
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL }}
+    concurrency:
+      group: deploy-web-production
+      cancel-in-progress: false
+    env: *site-env
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: *install
+
+      - name: Vite env
+        run: *vite-env
+        env:
+          ENVIRONMENT_NAME: production
+
+      - name: Build
+        run: *build-site
+
+      - name: Wait for the production database
+        # Deploy Supabase's production job waits for its own approval: approve both together.
+        timeout-minutes: 120
+        run: npx tsx scripts/waitForDatabaseDeploy.ts production
+
+      - name: Deploy
+        run: *deploy-site
+
+      - name: Check the Content-Security-Policy
+        run: *check-csp

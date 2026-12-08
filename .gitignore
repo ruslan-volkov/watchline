@@ -58,3 +58,6 @@ reports/
 # Playwright (apps/web)
 test-results/
 playwright-report/
+
+# vercel pull writes the project settings and env here
+.vercel
