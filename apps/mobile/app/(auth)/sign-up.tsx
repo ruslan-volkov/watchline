@@ -9,6 +9,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signUp, useClient } from '@watchline/client';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
+import { deviceLanguage } from '@/lib/deviceLanguage';
 
 export default function SignUp() {
   const { colors } = useTheme();
@@ -24,7 +25,7 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
     try {
-      const { needsConfirmation } = await signUp(client, email, password);
+      const { needsConfirmation } = await signUp(client, email, password, deviceLanguage());
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
       // Otherwise the auth listener + guard route to onboarding.

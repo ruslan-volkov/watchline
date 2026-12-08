@@ -219,6 +219,7 @@ export type Database = {
           downloads_enabled: boolean
           friend_requests_enabled: boolean
           id: string
+          language: Database["public"]["Enums"]["app_language"]
           recommendations_enabled: boolean
           theme_preference: Database["public"]["Enums"]["theme_pref"]
           timezone: string
@@ -234,6 +235,7 @@ export type Database = {
           downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id: string
+          language?: Database["public"]["Enums"]["app_language"]
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
           timezone?: string
@@ -249,6 +251,7 @@ export type Database = {
           downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id?: string
+          language?: Database["public"]["Enums"]["app_language"]
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
           timezone?: string
@@ -636,6 +639,7 @@ export type Database = {
       }
     }
     Enums: {
+      app_language: "fr" | "en"
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
       media_run: "unreleased" | "running" | "ended" | "canceled"
@@ -778,6 +782,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      app_language: ["fr", "en"],
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
       media_run: ["unreleased", "running", "ended", "canceled"],
