@@ -1,21 +1,19 @@
-import { Link, useParams } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
+import { useParams } from '@tanstack/react-router';
 
+import { MediaDetailsView, MediaNotFound } from '../media/MediaDetailsView';
 import { mediaParams } from '../media/mediaParams';
 
-/** `/media/:type/:tmdbId`: a Media's details page. A placeholder until the Media details
- *  ticket builds it, so the results already open somewhere. */
+/** `/media/:type/:tmdbId`: a Media's details page, which a direct visit or a reload opens
+ *  as well as a link. An address that names no Media shows that it can't be found. */
 export function MediaPage() {
-  const { t } = useTranslation();
   const media = mediaParams(useParams({ from: '/signedIn/media/$type/$tmdbId' }));
   return (
     <main className="mx-auto w-full max-w-3xl p-screenPadding">
-      <p className="mb-md text-textSecondary">
-        {media ? t('media.comingSoon') : t('media.notFound')}
-      </p>
-      <Link to="/search" className="font-semibold text-accentInk">
-        {t('media.back')}
-      </Link>
+      {media ? (
+        <MediaDetailsView key={`${media.mediaType}-${media.tmdbId}`} media={media} />
+      ) : (
+        <MediaNotFound />
+      )}
     </main>
   );
 }

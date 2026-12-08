@@ -7,9 +7,11 @@ import type { MediaType } from '@watchline/domain';
  */
 export const watchKeys = {
   all: ['watch'] as const,
+  /** Prefix of every Media's Catalogue copy, whatever the Media. */
+  copies: () => [...watchKeys.all, 'media'] as const,
   /** One Media's Catalogue copy: its Media row and, for a Series, Seasons and Episodes. */
   media: (mediaType: MediaType, tmdbId: number) =>
-    [...watchKeys.all, 'media', mediaType, tmdbId] as const,
+    [...watchKeys.copies(), mediaType, tmdbId] as const,
   /** The signed-in user's Watch Entries, with their Media. */
   entries: () => [...watchKeys.all, 'entries'] as const,
   /** What's coming up for the signed-in user: timeline_items() (0034). */

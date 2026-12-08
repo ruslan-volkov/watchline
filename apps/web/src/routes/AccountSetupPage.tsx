@@ -11,7 +11,7 @@ export function AccountSetupPage() {
       <header className="flex justify-end p-screenPadding">
         <AccountMenu />
       </header>
-      <main className="mx-auto w-full max-w-md p-screenPadding">
+      <main className="mx-auto w-full max-w-[28rem] p-screenPadding">
         <h1 className="mb-md text-2xl font-bold">{t('accountSetup.title')}</h1>
         <p className="text-textSecondary">{t('accountSetup.body')}</p>
       </main>

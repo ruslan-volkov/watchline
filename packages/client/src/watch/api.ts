@@ -1,6 +1,7 @@
 import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import type { Client } from '../createClient';
 import {
+  type Enums,
   type EntryWithMedia,
   type MarkRef,
   type MediaCopy,
@@ -11,6 +12,9 @@ import {
   type WatchEntryRow,
   type WatchStatus,
 } from '@watchline/domain';
+
+/** The reader's Language: French or English. */
+type Language = Enums<'app_language'>;
 
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 
@@ -167,19 +171,35 @@ export async function removeEntry(client: Client, mediaId: string): Promise<void
 }
 
 const COPY_SELECT =
-  '*, seasons(season_number, name, is_special, episodes(episode_number, title, air_date))';
+  '*, seasons(season_number, name, name_en, is_special, episodes(episode_number, title, title_en, air_date))';
 
 interface PostgrestCopyRow extends MediaRow {
   seasons: {
     season_number: number;
     name: string;
+    name_en: string | null;
     is_special: boolean;
-    episodes: { episode_number: number; title: string; air_date: string | null }[];
+    episodes: {
+      episode_number: number;
+      title: string;
+      title_en: string | null;
+      air_date: string | null;
+    }[];
   }[];
 }
 
-/** The copy of one Media (with its Seasons and Episodes, in order), or null if never synced. */
-export async function fetchMediaCopy(client: Client, ref: CatalogueRef): Promise<MediaCopy | null> {
+/**
+ * The copy of one Media (with its Seasons and Episodes, in order) in the reader's Language,
+ * or null if never synced. A copy from before the English (docs/adr/0012) reads in French
+ * until it is synced again.
+ */
+export async function fetchMediaCopy(
+  client: Client,
+  ref: CatalogueRef,
+  language: Language = 'fr',
+): Promise<MediaCopy | null> {
+  const read = (french: string, english: string | null) =>
+    language === 'en' ? (english ?? french) : french;
   const { data, error } = await client
     .from('media')
     .select(COPY_SELECT)
@@ -193,7 +213,7 @@ export async function fetchMediaCopy(client: Client, ref: CatalogueRef): Promise
     id: row.id,
     tmdbId: row.tmdb_id,
     mediaType: row.media_type,
-    title: row.title,
+    title: read(row.title, row.title_en),
     posterPath: row.poster_path,
     backdropPath: row.backdrop_path,
     releaseDate: row.release_date,
@@ -202,13 +222,13 @@ export async function fetchMediaCopy(client: Client, ref: CatalogueRef): Promise
     seasons: row.seasons
       .map((s) => ({
         seasonNumber: s.season_number,
-        name: s.name,
+        name: read(s.name, s.name_en),
         isSpecial: s.is_special,
         episodes: s.episodes
           .map((e) => ({
             seasonNumber: s.season_number,
             episodeNumber: e.episode_number,
-            title: e.title,
+            title: read(e.title, e.title_en),
             airDate: e.air_date,
           }))
           .sort((a, b) => a.episodeNumber - b.episodeNumber),

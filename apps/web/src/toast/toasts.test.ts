@@ -91,4 +91,18 @@ describe('createToasts', () => {
 
     expect(toasts.getState()).toEqual([]);
   });
+
+  it('says how many Episodes a Cascade Marked, with an Undo that runs once', () => {
+    const toasts = createToasts();
+    const undo = jest.fn();
+    toasts.cascaded(4, undo);
+    const [toast] = toasts.getState();
+
+    expect(toast).toMatchObject({ message: 'toast.cascaded', values: { count: 4 } });
+    expect(toast.action).toBe('toast.undo');
+    toasts.act(toast.id);
+    toasts.act(toast.id);
+
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
 });

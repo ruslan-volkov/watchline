@@ -54,3 +54,7 @@ supabase/.temp/
 # Stryker: mutation reports, its incremental cache and its sandbox
 reports/
 .stryker-tmp/
+
+# Playwright (apps/web)
+test-results/
+playwright-report/
