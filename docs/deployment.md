@@ -77,7 +77,10 @@ To recreate them, once per project (`watchline-staging`, `watchline`):
    <name>`.
 2. Settings → General: Framework Preset Vite, Root Directory `apps/web`. The build command,
    output directory, the SPA rewrite and the security headers (the Content-Security-Policy
-   among them) are in `apps/web/vercel.json`.
+   among them) are in `apps/web/vercel.json`. That header's `connect-src` allows any
+   `*.supabase.co`, since one file serves both projects; a `<meta>` policy in
+   `apps/web/index.html`, filled in from `VITE_SUPABASE_URL` at build time, narrows it to
+   the build's own project.
 3. Settings → Git: no connected repository (disconnect it if one is). The workflow is the
    only way in.
 4. No environment variables in Vercel: the workflow writes the Vite env from GitHub's.
