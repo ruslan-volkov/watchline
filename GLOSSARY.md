@@ -1,6 +1,6 @@
 # Watchline
 
-A personal tracker for the movies and series a user watches, shared quietly with a few friends. Watchline speaks French or English, in each user's **Language**. The canonical terms below are English; « UI » gives the French label, and the English one where it differs from the term.
+A personal tracker for the movies and series a user watches, shared quietly with a few friends. Watchline speaks French or English, the User's **Language**; the canonical terms below are English, and the UI labels quoted with them are the French ones.
 
 ## Language
 
@@ -287,5 +287,5 @@ A **User** erasing their account and everything that belongs to it, for good.
 _Avoid_: Remove, close account, deactivate
 
 **Language**:
-French or English, the language Watchline speaks to someone in: its screens, its **Notifications**, its emails and the **Media** details from the **Catalogue**. A **User** chooses it once and it follows them to every device; a **Guest**'s stays in their browser.
-_Avoid_: Locale, lang
+What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue ».
+_Avoid_: Locale, lang, translation
