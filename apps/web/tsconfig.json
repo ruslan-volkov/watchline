@@ -16,6 +16,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "e2e/**/*.ts",
+    "latency/**/*.ts",
     "vite.config.ts",
     "tailwind.config.ts",
     "playwright.config.ts"

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catalogue latency</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 1rem; max-width: 60rem; }
+      input, button, textarea { font: inherit; }
+      input { width: 100%; box-sizing: border-box; }
+      textarea { width: 100%; box-sizing: border-box; height: 20rem; font-family: monospace; }
+      pre { white-space: pre-wrap; font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Catalogue latency</h1>
+    <p>
+      Media Search, Trending and Media details through the Catalogue function against TMDB
+      directly. See <code>apps/web/latency/README.md</code>.
+    </p>
+    <p id="plan"></p>
+    <label>
+      Where: device, browser, network
+      <input id="where" placeholder="Desktop, Firefox, fibre" />
+    </label>
+    <p>
+      <button id="start" type="button">Start</button>
+      <button id="copy" type="button" disabled>Copy the report</button>
+    </p>
+    <p id="status"></p>
+    <textarea id="report" readonly></textarea>
+    <pre id="log"></pre>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

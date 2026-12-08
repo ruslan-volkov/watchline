@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "latency": "vite --config latency/vite.config.ts --mode latency"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.1",
