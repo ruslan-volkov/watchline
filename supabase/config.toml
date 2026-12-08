@@ -409,6 +409,13 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# The catalogue function serves Media Search, Trending and Media details to the web with no
+# session (Guests, #110, will search too). The web sends the anon key, but nothing here is
+# private, and a browser's CORS preflight carries no token for the platform to verify.
+[functions.catalogue]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 55327

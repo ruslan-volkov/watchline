@@ -11,6 +11,7 @@ export * from './analytics/events';
 export * from './auth/api';
 export * from './auth/AuthContext';
 export * from './auth/authSession';
+export * from './catalogue/catalogueFunction';
 export * from './catalogue/mediaProvider';
 export * from './catalogue/provider';
 export * from './clientContext';

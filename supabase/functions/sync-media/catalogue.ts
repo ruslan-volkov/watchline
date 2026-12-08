@@ -1,7 +1,8 @@
 // The Catalogue port: what sync-media needs from the outside source of Media details.
 // Kept free of Deno APIs so Jest can test it. Two adapters implement it: tmdbCatalogue.ts
 // in production, fixtureCatalogue.ts when TMDB_ACCESS_TOKEN is unset. The enums below are
-// copies of the database's (docs/adr/0009). Every text a person reads comes in French and
+// copies of the database's (docs/adr/0009). Both adapters also implement CatalogueSearch,
+// which the catalogue Edge Function serves. Every text a person reads comes in French and
 // in English (docs/adr/0012); inLanguage picks the one for a reader.
 
 /** media_type in the database. */
@@ -92,4 +93,18 @@ export class CatalogueError extends Error {
 export interface Catalogue {
   /** A complete snapshot of the Media, or a CatalogueError. */
   fetch(ref: CatalogueRef): Promise<MediaSnapshot>;
+}
+
+/** A Media as a list of results shows it: a snapshot without its Run and Seasons. */
+export type MediaSummarySnapshot = Omit<MediaSnapshot, 'run' | 'seasons'>;
+
+/**
+ * Media Search and Trending, which the catalogue Edge Function serves and sync-media
+ * doesn't need. Each fails with a CatalogueError of kind `unavailable`.
+ */
+export interface CatalogueSearch {
+  /** The Media whose title matches `query`, in either Language; none for a blank one. */
+  search(query: string): Promise<MediaSummarySnapshot[]>;
+  /** The Media trending this week. */
+  trending(): Promise<MediaSummarySnapshot[]>;
 }
