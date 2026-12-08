@@ -5,9 +5,11 @@ import {
   type Catalogue,
   CatalogueError,
   type CatalogueRef,
+  type CatalogueSearch,
+  type MediaSummarySnapshot,
   type SeasonSnapshot,
 } from './catalogue.ts';
-import { FIXTURES, type FixtureSeason } from './fixtures.ts';
+import { FIXTURES, type FixtureMedia, type FixtureSeason } from './fixtures.ts';
 
 /** `iso` (YYYY-MM-DD) moved by `days`, in calendar days. */
 export function addDays(iso: string, days: number): string {
@@ -43,7 +45,21 @@ export function fixtureSeason(season: FixtureSeason, today: string): SeasonSnaps
   };
 }
 
-export function fixtureCatalogue(deps: { today?: () => string } = {}): Catalogue {
+/** A fixture as a list of results shows it, dated from `today`. */
+function summary(found: FixtureMedia, today: string): MediaSummarySnapshot {
+  return {
+    ref: { mediaType: found.mediaType, tmdbId: found.tmdbId },
+    title: { fr: found.title, en: found.titleEn },
+    // Every fixture is a French production.
+    originalTitle: found.title,
+    overview: { fr: found.overview, en: found.overviewEn },
+    posterPath: null,
+    backdropPath: null,
+    releaseDate: found.releaseOffset === null ? null : addDays(today, found.releaseOffset),
+  };
+}
+
+export function fixtureCatalogue(deps: { today?: () => string } = {}): Catalogue & CatalogueSearch {
   const today = deps.today ?? utcToday;
   return {
     async fetch(ref: CatalogueRef) {
@@ -53,17 +69,25 @@ export function fixtureCatalogue(deps: { today?: () => string } = {}): Catalogue
       }
       const day = today();
       return {
+        ...summary(found, day),
         ref,
-        title: { fr: found.title, en: found.titleEn },
-        // Every fixture is a French production.
-        originalTitle: found.title,
-        overview: { fr: found.overview, en: found.overviewEn },
-        posterPath: null,
-        backdropPath: null,
-        releaseDate: found.releaseOffset === null ? null : addDays(day, found.releaseOffset),
         run: found.run,
         seasons: (found.seasons ?? []).map((s) => fixtureSeason(s, day)),
       };
+    },
+
+    async search(query: string) {
+      const q = query.trim().toLowerCase();
+      if (!q) return [];
+      const day = today();
+      return FIXTURES.filter((f) =>
+        [f.title, f.titleEn].some((title) => title.toLowerCase().includes(q)),
+      ).map((f) => summary(f, day));
+    },
+
+    async trending() {
+      const day = today();
+      return FIXTURES.map((f) => summary(f, day));
     },
   };
 }

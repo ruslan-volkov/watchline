@@ -79,7 +79,10 @@ rejects, and it would keep JWT verification on.
 webhook address carries a personal token instead (`nas_webhook_tokens` table).
 `daily-digest` and `sync-media` skip it too: `pg_cron` has no session, and the `x-cron-secret`
 header is its gate. `sync-media` checks a signed-in user's token itself for every other call.
-All three are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
+`catalogue` skips it as well: it serves Media Search, Trending and Media details to the web
+with no session, and a browser's CORS preflight carries no token. It reads the same
+`TMDB_ACCESS_TOKEN` secret as `sync-media`, so the token never ships in the web bundle.
+All four are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
 applies.
 
 ## Scheduled digest
