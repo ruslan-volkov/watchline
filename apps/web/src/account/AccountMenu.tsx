@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
 import type { TablesUpdate } from '@watchline/domain';
-import type { Language } from '@watchline/i18n';
+import { LANGUAGES } from '@watchline/i18n';
 import { toasts } from '../toast/appToasts';
 import type { ThemePreference } from './preferences';
 
-const languages: Language[] = ['fr', 'en'];
 const themes: ThemePreference[] = ['system', 'light', 'dark'];
 
 /** The top bar's account menu: the User's Language and theme, saved to their profile, and
@@ -61,7 +60,7 @@ export function AccountMenu() {
             <legend className="mb-xs text-sm text-textSecondary">
               {t('accountMenu.language')}
             </legend>
-            {languages.map((language) => (
+            {LANGUAGES.map((language) => (
               <label key={language} className="flex items-center gap-sm" lang={language}>
                 <input
                   type="radio"
