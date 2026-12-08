@@ -1,0 +1,50 @@
+# Move to .github/workflows/e2e-web.yml: the agent that wrote it may not touch .github/.
+#
+# The web's Playwright journey (apps/web/e2e/journey.e2e.ts), in Chromium at 1280 and 390
+# pixels, on every pull request: against the local Supabase stack, with the Edge Functions
+# answering from their fixtures, so it needs no secret and never calls TMDB.
+
+name: E2E web
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright journey
+        run: npm run test:e2e:web
+        env:
+          FUNCTIONS_LOG: ${{ runner.temp }}/functions.log
+
+      - name: Upload the report and the Functions log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-web
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            ${{ runner.temp }}/functions.log
