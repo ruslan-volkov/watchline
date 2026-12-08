@@ -1,4 +1,4 @@
-import { EntryError, entryErrorMessage, toEntryError } from '@watchline/domain';
+import { EntryError, entryErrorCode, toEntryError } from '@watchline/domain';
 
 describe('toEntryError', () => {
   it('turns a refused Mark into a typed error listing the Episodes', () => {
@@ -36,37 +36,32 @@ describe('toEntryError', () => {
   });
 });
 
-describe('entryErrorMessage', () => {
-  it('names the refused Episode', () => {
-    expect(
-      entryErrorMessage(new EntryError('not_aired', [{ seasonNumber: 1, episodeNumber: 3 }])),
-    ).toBe('S1E3 n’est pas encore diffusé.');
+describe('entryErrorCode', () => {
+  it('gives the refused Episodes and how many there are', () => {
+    const episodes = [
+      { seasonNumber: 1, episodeNumber: 3 },
+      { seasonNumber: 1, episodeNumber: 4 },
+    ];
+    expect(entryErrorCode(new EntryError('not_aired', episodes))).toEqual({
+      kind: 'not_aired',
+      episodes,
+      count: 2,
+    });
+    expect(entryErrorCode(new EntryError('not_all_aired', []))).toEqual({
+      kind: 'not_all_aired',
+      episodes: [],
+      count: 0,
+    });
   });
 
-  it('says a Series cannot be Completed while Episodes have not Aired', () => {
-    expect(
-      entryErrorMessage(new EntryError('not_all_aired', [{ seasonNumber: 2, episodeNumber: 1 }])),
-    ).toBe('S2E1 n’est pas encore diffusé : la série ne peut pas encore être marquée vue.');
-    expect(
-      entryErrorMessage(
-        new EntryError('not_all_aired', [
-          { seasonNumber: 1, episodeNumber: 3 },
-          { seasonNumber: 1, episodeNumber: 4 },
-          { seasonNumber: 1, episodeNumber: 5 },
-          { seasonNumber: 1, episodeNumber: 6 },
-        ]),
-      ),
-    ).toBe(
-      'S1E3, S1E4, S1E5 et 1 autre ne sont pas encore diffusés : la série ne peut pas encore être marquée vue.',
-    );
-    expect(entryErrorMessage(new EntryError('not_all_aired', []))).toBe(
-      'Aucun épisode n’est encore diffusé : la série ne peut pas encore être marquée vue.',
-    );
-  });
+  it.each(['not_synced', 'not_in_catalogue', 'entry_not_found'] as const)(
+    'gives %s as it is',
+    (kind) => {
+      expect(entryErrorCode(new EntryError(kind, []))).toEqual({ kind });
+    },
+  );
 
   it('has a fallback for anything else', () => {
-    expect(entryErrorMessage(new Error('Network request failed'))).toBe(
-      'Impossible d’enregistrer pour le moment. Réessaie dans un instant.',
-    );
+    expect(entryErrorCode(new Error('Network request failed'))).toEqual({ kind: 'unknown' });
   });
 });

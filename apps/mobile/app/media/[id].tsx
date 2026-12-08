@@ -33,9 +33,9 @@ import {
 } from '@watchline/client';
 import {
   type CopyEpisode,
-  entryErrorMessage,
   type MediaType,
   numberedSeasons,
+  seriesProgressLine,
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
@@ -44,7 +44,7 @@ import { askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
-import { statusLabels } from '@/theme/statusLabels';
+import { entryErrorMessage, progressCounts, progressText, statusLabel } from '@/lib/i18n';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
@@ -59,6 +59,7 @@ export default function MediaDetail() {
   const entry = media.entry ?? undefined;
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
   const series = media.progress;
+  const progressLine = series ? seriesProgressLine(series) : null;
 
   const marking = useMarkFlow(media);
   const { data: details, isLoading } = useMediaDetails({ mediaType, tmdbId });
@@ -309,7 +310,7 @@ export default function MediaDetail() {
                     { color: active ? colors.textPrimary : colors.textSecondary },
                   ]}
                 >
-                  {statusLabels[s]}
+                  {statusLabel(s)}
                 </Text>
               </Pressable>
             );
@@ -317,16 +318,14 @@ export default function MediaDetail() {
         </View>
 
         {/* Series Progress, from the copy */}
-        {mediaType === 'tv' && entry && series && series.total > 0 ? (
+        {mediaType === 'tv' && entry && series && progressLine && series.total > 0 ? (
           <View style={styles.progressBlock}>
             <View style={styles.progressLine}>
               <Text style={[styles.progressText, { color: colors.textSecondary }]}>
-                {series.nextEpisode
-                  ? `Prochain : S${series.nextEpisode.seasonNumber}E${series.nextEpisode.episodeNumber}`
-                  : 'À jour'}
+                {progressText(progressLine)}
               </Text>
               <Text style={[styles.progressText, { color: colors.textMeta }]}>
-                {series.watched}/{series.total}
+                {progressCounts(progressLine)}
               </Text>
             </View>
             <ProgressBar

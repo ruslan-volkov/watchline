@@ -39,25 +39,30 @@ describe('releaseLine — movies', () => {
 
   it('dates a past and a future release', () => {
     expect(releaseLine(movie({ releaseDate: '2025-07-09', status: 'Released' }), NOW)).toEqual({
-      text: 'Sorti le 9 juillet 2025',
+      kind: 'releasedOn',
+      date: '2025-07-09',
       upcoming: false,
     });
-    expect(
-      releaseLine(movie({ releaseDate: iso(30), status: 'Post Production' }), NOW)?.upcoming,
-    ).toBe(true);
-    expect(releaseLine(movie({ releaseDate: iso(30) }), NOW)?.text).toMatch(/^Sortie le /);
+    expect(releaseLine(movie({ releaseDate: iso(30), status: 'Post Production' }), NOW)).toEqual({
+      kind: 'releasesOn',
+      date: iso(30),
+      upcoming: true,
+    });
+  });
+
+  it('says a movie comes out today', () => {
+    expect(releaseLine(movie({ releaseDate: iso(0) }), NOW)).toEqual({
+      kind: 'releasesToday',
+      upcoming: true,
+    });
   });
 
   it('marks an announced movie with no date', () => {
     expect(releaseLine(movie({ status: 'Planned' }), NOW)).toEqual({
-      text: 'Date de sortie non annoncée',
+      kind: 'unannounced',
       upcoming: true,
     });
     expect(releaseLine(movie({}), NOW)).toBeNull();
-  });
-
-  it('says "1er" for the first of the month', () => {
-    expect(releaseLine(movie({ releaseDate: '2026-03-01' }), NOW)?.text).toContain('1er mars 2026');
   });
 });
 
@@ -83,13 +88,23 @@ describe('releaseLine — series', () => {
         },
         NOW,
       ),
-    ).toEqual({ text: 'Terminée · dernier épisode le 29 septembre 2013', upcoming: false });
+    ).toEqual({ kind: 'endedLastEpisodeOn', date: '2013-09-29', upcoming: false });
+    expect(releaseLine({ ...base, status: 'Ended' }, NOW)).toEqual({
+      kind: 'ended',
+      upcoming: false,
+    });
   });
 
   it('distinguishes a cancellation', () => {
-    expect(releaseLine({ ...base, status: 'Canceled', lastAirDate: '2024-05-02' }, NOW)?.text).toBe(
-      'Annulée · dernier épisode le 2 mai 2024',
-    );
+    expect(releaseLine({ ...base, status: 'Canceled', lastAirDate: '2024-05-02' }, NOW)).toEqual({
+      kind: 'canceledLastEpisodeOn',
+      date: '2024-05-02',
+      upcoming: false,
+    });
+    expect(releaseLine({ ...base, status: 'Canceled' }, NOW)).toEqual({
+      kind: 'canceled',
+      upcoming: false,
+    });
   });
 
   it('calls a new season a return, and a same-season episode the next one', () => {
@@ -102,9 +117,7 @@ describe('releaseLine — series', () => {
       },
       NOW,
     );
-    expect(returning?.text).toMatch(/^Reprise le /);
-    expect(returning?.text).toContain('saison 2');
-    expect(returning?.upcoming).toBe(true);
+    expect(returning).toEqual({ kind: 'returns', date: iso(20), season: 2, upcoming: true });
 
     const next = releaseLine(
       {
@@ -115,8 +128,13 @@ describe('releaseLine — series', () => {
       },
       NOW,
     );
-    expect(next?.text).toMatch(/^Prochain épisode le /);
-    expect(next?.text).toContain('S2E4');
+    expect(next).toEqual({
+      kind: 'nextEpisode',
+      date: iso(1),
+      season: 2,
+      episode: 4,
+      upcoming: true,
+    });
   });
 
   it('calls a never-aired series a premiere, not a comeback', () => {
@@ -128,9 +146,7 @@ describe('releaseLine — series', () => {
       },
       NOW,
     );
-    expect(line?.text).toMatch(/^Première le /);
-    expect(line?.text).not.toContain('Reprise');
-    expect(line?.upcoming).toBe(true);
+    expect(line).toEqual({ kind: 'premiere', date: iso(14), upcoming: true });
   });
 
   it('admits when a running series has nothing scheduled', () => {
@@ -143,16 +159,31 @@ describe('releaseLine — series', () => {
         },
         NOW,
       ),
-    ).toEqual({ text: 'Suite non datée · dernier épisode le 23 septembre 2025', upcoming: false });
+    ).toEqual({ kind: 'undatedReturnLastEpisodeOn', date: '2025-09-23', upcoming: false });
+    expect(releaseLine({ ...base, status: 'Returning Series' }, NOW)).toEqual({
+      kind: 'undatedReturn',
+      upcoming: false,
+    });
   });
 
   it('handles a series that has never aired', () => {
     expect(releaseLine({ ...base, status: 'In Production' }, NOW)).toEqual({
-      text: 'Pas encore datée',
+      kind: 'premiereUnannounced',
       upcoming: true,
     });
-    expect(releaseLine({ ...base, status: 'Planned', releaseDate: iso(45) }, NOW)?.text).toMatch(
-      /^Première le /,
-    );
+    expect(releaseLine({ ...base, status: 'Planned', releaseDate: iso(45) }, NOW)).toEqual({
+      kind: 'premiere',
+      date: iso(45),
+      upcoming: true,
+    });
+  });
+
+  it('falls back to the last episode for a series TMDB gives no status', () => {
+    expect(releaseLine({ ...base, lastAirDate: '2020-01-10' }, NOW)).toEqual({
+      kind: 'lastEpisodeOn',
+      date: '2020-01-10',
+      upcoming: false,
+    });
+    expect(releaseLine(base, NOW)).toBeNull();
   });
 });

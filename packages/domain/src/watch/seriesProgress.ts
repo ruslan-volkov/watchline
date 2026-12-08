@@ -85,3 +85,20 @@ export function seriesProgress(
     },
   };
 }
+
+/** Series Progress as the details screen states it, as a code and its values: the Next
+ *  Episode or up to date, with the counts. Each app words it in the User's Language
+ *  (`progress.<kind>` and `progress.counts` in @watchline/i18n). */
+export type SeriesProgressLine =
+  | { kind: 'next'; season: number; episode: number; watched: number; total: number }
+  | { kind: 'upToDate'; watched: number; total: number };
+
+export function seriesProgressLine({
+  nextEpisode,
+  watched,
+  total,
+}: Pick<SeriesProgress, 'nextEpisode' | 'watched' | 'total'>): SeriesProgressLine {
+  if (!nextEpisode) return { kind: 'upToDate', watched, total };
+  const { seasonNumber: season, episodeNumber: episode } = nextEpisode;
+  return { kind: 'next', season, episode, watched, total };
+}

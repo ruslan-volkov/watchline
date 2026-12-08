@@ -1,0 +1,12 @@
+{
+  "name": "@watchline/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The French and English messages both apps share, keyed by the codes @watchline/domain returns. Imports nothing (docs/adr/0006).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "i18next": "^27.2.11"
+  }
+}
