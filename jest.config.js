@@ -36,7 +36,20 @@ module.exports = {
       displayName: 'web',
       rootDir: '<rootDir>/apps/web',
       testEnvironment: 'node',
-      transform: typescriptTransform,
+      // TSX too: a pure module may import @watchline/client, whose barrel holds its React
+      // providers.
+      transform: {
+        '\\.tsx?$': [
+          'babel-jest',
+          {
+            presets: [
+              '@babel/preset-typescript',
+              ['@babel/preset-react', { runtime: 'automatic' }],
+            ],
+            plugins: ['@babel/plugin-transform-modules-commonjs'],
+          },
+        ],
+      },
     },
     {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.

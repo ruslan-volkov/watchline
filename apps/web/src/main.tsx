@@ -9,6 +9,7 @@ import './index.css';
 import { i18n, keepDocumentLanguage } from './i18n/i18n';
 import { queryClient } from './lib/queryClient';
 import { client } from './lib/supabase';
+import { WebClientProvider } from './lib/WebClientProvider';
 import { router } from './router';
 
 keepDocumentLanguage(document);
@@ -29,7 +30,9 @@ createRoot(root).render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider client={client} timeZone={browserTimeZone} track={track}>
-          <RouterProvider router={router} />
+          <WebClientProvider track={track}>
+            <RouterProvider router={router} />
+          </WebClientProvider>
         </AuthProvider>
       </QueryClientProvider>
     </I18nextProvider>
