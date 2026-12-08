@@ -63,6 +63,15 @@ Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Watchline 
   plain HTTP for an IP or a `.local` name; for a Tailscale name, switch to HTTPS
   (`tailscale serve`). Android isn't supported (plain HTTP is blocked by default).
 
+The web app lives in [`apps/web`](apps/web) (ADR 0005), a Vite single-page app. Copy
+`apps/web/.env.example` → `apps/web/.env.local`, fill in the Supabase URL and anon key
+(`supabase status` prints the local stack's), then:
+
+```bash
+cd apps/web
+npm run dev
+```
+
 ## Local development (disposable backend)
 
 The schema and the function run locally, without ever touching the cloud project.

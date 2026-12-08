@@ -31,6 +31,14 @@ module.exports = {
     platformFreePackage('client'),
     platformFreePackage('i18n'),
     {
+      // The web app's pure modules. Its screens have no tests here: a Playwright journey
+      // covers them.
+      displayName: 'web',
+      rootDir: '<rootDir>/apps/web',
+      testEnvironment: 'node',
+      transform: typescriptTransform,
+    },
+    {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
       displayName: 'functions',
       rootDir: '<rootDir>/supabase/functions',
