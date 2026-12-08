@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -25,22 +24,22 @@ import { describeDownloadError, downloadOutcomeMessage } from '@/features/nas/ar
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import {
   type EntryChange,
-  mediaKeys,
   type ChooseProfile,
   type DownloadScope,
   useDownloads,
+  useMarkFlow,
   useMedia,
+  useMediaDetails,
 } from '@watchline/client';
 import {
+  type CopyEpisode,
   entryErrorMessage,
-  type MarkRef,
   type MediaType,
   numberedSeasons,
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { mediaProvider } from '@/media/provider';
 import { askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
@@ -61,10 +60,8 @@ export default function MediaDetail() {
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
   const series = media.progress;
 
-  const { data: details, isLoading } = useQuery({
-    queryKey: mediaKeys.detail(mediaType, tmdbId),
-    queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
-  });
+  const marking = useMarkFlow(media);
+  const { data: details, isLoading } = useMediaDetails({ mediaType, tmdbId });
 
   const { config: nasConfig } = useNasConfig();
   const downloads = useDownloads(tmdbId, mediaType, nasConfig);
@@ -105,10 +102,10 @@ export default function MediaDetail() {
     }
   };
 
-  const markWithEarlier = async (ref: MarkRef) => {
+  const markWithEarlier = async (ref: CopyEpisode) => {
     tapHaptic();
     try {
-      const marked = await media.mark(ref, { withEarlier: true });
+      const marked = await marking.mark(ref, { withEarlier: true });
       rating.offer(marked.change, title);
       setToast({
         message: `${marked.episodes.length} épisodes marqués vus`,
@@ -122,20 +119,22 @@ export default function MediaDetail() {
     }
   };
 
-  const toggleEpisode = async (ref: MarkRef) => {
-    if (media.isMarked(ref)) {
-      await saveMarks(media.unmark(ref));
+  const toggleEpisode = async (ref: CopyEpisode) => {
+    const tap = marking.tap(ref);
+    if (tap.kind === 'unaired') return;
+    if (tap.kind === 'unmark') {
+      await saveMarks(marking.unmark(ref));
       return;
     }
     const markOne = async () => {
       tapHaptic();
-      await saveMarks(media.mark(ref).then((marked) => marked.change));
+      await saveMarks(marking.mark(ref).then((marked) => marked.change));
     };
-    const earlier = series?.earlierUnwatched(ref).length ?? 0;
-    if (earlier === 0) {
+    if (tap.kind === 'mark') {
       await markOne();
       return;
     }
+    const { earlier } = tap;
     // Earlier Episodes aren't Marked (skipping ahead, or an anthology where Seasons stand
     // alone): ask before a Cascade.
     Alert.alert(
@@ -153,11 +152,11 @@ export default function MediaDetail() {
 
   const toggleSeason = async (seasonNumber: number, allMarked: boolean) => {
     if (allMarked) {
-      await saveMarks(media.unmarkSeason(seasonNumber));
+      await saveMarks(marking.unmarkSeason(seasonNumber));
       return;
     }
     successHaptic();
-    await saveMarks(media.markSeason(seasonNumber));
+    await saveMarks(marking.markSeason(seasonNumber));
   };
 
   // The haptic marks the request going out: on the tap, or once a Quality Profile is picked.

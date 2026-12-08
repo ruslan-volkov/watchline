@@ -10,4 +10,4 @@ A **Cascade**'s « Annuler » should leave the **Watch Entry** as it was before 
 ## Consequences
 
 - Undoing a Cascade on a Completed Series can leave it Watching. In practice a Cascade on a Completed Series only happens after the Catalogue listed new Episodes in a finished Season, so this is rare.
-- `cascadeUndo` in `packages/domain/src/watch/cascadeUndo.ts` holds the rule; `useMedia`'s `mark(…).undo()` applies it.
+- `cascadeUndo` in `packages/domain/src/watch/cascadeUndo.ts` holds the rule; `useMarkFlow`'s `mark(…).undo()` (`packages/client/src/watch/markFlow.ts`) applies it.

@@ -6,13 +6,7 @@ import { syncMedia } from '../media/syncMedia';
 import { type EntryChange, fetchMediaCopy } from './api';
 import { watchKeys } from './watchKeys';
 import { useClient } from '../clientContext';
-import {
-  cascadeUndo,
-  EntryError,
-  type MarkRef,
-  seriesProgress,
-  type WatchStatus,
-} from '@watchline/domain';
+import { EntryError, type MarkRef, seriesProgress, type WatchStatus } from '@watchline/domain';
 import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
@@ -20,18 +14,6 @@ import { useRevalidateCopy } from './useRevalidateCopy';
 import { useTrack } from './useTrack';
 import { useToday } from './useToday';
 import { useWatchEntries } from './useWatchEntries';
-
-/** What a Mark returns: the change, the Episodes it Marked, and how to take it back. */
-export interface MarkResult {
-  change: EntryChange;
-  /** The Episode tapped, after the earlier ones when it was a Cascade. */
-  episodes: MarkRef[];
-  /**
-   * Takes the Mark back and puts back the Status from before it (`cascadeUndo`): Removes
-   * an entry the Mark created, and leaves a Series that was Completed as the Unmark left it.
-   */
-  undo(): Promise<void>;
-}
 
 const notSynced = () => Promise.reject(new EntryError('not_synced', []));
 const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
@@ -121,34 +103,6 @@ export function useMedia(ref: CatalogueRef) {
     [client, statusActions, mediaId, mediaType, tmdbId, settled],
   );
 
-  const undoMark = useCallback(
-    async (episodes: MarkRef[], marked: EntryChange) => {
-      const undo = cascadeUndo(marked.previousStatus);
-      if (undo.remove) {
-        await removeEntry.mutateAsync(marked.entry.media_id);
-        return;
-      }
-      const after = await unmarkEpisodes(episodes);
-      if (undo.restore !== null && undo.restore !== after.entry.status) {
-        await setStatus(undo.restore);
-      }
-    },
-    [removeEntry, unmarkEpisodes, setStatus],
-  );
-
-  const mark = useCallback(
-    async (episode: MarkRef, options: { withEarlier?: boolean } = {}): Promise<MarkResult> => {
-      const earlier = options.withEarlier ? (progress?.earlierUnwatched(episode) ?? []) : [];
-      const episodes = [...earlier, episode];
-      const change = await markEpisodes(episodes, earlier.length > 0 ? 'cascade' : 'manual');
-      return { change, episodes, undo: () => undoMark(episodes, change) };
-    },
-    [progress, markEpisodes, undoMark],
-  );
-
-  const season = (seasonNumber: number) =>
-    progress?.season(seasonNumber) ?? { aired: [], airedUnwatched: [] };
-
   return {
     /** The stored copy; null until synced once. */
     copy,
@@ -163,18 +117,10 @@ export function useMedia(ref: CatalogueRef) {
     /** Whether an Episode is Marked, Specials and Episodes the copy no longer lists included. */
     isMarked: (episode: MarkRef) =>
       markedKeys.has(`${episode.seasonNumber}-${episode.episodeNumber}`),
-    /**
-     * Marks an Episode, and with `withEarlier` every earlier Aired one not yet Marked (a
-     * Cascade). On an untracked Series this tracks it as Watching.
-     */
-    mark,
-    /** Takes back the Mark on one Episode. */
-    unmark: (episode: MarkRef) => unmarkEpisodes([episode]),
-    /** Marks every Aired Episode of a Season not yet Marked. Not a Cascade: nothing asked. */
-    markSeason: (seasonNumber: number) =>
-      markEpisodes(season(seasonNumber).airedUnwatched, 'manual'),
-    /** Takes back the Marks on every Aired Episode of a Season. */
-    unmarkSeason: (seasonNumber: number) => unmarkEpisodes(season(seasonNumber).aired),
+    /** Marks these Episodes; `mode` says whether they are a Cascade. The flow is `useMarkFlow`. */
+    markEpisodes,
+    /** Takes back the Marks on these Episodes. */
+    unmarkEpisodes,
     /**
      * Sets the Status by hand, creating the Watch Entry if needed; Completed on a Series Marks
      * every Episode not yet Marked, and is refused (not_all_aired) until each has Aired.
@@ -190,6 +136,8 @@ export function useMedia(ref: CatalogueRef) {
       const id = knownEntryId();
       return id ? update.mutateAsync({ entryId: id, patch: { snoozed: paused } }) : notTracked();
     },
+    /** Removes the entry on a Media by its id: what Undo does to an entry a Cascade created. */
+    removeEntry: (id: string) => removeEntry.mutateAsync(id),
     /** Removes the entry: its Status, Marks, Rating and notes are erased. */
     remove: () => {
       const id = entry?.media_id ?? mediaId;
