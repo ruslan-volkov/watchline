@@ -73,6 +73,7 @@ export type Database = {
           media_id: string
           season_number: number
           title: string
+          title_en: string | null
         }
         Insert: {
           air_date?: string | null
@@ -80,6 +81,7 @@ export type Database = {
           media_id: string
           season_number: number
           title: string
+          title_en?: string | null
         }
         Update: {
           air_date?: string | null
@@ -87,6 +89,7 @@ export type Database = {
           media_id?: string
           season_number?: number
           title?: string
+          title_en?: string | null
         }
         Relationships: [
           {
@@ -143,6 +146,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -150,6 +156,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         Insert: {
@@ -157,6 +164,9 @@ export type Database = {
           created_at?: string
           id?: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title?: string | null
+          overview?: string | null
+          overview_en?: string | null
           poster_path?: string | null
           release_date?: string | null
           run?: Database["public"]["Enums"]["media_run"] | null
@@ -164,6 +174,7 @@ export type Database = {
           sync_failed_at?: string | null
           synced_at?: string | null
           title: string
+          title_en?: string | null
           tmdb_id: number
         }
         Update: {
@@ -171,6 +182,9 @@ export type Database = {
           created_at?: string
           id?: string
           media_type?: Database["public"]["Enums"]["media_type"]
+          original_title?: string | null
+          overview?: string | null
+          overview_en?: string | null
           poster_path?: string | null
           release_date?: string | null
           run?: Database["public"]["Enums"]["media_run"] | null
@@ -178,6 +192,7 @@ export type Database = {
           sync_failed_at?: string | null
           synced_at?: string | null
           title?: string
+          title_en?: string | null
           tmdb_id?: number
         }
         Relationships: []
@@ -390,18 +405,21 @@ export type Database = {
           is_special: boolean | null
           media_id: string
           name: string
+          name_en: string | null
           season_number: number
         }
         Insert: {
           is_special?: boolean | null
           media_id: string
           name: string
+          name_en?: string | null
           season_number: number
         }
         Update: {
           is_special?: boolean | null
           media_id?: string
           name?: string
+          name_en?: string | null
           season_number?: number
         }
         Relationships: [
@@ -506,6 +524,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -513,6 +534,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         SetofOptions: {
@@ -573,6 +595,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -580,6 +605,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         SetofOptions: {

@@ -2,7 +2,8 @@
 // service-role client: signed-in users can only read `media`.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import type { CatalogueRef, MediaSnapshot } from './catalogue.ts';
+import type { CatalogueRef } from './catalogue.ts';
+import { snapshotJson } from './snapshotJson.ts';
 import type { Cadence, MediaStore, StoredMedia } from './sync.ts';
 
 interface MediaRow {
@@ -20,27 +21,6 @@ const toStored = (row: MediaRow): StoredMedia => ({
   syncError: row.sync_error,
 });
 
-/** The snapshot in the shape apply_media_snapshot reads (0023, Seasons since 0024; the
- * database flags Season 0 as Specials itself). */
-const toJson = (s: MediaSnapshot) => ({
-  tmdb_id: s.ref.tmdbId,
-  media_type: s.ref.mediaType,
-  title: s.title,
-  poster_path: s.posterPath,
-  backdrop_path: s.backdropPath,
-  release_date: s.releaseDate,
-  run: s.run,
-  seasons: s.seasons.map((season) => ({
-    season_number: season.seasonNumber,
-    name: season.name,
-    episodes: season.episodes.map((e) => ({
-      episode_number: e.episodeNumber,
-      title: e.title,
-      air_date: e.airDate,
-    })),
-  })),
-});
-
 export function supabaseMediaStore(admin: SupabaseClient): MediaStore {
   return {
     async find(target) {
@@ -55,7 +35,7 @@ export function supabaseMediaStore(admin: SupabaseClient): MediaStore {
     },
     async apply(snapshot) {
       const { data, error } = await admin.rpc('apply_media_snapshot', {
-        p_snapshot: toJson(snapshot),
+        p_snapshot: snapshotJson(snapshot),
       });
       if (error) throw new Error(`apply_media_snapshot failed: ${error.message}`);
       return toStored(data as MediaRow);

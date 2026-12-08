@@ -18,16 +18,26 @@ export function addDays(iso: string, days: number): string {
 
 const utcToday = () => new Date().toISOString().slice(0, 10);
 
-/** A fixture Season with its Episodes dated from `today`, one a week. */
+/**
+ * A fixture Season with its Episodes dated from `today`, one a week. An untitled Episode or
+ * Season gets the generic name in each Language, as TMDB gives it.
+ */
 export function fixtureSeason(season: FixtureSeason, today: string): SeasonSnapshot {
-  const { seasonNumber, episodeCount, episodeTitles, firstAirOffset } = season;
+  const { seasonNumber, episodeCount, episodeTitles, episodeTitlesEn, firstAirOffset } = season;
+  const specials = seasonNumber === 0;
   return {
     seasonNumber,
-    name: seasonNumber === 0 ? 'Épisodes spéciaux' : `Saison ${seasonNumber}`,
-    isSpecial: seasonNumber === 0,
+    name: {
+      fr: specials ? 'Épisodes spéciaux' : `Saison ${seasonNumber}`,
+      en: specials ? 'Specials' : `Season ${seasonNumber}`,
+    },
+    isSpecial: specials,
     episodes: Array.from({ length: episodeCount }, (_, i) => ({
       episodeNumber: i + 1,
-      title: episodeTitles[i] ?? `Épisode ${i + 1}`,
+      title: {
+        fr: episodeTitles[i] ?? `Épisode ${i + 1}`,
+        en: episodeTitlesEn[i] ?? `Episode ${i + 1}`,
+      },
       airDate: firstAirOffset === null ? null : addDays(today, firstAirOffset + i * 7),
     })),
   };
@@ -44,7 +54,10 @@ export function fixtureCatalogue(deps: { today?: () => string } = {}): Catalogue
       const day = today();
       return {
         ref,
-        title: found.title,
+        title: { fr: found.title, en: found.titleEn },
+        // Every fixture is a French production.
+        originalTitle: found.title,
+        overview: { fr: found.overview, en: found.overviewEn },
         posterPath: null,
         backdropPath: null,
         releaseDate: found.releaseOffset === null ? null : addDays(day, found.releaseOffset),
