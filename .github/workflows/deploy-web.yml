@@ -1,5 +1,3 @@
-# Move to .github/workflows/deploy-web.yml: the agent that wrote it may not touch .github/.
-#
 # Ships apps/web to Vercel, whose Git integration is off: this workflow is the only way in.
 #   - Each pull request: a preview, built against staging.
 #   - A push to master: the staging site, then production once a person approves the
