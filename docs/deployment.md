@@ -152,12 +152,17 @@ supabase migration list      # every migration under Local and Remote
 ## Edge Functions
 
 The workflow deploys them, but never sets their secrets: their values aren't in the repo.
-Set them once per project, and again whenever `supabase/functions/.env.example` gains one
-(the workflow stops until it exists):
+Set each one by name, once per project, and again whenever `supabase/functions/.env.example`
+gains one (the workflow stops until it exists):
 
 ```bash
-supabase secrets set --env-file supabase/functions/.env --project-ref <ref>
+supabase secrets set --project-ref <ref> "TMDB_ACCESS_TOKEN=<value>"
 ```
+
+Don't push the local `supabase/functions/.env` with `--env-file`: it would overwrite the
+project's `CRON_SECRET` with the local one, which no longer matches the project's Vault
+(Scheduled digest below). That is how staging's broke on 2026-12-02. Each project's
+`CRON_SECRET` is the value in its own Vault.
 
 By hand, only when the workflow can't, after the migrations:
 
@@ -206,6 +211,10 @@ endpoint), or against the local stack and `supabase/functions/.env` with `npx ts
 scripts/compareCronSecret.ts local`. A mismatch exits 1 with an `::error::` line naming the
 fix: copy the Vault value into `CRON_SECRET` with `supabase secrets set`, then run the check
 again.
+
+Deploy Supabase runs the hosted check first in each job, on every run, and fails before
+anything ships when the two differ or either is missing. Its database side uses the token's
+Database permission, which the push already needs.
 
 The digest reads Air Dates and Release Dates from the copy of the Catalogue, not from TMDB,
 so it needs no `TMDB_ACCESS_TOKEN`, but it relies on the scheduled sync below keeping the copy

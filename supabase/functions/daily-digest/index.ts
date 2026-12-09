@@ -11,7 +11,9 @@ import { supabaseDigestStore } from './store.ts';
 // default that is readable by anyone with the repository.
 const CRON_SECRET = Deno.env.get('CRON_SECRET');
 if (!CRON_SECRET) {
-  throw new Error('CRON_SECRET is unset. supabase secrets set --env-file supabase/functions/.env');
+  throw new Error(
+    "CRON_SECRET is unset. Set it to the project's Vault digest_cron_secret (docs/deployment.md).",
+  );
 }
 
 function json(obj: unknown, status = 200): Response {
