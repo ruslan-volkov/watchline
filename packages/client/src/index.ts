@@ -39,6 +39,7 @@ export * from './nas/useDownloads';
 export * from './nas/useNasWebhook';
 export * from './nas/webhook';
 export * from './nas/webhookApi';
+export * from './recommendations/addToWatchlist';
 export * from './recommendations/api';
 export * from './recommendations/recommendationKeys';
 export * from './recommendations/useRecommendationMutations';
