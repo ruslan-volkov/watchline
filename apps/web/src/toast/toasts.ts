@@ -23,8 +23,10 @@ export interface Toasts {
   /** Shows that a change could not be saved, unless the page that asked already explains
    *  it (an `EntryError`, a refusal by the database's rules). */
   failed(error: unknown): void;
-  /** Shows that a Media was Removed, with an Undo that runs `undo`. */
-  removed(undo: () => void): void;
+  /** Shows that a Media was Removed, with an Undo that runs `undo`, closing the toast of the
+   *  Remove before it. `closed` runs once the toast closes, however it closes: after `undo`
+   *  when the User takes it. */
+  removed(undo: () => void, closed: () => void): void;
   /** Shows that a Cascade Marked `count` Episodes, with an Undo that runs `undo`. */
   cascaded(count: number, undo: () => void): void;
   /** Shows that an Undo the database refused could not put the Media back. Any other
@@ -42,6 +44,7 @@ export function createToasts(): Toasts {
   let toasts: readonly Toast[] = [];
   let nextId = 1;
   const actions = new Map<number, () => void>();
+  const onClose = new Map<number, () => void>();
   const listeners = new Set<() => void>();
 
   function set(next: readonly Toast[]) {
@@ -52,9 +55,17 @@ export function createToasts(): Toasts {
   function dismiss(id: number) {
     actions.delete(id);
     if (toasts.some((toast) => toast.id === id)) set(toasts.filter((toast) => toast.id !== id));
+    const closed = onClose.get(id);
+    onClose.delete(id);
+    closed?.();
   }
 
-  function show(message: ToastMessage, action?: () => void, values?: Toast['values']) {
+  function show(
+    message: ToastMessage,
+    action?: () => void,
+    values?: Toast['values'],
+    closed?: () => void,
+  ) {
     const toast: Toast = {
       id: nextId++,
       message,
@@ -62,6 +73,7 @@ export function createToasts(): Toasts {
       ...(values ? { values } : {}),
     };
     if (action) actions.set(toast.id, action);
+    if (closed) onClose.set(toast.id, closed);
     set([...toasts, toast]);
     setTimeout(() => dismiss(toast.id), SHOWN_FOR_MS);
   }
@@ -72,8 +84,10 @@ export function createToasts(): Toasts {
       console.warn('[change failed]', error);
       show('toast.changeFailed');
     },
-    removed(undo) {
-      show('toast.removed', undo);
+    removed(undo, closed) {
+      // One Remove waits at a time (ADR 0013): the next one has sent it.
+      for (const toast of toasts) if (toast.message === 'toast.removed') dismiss(toast.id);
+      show('toast.removed', undo, undefined, closed);
     },
     cascaded(count, undo) {
       show('toast.cascaded', undo, { count });
@@ -83,8 +97,9 @@ export function createToasts(): Toasts {
     },
     act(id) {
       const action = actions.get(id);
-      dismiss(id);
+      actions.delete(id);
       action?.();
+      dismiss(id);
     },
     dismiss,
     getState: () => toasts,

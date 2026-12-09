@@ -55,7 +55,7 @@ describe('createToasts', () => {
   it('offers to Undo a Remove, and runs the Undo once when the User takes it', () => {
     const toasts = createToasts();
     const undo = jest.fn();
-    toasts.removed(undo);
+    toasts.removed(undo, jest.fn());
     const [toast] = toasts.getState();
 
     expect(toast.message).toBe('toast.removed');
@@ -69,13 +69,67 @@ describe('createToasts', () => {
   it('lets the Undo go once its toast hides itself', () => {
     const toasts = createToasts();
     const undo = jest.fn();
-    toasts.removed(undo);
+    toasts.removed(undo, jest.fn());
     const [toast] = toasts.getState();
 
     jest.advanceTimersByTime(6_000);
     toasts.act(toast.id);
 
     expect(undo).not.toHaveBeenCalled();
+  });
+
+  it('tells a Remove once its toast closes, after the Undo when the User takes it', () => {
+    const toasts = createToasts();
+    const calls: string[] = [];
+    toasts.removed(
+      () => calls.push('undo'),
+      () => calls.push('closed'),
+    );
+    const [toast] = toasts.getState();
+
+    toasts.act(toast.id);
+    jest.advanceTimersByTime(6_000);
+
+    expect(calls).toEqual(['undo', 'closed']);
+  });
+
+  it('tells a Remove once its toast hides itself', () => {
+    const toasts = createToasts();
+    const closed = jest.fn();
+    toasts.removed(jest.fn(), closed);
+
+    jest.advanceTimersByTime(4_000);
+    expect(closed).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(2_000);
+    jest.advanceTimersByTime(6_000);
+
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a Remove once the User dismisses its toast', () => {
+    const toasts = createToasts();
+    const closed = jest.fn();
+    toasts.removed(jest.fn(), closed);
+    const [toast] = toasts.getState();
+
+    toasts.dismiss(toast.id);
+    jest.advanceTimersByTime(6_000);
+
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the toast of a Remove when the next Remove shows its own', () => {
+    const toasts = createToasts();
+    const firstClosed = jest.fn();
+    toasts.failed(new Error('boom'));
+    toasts.removed(jest.fn(), firstClosed);
+    toasts.removed(jest.fn(), jest.fn());
+
+    expect(firstClosed).toHaveBeenCalledTimes(1);
+    expect(toasts.getState().map((toast) => toast.message)).toEqual([
+      'toast.changeFailed',
+      'toast.removed',
+    ]);
   });
 
   it('says when an Undo the database refused could not put the Media back', () => {
