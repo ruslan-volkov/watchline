@@ -13,8 +13,6 @@ export interface SeriesProgress {
   total: number;
   /** The first unwatched Episode after the furthest one Marked, Aired or not. */
   nextEpisode: CopyEpisode | null;
-  /** Aired numbered Episodes not yet Marked, skipped ones included. */
-  airedUnwatched: number;
   /** Whether an Episode's Air Date is today or earlier. No Air Date means not Aired. */
   isAired(episode: { airDate: string | null }): boolean;
   /**
@@ -67,7 +65,6 @@ export function seriesProgress(
     watched: numbered.filter(isWatched).length,
     total: numbered.length,
     nextEpisode,
-    airedUnwatched: numbered.filter((e) => isAired(e) && !isWatched(e)).length,
     isAired,
     awaitingDate: nextEpisode
       ? nextEpisode.airDate === null

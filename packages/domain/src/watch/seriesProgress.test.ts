@@ -93,19 +93,6 @@ describe('seriesProgress: Aired', () => {
   ])('an Episode dated %s', (_case, airDate, aired) => {
     expect(p.isAired(ep(2, 1, airDate))).toBe(aired);
   });
-
-  it.each([
-    ['nothing Marked', marks(), 4],
-    ['a skipped Episode still counts', marks([1, 2], [1, 3]), 2],
-    ['Episodes that have not Aired never count', marks([1, 1], [1, 2], [1, 3], [2, 1]), 0],
-  ])('counts Aired Episodes not yet Marked: %s', (_case, given, count) => {
-    expect(seriesProgress(twoSeasons, given, TODAY).airedUnwatched).toBe(count);
-  });
-
-  it('leaves Specials out of the Aired count', () => {
-    const withSpecials = series([season(0, [ep(0, 1)]), season(1, [ep(1, 1)])]);
-    expect(seriesProgress(withSpecials, marks(), TODAY).airedUnwatched).toBe(1);
-  });
 });
 
 describe('seriesProgress: waiting for a date', () => {
