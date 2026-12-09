@@ -116,8 +116,7 @@ export default function Search() {
     });
   };
 
-  // Re-tapping the status tag Removes the entry, with an "Annuler" toast: the entry leaves
-  // the lists at once, and is erased only once the toast closes without Undo.
+  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0013).
   const removeEntry = (mediaId: string) => {
     tapHaptic();
     removal.remove(mediaId);

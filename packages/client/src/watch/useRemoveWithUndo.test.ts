@@ -170,7 +170,7 @@ afterEach(async () => {
 const DUNE = storedEntry('media-1', 'Dune');
 const HEAT = storedEntry('media-2', 'Heat');
 
-test('Remove hides the Watch Entry from every list at once, without sending the delete', async () => {
+test('Remove hides the Watch Entry from every list at once, without sending it', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
   await act(async () => app.screen().removal.remove('media-1'));
@@ -180,7 +180,7 @@ test('Remove hides the Watch Entry from every list at once, without sending the 
   expect(app.removes()).toEqual([]);
 });
 
-test('the delete is sent once the toast closes, and the entry stays gone', async () => {
+test('the Remove is sent once the toast closes, and the entry stays gone', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
   await act(async () => app.screen().removal.remove('media-1'));
@@ -193,7 +193,7 @@ test('the delete is sent once the toast closes, and the entry stays gone', async
   expect(app.tracked).toContain('entry_removed');
 });
 
-test('Undo brings the Watch Entry back unchanged, and the delete is never sent', async () => {
+test('Undo brings the Watch Entry back unchanged, and the Remove is never sent', async () => {
   const app = await renderSearch([DUNE, HEAT]);
   const before = app.screen().entries?.find((e) => e.media_id === 'media-1');
 
@@ -215,7 +215,7 @@ test('Undo brings the Watch Entry back unchanged, and the delete is never sent',
   expect(mediaIds(app.screen()).timeline).toEqual(['media-1', 'media-2']);
 });
 
-test('a second Remove while the toast still shows sends the first delete straight away', async () => {
+test('a second Remove while the toast still shows sends the first one straight away', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
   await act(async () => app.screen().removal.remove('media-1'));
@@ -232,7 +232,7 @@ test('a second Remove while the toast still shows sends the first delete straigh
   expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
 });
 
-test('a delete the database refuses shows the Watch Entry again', async () => {
+test('a Remove the database refuses shows the Watch Entry again', async () => {
   const app = await renderSearch([DUNE, HEAT]);
   app.db.failRemove = true;
 
@@ -244,7 +244,7 @@ test('a delete the database refuses shows the Watch Entry again', async () => {
   expect(mediaIds(app.screen()).entries).toEqual(['media-1', 'media-2']);
 });
 
-test('setting a Status on the Media while its toast shows cancels the delete', async () => {
+test('setting a Status on the Media while its toast shows cancels the Remove', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
   await act(async () => app.screen().removal.remove('media-1'));
@@ -258,7 +258,7 @@ test('setting a Status on the Media while its toast shows cancels the delete', a
   expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
 });
 
-test('leaving the screen while the toast shows sends the delete', async () => {
+test('leaving the screen while the toast shows sends the Remove', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
   await act(async () => app.screen().removal.remove('media-1'));
