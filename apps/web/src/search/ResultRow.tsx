@@ -39,7 +39,7 @@ export function ResultRow({
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   const { add } = useTrack('search');
-  const removal = useRemoveWithUndo('search');
+  const removeWithUndo = useRemoveWithUndo('search');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<EntryErrorCode | null>(null);
   const year = releaseYear(item.releaseDate);
@@ -58,8 +58,8 @@ export function ResultRow({
   };
 
   const removeTracked = ({ mediaId }: TrackedMedia) => {
-    removal.remove(mediaId);
-    toasts.removed(removal.undo, removal.toastClosed);
+    const held = removeWithUndo(mediaId);
+    toasts.removed(held.undo, held.toastClosed);
   };
 
   return (

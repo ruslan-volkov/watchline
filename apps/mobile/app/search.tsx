@@ -28,6 +28,7 @@ import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
 import { entryErrorMessage, statusLabel } from '@/lib/i18n';
 import {
+  type HeldRemove,
   useMediaSearch,
   useRemoveWithUndo,
   useTrending,
@@ -50,7 +51,7 @@ export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
-  const removal = useRemoveWithUndo('search');
+  const removeWithUndo = useRemoveWithUndo('search');
   const rating = useRatingOffer('search');
   const { add } = useTrack('search');
 
@@ -85,6 +86,9 @@ export default function Search() {
   const [selected, setSelected] = useState<MediaSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0013).
+  const heldRemove = useRef<HeldRemove | null>(null);
+  useEffect(() => () => heldRemove.current?.toastClosed(), []);
 
   const chooseStatus = async (summary: MediaSummary, status: WatchStatus) => {
     setBusy(true);
@@ -119,14 +123,15 @@ export default function Search() {
   // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0013).
   const removeEntry = (mediaId: string) => {
     tapHaptic();
-    removal.remove(mediaId);
-    setToast({ message: 'Retiré de ton suivi', onUndo: removal.undo });
+    const held = removeWithUndo(mediaId);
+    heldRemove.current = held;
+    setToast({ message: 'Retiré de ton suivi', onUndo: held.undo });
   };
-  const { toastClosed } = removal;
   const closeToast = useCallback(() => {
     setToast(null);
-    toastClosed();
-  }, [toastClosed]);
+    heldRemove.current?.toastClosed();
+    heldRemove.current = null;
+  }, []);
 
   const listData = useMemo(
     () => (showTrending ? (trending ?? []) : (results ?? [])),

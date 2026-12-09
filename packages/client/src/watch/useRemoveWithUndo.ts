@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback } from 'react';
 
 import { useAnalytics, useClient } from '../clientContext';
 import type { Surface } from '../analytics/events';
@@ -8,19 +8,28 @@ import { pendingRemoval } from './pendingRemoval';
 import { watchKeys } from './watchKeys';
 import type { EntryWithMedia, TimelineItem } from '@watchline/domain';
 
+/** A Remove held back while its Undo toast shows. Call one of the two, once the User
+ *  takes the Undo or the toast closes; after the other, or after a later Remove, each
+ *  does nothing. */
+export interface HeldRemove {
+  /** Lets go of the Remove, so the entry comes back exactly as it was. */
+  undo(): void;
+  /** Sends the Remove. */
+  toastClosed(): void;
+}
+
 /**
- * Remove with an Undo toast, held back until the toast closes (ADR 0013). `remove` takes the
- * Media's entry off every list at once; `toastClosed` sends the Remove, and `undo` lets go of
- * it, so the entry comes back exactly as it was. Unmounting sends it too.
+ * Remove with an Undo toast, held back until the toast closes (ADR 0013). The function it
+ * returns takes the Media's entry off every list at once, and hands back the held Remove for
+ * the toast. The Remove outlives the component that asked for it: whoever shows the toast
+ * calls `toastClosed` when it goes, its screen leaving included.
  *
  * `surface` is where the hook is mounted; it rides along on the analytics event.
  */
-export function useRemoveWithUndo(surface: Surface) {
+export function useRemoveWithUndo(surface: Surface): (mediaId: string) => HeldRemove {
   const qc = useQueryClient();
   const client = useClient();
   const track = useAnalytics();
-  const pending = pendingRemoval(qc);
-  const mine = useRef<string | null>(null);
 
   const { mutate } = useMutation({
     mutationFn: (mediaId: string) => removeEntry(client, mediaId),
@@ -34,28 +43,16 @@ export function useRemoveWithUndo(surface: Surface) {
       track('entry_removed', { source: surface });
     },
     onSettled: (_data, _error, mediaId) => {
-      pending.settled(mediaId);
+      pendingRemoval(qc).settled(mediaId);
       void qc.invalidateQueries({ queryKey: watchKeys.all });
     },
   });
 
-  const remove = useCallback(
+  return useCallback(
     (mediaId: string) => {
-      mine.current = mediaId;
-      pending.hold(mediaId, () => mutate(mediaId));
+      const held = pendingRemoval(qc).hold(mediaId, () => mutate(mediaId));
+      return { undo: held.cancel, toastClosed: held.send };
     },
-    [pending, mutate],
+    [qc, mutate],
   );
-  const undo = useCallback(() => {
-    if (mine.current) pending.cancel(mine.current);
-    mine.current = null;
-  }, [pending]);
-  const toastClosed = useCallback(() => {
-    if (mine.current) pending.send(mine.current);
-    mine.current = null;
-  }, [pending]);
-
-  useEffect(() => toastClosed, [toastClosed]);
-
-  return useMemo(() => ({ remove, undo, toastClosed }), [remove, undo, toastClosed]);
 }

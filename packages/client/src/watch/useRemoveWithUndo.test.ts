@@ -8,7 +8,7 @@ import { ClientProvider } from '../clientContext';
 import type { Client } from '../createClient';
 import type { MediaProvider } from '../catalogue/mediaProvider';
 import type { MediaRow, TimelineItem, WatchEntryRow, WatchStatus } from '@watchline/domain';
-import { useRemoveWithUndo } from './useRemoveWithUndo';
+import { type HeldRemove, useRemoveWithUndo } from './useRemoveWithUndo';
 import { useTimelineItems } from './useTimelineItems';
 import { useTrack } from './useTrack';
 import { useWatchEntries } from './useWatchEntries';
@@ -97,7 +97,7 @@ function useSearchScreen() {
   return {
     entries: useWatchEntries().data,
     timeline: useTimelineItems().data,
-    removal: useRemoveWithUndo('search'),
+    removeWithUndo: useRemoveWithUndo('search'),
     track: useTrack('search'),
   };
 }
@@ -138,8 +138,17 @@ async function renderSearch(entries: StoredEntry[]) {
   roots.push(root);
   await act(async () => root.render(wrapper(createElement(Probe, { onRender }))));
   await settle();
+  /** Removes `mediaId` with an Undo toast; resolves to that Remove, held. */
+  const remove = async (mediaId: string) => {
+    let held: HeldRemove | undefined;
+    await act(async () => {
+      held = latest.current.removeWithUndo(mediaId);
+    });
+    return held as HeldRemove;
+  };
   return {
     ...supabase,
+    remove,
     tracked,
     screen: () => latest.current,
     unmount: async () => {
@@ -173,7 +182,7 @@ const HEAT = storedEntry('media-2', 'Heat');
 test('Remove hides the Watch Entry from every list at once, without sending it', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
-  await act(async () => app.screen().removal.remove('media-1'));
+  await app.remove('media-1');
   await settle();
 
   expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
@@ -183,8 +192,8 @@ test('Remove hides the Watch Entry from every list at once, without sending it',
 test('the Remove is sent once the toast closes, and the entry stays gone', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
-  await act(async () => app.screen().removal.remove('media-1'));
-  await act(async () => app.screen().removal.toastClosed());
+  const held = await app.remove('media-1');
+  await act(async () => held.toastClosed());
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);
@@ -197,9 +206,9 @@ test('Undo brings the Watch Entry back unchanged, and the Remove is never sent',
   const app = await renderSearch([DUNE, HEAT]);
   const before = app.screen().entries?.find((e) => e.media_id === 'media-1');
 
-  await act(async () => app.screen().removal.remove('media-1'));
-  await act(async () => app.screen().removal.undo());
-  await act(async () => app.screen().removal.toastClosed());
+  const held = await app.remove('media-1');
+  await act(async () => held.undo());
+  await act(async () => held.toastClosed());
   await settle();
 
   expect(app.removes()).toEqual([]);
@@ -218,14 +227,15 @@ test('Undo brings the Watch Entry back unchanged, and the Remove is never sent',
 test('a second Remove while the toast still shows sends the first one straight away', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
-  await act(async () => app.screen().removal.remove('media-1'));
-  await act(async () => app.screen().removal.remove('media-2'));
+  const first = await app.remove('media-1');
+  const second = await app.remove('media-2');
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);
   expect(mediaIds(app.screen())).toEqual({ entries: [], timeline: [] });
 
-  await act(async () => app.screen().removal.undo());
+  await act(async () => first.toastClosed());
+  await act(async () => second.undo());
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);
@@ -236,8 +246,8 @@ test('a Remove the database refuses shows the Watch Entry again', async () => {
   const app = await renderSearch([DUNE, HEAT]);
   app.db.failRemove = true;
 
-  await act(async () => app.screen().removal.remove('media-1'));
-  await act(async () => app.screen().removal.toastClosed());
+  const held = await app.remove('media-1');
+  await act(async () => held.toastClosed());
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);
@@ -247,22 +257,47 @@ test('a Remove the database refuses shows the Watch Entry again', async () => {
 test('setting a Status on the Media while its toast shows cancels the Remove', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
-  await act(async () => app.screen().removal.remove('media-1'));
+  const held = await app.remove('media-1');
   await act(async () => {
     await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
   });
-  await act(async () => app.screen().removal.toastClosed());
+  await act(async () => held.toastClosed());
   await settle();
 
   expect(app.removes()).toEqual([]);
   expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
 });
 
-test('leaving the screen while the toast shows sends the Remove', async () => {
+test('the toast of an earlier Remove of the Media leaves a later one held', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 
-  await act(async () => app.screen().removal.remove('media-1'));
+  const earlier = await app.remove('media-1');
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
+  });
+  const later = await app.remove('media-1');
+  await act(async () => earlier.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+
+  await act(async () => later.undo());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+  expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
+});
+
+test('a Remove waits for its toast even once the hook that held it has unmounted', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const held = await app.remove('media-1');
   await app.unmount();
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+
+  await act(async () => held.toastClosed());
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);

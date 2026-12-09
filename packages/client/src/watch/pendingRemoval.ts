@@ -9,6 +9,13 @@ interface Held {
 
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 
+/** One held Remove: `cancel` lets go of it, `send` sends it. Once it is no longer the held
+ *  Remove (cancelled, sent, or replaced by the next one), both do nothing. */
+export interface HeldRemoval {
+  cancel(): void;
+  send(): void;
+}
+
 /**
  * The Removes the user has asked for but the database hasn't done yet, for one QueryClient.
  * The entry of a Media in `hidden` is left out of every list. At most one Remove is held
@@ -16,12 +23,11 @@ const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
  */
 export interface PendingRemoval {
   /** Holds back the Remove of `mediaId`, sending the one held before it. */
-  hold(mediaId: string, send: () => void): void;
-  /** Lets go of the held Remove of `mediaId` without sending it, so its entry shows again. */
+  hold(mediaId: string, send: () => void): HeldRemoval;
+  /** Lets go of the held Remove of `mediaId`, if any, without sending it, so its entry
+   *  shows again. */
   cancel(mediaId: string): void;
-  /** Sends the held Remove of `mediaId`; its entry stays hidden until `settled`. */
-  send(mediaId: string): void;
-  /** The Remove of `mediaId` has finished, done or refused. */
+  /** The Remove of `mediaId` has finished, done or refused: its entry is no longer hidden. */
   settled(mediaId: string): void;
   hidden(): ReadonlySet<string>;
   subscribe(listener: () => void): () => void;
@@ -42,25 +48,28 @@ function createPendingRemoval(): PendingRemoval {
     next.delete(mediaId);
     setHidden(next.size ? next : NOTHING_HIDDEN);
   };
-  const release = (mediaId: string): Held | null => {
-    if (held?.mediaId !== mediaId) return null;
-    const released = held;
+  const release = (which: Held | null): Held | null => {
+    if (!which || held !== which) return null;
     held = null;
-    return released;
+    return which;
   };
 
   return {
     hold(mediaId, send) {
       const before = held;
-      held = { mediaId, send };
+      const mine: Held = { mediaId, send };
+      held = mine;
       setHidden(new Set(hidden).add(mediaId));
       if (before && before.mediaId !== mediaId) before.send();
+      return {
+        cancel: () => {
+          if (release(mine)) show(mediaId);
+        },
+        send: () => release(mine)?.send(),
+      };
     },
     cancel(mediaId) {
-      if (release(mediaId)) show(mediaId);
-    },
-    send(mediaId) {
-      release(mediaId)?.send();
+      if (held?.mediaId === mediaId && release(held)) show(mediaId);
     },
     settled: show,
     hidden: () => hidden,
