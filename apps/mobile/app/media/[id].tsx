@@ -59,9 +59,11 @@ export default function MediaDetail() {
   const media = useMedia({ mediaType, tmdbId });
   const entry = media.entry ?? undefined;
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
+  // The Specials keep the name the Catalogue gives Season 0 (« Épisodes spéciaux »), as each
+  // Season keeps its own.
   const sections = useMemo(() => {
     const s0 = specials(media.copy);
-    return s0 ? [...seasons, { ...s0, name: 'Épisodes spéciaux' }] : seasons;
+    return s0 ? [...seasons, s0] : seasons;
   }, [seasons, media.copy]);
   const series = media.progress;
   const progressLine = series ? seriesProgressLine(series) : null;

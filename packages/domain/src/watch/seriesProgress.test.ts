@@ -199,7 +199,7 @@ describe('seriesProgress: the Specials, for marking them whole', () => {
     season(0, [ep(0, 1), ep(0, 2), ep(0, 3, '2026-12-24')]),
     season(1, [ep(1, 1), ep(1, 2)]),
   ]);
-  const specials = (given: MarkRef[]) => {
+  const specialsProgress = (given: MarkRef[]) => {
     const s = seriesProgress(withSpecials, given, TODAY).season(0);
     return { aired: s.aired.map(label), airedUnwatched: s.airedUnwatched.map(label) };
   };
@@ -210,7 +210,7 @@ describe('seriesProgress: the Specials, for marking them whole', () => {
     ['a numbered Mark is not a Special', marks([1, 1]), ['S0E1', 'S0E2'], ['S0E1', 'S0E2']],
     ['every Aired Special Marked', marks([0, 1], [0, 2]), ['S0E1', 'S0E2'], []],
   ])('%s', (_case, given, aired, airedUnwatched) => {
-    expect(specials(given)).toEqual({ aired, airedUnwatched });
+    expect(specialsProgress(given)).toEqual({ aired, airedUnwatched });
   });
 });
 

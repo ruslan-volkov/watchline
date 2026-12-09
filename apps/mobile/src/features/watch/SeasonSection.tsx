@@ -53,6 +53,7 @@ export function SeasonSection({
   // Progress and the Season's check count Aired Episodes only, so a Season still airing
   // can reach 100% before all of its Episodes exist.
   const total = aired.length;
+  const allMarked = total > 0 && watched === total;
   const frac = total ? watched / total : 0;
   return (
     <View style={styles.season}>
@@ -79,25 +80,27 @@ export function SeasonSection({
               }
             />
           ) : null}
-          <Pressable
-            onPress={onToggleSeason}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={checkLabel(season.isSpecial, watched === total)}
-            style={[
-              styles.seasonCheck,
-              {
-                borderColor: watched > 0 ? accent : colors.border,
-                backgroundColor: total > 0 && watched === total ? accent : 'transparent',
-              },
-            ]}
-          >
-            {total > 0 && watched === total ? (
-              <Ionicons name="checkmark" size={17} color="#fff" />
-            ) : watched > 0 ? (
-              <View style={[styles.partialDash, { backgroundColor: accent }]} />
-            ) : null}
-          </Pressable>
+          {total > 0 ? (
+            <Pressable
+              onPress={onToggleSeason}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={checkLabel(season.isSpecial, allMarked)}
+              style={[
+                styles.seasonCheck,
+                {
+                  borderColor: watched > 0 ? accent : colors.border,
+                  backgroundColor: allMarked ? accent : 'transparent',
+                },
+              ]}
+            >
+              {allMarked ? (
+                <Ionicons name="checkmark" size={17} color="#fff" />
+              ) : watched > 0 ? (
+                <View style={[styles.partialDash, { backgroundColor: accent }]} />
+              ) : null}
+            </Pressable>
+          ) : null}
         </View>
       </Pressable>
       {open ? (
