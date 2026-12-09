@@ -7,9 +7,13 @@ import {
   type Catalogue,
   CatalogueError,
   type CatalogueRef,
+  type CatalogueDetails,
   type CatalogueSearch,
+  type EpisodeRefSnapshot,
+  type InEachLanguage,
   inLanguage,
   type Language,
+  type MediaDetailsSnapshot,
   type MediaSnapshot,
   type MediaSummarySnapshot,
   type Run,
@@ -42,7 +46,24 @@ interface TmdbMedia {
   first_air_date?: string;
   status?: string;
   /** A Series' Seasons, without their Episodes; Season 0 holds the Specials. */
-  seasons?: { season_number: number }[];
+  seasons?: { season_number: number; name?: string; episode_count?: number }[];
+  last_episode_to_air?: TmdbEpisode | null;
+  next_episode_to_air?: TmdbEpisode | null;
+  /** Asked for with `append_to_response=translations`: the texts in every language. */
+  translations?: { translations?: TmdbTranslation[] };
+}
+
+interface TmdbEpisode {
+  season_number: number;
+  episode_number: number;
+  name?: string;
+  air_date?: string | null;
+}
+
+interface TmdbTranslation {
+  iso_639_1?: string;
+  iso_3166_1?: string;
+  data?: Pick<TmdbMedia, 'title' | 'name' | 'overview'>;
 }
 
 /** One result of /search/multi or /trending/all/week, where people come too. */
@@ -65,36 +86,68 @@ const image = (base: string, path: string | null | undefined) => (path ? `${base
 /** TMDB sends "" for a text it has no translation for. */
 const text = (value: string | undefined): string | null => value || null;
 
+/** A text read in `language` only: unknown in the other. */
+const readIn = (language: Language, value: string | undefined): InEachLanguage => ({
+  fr: null,
+  en: null,
+  [language]: text(value),
+});
+
 /**
- * A Media's texts in both Languages, and what doesn't depend on the Language from the
- * French answer; null when TMDB gave it no title at all.
+ * A Media's texts in both Languages from `texts`, and what doesn't depend on the Language
+ * from `media`; null when TMDB gave it no title at all.
  */
-function summaryOf(ref: CatalogueRef, fr: TmdbMedia, en: TmdbMedia): MediaSummarySnapshot | null {
+function summaryOf(
+  ref: CatalogueRef,
+  media: TmdbMedia,
+  texts: Record<Language, TmdbMedia>,
+): MediaSummarySnapshot | null {
   const movie = ref.mediaType === 'movie';
   const title = {
-    fr: text(movie ? fr.title : fr.name),
-    en: text(movie ? en.title : en.name),
+    fr: text(movie ? texts.fr.title : texts.fr.name),
+    en: text(movie ? texts.en.title : texts.en.name),
   };
   // A Media always has a title: the original one, or failing that a translated one.
   const originalTitle =
-    text(movie ? fr.original_title : fr.original_name) ?? inLanguage('fr', title, null);
+    text(movie ? media.original_title : media.original_name) ?? inLanguage('fr', title, null);
   if (!originalTitle) return null;
   return {
     ref,
     title,
     originalTitle,
-    overview: { fr: text(fr.overview), en: text(en.overview) },
-    posterPath: image(POSTER, fr.poster_path),
-    backdropPath: image(BACKDROP, fr.backdrop_path),
+    overview: { fr: text(texts.fr.overview), en: text(texts.en.overview) },
+    posterPath: image(POSTER, media.poster_path),
+    backdropPath: image(BACKDROP, media.backdrop_path),
     // TMDB sends "" for a date it doesn't have yet.
-    releaseDate: (movie ? fr.release_date : fr.first_air_date) || null,
+    releaseDate: (movie ? media.release_date : media.first_air_date) || null,
+  };
+}
+
+/** A Media's texts in `language` from its translations, in the locale asked for if any. */
+function translated(media: TmdbMedia, language: Language): TmdbMedia {
+  const [code, region] = LOCALES[language].split('-');
+  const ours = (media.translations?.translations ?? []).filter((t) => t.iso_639_1 === code);
+  return { ...(ours.find((t) => t.iso_3166_1 === region) ?? ours[0])?.data };
+}
+
+/** An Episode TMDB names in a Series' answer, read in `language`; none for a Special. */
+function episodeRef(
+  episode: TmdbEpisode | null | undefined,
+  language: Language,
+): EpisodeRefSnapshot | null {
+  if (!episode || episode.season_number === 0) return null;
+  return {
+    seasonNumber: episode.season_number,
+    episodeNumber: episode.episode_number,
+    title: readIn(language, episode.name),
+    airDate: episode.air_date || null,
   };
 }
 
 export function tmdbCatalogue(deps: {
   token: string;
   fetch?: typeof fetch;
-}): Catalogue & CatalogueSearch {
+}): Catalogue & CatalogueSearch & CatalogueDetails {
   const doFetch = deps.fetch ?? fetch;
 
   async function get<T>(
@@ -146,7 +199,8 @@ export function tmdbCatalogue(deps: {
     return fr.results.flatMap((item) => {
       const mediaType = item.media_type;
       if (mediaType !== 'movie' && mediaType !== 'tv') return [];
-      const summary = summaryOf({ mediaType, tmdbId: item.id }, item, english.get(key(item)) ?? {});
+      const en = english.get(key(item)) ?? {};
+      const summary = summaryOf({ mediaType, tmdbId: item.id }, item, { fr: item, en });
       return summary ? [summary] : [];
     });
   }
@@ -187,7 +241,7 @@ export function tmdbCatalogue(deps: {
     async fetch(ref: CatalogueRef): Promise<MediaSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
       const [fr, en] = await inBoth<TmdbMedia>(path);
-      const summary = summaryOf(ref, fr, en);
+      const summary = summaryOf(ref, fr, { fr, en });
       if (!summary) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
       return {
         ...summary,
@@ -196,6 +250,34 @@ export function tmdbCatalogue(deps: {
           ref.mediaType === 'movie'
             ? []
             : await Promise.all((fr.seasons ?? []).map((s) => season(ref.tmdbId, s.season_number))),
+      };
+    },
+
+    /** One call in `language`, the other Language's texts appended as translations. */
+    async details(ref: CatalogueRef, language: Language): Promise<MediaDetailsSnapshot> {
+      const path = `/${ref.mediaType}/${ref.tmdbId}`;
+      const media = await get<TmdbMedia>(path, language, { append_to_response: 'translations' });
+      const other: Language = language === 'fr' ? 'en' : 'fr';
+      const texts = { [language]: media, [other]: translated(media, other) } as Record<
+        Language,
+        TmdbMedia
+      >;
+      const summary = summaryOf(ref, media, texts);
+      if (!summary) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
+      const series = ref.mediaType === 'tv';
+      return {
+        ...summary,
+        run: series ? (RUNS[media.status ?? ''] ?? null) : null,
+        seasons: series
+          ? (media.seasons ?? []).map((s) => ({
+              seasonNumber: s.season_number,
+              name: readIn(language, s.name),
+              isSpecial: s.season_number === 0,
+              episodeCount: s.episode_count ?? 0,
+            }))
+          : [],
+        lastEpisode: series ? episodeRef(media.last_episode_to_air, language) : null,
+        nextEpisode: series ? episodeRef(media.next_episode_to_air, language) : null,
       };
     },
 
