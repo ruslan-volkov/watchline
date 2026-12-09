@@ -121,15 +121,123 @@ describe('Media details from TMDB', () => {
     });
   });
 
-  it('leaves out a last or next Episode that is a Special', async () => {
-    const special = { season_number: 0, episode_number: 1, name: 'Bonus', air_date: '2026-12-02' };
-    const tmdb = answering({
-      name: 'Show',
-      last_episode_to_air: special,
-      next_episode_to_air: special,
+  /** TMDB answering each path from `bodies`, and 404 to any other, keeping the URLs asked. */
+  function routing(bodies: Record<string, unknown>) {
+    const urls: URL[] = [];
+    const fetch = (async (url: string) => {
+      const asked = new URL(url);
+      urls.push(asked);
+      const body = bodies[asked.pathname.replace(/^\/3/, '')];
+      return {
+        ok: body !== undefined,
+        status: body ? 200 : 404,
+        json: async () => body,
+      } as Response;
+    }) as typeof globalThis.fetch;
+    return { catalogue: tmdbCatalogue({ token: 't', fetch }), urls };
+  }
+
+  const special = (air_date: string) => ({
+    season_number: 0,
+    episode_number: 1,
+    name: 'Bonus',
+    air_date,
+  });
+
+  it('gives the last aired numbered Episode when TMDB’s last is a Special', async () => {
+    const tmdb = routing({
+      '/tv/1': {
+        name: 'Show',
+        seasons: [
+          { season_number: 0, episode_count: 1, air_date: '2026-12-01' },
+          { season_number: 1, episode_count: 2, air_date: '2025-01-01' },
+          { season_number: 2, episode_count: 3, air_date: '2026-11-01' },
+          { season_number: 3, episode_count: 1, air_date: '2027-03-01' },
+        ],
+        last_episode_to_air: special('2026-12-01'),
+        next_episode_to_air: null,
+      },
+      '/tv/1/season/2': {
+        episodes: [
+          { episode_number: 1, name: 'Un', air_date: '2026-11-01' },
+          { episode_number: 2, name: 'Deux', air_date: '2026-11-08' },
+          { episode_number: 3, name: 'Trois', air_date: '2026-12-15' },
+        ],
+      },
     });
     const details = await tmdb.catalogue.details(series, 'fr');
-    expect(details).toMatchObject({ lastEpisode: null, nextEpisode: null });
+    expect(details.lastEpisode).toEqual({
+      seasonNumber: 2,
+      episodeNumber: 2,
+      title: { fr: 'Deux', en: null },
+      airDate: '2026-11-08',
+    });
+    expect(tmdb.urls.map((url) => [url.pathname, url.searchParams.get('language')])).toEqual([
+      ['/3/tv/1', 'fr-FR'],
+      ['/3/tv/1/season/2', 'fr-FR'],
+    ]);
+  });
+
+  it('gives the next numbered Episode when TMDB’s next is a Special', async () => {
+    const tmdb = routing({
+      '/tv/1': {
+        name: 'Show',
+        seasons: [
+          { season_number: 0, episode_count: 1, air_date: '2026-12-20' },
+          { season_number: 1, episode_count: 2, air_date: '2026-11-01' },
+          { season_number: 2, episode_count: 2, air_date: '2027-01-10' },
+        ],
+        last_episode_to_air: { season_number: 1, episode_number: 2, air_date: '2026-11-08' },
+        next_episode_to_air: special('2026-12-20'),
+      },
+      '/tv/1/season/2': {
+        episodes: [
+          { episode_number: 1, name: 'Retour', air_date: '2027-01-10' },
+          { episode_number: 2, name: '', air_date: '2027-01-17' },
+        ],
+      },
+    });
+    const details = await tmdb.catalogue.details(series, 'fr');
+    expect(details.nextEpisode).toEqual({
+      seasonNumber: 2,
+      episodeNumber: 1,
+      title: { fr: 'Retour', en: null },
+      airDate: '2027-01-10',
+    });
+  });
+
+  it('gives no next Episode when only a Special is coming', async () => {
+    const tmdb = routing({
+      '/tv/1': {
+        name: 'Show',
+        seasons: [
+          { season_number: 0, episode_count: 1, air_date: '2026-12-20' },
+          { season_number: 1, episode_count: 2, air_date: '2026-11-01' },
+        ],
+        last_episode_to_air: { season_number: 1, episode_number: 2, air_date: '2026-11-08' },
+        next_episode_to_air: special('2026-12-20'),
+      },
+    });
+    const details = await tmdb.catalogue.details(series, 'fr');
+    expect(details.nextEpisode).toBeNull();
+    expect(tmdb.urls).toHaveLength(1);
+  });
+
+  it('gives no last Episode when only a Special has aired', async () => {
+    const tmdb = routing({
+      '/tv/1': {
+        name: 'Show',
+        seasons: [
+          { season_number: 0, episode_count: 1, air_date: '2026-11-01' },
+          { season_number: 1, episode_count: 8, air_date: '2027-01-01' },
+        ],
+        last_episode_to_air: special('2026-11-01'),
+        next_episode_to_air: null,
+      },
+    });
+    const details = await tmdb.catalogue.details(series, 'fr');
+    expect(details.lastEpisode).toBeNull();
+    expect(tmdb.urls).toHaveLength(1);
   });
 
   it('raises "not found" for a Media TMDB does not know', async () => {

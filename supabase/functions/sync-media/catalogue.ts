@@ -19,6 +19,9 @@ export type InEachLanguage = Record<Language, string | null>;
 
 const present = (text: string | null): text is string => text !== null && text.trim() !== '';
 
+/** The Language that isn't `language`. */
+export const otherLanguage = (language: Language): Language => (language === 'fr' ? 'en' : 'fr');
+
 /**
  * The text for a reader of `language` (ADR 0012): theirs, else the other Language's, else
  * `lastResort` (a Media's original title). Blank counts as missing, as TMDB sends "" for a
@@ -29,7 +32,7 @@ export function inLanguage<T extends string | null>(
   text: InEachLanguage,
   lastResort: T,
 ): string | T {
-  const other: Language = language === 'fr' ? 'en' : 'fr';
+  const other = otherLanguage(language);
   if (present(text[language])) return text[language];
   if (present(text[other])) return text[other];
   return lastResort;

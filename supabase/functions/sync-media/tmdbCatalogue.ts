@@ -1,8 +1,10 @@
 // The Catalogue adapter for TMDB. Pure apart from the injected fetch, so Jest runs it
-// against recorded responses (see catalogue.contract.test.ts). Every path is asked in French
-// and in English (docs/adr/0012); what doesn't depend on the Language (images, dates, the
-// Run, which Seasons and Episodes exist) is read from the French answer. Media Search and
-// Trending (CatalogueSearch) are read the same way.
+// against recorded responses (see catalogue.contract.test.ts). A snapshot's every path is
+// asked in French and in English (docs/adr/0012); what doesn't depend on the Language
+// (images, dates, the Run, which Seasons and Episodes exist) is read from the French answer.
+// Media Search and Trending (CatalogueSearch) are read the same way. Media details
+// (CatalogueDetails) are asked in the reader's Language only, the Media's other texts read
+// from TMDB's translations.
 import {
   type Catalogue,
   CatalogueError,
@@ -13,6 +15,7 @@ import {
   type InEachLanguage,
   inLanguage,
   type Language,
+  otherLanguage,
   type MediaDetailsSnapshot,
   type MediaSnapshot,
   type MediaSummarySnapshot,
@@ -46,11 +49,19 @@ interface TmdbMedia {
   first_air_date?: string;
   status?: string;
   /** A Series' Seasons, without their Episodes; Season 0 holds the Specials. */
-  seasons?: { season_number: number; name?: string; episode_count?: number }[];
+  seasons?: TmdbSeasonSummary[];
   last_episode_to_air?: TmdbEpisode | null;
   next_episode_to_air?: TmdbEpisode | null;
   /** Asked for with `append_to_response=translations`: the texts in every language. */
   translations?: { translations?: TmdbTranslation[] };
+}
+
+interface TmdbSeasonSummary {
+  season_number: number;
+  name?: string;
+  episode_count?: number;
+  /** When its first Episode airs. */
+  air_date?: string | null;
 }
 
 interface TmdbEpisode {
@@ -237,6 +248,61 @@ export function tmdbCatalogue(deps: {
     };
   }
 
+  /** An Episode of a Season read in `language`, the first `pick` chooses; null for none. */
+  async function episodeOf(
+    tmdbId: number,
+    season: TmdbSeasonSummary | undefined,
+    language: Language,
+    pick: (episodes: TmdbEpisode[]) => TmdbEpisode | undefined,
+  ): Promise<EpisodeRefSnapshot | null> {
+    if (!season) return null;
+    const path = `/tv/${tmdbId}/season/${season.season_number}`;
+    const read = await get<TmdbSeason>(path, language);
+    const episodes = (read.episodes ?? []).map((e) => ({
+      ...e,
+      season_number: season.season_number,
+    }));
+    return episodeRef(pick(episodes), language);
+  }
+
+  /**
+   * TMDB's last and next Episodes, outside the Specials. When TMDB names a Special, the
+   * numbered one is read from the one Season it must be in: at most two more calls.
+   */
+  async function lastAndNext(tmdbId: number, media: TmdbMedia, language: Language) {
+    const numbered = (media.seasons ?? []).filter(
+      (s) => s.season_number > 0 && (s.episode_count ?? 0) > 0,
+    );
+    const tmdbLast = media.last_episode_to_air;
+    const lastDay = tmdbLast?.air_date;
+    let last = episodeRef(tmdbLast, language);
+    if (tmdbLast?.season_number === 0 && lastDay) {
+      const aired = numbered.filter((s) => s.air_date && s.air_date <= lastDay).at(-1);
+      last = await episodeOf(tmdbId, aired, language, (episodes) =>
+        episodes.filter((e) => e.air_date && e.air_date <= lastDay).at(-1),
+      );
+    }
+    const tmdbNext = media.next_episode_to_air;
+    const nextDay = tmdbNext?.air_date;
+    let next = episodeRef(tmdbNext, language);
+    if (tmdbNext?.season_number === 0 && nextDay) {
+      const after = last?.seasonNumber ?? 0;
+      const current = numbered.find(
+        (s) => s.season_number === after && (s.episode_count ?? 0) > (last?.episodeNumber ?? 0),
+      );
+      const coming = current ?? numbered.find((s) => s.season_number > after);
+      next = await episodeOf(tmdbId, coming, language, (episodes) =>
+        episodes.find(
+          (e) =>
+            e.air_date &&
+            e.air_date >= nextDay &&
+            (e.season_number > after || e.episode_number > (last?.episodeNumber ?? 0)),
+        ),
+      );
+    }
+    return { last, next };
+  }
+
   return {
     async fetch(ref: CatalogueRef): Promise<MediaSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
@@ -253,11 +319,14 @@ export function tmdbCatalogue(deps: {
       };
     },
 
-    /** One call in `language`, the other Language's texts appended as translations. */
+    /**
+     * One call in `language`, the other Language's texts appended as translations, and one
+     * Season more for each of the last and next Episodes TMDB gives as a Special.
+     */
     async details(ref: CatalogueRef, language: Language): Promise<MediaDetailsSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
       const media = await get<TmdbMedia>(path, language, { append_to_response: 'translations' });
-      const other: Language = language === 'fr' ? 'en' : 'fr';
+      const other = otherLanguage(language);
       const texts = { [language]: media, [other]: translated(media, other) } as Record<
         Language,
         TmdbMedia
@@ -265,6 +334,7 @@ export function tmdbCatalogue(deps: {
       const summary = summaryOf(ref, media, texts);
       if (!summary) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
       const series = ref.mediaType === 'tv';
+      const episodes = series ? await lastAndNext(ref.tmdbId, media, language) : null;
       return {
         ...summary,
         run: series ? (RUNS[media.status ?? ''] ?? null) : null,
@@ -276,8 +346,8 @@ export function tmdbCatalogue(deps: {
               episodeCount: s.episode_count ?? 0,
             }))
           : [],
-        lastEpisode: series ? episodeRef(media.last_episode_to_air, language) : null,
-        nextEpisode: series ? episodeRef(media.next_episode_to_air, language) : null,
+        lastEpisode: episodes?.last ?? null,
+        nextEpisode: episodes?.next ?? null,
       };
     },
 
