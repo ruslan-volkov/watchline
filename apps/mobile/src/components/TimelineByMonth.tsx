@@ -35,7 +35,7 @@ interface Props {
   autoJump?: boolean;
 }
 
-/** Minimal scroll surface the calendar needs — works for RN and Animated ScrollView. */
+/** Minimal scroll surface TimelineByMonth needs — works for RN and Animated ScrollView. */
 interface ScrollLike {
   scrollTo: (opts: { x?: number; y?: number; animated?: boolean }) => void;
 }
@@ -46,7 +46,7 @@ const GAP = 10;
 
 /** Vertical "photo library" style timeline: releases grouped by month, with a
  *  pinch gesture to change grid density (1 = one row per title, up to 5). */
-export function UpcomingCalendar({
+export function TimelineByMonth({
   items,
   onOpen,
   screenPadding,
@@ -58,7 +58,7 @@ export function UpcomingCalendar({
   const [columns, setColumns] = useState(3);
 
   // Jump the parent scroll to the current month (or the nearest upcoming one)
-  // once both the calendar's offset and the target month's offset are known.
+  // once both this view's offset and the target month's offset are known.
   const rootY = useRef<number | null>(null);
   const monthY = useRef<number | null>(null);
   const jumped = useRef(false);

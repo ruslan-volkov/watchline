@@ -113,7 +113,7 @@ The series the user is **Watching** and hasn't **Paused**, each shown with its p
 _Avoid_: In progress, current shows
 
 **Timeline**:
-What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show.
+What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show. Home shows it as a list or by month: every dated title, past and future, in a grid grouped by month.
 _Avoid_: Upcoming, calendar, schedule
 
 **Catch-up**:
