@@ -35,7 +35,7 @@ export interface EventProps {
   entry_added: { media_type: MediaType; status: WatchStatus; tmdb_id: number; source: Surface };
   entry_status_changed: { status: WatchStatus; source: Surface };
   entry_rated: { rating: number | null; has_notes: boolean; source: Surface };
-  entry_snooze_toggled: { snoozed: boolean; source: Surface };
+  entry_pause_toggled: { paused: boolean; source: Surface };
   entry_removed: { source: Surface };
 
   /** `completed_entry`: this mark was the one that finished the title. */

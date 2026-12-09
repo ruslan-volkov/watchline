@@ -113,7 +113,7 @@ export function useMediaPage(ref: MediaRef) {
       }
     },
     pause: () => {
-      if (media.entry) media.pause(!media.entry.snoozed).catch(() => undefined);
+      if (media.entry) media.pause(!media.entry.paused).catch(() => undefined);
     },
     remove: () => {
       media.remove().catch(() => undefined);

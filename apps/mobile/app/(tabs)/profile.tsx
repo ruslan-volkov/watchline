@@ -106,7 +106,7 @@ export default function Profile() {
   const { unseenCount } = useRecommendations();
   const { data: entries } = useWatchEntries();
   const pushStatus = usePushStatus();
-  const pausedCount = (entries ?? []).filter((e) => e.snoozed).length;
+  const pausedCount = (entries ?? []).filter((e) => e.paused).length;
   const { config: nasConfig } = useNasConfig();
   const configuredServices = SERVICES.filter((s) => nasConfig[s]);
   const notice = digestNotice(pushStatus);

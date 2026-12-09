@@ -31,7 +31,7 @@ export function useWatchingSeries() {
   const watching = useMemo(
     () =>
       (entries ?? []).filter(
-        (e) => e.media.media_type === 'tv' && !e.snoozed && e.status === 'watching',
+        (e) => e.media.media_type === 'tv' && !e.paused && e.status === 'watching',
       ),
     [entries],
   );

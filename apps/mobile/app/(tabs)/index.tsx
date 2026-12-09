@@ -94,10 +94,10 @@ export default function Timeline() {
   }, [upcomingView]);
 
   const pause = (entryId: string) => {
-    update.mutate({ entryId, patch: { snoozed: true } });
+    update.mutate({ entryId, patch: { paused: true } });
     setToast({
       message: 'Mis en pause',
-      onUndo: () => update.mutate({ entryId, patch: { snoozed: false } }),
+      onUndo: () => update.mutate({ entryId, patch: { paused: false } }),
     });
   };
 
@@ -237,7 +237,7 @@ export default function Timeline() {
                           key={item.key}
                           item={item}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
-                          onSnooze={() => pause(item.entryId)}
+                          onPause={() => pause(item.entryId)}
                           onMark={onMarkOf(item)}
                         />
                       ))}

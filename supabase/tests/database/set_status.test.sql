@@ -306,13 +306,13 @@ select is(
      from public.watch_entries where id = (select id from comete_entry)),
   'plan_to_watch rating= started=2026-12-02', 'a refused patch changed nothing');
 select lives_ok(
-  format($$ select public.update_entry(%L, '{"rating": 4, "notes": "Beau", "snoozed": true}') $$,
+  format($$ select public.update_entry(%L, '{"rating": 4, "notes": "Beau", "paused": true}') $$,
     (select id from comete_entry)),
   'update_entry still saves Rating, notes and Paused');
 select is(
-  (select format('%s rating=%s snoozed=%s', status, rating, snoozed)
+  (select format('%s rating=%s paused=%s', status, rating, paused)
      from public.watch_entries where id = (select id from comete_entry)),
-  'plan_to_watch rating=4.0 snoozed=t', 'the Rating and Paused are saved, the Status untouched');
+  'plan_to_watch rating=4.0 paused=t', 'the Rating and Paused are saved, the Status untouched');
 
 select * from finish();
 rollback;

@@ -263,15 +263,15 @@ export default function MediaDetail() {
           {entry ? (
             <>
               <Pressable
-                onPress={() => void media.pause(!entry.snoozed).catch(() => {})}
+                onPress={() => void media.pause(!entry.paused).catch(() => {})}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={entry.snoozed ? 'Reprendre' : 'Mettre en pause'}
+                accessibilityLabel={entry.paused ? 'Reprendre' : 'Mettre en pause'}
               >
                 <Ionicons
-                  name={entry.snoozed ? 'play-circle-outline' : 'pause-circle-outline'}
+                  name={entry.paused ? 'play-circle-outline' : 'pause-circle-outline'}
                   size={24}
-                  color={entry.snoozed ? colors.accentInk : colors.textSecondary}
+                  color={entry.paused ? colors.accentInk : colors.textSecondary}
                 />
               </Pressable>
               <Pressable onPress={confirmRemove} hitSlop={10} accessibilityRole="button">

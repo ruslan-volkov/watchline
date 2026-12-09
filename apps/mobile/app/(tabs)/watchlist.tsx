@@ -121,7 +121,7 @@ export default function Watchlist() {
   const items = useMemo(
     () =>
       (entries ?? [])
-        .filter((e) => e.status === 'plan_to_watch' && !e.snoozed)
+        .filter((e) => e.status === 'plan_to_watch' && !e.paused)
         .filter((e) => filter === 'all' || e.media.media_type === filter),
     [entries, filter],
   );

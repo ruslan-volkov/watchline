@@ -52,14 +52,14 @@ $$;
 -- A user's entry on a Media (Alice's unless said), with its Marks as [[season, episode], ...].
 create function pg_temp.track(
   p_media uuid, p_status public.watch_status, p_marks jsonb default '[]',
-  p_snoozed boolean default false,
+  p_paused boolean default false,
   p_user uuid default '00000000-0000-0000-0000-0000000000d1',
   p_finished date default null)
 returns uuid language plpgsql as $$
 declare v_entry uuid;
 begin
-  insert into public.watch_entries (user_id, media_id, status, snoozed, finished_at)
-  values (p_user, p_media, p_status, p_snoozed, p_finished)
+  insert into public.watch_entries (user_id, media_id, status, paused, finished_at)
+  values (p_user, p_media, p_status, p_paused, p_finished)
   returning id into v_entry;
   insert into public.episode_progress (entry_id, season_number, episode_number, watched_at)
   select v_entry, (m->>0)::integer, (m->>1)::integer, '2026-11-20'
@@ -75,7 +75,7 @@ select pg_temp.track(pg_temp.series(400002, 'Première du jour', 'unreleased', '
 select pg_temp.track(pg_temp.series(400003, 'À jour'), 'watching', '[[1,1],[1,2]]');
 -- Not out on 1 December, or not for her:
 select pg_temp.track(pg_temp.movie(400004, 'Film en pause', '2026-12-01'), 'plan_to_watch',
-  p_snoozed => true);
+  p_paused => true);
 select pg_temp.track(pg_temp.series(400005, 'En retard'), 'watching', '[[1,1]]');
 select pg_temp.track(pg_temp.movie(400006, 'Demain', '2026-12-02'), 'plan_to_watch');
 select pg_temp.track(pg_temp.movie(400007, 'Film vu', '2026-12-01'), 'completed');

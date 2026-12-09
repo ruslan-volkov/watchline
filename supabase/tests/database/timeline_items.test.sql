@@ -49,14 +49,14 @@ $$;
 -- Alice's (or Bob's) entry on a Media, with its Marks as [[season, episode], ...].
 create function pg_temp.track(
   p_media uuid, p_status public.watch_status, p_marks jsonb default '[]',
-  p_snoozed boolean default false,
+  p_paused boolean default false,
   p_user uuid default '00000000-0000-0000-0000-00000000007a',
   p_finished date default null)
 returns uuid language plpgsql as $$
 declare v_entry uuid;
 begin
-  insert into public.watch_entries (user_id, media_id, status, snoozed, finished_at)
-  values (p_user, p_media, p_status, p_snoozed, p_finished)
+  insert into public.watch_entries (user_id, media_id, status, paused, finished_at)
+  values (p_user, p_media, p_status, p_paused, p_finished)
   returning id into v_entry;
   insert into public.episode_progress (entry_id, season_number, episode_number, watched_at)
   select v_entry, (m->>0)::integer, (m->>1)::integer, '2026-11-20'
@@ -88,9 +88,9 @@ select pg_temp.track(pg_temp.series(300018, 'Tout vu terminée', 'ended'), 'watc
 select pg_temp.track(pg_temp.movie(300019, 'Film en cours', '2026-11-20'), 'watching');
 -- Left out.
 select pg_temp.track(pg_temp.movie(300020, 'Film en pause', '2026-12-03'), 'plan_to_watch',
-  p_snoozed => true);
+  p_paused => true);
 select pg_temp.track(pg_temp.series(300021, 'Série en pause'), 'watching', '[[1,1]]',
-  p_snoozed => true);
+  p_paused => true);
 select pg_temp.track(pg_temp.movie(300022, 'Film vu', '2026-11-20'), 'completed');
 select pg_temp.track(pg_temp.series(300023, 'Série abandonnée'), 'dropped', '[[1,1]]');
 select pg_temp.track(pg_temp.series(300024, 'Série terminée'), 'completed',

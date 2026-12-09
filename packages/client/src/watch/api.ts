@@ -41,7 +41,7 @@ export async function fetchEntries(client: Client, userId: string): Promise<Entr
 
 /** The entry fields update_entry (0028) edits: Rating, notes and Paused. A Status only
  *  moves through setStatus, trackMedia, markEpisodes and unmarkEpisodes. */
-export type EntryPatch = Partial<Pick<EntryWithMedia, 'rating' | 'notes' | 'snoozed'>>;
+export type EntryPatch = Partial<Pick<EntryWithMedia, 'rating' | 'notes' | 'paused'>>;
 
 interface UpdateParams {
   entryId: string;

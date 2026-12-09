@@ -59,7 +59,7 @@ export default function Paused() {
               onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
               right={
                 <Pressable
-                  onPress={() => update.mutate({ entryId: item.id, patch: { snoozed: false } })}
+                  onPress={() => update.mutate({ entryId: item.id, patch: { paused: false } })}
                   style={[styles.resume, { backgroundColor: colors.accent }]}
                   accessibilityRole="button"
                 >
