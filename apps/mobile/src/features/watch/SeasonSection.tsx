@@ -68,7 +68,8 @@ export function SeasonSection({
           <Text style={[styles.seasonCount, { color: colors.textMeta }]}>
             {watched}/{total}
           </Text>
-          {downloads.enabled && aired.length > 0 ? (
+          {/* Sonarr downloads Specials one at a time only (requestSeries in packages/client). */}
+          {downloads.enabled && aired.length > 0 && !season.isSpecial ? (
             <DownloadIcon
               state={downloads.stateOf(aired)}
               disabled={downloads.pending}
