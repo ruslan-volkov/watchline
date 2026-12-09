@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { COPY_MAX_AGE_HOURS, MediaSyncError, mustRereadCopy, syncMedia } from '../media/syncMedia';
-import { watchKeys } from './watchKeys';
+import { COPY_MAX_AGE_HOURS, MediaSyncError } from '../media/syncMedia';
+import { refreshCopy } from './refreshCopy';
 import { useClient } from '../clientContext';
 import type {
   CatalogueErrorKind,
@@ -15,7 +15,7 @@ import type { MediaCopy } from '@watchline/domain';
  * Stale-while-revalidate for one Media's copy, once per Media per mount. When the stored
  * copy (`copy`: undefined while it is being read, null when there is none) is missing or
  * more than COPY_MAX_AGE_HOURS old at `now`, it asks sync-media to refresh it in the
- * background, and has the new copy read once it lands. Returns why the last refresh
+ * background (refreshCopy), and has the new copy read once it lands. Returns why the last refresh
  * failed, if it did; the stored copy stays on screen.
  */
 export function useRevalidateCopy(
@@ -41,16 +41,8 @@ export function useRevalidateCopy(
     if (!loaded || revalidated.current === id) return;
     if (isFresh(syncedAt, COPY_MAX_AGE_HOURS, clock.current())) return;
     revalidated.current = id;
-    syncMedia(client, { ref: { mediaType, tmdbId } })
-      .then((result) => {
-        setSyncError(result.error);
-        if (mustRereadCopy(hadCopy, result)) {
-          // The entries list embeds the Media row too.
-          void qc.invalidateQueries({ queryKey: watchKeys.media(mediaType, tmdbId) });
-          void qc.invalidateQueries({ queryKey: watchKeys.entries() });
-          void qc.invalidateQueries({ queryKey: watchKeys.timeline() });
-        }
-      })
+    refreshCopy(client, qc, { mediaType, tmdbId }, hadCopy)
+      .then((result) => setSyncError(result.error))
       .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));
   }, [client, loaded, hadCopy, syncedAt, mediaType, tmdbId, qc]);
 
