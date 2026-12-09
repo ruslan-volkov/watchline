@@ -5,7 +5,7 @@ import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
-import { BacklogRow } from '@/components/BacklogRow';
+import { CatchUpRow } from '@/components/CatchUpRow';
 import { CardRow } from '@/components/CardRow';
 import { Collapsible } from '@/components/Collapsible';
 import { EmptyState } from '@/components/EmptyState';
@@ -233,7 +233,7 @@ export default function Timeline() {
                     </Pressable>
                     <Collapsible open={catchUpOpen}>
                       {catchUp.map((item) => (
-                        <BacklogRow
+                        <CatchUpRow
                           key={item.key}
                           item={item}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}

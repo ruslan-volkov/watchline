@@ -81,7 +81,7 @@ export function proximityBucket(isoDate: string, now: Date): string {
 }
 
 /**
- * Out long enough to count as a real backlog item. An undated title is not
+ * Out long enough to count as a real Catch-up item. An undated title is not
  * late — it is unannounced, and belongs nowhere until TMDB schedules it.
  */
 export function isOverdue(isoDate: string | null | undefined, now: Date): boolean {

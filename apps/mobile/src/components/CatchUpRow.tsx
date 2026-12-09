@@ -20,7 +20,7 @@ import { CardRow } from '@/components/CardRow';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 
-export interface BacklogRowItem {
+export interface CatchUpRowItem {
   key: string;
   seed: string;
   title: string;
@@ -32,7 +32,7 @@ export interface BacklogRowItem {
 }
 
 interface Props {
-  item: BacklogRowItem;
+  item: CatchUpRowItem;
   onOpen: () => void;
   /** Called when the check is tapped (mark the shown episode watched). */
   onMark?: () => void;
@@ -43,9 +43,9 @@ interface Props {
 /**
  * Animated "À rattraper" banner row: tapping the check marks the shown episode
  * and washes the artwork green; swiping left sets the title aside. Rows fade out
- * and the list reflows smoothly when a title leaves the backlog.
+ * and the list reflows smoothly when a title leaves Catch-up.
  */
-export function BacklogRow({ item, onOpen, onMark, onSnooze }: Props) {
+export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const swipeRef = useRef<SwipeableMethods>(null);
