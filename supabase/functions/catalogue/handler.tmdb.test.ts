@@ -100,4 +100,22 @@ describe('the missing-translation fallback on a details request to TMDB', () => 
       seasons: [{ seasonNumber: 1, name: 'Season 1', episodes: [] }],
     });
   });
+
+  it('names an untitled last or next Episode generically in the Language asked for', async () => {
+    const catalogue = tmdbAnswering({
+      name: 'Show',
+      last_episode_to_air: {
+        season_number: 1,
+        episode_number: 3,
+        name: '',
+        air_date: '2026-11-20',
+      },
+      next_episode_to_air: { season_number: 1, episode_number: 4, air_date: '2026-12-04' },
+    });
+    const res = await get('/media/tv/1?language=fr', catalogue);
+    expect(await res.json()).toMatchObject({
+      lastEpisodeToAir: { episodeNumber: 3, title: 'Épisode 3' },
+      nextEpisodeToAir: { episodeNumber: 4, title: 'Épisode 4' },
+    });
+  });
 });

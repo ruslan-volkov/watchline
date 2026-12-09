@@ -128,7 +128,7 @@ function details(
     .map((s) => ({
       seasonNumber: s.seasonNumber,
       name: inLanguage(language, s.name, GENERIC.season[language](s.seasonNumber)),
-      // Sent empty so a web built before Seasons lost their Episodes still reads the answer.
+      // The app's parser (packages/client catalogueFunction.ts) still asks for the list.
       episodes: [],
     }));
   const last = episode(media.lastEpisode, language);
