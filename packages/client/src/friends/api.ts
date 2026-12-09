@@ -1,6 +1,7 @@
 import type { Client } from '../createClient';
 import type {
   ActivityEntry,
+  Enums,
   FriendshipWith,
   PublicProfile,
   Tables,
@@ -58,15 +59,38 @@ export async function fetchFriendships(client: Client): Promise<FriendshipWithPr
   return (data ?? []) as unknown as FriendshipWithProfiles[];
 }
 
+/** Whether sending made a new Friend Request, or Accepted the friend's one to you. */
+export type FriendRequestOutcome = Enums<'friend_request_outcome'>;
+
+export interface SentFriendRequest {
+  outcome: FriendRequestOutcome;
+  friendshipId: string;
+}
+
+/**
+ * Send a Friend Request. When the friend has already sent you one, the database
+ * Accepts theirs instead (see Accept in GLOSSARY.md).
+ */
 export async function sendFriendRequest(
   client: Client,
-  meId: string,
+  friendId: string,
+): Promise<SentFriendRequest> {
+  const { data, error } = await client.rpc('send_friend_request', { p_friend_id: friendId });
+  if (error) throw error;
+  const [row] = data;
+  if (!row) throw new Error('send_friend_request returned no row');
+  return { outcome: row.outcome, friendshipId: row.friendship_id };
+}
+
+/** Tell the friend what sending did: a request is waiting, or theirs was Accepted. */
+export function notifySentFriendRequest(
+  client: Client,
+  sent: SentFriendRequest,
   friendId: string,
 ): Promise<void> {
-  const { error } = await client
-    .from('friendships')
-    .insert({ user_id: meId, friend_id: friendId, status: 'pending' });
-  if (error) throw error;
+  return sent.outcome === 'accepted'
+    ? notifyFriendAccepted(client, sent.friendshipId)
+    : notifyFriendRequest(client, friendId);
 }
 
 export async function acceptFriendRequest(client: Client, friendshipId: string): Promise<void> {

@@ -624,6 +624,13 @@ export type Database = {
           username: string
         }[]
       }
+      send_friend_request: {
+        Args: { p_friend_id: string }
+        Returns: {
+          friendship_id: string
+          outcome: Database["public"]["Enums"]["friend_request_outcome"]
+        }[]
+      }
       set_status: {
         Args: {
           p_media_id: string
@@ -667,6 +674,7 @@ export type Database = {
     Enums: {
       app_language: "fr" | "en"
       density_pref: "comfortable" | "compact"
+      friend_request_outcome: "sent" | "accepted"
       friendship_status: "pending" | "accepted"
       media_run: "unreleased" | "running" | "ended" | "canceled"
       media_type: "movie" | "tv"
@@ -810,6 +818,7 @@ export const Constants = {
     Enums: {
       app_language: ["fr", "en"],
       density_pref: ["comfortable", "compact"],
+      friend_request_outcome: ["sent", "accepted"],
       friendship_status: ["pending", "accepted"],
       media_run: ["unreleased", "running", "ended", "canceled"],
       media_type: ["movie", "tv"],

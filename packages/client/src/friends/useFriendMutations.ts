@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics, useClient, useSession } from '../clientContext';
+import { useAnalytics, useClient } from '../clientContext';
 import {
   acceptFriendRequest,
   notifyFriendAccepted,
-  notifyFriendRequest,
+  notifySentFriendRequest,
   removeFriendship,
   sendFriendRequest,
 } from './api';
@@ -13,7 +13,6 @@ import { friendKeys } from './friendKeys';
 /** Send / accept / remove friendships; all refresh every Friends screen. */
 export function useFriendMutations() {
   const client = useClient();
-  const me = useSession()?.userId;
   const track = useAnalytics();
   const qc = useQueryClient();
 
@@ -21,11 +20,11 @@ export function useFriendMutations() {
   const invalidate = () => qc.invalidateQueries({ queryKey: friendKeys.all });
 
   const send = useMutation({
-    mutationFn: (friendId: string) => sendFriendRequest(client, me as string, friendId),
-    onSuccess: (_result, friendId) => {
+    mutationFn: (friendId: string) => sendFriendRequest(client, friendId),
+    onSuccess: (sent, friendId) => {
       invalidate();
-      track('friend_request_sent');
-      void notifyFriendRequest(client, friendId);
+      track(sent.outcome === 'accepted' ? 'friend_request_accepted' : 'friend_request_sent');
+      void notifySentFriendRequest(client, sent, friendId);
     },
   });
 
