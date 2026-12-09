@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { seriesProgressLine } from '@watchline/domain';
+import { seasonSections, seriesProgressLine } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { CascadeDialog } from './CascadeDialog';
 import { RefusedChange } from './RefusedChange';
 import { SeasonSection } from './SeasonSection';
-import { seasonSections } from './seasonSections';
 import type { MediaPageState } from './useMediaPage';
 
 /**
@@ -17,8 +16,9 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   const { copy, progress, entry, isLoading } = page.media;
-  const sections = seasonSections(copy, progress?.defaultSeason ?? null);
-  // A click on a Season's header overrides whether it opens at first.
+  const sections = seasonSections(copy);
+  // A click on a Season's header overrides whether it opens at first. The Specials never
+  // hold the Next Episode, so they start closed.
   const [opened, setOpened] = useState<Record<number, boolean>>({});
 
   const line = progress && progress.total > 0 ? seriesProgressLine(progress) : null;
@@ -57,8 +57,10 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
         <p className="text-textMeta">{t('series.episodesMissing')}</p>
       ) : (
         <ul className="flex flex-col">
-          {sections.map(({ season, openAtFirst }) => {
-            const open = opened[season.seasonNumber] ?? openAtFirst;
+          {sections.map((season) => {
+            const open =
+              opened[season.seasonNumber] ??
+              (!season.isSpecial && season.seasonNumber === progress?.defaultSeason);
             return (
               <SeasonSection
                 key={season.seasonNumber}
