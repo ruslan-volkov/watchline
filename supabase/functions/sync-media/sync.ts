@@ -6,25 +6,44 @@ import {
   type CatalogueErrorKind,
   type CatalogueRef,
   type MediaSnapshot,
+  type MediaType,
+  type Run,
 } from './catalogue.ts';
 import { isFresh } from './freshness.ts';
 
-/** A Media's copy as far as freshness goes. */
-export interface StoredMedia {
+/**
+ * A Media's copy: one `media` row, every column, under the names the generated database
+ * types give it (packages/domain/src/db.ts, which this Deno code can't import). The app
+ * puts it straight into a Watch Entry's `media`.
+ */
+export interface MediaRow {
   id: string;
-  ref: CatalogueRef;
+  tmdb_id: number;
+  media_type: MediaType;
+  title: string;
+  title_en: string | null;
+  original_title: string | null;
+  overview: string | null;
+  overview_en: string | null;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  /** YYYY-MM-DD. */
+  release_date: string | null;
+  run: Run | null;
+  created_at: string;
   /** null for a row written before the copy existed: infinitely old. */
-  syncedAt: string | null;
-  syncError: string | null;
+  synced_at: string | null;
+  sync_error: string | null;
+  sync_failed_at: string | null;
 }
 
 /** Where the copy lives: the database, through the service-role functions of 0023. */
 export interface MediaStore {
-  find(target: { ref: CatalogueRef } | { mediaId: string }): Promise<StoredMedia | null>;
+  find(target: { ref: CatalogueRef } | { mediaId: string }): Promise<MediaRow | null>;
   /** Replaces the whole copy and stamps synced_at; creates it when absent. */
-  apply(snapshot: MediaSnapshot): Promise<StoredMedia>;
+  apply(snapshot: MediaSnapshot): Promise<MediaRow>;
   /** Keeps the copy and stores the error; null when there is no copy. */
-  recordFailure(ref: CatalogueRef, error: string): Promise<StoredMedia | null>;
+  recordFailure(ref: CatalogueRef, error: string): Promise<MediaRow | null>;
   /** The ids of the Media the schedule refreshes at this cadence (due_media, 0026). */
   due(cadence: Cadence): Promise<string[]>;
 }
@@ -33,9 +52,10 @@ export interface MediaStore {
  * once its Run is over (due_media, 0026). */
 export type Cadence = 'nightly' | 'weekly';
 
-export type SyncRequest =
-  | { ref: CatalogueRef; maxAgeHours: number }
-  | { mediaId: string; maxAgeHours: number };
+/** How old a copy the caller takes: one younger than `maxAgeHours`, or any that exists. */
+export type Freshness = { maxAgeHours: number } | { anyCopy: true };
+
+export type SyncRequest = ({ ref: CatalogueRef } | { mediaId: string }) & Freshness;
 
 export interface SyncResult {
   mediaId: string;
@@ -44,6 +64,8 @@ export interface SyncResult {
   refreshed: boolean;
   /** Why a refresh failed; the older copy above is still good to show. */
   error: CatalogueErrorKind | null;
+  /** The stored copy as it stands after this sync. */
+  media: MediaRow;
 }
 
 /** There is no copy to fall back on: the caller can't track this Media. */
@@ -65,11 +87,11 @@ export function createSync(deps: { store: MediaStore; catalogue: Catalogue; now:
     if ('mediaId' in request && !copy) {
       throw new SyncFailed('not_found', `no Media ${request.mediaId}`);
     }
-    if (copy && isFresh(copy.syncedAt, request.maxAgeHours, now())) {
-      return { mediaId: copy.id, syncedAt: copy.syncedAt, refreshed: false, error: null };
-    }
+    if (copy && usable(copy, request, now())) return answer(copy, false, null);
 
-    const ref = copy?.ref ?? (request as { ref: CatalogueRef }).ref;
+    const ref: CatalogueRef = copy
+      ? { mediaType: copy.media_type, tmdbId: copy.tmdb_id }
+      : (request as { ref: CatalogueRef }).ref;
     let snapshot: MediaSnapshot;
     try {
       snapshot = await catalogue.fetch(ref);
@@ -77,14 +99,23 @@ export function createSync(deps: { store: MediaStore; catalogue: Catalogue; now:
       const failure =
         e instanceof CatalogueError ? e : new CatalogueError('unavailable', String(e));
       if (!copy) throw new SyncFailed(failure.kind, failure.message);
-      await store.recordFailure(ref, failure.message);
-      return { mediaId: copy.id, syncedAt: copy.syncedAt, refreshed: false, error: failure.kind };
+      const kept = await store.recordFailure(ref, failure.message);
+      return answer(kept ?? copy, false, failure.kind);
     }
 
-    const synced = await store.apply(snapshot);
-    return { mediaId: synced.id, syncedAt: synced.syncedAt, refreshed: true, error: null };
+    return answer(await store.apply(snapshot), true, null);
   };
 }
+
+/** Whether the stored copy will do as it is, without asking the Catalogue. */
+const usable = (copy: MediaRow, freshness: Freshness, now: Date) =>
+  'anyCopy' in freshness || isFresh(copy.synced_at, freshness.maxAgeHours, now);
+
+const answer = (
+  media: MediaRow,
+  refreshed: boolean,
+  error: CatalogueErrorKind | null,
+): SyncResult => ({ mediaId: media.id, syncedAt: media.synced_at, refreshed, error, media });
 
 export interface ScheduledRunResult {
   cadence: Cadence;
@@ -153,13 +184,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The request body as a SyncRequest, or null when it isn't one. */
 export function readSyncRequest(body: unknown): SyncRequest | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { ref, mediaId, maxAgeHours } = body as Record<string, unknown>;
-  if (typeof maxAgeHours !== 'number' || !(maxAgeHours >= 0)) return null;
+  const { ref, mediaId, maxAgeHours, anyCopy } = body as Record<string, unknown>;
+  const freshness = readFreshness(maxAgeHours, anyCopy);
+  if (!freshness) return null;
 
-  if (typeof mediaId === 'string' && UUID.test(mediaId)) return { mediaId, maxAgeHours };
+  if (typeof mediaId === 'string' && UUID.test(mediaId)) return { mediaId, ...freshness };
   if (typeof ref !== 'object' || ref === null) return null;
   const { mediaType, tmdbId } = ref as Record<string, unknown>;
   if (mediaType !== 'movie' && mediaType !== 'tv') return null;
   if (typeof tmdbId !== 'number' || !Number.isInteger(tmdbId) || tmdbId <= 0) return null;
-  return { ref: { mediaType, tmdbId }, maxAgeHours };
+  return { ref: { mediaType, tmdbId }, ...freshness };
+}
+
+/** Exactly one of `maxAgeHours` (a number, 0 or more) and `anyCopy: true`. */
+function readFreshness(maxAgeHours: unknown, anyCopy: unknown): Freshness | null {
+  if (anyCopy !== undefined) {
+    if (anyCopy !== true || maxAgeHours !== undefined) return null;
+    return { anyCopy };
+  }
+  if (typeof maxAgeHours !== 'number' || !(maxAgeHours >= 0)) return null;
+  return { maxAgeHours };
 }
