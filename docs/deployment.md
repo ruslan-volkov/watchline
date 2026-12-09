@@ -197,6 +197,16 @@ select vault.create_secret('<CRON_SECRET of the deployed function>', 'digest_cro
 Without them, the job fails when it fires, and the reason shows up in
 `cron.job_run_details`.
 
+`digest_cron_secret` must equal the functions' `CRON_SECRET`. When they differ, every
+scheduled `daily-digest` and `sync-media` run gets a `401` while `cron.job_run_details` still
+reports success, as staging did on 2026-12-09. Compare them by SHA-256 hash, without printing
+either secret, with `SUPABASE_ACCESS_TOKEN=… npx tsx scripts/compareCronSecret.ts hosted
+<project-ref> <staging|production>` (the database side goes through the Management API's query
+endpoint), or against the local stack and `supabase/functions/.env` with `npx tsx
+scripts/compareCronSecret.ts local`. A mismatch exits 1 with an `::error::` line naming the
+fix: copy the Vault value into `CRON_SECRET` with `supabase secrets set`, then run the check
+again.
+
 The digest reads Air Dates and Release Dates from the copy of the Catalogue, not from TMDB,
 so it needs no `TMDB_ACCESS_TOKEN`, but it relies on the scheduled sync below keeping the copy
 fresh. It stays hourly, at each user's local digest time: a digest due before the nightly sync
