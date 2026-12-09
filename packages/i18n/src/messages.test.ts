@@ -96,6 +96,8 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ['progress.upToDate', {}, 'À jour', 'Up to date'],
   ['progress.counts', { watched: 4, total: 10 }, '4/10', '4/10'],
 
+  ['season.specials', {}, 'Épisodes spéciaux', 'Specials'],
+
   [
     'entryError.not_aired',
     { episodes: episodes(1), count: 1 },
