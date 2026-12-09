@@ -4,7 +4,7 @@
 -- does, and set the clock through `app.now`.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(40);
+select plan(43);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -260,6 +260,39 @@ select is(
     '[{"season_number": 0, "episode_number": 1}]')->'entry'->>'status'),
   'completed', 'Unmarking a Special keeps a Series Completed');
 reset role;
+
+-- ============ Marking a Special makes a Series Watching ============
+-- Dave has no entry for Bureau 14, Erin plans to watch it, Frank Dropped it. Each Marks
+-- only its Special.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000d', 'dave@test.local'),
+  ('00000000-0000-0000-0000-00000000000e', 'erin@test.local'),
+  ('00000000-0000-0000-0000-0000000000a1', 'frank@test.local');
+insert into public.watch_entries (user_id, media_id, status) values
+  ('00000000-0000-0000-0000-00000000000e', (select id from bureau), 'plan_to_watch'),
+  ('00000000-0000-0000-0000-0000000000a1', (select id from bureau), 'dropped');
+
+create function pg_temp.mark_special_as(p_user uuid) returns text language plpgsql as $$
+declare r jsonb;
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  r := public.mark_episodes((select id from bureau), '[{"season_number": 0, "episode_number": 1}]');
+  reset role;
+  return row(r->>'previous_status', r->'entry'->>'status', pg_temp.marks_of(r)::text)::text;
+end;
+$$;
+
+select is(pg_temp.mark_special_as('00000000-0000-0000-0000-00000000000d'),
+  row(null, 'watching', '{S0E1}')::text,
+  'Marking a Special of an untracked Series tracks it as Watching');
+select is(pg_temp.mark_special_as('00000000-0000-0000-0000-00000000000e'),
+  row('plan_to_watch', 'watching', '{S0E1}')::text,
+  'Marking a Special of a Plan to Watch Series makes it Watching');
+select is(pg_temp.mark_special_as('00000000-0000-0000-0000-0000000000a1'),
+  row('dropped', 'watching', '{S0E1}')::text,
+  'Marking a Special of a Dropped Series makes it Watching');
 
 -- ============ Marks on Episodes the copy no longer lists ============
 -- Bob Marks all of Bureau 14; then the Catalogue drops S1E2 and adds S1E3.

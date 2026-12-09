@@ -25,7 +25,16 @@ interface Props {
   onToggleEpisode: (episode: CopyEpisode) => void;
 }
 
-/** One Season on the detail screen: its header with Progress and check, and its Episodes. */
+const checkLabel = (special: boolean, allMarked: boolean) =>
+  special
+    ? allMarked
+      ? 'Décocher les épisodes spéciaux'
+      : 'Marquer les épisodes spéciaux vus'
+    : allMarked
+      ? 'Décocher la saison'
+      : 'Marquer la saison vue';
+
+/** One Season, or the Specials, on the detail screen: its header with Progress and check, and its Episodes. */
 export function SeasonSection({
   season,
   aired,
@@ -73,7 +82,7 @@ export function SeasonSection({
             onPress={onToggleSeason}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={watched === total ? 'Décocher la saison' : 'Marquer la saison vue'}
+            accessibilityLabel={checkLabel(season.isSpecial, watched === total)}
             style={[
               styles.seasonCheck,
               {
