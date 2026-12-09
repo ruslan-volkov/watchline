@@ -12,12 +12,7 @@
 -- private.timeline_items from 0034. `create or replace` keeps their grants; they are
 -- repeated so the file says what the API can do.
 --
--- Builds already installed send `{"snoozed": …}` to update_entry, which ignores keys it
--- doesn't know. Pause and un-Pause on those builds would quietly do nothing, so the old key
--- is refused with `snoozed_is_now_paused` instead and the app shows its error. They also
--- read `snoozed`, which is now missing, so they show Paused entries as active until
--- they're updated. Rejected: accepting both keys for a while, and a read alias for the old
--- name; both keep the second word alive with no date to remove it.
+-- update_entry refuses the old `snoozed` key rather than accepting both (docs/adr/0013).
 
 alter table public.watch_entries rename column snoozed to paused;
 alter index public.idx_watch_entries_snoozed rename to idx_watch_entries_paused;
