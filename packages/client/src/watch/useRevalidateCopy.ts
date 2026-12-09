@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { COPY_MAX_AGE_HOURS, MediaSyncError, syncMedia } from '../media/syncMedia';
+import { COPY_MAX_AGE_HOURS, MediaSyncError, mustRereadCopy, syncMedia } from '../media/syncMedia';
 import { watchKeys } from './watchKeys';
 import { useClient } from '../clientContext';
 import type {
@@ -31,6 +31,7 @@ export function useRevalidateCopy(
 
   const loaded = copy !== undefined;
   const syncedAt = copy?.syncedAt ?? null;
+  const hadCopy = copy != null;
   // Kept in a ref, so a new clock each render doesn't run the effect again.
   const clock = useRef(now);
   clock.current = now;
@@ -43,7 +44,7 @@ export function useRevalidateCopy(
     syncMedia(client, { ref: { mediaType, tmdbId } })
       .then((result) => {
         setSyncError(result.error);
-        if (result.refreshed) {
+        if (mustRereadCopy(hadCopy, result)) {
           // The entries list embeds the Media row too.
           void qc.invalidateQueries({ queryKey: watchKeys.media(mediaType, tmdbId) });
           void qc.invalidateQueries({ queryKey: watchKeys.entries() });
@@ -51,7 +52,7 @@ export function useRevalidateCopy(
         }
       })
       .catch((e: unknown) => setSyncError(e instanceof MediaSyncError ? e.kind : 'failed'));
-  }, [client, loaded, syncedAt, mediaType, tmdbId, qc]);
+  }, [client, loaded, hadCopy, syncedAt, mediaType, tmdbId, qc]);
 
   return syncError;
 }

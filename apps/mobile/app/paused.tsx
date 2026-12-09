@@ -9,7 +9,7 @@ import { ListRow } from '@/components/ListRow';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaType, pausedEntries } from '@watchline/domain';
 import { track } from '@/lib/analytics';
-import { statusLabels } from '@/theme/statusLabels';
+import { statusLabel } from '@/lib/i18n';
 import { useEntryMutations, useWatchEntries } from '@watchline/client';
 
 export default function Paused() {
@@ -55,7 +55,7 @@ export default function Paused() {
               seed={`${item.media.tmdb_id}`}
               title={item.media.title}
               posterPath={item.media.poster_path}
-              subtitle={statusLabels[item.status]}
+              subtitle={statusLabel(item.status)}
               onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
               right={
                 <Pressable

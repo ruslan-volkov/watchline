@@ -22,11 +22,11 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { entryErrorMessage, type MediaSummary, type WatchStatus } from '@watchline/domain';
+import type { MediaSummary, WatchStatus } from '@watchline/domain';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
-import { statusLabels } from '@/theme/statusLabels';
+import { entryErrorMessage, statusLabel } from '@/lib/i18n';
 import {
   useMediaSearch,
   useTrending,
@@ -256,7 +256,7 @@ export default function Search() {
                 accessibilityRole="button"
               >
                 <Text style={[styles.statusText, { color: colors.textPrimary }]}>
-                  {statusLabels[status]}
+                  {statusLabel(status)}
                 </Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMeta} />
               </Pressable>

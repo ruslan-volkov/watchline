@@ -12,13 +12,50 @@ function answering(status: number, body: unknown = {}) {
   return { fetch, calls };
 }
 
+/** Answers `fr` to a French request and `en` to an English one. */
+function byLanguage(fr: unknown, en: unknown) {
+  return (async (url: string) => {
+    const body = new URL(url).searchParams.get('language') === 'en-US' ? en : fr;
+    return { ok: true, status: 200, json: async () => body } as Response;
+  }) as typeof globalThis.fetch;
+}
+
 describe('the TMDB Catalogue', () => {
-  it('asks TMDB in French with the access token', async () => {
+  it('asks TMDB in French and in English with the access token', async () => {
     const { fetch, calls } = answering(200, { title: 'Dune' });
     await tmdbCatalogue({ token: 'secret', fetch }).fetch({ mediaType: 'movie', tmdbId: 438631 });
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe('https://api.themoviedb.org/3/movie/438631?language=fr-FR');
-    expect(calls[0].init?.headers).toMatchObject({ Authorization: 'Bearer secret' });
+    expect(calls.map((c) => c.url).sort()).toEqual([
+      'https://api.themoviedb.org/3/movie/438631?language=en-US',
+      'https://api.themoviedb.org/3/movie/438631?language=fr-FR',
+    ]);
+    for (const call of calls) {
+      expect(call.init?.headers).toMatchObject({ Authorization: 'Bearer secret' });
+    }
+  });
+
+  it('keeps a text TMDB has in one Language only as missing in the other', async () => {
+    const fetch = byLanguage(
+      { title: 'Le Film', original_title: 'Film', overview: '' },
+      { title: 'The Film', original_title: 'Film', overview: 'A story.' },
+    );
+    const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch({
+      mediaType: 'movie',
+      tmdbId: 2,
+    });
+    expect(snapshot).toMatchObject({
+      title: { fr: 'Le Film', en: 'The Film' },
+      originalTitle: 'Film',
+      overview: { fr: null, en: 'A story.' },
+    });
+  });
+
+  it('takes a Series’ original name as its original title', async () => {
+    const fetch = byLanguage(
+      { name: 'La Casa', original_name: 'La casa de papel', status: 'Ended' },
+      { name: 'Money Heist', original_name: 'La casa de papel', status: 'Ended' },
+    );
+    const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch(series);
+    expect(snapshot.originalTitle).toBe('La casa de papel');
   });
 
   it.each([
@@ -69,11 +106,13 @@ describe('the TMDB Catalogue', () => {
   });
 
   describe('a Series and its Seasons', () => {
-    /** Answers by path; a path with no answer is a 500. */
-    function routes(answers: Record<string, unknown>) {
+    /** Answers by path, in French unless `english` has the path; no answer is a 500. */
+    function routes(answers: Record<string, unknown>, english: Record<string, unknown> = {}) {
       return (async (url: string) => {
-        const path = new URL(url).pathname.replace(/^\/3/, '');
-        const body = answers[path];
+        const { pathname, searchParams } = new URL(url);
+        const path = pathname.replace(/^\/3/, '');
+        const inEnglish = searchParams.get('language') === 'en-US' && path in english;
+        const body = inEnglish ? english[path] : answers[path];
         if (body === undefined) return { ok: false, status: 500, json: async () => ({}) };
         if (body === 404) return { ok: false, status: 404, json: async () => ({}) };
         return { ok: true, status: 200, json: async () => body };
@@ -90,22 +129,54 @@ describe('the TMDB Catalogue', () => {
     };
     const one = { name: 'Saison 1', episodes: [{ episode_number: 1, name: '', air_date: '' }] };
 
-    it('fetches every Season, Specials flagged, and reads an empty date as undated', async () => {
-      const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one });
+    it('fetches every Season in both Languages, Specials flagged, an empty date undated', async () => {
+      const fetch = routes(
+        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one },
+        {
+          '/tv/1/season/0': {
+            name: 'Specials',
+            episodes: [{ episode_number: 1, name: 'Christmas', air_date: '2020-12-24' }],
+          },
+          '/tv/1/season/1': { name: '', episodes: [{ episode_number: 1, name: '' }] },
+        },
+      );
       const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch(series);
       expect(snapshot.seasons).toEqual([
         {
           seasonNumber: 0,
-          name: 'Épisodes spéciaux',
+          name: { fr: 'Épisodes spéciaux', en: 'Specials' },
           isSpecial: true,
-          episodes: [{ episodeNumber: 1, title: 'Noël', airDate: '2020-12-24' }],
+          episodes: [
+            { episodeNumber: 1, title: { fr: 'Noël', en: 'Christmas' }, airDate: '2020-12-24' },
+          ],
         },
         {
           seasonNumber: 1,
-          name: 'Saison 1',
+          name: { fr: 'Saison 1', en: null },
           isSpecial: false,
-          episodes: [{ episodeNumber: 1, title: 'Épisode 1', airDate: null }],
+          episodes: [{ episodeNumber: 1, title: { fr: null, en: null }, airDate: null }],
         },
+      ]);
+    });
+
+    it('takes the Seasons and Air Dates from the French answer', async () => {
+      const fetch = routes(
+        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one },
+        {
+          '/tv/1': { ...show, seasons: [{ season_number: 1 }] },
+          '/tv/1/season/1': {
+            name: 'Season 1',
+            episodes: [
+              { episode_number: 1, name: 'One', air_date: '1999-01-01' },
+              { episode_number: 2, name: 'Two', air_date: '1999-01-08' },
+            ],
+          },
+        },
+      );
+      const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch(series);
+      expect(snapshot.seasons.map((s) => s.seasonNumber)).toEqual([0, 1]);
+      expect(snapshot.seasons[1].episodes).toEqual([
+        { episodeNumber: 1, title: { fr: null, en: 'One' }, airDate: null },
       ]);
     });
 
@@ -115,6 +186,16 @@ describe('the TMDB Catalogue', () => {
       ['TMDB sends no Episodes for it', { name: 'Saison 1' }],
     ])('fails the whole fetch as "unavailable" when one Season does: %s', async (_case, answer) => {
       const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': answer });
+      await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
+        kind: 'unavailable',
+      });
+    });
+
+    it('fails the whole fetch as "unavailable" when a Season fails in English only', async () => {
+      const fetch = routes(
+        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one },
+        { '/tv/1/season/1': 404 },
+      );
       await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
         kind: 'unavailable',
       });

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Narrows vercel.json's connect-src, which can't know the build's Supabase project, to that one project. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' %VITE_SUPABASE_URL%" />
+    <title>Watchline</title>
+  </head>
+  <body class="bg-bg text-textPrimary">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

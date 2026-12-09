@@ -1,10 +1,17 @@
 // The Catalogue adapter for TMDB. Pure apart from the injected fetch, so Jest runs it
-// against recorded responses (see catalogue.contract.test.ts).
+// against recorded responses (see catalogue.contract.test.ts). Every path is asked in French
+// and in English (docs/adr/0012); what doesn't depend on the Language (images, dates, the
+// Run, which Seasons and Episodes exist) is read from the French answer. Media Search and
+// Trending (CatalogueSearch) are read the same way.
 import {
   type Catalogue,
   CatalogueError,
   type CatalogueRef,
+  type CatalogueSearch,
+  inLanguage,
+  type Language,
   type MediaSnapshot,
+  type MediaSummarySnapshot,
   type Run,
   type SeasonSnapshot,
 } from './catalogue.ts';
@@ -26,6 +33,9 @@ const RUNS: Record<string, Run> = {
 interface TmdbMedia {
   title?: string;
   name?: string;
+  original_title?: string;
+  original_name?: string;
+  overview?: string;
   poster_path?: string | null;
   backdrop_path?: string | null;
   release_date?: string;
@@ -35,20 +45,67 @@ interface TmdbMedia {
   seasons?: { season_number: number }[];
 }
 
+/** One result of /search/multi or /trending/all/week, where people come too. */
+type TmdbListItem = TmdbMedia & { id: number; media_type?: string };
+
+interface TmdbList {
+  results?: TmdbListItem[];
+}
+
 interface TmdbSeason {
   name?: string;
   episodes?: { episode_number: number; name?: string; air_date?: string | null }[];
 }
 
+/** What TMDB is asked in for each Language. */
+const LOCALES: Record<Language, string> = { fr: 'fr-FR', en: 'en-US' };
+
 const image = (base: string, path: string | null | undefined) => (path ? `${base}${path}` : null);
 
-export function tmdbCatalogue(deps: { token: string; fetch?: typeof fetch }): Catalogue {
+/** TMDB sends "" for a text it has no translation for. */
+const text = (value: string | undefined): string | null => value || null;
+
+/**
+ * A Media's texts in both Languages, and what doesn't depend on the Language from the
+ * French answer; null when TMDB gave it no title at all.
+ */
+function summaryOf(ref: CatalogueRef, fr: TmdbMedia, en: TmdbMedia): MediaSummarySnapshot | null {
+  const movie = ref.mediaType === 'movie';
+  const title = {
+    fr: text(movie ? fr.title : fr.name),
+    en: text(movie ? en.title : en.name),
+  };
+  // A Media always has a title: the original one, or failing that a translated one.
+  const originalTitle =
+    text(movie ? fr.original_title : fr.original_name) ?? inLanguage('fr', title, null);
+  if (!originalTitle) return null;
+  return {
+    ref,
+    title,
+    originalTitle,
+    overview: { fr: text(fr.overview), en: text(en.overview) },
+    posterPath: image(POSTER, fr.poster_path),
+    backdropPath: image(BACKDROP, fr.backdrop_path),
+    // TMDB sends "" for a date it doesn't have yet.
+    releaseDate: (movie ? fr.release_date : fr.first_air_date) || null,
+  };
+}
+
+export function tmdbCatalogue(deps: {
+  token: string;
+  fetch?: typeof fetch;
+}): Catalogue & CatalogueSearch {
   const doFetch = deps.fetch ?? fetch;
 
-  async function get<T>(path: string): Promise<T> {
+  async function get<T>(
+    path: string,
+    language: Language,
+    params: Record<string, string> = {},
+  ): Promise<T> {
+    const query = new URLSearchParams({ language: LOCALES[language], ...params });
     let res: Response;
     try {
-      res = await doFetch(`${BASE}${path}?language=fr-FR`, {
+      res = await doFetch(`${BASE}${path}?${query}`, {
         headers: { Authorization: `Bearer ${deps.token}`, accept: 'application/json' },
       });
     } catch (e) {
@@ -63,29 +120,64 @@ export function tmdbCatalogue(deps: { token: string; fetch?: typeof fetch }): Ca
     }
   }
 
+  /** The same path in French and in English. */
+  const inBoth = <T>(path: string, params?: Record<string, string>) =>
+    Promise.all([get<T>(path, 'fr', params), get<T>(path, 'en', params)]);
+
   /**
-   * One Season with its Episodes. Any failure, even a 404, fails the whole fetch: the
-   * Series exists, and a partial snapshot would shrink the copy.
+   * A list of Media (Search, Trending) in both Languages. Which Media, and in what order,
+   * comes from the French list; the English one only adds its texts. Any failure, even a
+   * 404, is `unavailable`: a list has no Media to be missing.
+   */
+  async function list(path: string, params?: Record<string, string>) {
+    let fr: TmdbList;
+    let en: TmdbList;
+    try {
+      [fr, en] = await inBoth<TmdbList>(path, params);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      throw new CatalogueError('unavailable', message);
+    }
+    if (!Array.isArray(fr.results) || !Array.isArray(en.results)) {
+      throw new CatalogueError('unavailable', `TMDB sent no results on ${path}`);
+    }
+    const key = (item: TmdbListItem) => `${item.media_type}/${item.id}`;
+    const english = new Map(en.results.map((item) => [key(item), item]));
+    return fr.results.flatMap((item) => {
+      const mediaType = item.media_type;
+      if (mediaType !== 'movie' && mediaType !== 'tv') return [];
+      const summary = summaryOf({ mediaType, tmdbId: item.id }, item, english.get(key(item)) ?? {});
+      return summary ? [summary] : [];
+    });
+  }
+
+  /**
+   * One Season with its Episodes, in both Languages. Any failure, even a 404, fails the
+   * whole fetch: the Series exists, and a partial snapshot would shrink the copy. Which
+   * Episodes there are and when they air comes from the French answer; the English one only
+   * names them.
    */
   async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot> {
     const path = `/tv/${tmdbId}/season/${seasonNumber}`;
-    let data: TmdbSeason;
+    let fr: TmdbSeason;
+    let en: TmdbSeason;
     try {
-      data = await get<TmdbSeason>(path);
+      [fr, en] = await inBoth<TmdbSeason>(path);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`);
     }
-    if (!Array.isArray(data.episodes)) {
+    if (!Array.isArray(fr.episodes) || !Array.isArray(en.episodes)) {
       throw new CatalogueError('unavailable', `TMDB sent no Episodes on ${path}`);
     }
+    const english = new Map(en.episodes.map((e) => [e.episode_number, e.name]));
     return {
       seasonNumber,
-      name: data.name || (seasonNumber === 0 ? 'Épisodes spéciaux' : `Saison ${seasonNumber}`),
+      name: { fr: text(fr.name), en: text(en.name) },
       isSpecial: seasonNumber === 0,
-      episodes: data.episodes.map((e) => ({
+      episodes: fr.episodes.map((e) => ({
         episodeNumber: e.episode_number,
-        title: e.name || `Épisode ${e.episode_number}`,
+        title: { fr: text(e.name), en: text(english.get(e.episode_number)) },
         airDate: e.air_date || null,
       })),
     };
@@ -94,25 +186,27 @@ export function tmdbCatalogue(deps: { token: string; fetch?: typeof fetch }): Ca
   return {
     async fetch(ref: CatalogueRef): Promise<MediaSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
-      const media = await get<TmdbMedia>(path);
-      const title = ref.mediaType === 'movie' ? media.title : media.name;
-      if (!title) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
+      const [fr, en] = await inBoth<TmdbMedia>(path);
+      const summary = summaryOf(ref, fr, en);
+      if (!summary) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
       return {
-        ref,
-        title,
-        posterPath: image(POSTER, media.poster_path),
-        backdropPath: image(BACKDROP, media.backdrop_path),
-        // TMDB sends "" for a date it doesn't have yet.
-        releaseDate:
-          (ref.mediaType === 'movie' ? media.release_date : media.first_air_date) || null,
-        run: ref.mediaType === 'tv' ? (RUNS[media.status ?? ''] ?? null) : null,
+        ...summary,
+        run: ref.mediaType === 'movie' ? null : (RUNS[fr.status ?? ''] ?? null),
         seasons:
-          ref.mediaType === 'tv'
-            ? await Promise.all(
-                (media.seasons ?? []).map((s) => season(ref.tmdbId, s.season_number)),
-              )
-            : [],
+          ref.mediaType === 'movie'
+            ? []
+            : await Promise.all((fr.seasons ?? []).map((s) => season(ref.tmdbId, s.season_number))),
       };
+    },
+
+    async search(query: string) {
+      const q = query.trim();
+      if (!q) return [];
+      return list('/search/multi', { query: q, include_adult: 'false', page: '1' });
+    },
+
+    async trending() {
+      return list('/trending/all/week');
     },
   };
 }

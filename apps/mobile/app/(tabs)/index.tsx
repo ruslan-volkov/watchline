@@ -20,13 +20,13 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
   dayMonthLabel,
-  entryErrorMessage,
   groupTimeline,
   hasHomeContent,
   type HomeRow,
   type MediaType,
 } from '@watchline/domain';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
+import { entryErrorMessage } from '@/lib/i18n';
 import {
   watchKeys,
   useEntryMutations,

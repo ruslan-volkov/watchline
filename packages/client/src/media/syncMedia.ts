@@ -23,6 +23,15 @@ export class MediaSyncError extends Error {
   }
 }
 
+/**
+ * Whether the copy must be read again after sync-media answered. Not only when it refreshed
+ * the copy: when there was none, another device may have synced it a moment before, and
+ * sync-media then answers `refreshed: false` about a copy this one has never read.
+ */
+export function mustRereadCopy(hadCopy: boolean, result: MediaSync): boolean {
+  return result.refreshed || !hadCopy;
+}
+
 /** A copy younger than this is used as it is. */
 export const COPY_MAX_AGE_HOURS = 24;
 

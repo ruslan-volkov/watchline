@@ -1,0 +1,149 @@
+import type { Session } from '@supabase/supabase-js';
+import type { QueryClient } from '@tanstack/react-query';
+
+import type { Tables, TablesUpdate } from '@watchline/domain';
+import type { Track } from '../analytics/events';
+import type { SignedInUser } from '../clientContext';
+import type { Client } from '../createClient';
+
+export type Profile = Tables<'profiles'>;
+
+/** Who is signed in, as the app knows it. */
+export interface AuthState {
+  session: Session | null;
+  profile: Profile | null;
+  /** True until the first session and profile read settles. */
+  initializing: boolean;
+  /** The signed-in User as the data hooks need it, or null when signed out. */
+  user: SignedInUser | null;
+}
+
+/** What the app hands the auth session: its client and query cache, and its platform pieces. */
+export interface AuthOptions {
+  client: Client;
+  queryClient: QueryClient;
+  /** Drops the copy of the query cache the app keeps on disk, if it keeps one. */
+  dropPersistedCache?: () => unknown;
+  /** The device's or browser's IANA time zone. */
+  timeZone: () => string | undefined;
+  track: Track;
+}
+
+export interface AuthSession {
+  /** Starts following the client's auth changes; returns the function that stops it. */
+  start(): () => void;
+  getState(): AuthState;
+  subscribe(listener: () => void): () => void;
+  /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails. */
+  updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
+  signOut(): Promise<void>;
+}
+
+/** Not yet known: the first session read decides it without counting as a change of user. */
+const UNKNOWN = Symbol('unknown user');
+
+function userOf(session: Session | null, profile: Profile | null): SignedInUser | null {
+  return session ? { userId: session.user.id, timeZone: profile?.timezone ?? null } : null;
+}
+
+/**
+ * The signed-in session and profile of `client`, kept outside React so both apps' providers
+ * share it. A change of user empties the query cache, so one account's lists never show in
+ * another's.
+ */
+export function createAuthSession({
+  client,
+  queryClient,
+  dropPersistedCache,
+  timeZone,
+  track,
+}: AuthOptions): AuthSession {
+  let state: AuthState = { session: null, profile: null, initializing: true, user: null };
+  let currentUserId: string | null | typeof UNKNOWN = UNKNOWN;
+  const listeners = new Set<() => void>();
+
+  function set(patch: Partial<Omit<AuthState, 'user'>>) {
+    const next = { ...state, ...patch };
+    const user = userOf(next.session, next.profile);
+    const sameUser = user?.userId === state.user?.userId && user?.timeZone === state.user?.timeZone;
+    state = { ...next, user: sameUser ? state.user : user };
+    for (const listener of listeners) listener();
+  }
+
+  /** Empties the query cache when the session belongs to someone other than before. */
+  function follow(session: Session | null) {
+    const userId = session?.user.id ?? null;
+    if (currentUserId !== UNKNOWN && userId !== currentUserId) {
+      queryClient.clear();
+      void dropPersistedCache?.();
+    }
+    currentUserId = userId;
+  }
+
+  async function fetchProfile(userId: string) {
+    const { data } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (state.session?.user.id !== userId) return;
+    set({ profile: data ?? null });
+    const zone = timeZone();
+    if (data && zone && data.timezone !== zone) {
+      // A query builder sends nothing until it is awaited or `then`'d.
+      void client
+        .from('profiles')
+        .update({ timezone: zone })
+        .eq('id', userId)
+        .then(() => undefined);
+    }
+  }
+
+  return {
+    start() {
+      let active = true;
+
+      client.auth.getSession().then(async ({ data }) => {
+        if (!active) return;
+        if (currentUserId === UNKNOWN) follow(data.session);
+        set({ session: data.session });
+        if (data.session) await fetchProfile(data.session.user.id);
+        if (active) set({ initializing: false });
+      });
+
+      const { data: subscription } = client.auth.onAuthStateChange((_event, next) => {
+        if (!active) return;
+        follow(next);
+        const switched = next?.user.id !== state.session?.user.id;
+        set(switched ? { session: next, profile: null } : { session: next });
+        if (next) void fetchProfile(next.user.id);
+      });
+
+      return () => {
+        active = false;
+        subscription.subscription.unsubscribe();
+      };
+    },
+
+    getState: () => state,
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
+    async updateProfile(patch) {
+      const userId = state.session?.user.id;
+      if (!userId) return;
+      if (state.profile) set({ profile: { ...state.profile, ...patch } });
+      const { error } = await client.from('profiles').update(patch).eq('id', userId);
+      if (error) {
+        await fetchProfile(userId);
+        throw error;
+      }
+    },
+
+    async signOut() {
+      // Before the call: the app forgets the person for analytics as soon as the session
+      // clears, and this event belongs to the account that left.
+      track('signed_out');
+      await client.auth.signOut();
+    },
+  };
+}

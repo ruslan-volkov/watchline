@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -25,27 +24,27 @@ import { describeDownloadError, downloadOutcomeMessage } from '@/features/nas/ar
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import {
   type EntryChange,
-  mediaKeys,
   type ChooseProfile,
   type DownloadScope,
   useDownloads,
+  useMarkFlow,
   useMedia,
+  useMediaDetails,
 } from '@watchline/client';
 import {
-  entryErrorMessage,
-  type MarkRef,
+  type CopyEpisode,
   type MediaType,
   numberedSeasons,
+  seriesProgressLine,
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { mediaProvider } from '@/media/provider';
 import { askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
-import { statusLabels } from '@/theme/statusLabels';
+import { entryErrorMessage, progressCounts, progressText, statusLabel } from '@/lib/i18n';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
 
@@ -60,11 +59,10 @@ export default function MediaDetail() {
   const entry = media.entry ?? undefined;
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
   const series = media.progress;
+  const progressLine = series ? seriesProgressLine(series) : null;
 
-  const { data: details, isLoading } = useQuery({
-    queryKey: mediaKeys.detail(mediaType, tmdbId),
-    queryFn: () => mediaProvider.getDetails(tmdbId, mediaType),
-  });
+  const marking = useMarkFlow(media);
+  const { data: details, isLoading } = useMediaDetails({ mediaType, tmdbId });
 
   const { config: nasConfig } = useNasConfig();
   const downloads = useDownloads(tmdbId, mediaType, nasConfig);
@@ -105,10 +103,10 @@ export default function MediaDetail() {
     }
   };
 
-  const markWithEarlier = async (ref: MarkRef) => {
+  const markWithEarlier = async (ref: CopyEpisode) => {
     tapHaptic();
     try {
-      const marked = await media.mark(ref, { withEarlier: true });
+      const marked = await marking.mark(ref, { withEarlier: true });
       rating.offer(marked.change, title);
       setToast({
         message: `${marked.episodes.length} épisodes marqués vus`,
@@ -122,20 +120,22 @@ export default function MediaDetail() {
     }
   };
 
-  const toggleEpisode = async (ref: MarkRef) => {
-    if (media.isMarked(ref)) {
-      await saveMarks(media.unmark(ref));
+  const toggleEpisode = async (ref: CopyEpisode) => {
+    const tap = marking.tap(ref);
+    if (tap.kind === 'unaired') return;
+    if (tap.kind === 'unmark') {
+      await saveMarks(marking.unmark(ref));
       return;
     }
     const markOne = async () => {
       tapHaptic();
-      await saveMarks(media.mark(ref).then((marked) => marked.change));
+      await saveMarks(marking.mark(ref).then((marked) => marked.change));
     };
-    const earlier = series?.earlierUnwatched(ref).length ?? 0;
-    if (earlier === 0) {
+    if (tap.kind === 'mark') {
       await markOne();
       return;
     }
+    const { earlier } = tap;
     // Earlier Episodes aren't Marked (skipping ahead, or an anthology where Seasons stand
     // alone): ask before a Cascade.
     Alert.alert(
@@ -153,11 +153,11 @@ export default function MediaDetail() {
 
   const toggleSeason = async (seasonNumber: number, allMarked: boolean) => {
     if (allMarked) {
-      await saveMarks(media.unmarkSeason(seasonNumber));
+      await saveMarks(marking.unmarkSeason(seasonNumber));
       return;
     }
     successHaptic();
-    await saveMarks(media.markSeason(seasonNumber));
+    await saveMarks(marking.markSeason(seasonNumber));
   };
 
   // The haptic marks the request going out: on the tap, or once a Quality Profile is picked.
@@ -310,7 +310,7 @@ export default function MediaDetail() {
                     { color: active ? colors.textPrimary : colors.textSecondary },
                   ]}
                 >
-                  {statusLabels[s]}
+                  {statusLabel(s)}
                 </Text>
               </Pressable>
             );
@@ -318,16 +318,14 @@ export default function MediaDetail() {
         </View>
 
         {/* Series Progress, from the copy */}
-        {mediaType === 'tv' && entry && series && series.total > 0 ? (
+        {mediaType === 'tv' && entry && series && progressLine && series.total > 0 ? (
           <View style={styles.progressBlock}>
             <View style={styles.progressLine}>
               <Text style={[styles.progressText, { color: colors.textSecondary }]}>
-                {series.nextEpisode
-                  ? `Prochain : S${series.nextEpisode.seasonNumber}E${series.nextEpisode.episodeNumber}`
-                  : 'À jour'}
+                {progressText(progressLine)}
               </Text>
               <Text style={[styles.progressText, { color: colors.textMeta }]}>
-                {series.watched}/{series.total}
+                {progressCounts(progressLine)}
               </Text>
             </View>
             <ProgressBar

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { statusLabels } from '@/theme/statusLabels';
+import { statusLabel } from '@/lib/i18n';
 import type { WatchStatus } from '@watchline/domain';
 
 /** Discreet status pill: light fill + same-hue text (never black-on-color). */
@@ -10,7 +10,7 @@ export function StatusBadge({ status }: { status: WatchStatus }) {
   const c = statusColors[status];
   return (
     <View style={[styles.pill, { backgroundColor: c.bg }]}>
-      <Text style={[styles.label, { color: c.fg }]}>{statusLabels[status]}</Text>
+      <Text style={[styles.label, { color: c.fg }]}>{statusLabel(status)}</Text>
     </View>
   );
 }

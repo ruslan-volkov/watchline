@@ -6,11 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { SectionHeader } from '@/components/SectionHeader';
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { ArrServiceForm } from '@/features/nas/ArrServiceForm';
 import { serviceLabels } from '@/features/nas/arrCopy';
-import { type ArrService, SERVICES, useNasWebhook } from '@watchline/client';
+import { type ArrService, SERVICES, useAuth, useNasWebhook } from '@watchline/client';
 import { askAlert } from '@/lib/alerts';
 
 type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; url: string };

@@ -8,8 +8,8 @@ import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-cl
  * it, the last session's lists are on screen immediately and refresh behind.
  *
  * Holds one account's data, so it must be wiped whenever the account changes
- * (see AuthContext) — otherwise the previous user's entries would come back
- * from disk on the next launch.
+ * (the root layout hands `removeClient` to the AuthProvider) — otherwise the
+ * previous user's entries would come back from disk on the next launch.
  */
 export const queryPersister = createAsyncStoragePersister({
   storage: AsyncStorage,

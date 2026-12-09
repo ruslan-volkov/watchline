@@ -3,7 +3,7 @@
 -- push, and is never a push recipient.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(14);
+select plan(15);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -36,6 +36,10 @@ select is_empty(
   $$ update public.profiles set digest_enabled = false, timezone = 'Asia/Tokyo'
       where id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
   'a Guest cannot change their notification switches or time zone');
+select is_empty(
+  $$ update public.profiles set language = 'fr'
+      where id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
+  'a Guest cannot change their Language');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name, owner_id)
      values ('avatars', '00000000-0000-0000-0000-0000000000a9/avatar.jpg',
@@ -63,10 +67,10 @@ select lives_ok(
 reset role;
 
 select is(
-  (select format('username=%s avatar=%s digest=%s tz=%s',
-     coalesce(username, '-'), coalesce(avatar_url, '-'), digest_enabled, timezone)
+  (select format('username=%s avatar=%s digest=%s tz=%s language=%s',
+     coalesce(username, '-'), coalesce(avatar_url, '-'), digest_enabled, timezone, language)
      from public.profiles where id = '00000000-0000-0000-0000-0000000000a9'),
-  'username=- avatar=- digest=t tz=Europe/Paris', 'the Guest''s profile is unchanged');
+  'username=- avatar=- digest=t tz=Europe/Paris language=en', 'the Guest''s profile is unchanged');
 
 -- ============ A Guest is never a push recipient ============
 -- Rows written as the owner, as if registered before the refusal: the Guest has a device

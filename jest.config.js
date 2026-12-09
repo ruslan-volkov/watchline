@@ -29,6 +29,28 @@ module.exports = {
     '<rootDir>/apps/mobile',
     platformFreePackage('domain'),
     platformFreePackage('client'),
+    platformFreePackage('i18n'),
+    {
+      // The web app's pure modules. Its screens have no tests here: a Playwright journey
+      // covers them.
+      displayName: 'web',
+      rootDir: '<rootDir>/apps/web',
+      testEnvironment: 'node',
+      // TSX too: a pure module may import @watchline/client, whose barrel holds its React
+      // providers.
+      transform: {
+        '\\.tsx?$': [
+          'babel-jest',
+          {
+            presets: [
+              '@babel/preset-typescript',
+              ['@babel/preset-react', { runtime: 'automatic' }],
+            ],
+            plugins: ['@babel/plugin-transform-modules-commonjs'],
+          },
+        ],
+      },
+    },
     {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.
       displayName: 'functions',

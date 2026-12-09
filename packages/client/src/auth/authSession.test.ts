@@ -1,0 +1,247 @@
+import { QueryClient } from '@tanstack/react-query';
+
+import type { Tables } from '@watchline/domain';
+import { type AuthSession, type AuthState, createAuthSession } from './authSession';
+import { type Client, createClient } from '../createClient';
+import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
+
+const url = 'http://127.0.0.1:54321';
+const sessionKey = 'sb-127-auth-token';
+const zone = 'Europe/Paris';
+
+function user(id: string) {
+  return { id, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '' };
+}
+
+function sessionOf(userId: string) {
+  return {
+    access_token: `token-${userId}`,
+    refresh_token: 'refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: user(userId),
+  };
+}
+
+function profileOf(id: string, patch: Partial<Tables<'profiles'>> = {}): Tables<'profiles'> {
+  return {
+    id,
+    username: `user-${id}`,
+    timezone: zone,
+    theme_preference: 'system',
+    ...patch,
+  } as Tables<'profiles'>;
+}
+
+interface Backend {
+  profiles: Map<string, Tables<'profiles'>>;
+  /** When set, a profile update is refused with this status. */
+  refuseUpdates?: number;
+}
+
+/** Answers like Supabase would for the auth and `profiles` requests the session makes. */
+function serve(backend: Backend): SupabaseRequest[] {
+  return answerWith((request) => {
+    if (request.path.startsWith('/auth/v1/token')) {
+      const { email } = request.body as { email: string };
+      return { body: sessionOf(email.split('@')[0]) };
+    }
+    if (request.path.startsWith('/auth/v1/logout')) return { status: 204 };
+    if (request.path.startsWith('/rest/v1/profiles')) {
+      const id = new URLSearchParams(request.path.split('?')[1]).get('id')?.replace('eq.', '');
+      const row = id ? backend.profiles.get(id) : undefined;
+      if (request.method === 'PATCH') {
+        if (backend.refuseUpdates) {
+          return { status: backend.refuseUpdates, body: { message: 'refused', code: '42501' } };
+        }
+        if (row && id) backend.profiles.set(id, { ...row, ...(request.body as object) });
+        return { status: 204 };
+      }
+      return { body: row ?? null };
+    }
+    throw new Error(`Unexpected request ${request.method} ${request.path}`);
+  });
+}
+
+let client: Client | undefined;
+let stop: (() => void) | undefined;
+const queryClients: QueryClient[] = [];
+const realFetch = global.fetch;
+
+afterEach(() => {
+  stop?.();
+  client?.auth.stopAutoRefresh();
+  for (const qc of queryClients.splice(0)) qc.clear();
+  global.fetch = realFetch;
+});
+
+function start(storedUserId?: string) {
+  client = createClient({
+    storage: memoryStorage(
+      storedUserId ? { [sessionKey]: JSON.stringify(sessionOf(storedUserId)) } : {},
+    ),
+    url,
+    anonKey: 'anon-key',
+  });
+  const queryClient = new QueryClient();
+  queryClients.push(queryClient);
+  queryClient.setQueryData(['entries'], ['cached']);
+  const dropPersistedCache = jest.fn();
+  const track = jest.fn();
+  const auth = createAuthSession({
+    client,
+    queryClient,
+    dropPersistedCache,
+    timeZone: () => zone,
+    track,
+  });
+  stop = auth.start();
+  return { auth, client, queryClient, dropPersistedCache, track };
+}
+
+/** Resolves once the session's state satisfies `ready`. */
+function until(auth: AuthSession, ready: (state: AuthState) => boolean): Promise<AuthState> {
+  return new Promise((resolve) => {
+    const check = () => {
+      const state = auth.getState();
+      if (ready(state)) {
+        unsubscribe();
+        resolve(state);
+      }
+    };
+    const unsubscribe = auth.subscribe(check);
+    check();
+  });
+}
+
+/** Resolves once `check` holds, looking again after each turn of the event loop. */
+async function eventually(check: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 50; turn++) {
+    if (check()) return;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error('Still not true after 50 turns of the event loop');
+}
+
+const settled = (state: AuthState) => !state.initializing;
+
+describe('createAuthSession', () => {
+  it('loads the profile of the session stored on the device', async () => {
+    serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth } = start('u1');
+
+    expect(auth.getState().initializing).toBe(true);
+    const state = await until(auth, settled);
+
+    expect(state.session?.user.id).toBe('u1');
+    expect(state.profile?.username).toBe('user-u1');
+    expect(state.user).toEqual({ userId: 'u1', timeZone: zone });
+  });
+
+  it('settles with nobody signed in when no session is stored', async () => {
+    const requests = serve({ profiles: new Map() });
+    const { auth } = start();
+
+    const state = await until(auth, settled);
+
+    expect(state).toMatchObject({ session: null, profile: null, user: null });
+    expect(requests).toEqual([]);
+  });
+
+  it('brings the stored time zone in line with the device, silently', async () => {
+    const backend = {
+      profiles: new Map([['u1', profileOf('u1', { timezone: 'America/New_York' })]]),
+    };
+    const requests = serve(backend);
+    const { auth } = start('u1');
+
+    const state = await until(auth, settled);
+
+    expect(state.profile?.timezone).toBe('America/New_York');
+    await eventually(() => requests.some(isPatch));
+    expect(requests.filter(isPatch).map((r) => r.body)).toEqual([{ timezone: zone }]);
+  });
+
+  it('leaves a time zone that already matches the device alone', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth } = start('u1');
+
+    await until(auth, settled);
+
+    await expect(eventually(() => requests.some(isPatch))).rejects.toThrow();
+  });
+
+  it('shows a profile change at once', async () => {
+    const backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    const saving = auth.updateProfile({ theme_preference: 'dark' });
+
+    expect(auth.getState().profile?.theme_preference).toBe('dark');
+    await saving;
+    expect(backend.profiles.get('u1')?.theme_preference).toBe('dark');
+  });
+
+  it('rolls a refused profile change back to what is stored, and fails', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+    backend.refuseUpdates = 403;
+
+    const saving = auth.updateProfile({ theme_preference: 'dark' });
+
+    expect(auth.getState().profile?.theme_preference).toBe('dark');
+    await expect(saving).rejects.toMatchObject({ message: 'refused' });
+    expect(auth.getState().profile?.theme_preference).toBe('system');
+  });
+
+  it('keeps the cached lists of the User already signed in on the device', async () => {
+    serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth, queryClient, dropPersistedCache } = start('u1');
+
+    await until(auth, settled);
+    await until(auth, (state) => state.profile !== null);
+
+    expect(queryClient.getQueryData(['entries'])).toEqual(['cached']);
+    expect(dropPersistedCache).not.toHaveBeenCalled();
+  });
+
+  it('empties the cache, on disk too, when someone else signs in', async () => {
+    serve({ profiles: new Map([['u2', profileOf('u2')]]) });
+    const { auth, client, queryClient, dropPersistedCache } = start();
+    await until(auth, settled);
+
+    await client.auth.signInWithPassword({ email: 'u2@example.com', password: 'secret' });
+    const state = await until(auth, (s) => s.profile !== null);
+
+    expect(state.user).toEqual({ userId: 'u2', timeZone: zone });
+    expect(queryClient.getQueryData(['entries'])).toBeUndefined();
+    expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('signs out, tracking signed_out for the account that left, and empties the cache', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth, queryClient, dropPersistedCache, track } = start('u1');
+    await until(auth, settled);
+    track.mockImplementation(() => {
+      expect(requests.some((r) => r.path.startsWith('/auth/v1/logout'))).toBe(false);
+    });
+
+    await auth.signOut();
+    const state = await until(auth, (s) => s.session === null);
+
+    expect(track.mock.calls).toEqual([['signed_out']]);
+    expect(requests.some((r) => r.path.startsWith('/auth/v1/logout'))).toBe(true);
+    expect(state).toMatchObject({ session: null, profile: null, user: null });
+    expect(queryClient.getQueryData(['entries'])).toBeUndefined();
+    expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+});
+
+function isPatch(request: SupabaseRequest) {
+  return request.method === 'PATCH';
+}

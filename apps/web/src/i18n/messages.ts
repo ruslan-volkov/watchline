@@ -1,0 +1,332 @@
+import type { Language } from '@watchline/i18n';
+
+/** The namespace of the web's screen copy, beside the `shared` one of @watchline/i18n. */
+export const WEB_NAMESPACE = 'web' as const;
+
+/** The web's screen copy. A key missing from one Language is a type error. */
+export type WebMessages = {
+  common: {
+    brand: string;
+    loading: string;
+  };
+  signIn: {
+    tagline: string;
+    email: string;
+    emailPlaceholder: string;
+    password: string;
+    submit: string;
+    submitting: string;
+    error: {
+      wrongCredentials: string;
+      emailNotConfirmed: string;
+      tooManyAttempts: string;
+      unreachable: string;
+      unknown: string;
+    };
+  };
+  accountSetup: {
+    title: string;
+    body: string;
+  };
+  search: {
+    label: string;
+    placeholder: string;
+    trending: string;
+    results: string;
+    loading: string;
+    failed: string;
+    retry: string;
+    noResults: string;
+    noResultsHint: string;
+    movie: string;
+    series: string;
+    track: string;
+    trackAs: string;
+    remove: string;
+  };
+  media: {
+    notFound: string;
+    notFoundHint: string;
+    failed: string;
+    back: string;
+    runtime: string;
+    runtimeHours: string;
+    runtimeMinutes: string;
+    seasons_one: string;
+    seasons_other: string;
+    status: string;
+    trackHint: string;
+    paused: string;
+    pause: string;
+    unpause: string;
+    remove: string;
+    removeTitle: string;
+    removeBody: string;
+    removeConfirm: string;
+    cancel: string;
+    yourRating: string;
+    notRated: string;
+    rate: string;
+    editRating: string;
+    ratingOutOf: string;
+    ratingTitle: string;
+    ratingLabel: string;
+    noRating: string;
+    notes: string;
+    save: string;
+    skip: string;
+  };
+  series: {
+    seasons: string;
+    episodesMissing: string;
+    episodesLoading: string;
+    episode: string;
+    airs: string;
+    notDated: string;
+    markSeason: string;
+    unmarkSeason: string;
+    cascadeTitle: string;
+    cascadeBody_one: string;
+    cascadeBody_other: string;
+    onlyThis: string;
+    withEarlier: string;
+  };
+  accountMenu: {
+    open: string;
+    language: string;
+    languages: Record<Language, string>;
+    theme: string;
+    themes: { system: string; light: string; dark: string };
+    signOut: string;
+  };
+  toast: {
+    changeFailed: string;
+    removed: string;
+    undo: string;
+    undoFailed: string;
+    cascaded_one: string;
+    cascaded_other: string;
+    dismiss: string;
+  };
+};
+
+const fr: WebMessages = {
+  common: {
+    brand: 'Watchline',
+    loading: 'Chargement…',
+  },
+  signIn: {
+    tagline: 'Ce que tu regardes, suivi simplement.',
+    email: 'E-mail',
+    emailPlaceholder: 'toi@exemple.com',
+    password: 'Mot de passe',
+    submit: 'Se connecter',
+    submitting: 'Connexion…',
+    error: {
+      wrongCredentials: 'E-mail ou mot de passe incorrect.',
+      emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
+      tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
+      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unknown: 'La connexion a échoué. Réessaie.',
+    },
+  },
+  accountSetup: {
+    title: 'Termine la création de ton compte',
+    body: 'Choisis ton nom d’utilisateur dans l’application Watchline sur ton téléphone, puis reviens ici.',
+  },
+  search: {
+    label: 'Rechercher',
+    placeholder: 'Rechercher un film ou une série',
+    trending: 'Tendances cette semaine',
+    results: 'Résultats pour « {{query}} »',
+    loading: 'Recherche…',
+    failed: 'La recherche n’a pas abouti.',
+    retry: 'Réessayer',
+    noResults: 'Aucun résultat',
+    noResultsHint: 'Essaie un autre nom : orthographe ou titre original.',
+    movie: 'Film',
+    series: 'Série',
+    track: 'Ajouter',
+    trackAs: 'Ajouter {{title}} comme…',
+    remove: 'Retirer {{title}} de ton suivi',
+  },
+  media: {
+    notFound: 'Titre introuvable',
+    notFoundHint: 'Ce titre n’est pas au catalogue.',
+    failed: 'La fiche de ce titre n’a pas pu être chargée.',
+    back: 'Retour à la recherche',
+    runtime: '{{hours}} h {{minutes}}',
+    runtimeHours: '{{hours}} h',
+    runtimeMinutes: '{{minutes}} min',
+    seasons_one: '{{count}} saison',
+    seasons_other: '{{count}} saisons',
+    status: 'Statut',
+    trackHint: 'Choisis un statut pour ajouter ce titre à ton suivi.',
+    paused: 'En pause',
+    pause: 'Mettre en pause',
+    unpause: 'Reprendre',
+    remove: 'Retirer de mon suivi',
+    removeTitle: 'Retirer ce titre ?',
+    removeBody: 'Il sera retiré de ton suivi et de ta watchlist.',
+    removeConfirm: 'Retirer',
+    cancel: 'Annuler',
+    yourRating: 'Ta note',
+    notRated: 'Pas encore notée',
+    rate: 'Noter',
+    editRating: 'Modifier',
+    ratingOutOf: '{{rating}} / 5',
+    ratingTitle: 'Noter {{title}}',
+    ratingLabel: 'Note',
+    noRating: 'Sans note',
+    notes: 'Commentaire',
+    save: 'Enregistrer',
+    skip: 'Passer',
+  },
+  series: {
+    seasons: 'Saisons',
+    episodesMissing: 'Épisodes indisponibles pour le moment.',
+    episodesLoading: 'Chargement des épisodes…',
+    episode: '{{number}}. {{title}}',
+    airs: '{{date, longDate}}',
+    notDated: 'Pas encore daté',
+    markSeason: 'Marquer {{season}} vue',
+    unmarkSeason: 'Décocher {{season}}',
+    cascadeTitle: 'Épisodes précédents non vus',
+    cascadeBody_one:
+      '{{count}} épisode avant S{{season}}E{{episode}} n’est pas vu. Que veux-tu marquer ?',
+    cascadeBody_other:
+      '{{count}} épisodes avant S{{season}}E{{episode}} ne sont pas vus. Que veux-tu marquer ?',
+    onlyThis: 'Seulement celui-ci',
+    withEarlier: 'Celui-ci + les précédents',
+  },
+  accountMenu: {
+    open: 'Compte',
+    language: 'Langue',
+    languages: { fr: 'Français', en: 'English' },
+    theme: 'Thème',
+    themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
+    signOut: 'Se déconnecter',
+  },
+  toast: {
+    changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
+    removed: 'Retiré de ton suivi',
+    undo: 'Annuler',
+    undoFailed: 'Le titre n’a pas pu être remis dans ton suivi.',
+    cascaded_one: '{{count}} épisode marqué vu',
+    cascaded_other: '{{count}} épisodes marqués vus',
+    dismiss: 'Fermer',
+  },
+};
+
+const en: WebMessages = {
+  common: {
+    brand: 'Watchline',
+    loading: 'Loading…',
+  },
+  signIn: {
+    tagline: 'What you watch, simply tracked.',
+    email: 'Email',
+    emailPlaceholder: 'you@example.com',
+    password: 'Password',
+    submit: 'Sign in',
+    submitting: 'Signing in…',
+    error: {
+      wrongCredentials: 'Wrong email or password.',
+      emailNotConfirmed: 'Confirm your email address first, with the link we sent you.',
+      tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
+      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unknown: 'Signing in failed. Try again.',
+    },
+  },
+  accountSetup: {
+    title: 'Finish setting up your account',
+    body: 'Choose your username in the Watchline app on your phone, then come back here.',
+  },
+  search: {
+    label: 'Search',
+    placeholder: 'Search for a movie or a series',
+    trending: 'Trending this week',
+    results: 'Results for “{{query}}”',
+    loading: 'Searching…',
+    failed: 'The search didn’t go through.',
+    retry: 'Try again',
+    noResults: 'No results',
+    noResultsHint: 'Try another name: check the spelling, or use the original title.',
+    movie: 'Movie',
+    series: 'Series',
+    track: 'Add',
+    trackAs: 'Add {{title}} as…',
+    remove: 'Remove {{title}} from your lists',
+  },
+  media: {
+    notFound: 'Title not found',
+    notFoundHint: 'This title isn’t in the catalogue.',
+    failed: 'This title’s page couldn’t be loaded.',
+    back: 'Back to search',
+    runtime: '{{hours}}h {{minutes}}m',
+    runtimeHours: '{{hours}}h',
+    runtimeMinutes: '{{minutes}} min',
+    seasons_one: '{{count}} season',
+    seasons_other: '{{count}} seasons',
+    status: 'Status',
+    trackHint: 'Pick a status to add this title to your lists.',
+    paused: 'Paused',
+    pause: 'Pause',
+    unpause: 'Unpause',
+    remove: 'Remove from my lists',
+    removeTitle: 'Remove this title?',
+    removeBody: 'It will be removed from your lists and your watchlist.',
+    removeConfirm: 'Remove',
+    cancel: 'Cancel',
+    yourRating: 'Your rating',
+    notRated: 'Not rated yet',
+    rate: 'Rate',
+    editRating: 'Edit',
+    ratingOutOf: '{{rating}} / 5',
+    ratingTitle: 'Rate {{title}}',
+    ratingLabel: 'Rating',
+    noRating: 'No rating',
+    notes: 'Notes',
+    save: 'Save',
+    skip: 'Skip',
+  },
+  series: {
+    seasons: 'Seasons',
+    episodesMissing: 'Episodes aren’t available right now.',
+    episodesLoading: 'Loading the episodes…',
+    episode: '{{number}}. {{title}}',
+    airs: '{{date, longDate}}',
+    notDated: 'Not dated yet',
+    markSeason: 'Mark {{season}} watched',
+    unmarkSeason: 'Unmark {{season}}',
+    cascadeTitle: 'Earlier episodes not watched',
+    cascadeBody_one:
+      '{{count}} episode before S{{season}}E{{episode}} isn’t watched. What do you want to mark?',
+    cascadeBody_other:
+      '{{count}} episodes before S{{season}}E{{episode}} aren’t watched. What do you want to mark?',
+    onlyThis: 'Only this one',
+    withEarlier: 'This one + the earlier ones',
+  },
+  accountMenu: {
+    open: 'Account',
+    language: 'Language',
+    languages: { fr: 'Français', en: 'English' },
+    theme: 'Theme',
+    themes: { system: 'System', light: 'Light', dark: 'Dark' },
+    signOut: 'Sign out',
+  },
+  toast: {
+    changeFailed: 'Your change couldn’t be saved. Try again.',
+    removed: 'Removed from your lists',
+    undo: 'Undo',
+    undoFailed: 'The title couldn’t be put back on your lists.',
+    cascaded_one: '{{count}} episode marked watched',
+    cascaded_other: '{{count}} episodes marked watched',
+    dismiss: 'Close',
+  },
+};
+
+export const webResources = {
+  fr: { [WEB_NAMESPACE]: fr },
+  en: { [WEB_NAMESPACE]: en },
+} satisfies Record<Language, Record<typeof WEB_NAMESPACE, WebMessages>>;

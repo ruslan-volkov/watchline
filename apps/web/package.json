@@ -1,0 +1,34 @@
+{
+  "name": "@watchline/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "latency": "vite --config latency/vite.config.ts --mode latency"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.1",
+    "@tanstack/react-query": "^5.101.2",
+    "@tanstack/react-router": "^1.171.0",
+    "@watchline/client": "*",
+    "@watchline/domain": "*",
+    "@watchline/i18n": "*",
+    "@watchline/tokens": "*",
+    "i18next": "^27.2.11",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-i18next": "^18.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

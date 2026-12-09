@@ -1,13 +1,39 @@
 // The Catalogue port: what sync-media needs from the outside source of Media details.
 // Kept free of Deno APIs so Jest can test it. Two adapters implement it: tmdbCatalogue.ts
 // in production, fixtureCatalogue.ts when TMDB_ACCESS_TOKEN is unset. The enums below are
-// copies of the database's (docs/adr/0009).
+// copies of the database's (docs/adr/0009). Both adapters also implement CatalogueSearch,
+// which the catalogue Edge Function serves. Every text a person reads comes in French and
+// in English (docs/adr/0012); inLanguage picks the one for a reader.
 
 /** media_type in the database. */
 export type MediaType = 'movie' | 'tv';
 
 /** media_run in the database (0023). A Movie has no Run. */
 export type Run = 'unreleased' | 'running' | 'ended' | 'canceled';
+
+/** app_language in the database (0044): what Watchline speaks to a User. */
+export type Language = 'fr' | 'en';
+
+/** A text as the Catalogue gives it in each Language; null where it has none. */
+export type InEachLanguage = Record<Language, string | null>;
+
+const present = (text: string | null): text is string => text !== null && text.trim() !== '';
+
+/**
+ * The text for a reader of `language` (ADR 0012): theirs, else the other Language's, else
+ * `lastResort` (a Media's original title). Blank counts as missing, as TMDB sends "" for a
+ * text it has no translation for.
+ */
+export function inLanguage<T extends string | null>(
+  language: Language,
+  text: InEachLanguage,
+  lastResort: T,
+): string | T {
+  const other: Language = language === 'fr' ? 'en' : 'fr';
+  if (present(text[language])) return text[language];
+  if (present(text[other])) return text[other];
+  return lastResort;
+}
 
 /** How the Catalogue identifies a Media. */
 export interface CatalogueRef {
@@ -18,7 +44,7 @@ export interface CatalogueRef {
 /** One Episode of a Season, as the copy stores it. */
 export interface EpisodeSnapshot {
   episodeNumber: number;
-  title: string;
+  title: InEachLanguage;
   /** YYYY-MM-DD; null when the Catalogue hasn't dated it. */
   airDate: string | null;
 }
@@ -26,7 +52,7 @@ export interface EpisodeSnapshot {
 /** One Season with every Episode the Catalogue lists. Season 0 holds the Specials. */
 export interface SeasonSnapshot {
   seasonNumber: number;
-  name: string;
+  name: InEachLanguage;
   isSpecial: boolean;
   episodes: EpisodeSnapshot[];
 }
@@ -37,7 +63,10 @@ export interface SeasonSnapshot {
  */
 export interface MediaSnapshot {
   ref: CatalogueRef;
-  title: string;
+  title: InEachLanguage;
+  /** The title in the Media's own language, the last resort for `title`. */
+  originalTitle: string;
+  overview: InEachLanguage;
   /** Full image URL, as the app has always stored it. */
   posterPath: string | null;
   backdropPath: string | null;
@@ -64,4 +93,18 @@ export class CatalogueError extends Error {
 export interface Catalogue {
   /** A complete snapshot of the Media, or a CatalogueError. */
   fetch(ref: CatalogueRef): Promise<MediaSnapshot>;
+}
+
+/** A Media as a list of results shows it: a snapshot without its Run and Seasons. */
+export type MediaSummarySnapshot = Omit<MediaSnapshot, 'run' | 'seasons'>;
+
+/**
+ * Media Search and Trending, which the catalogue Edge Function serves and sync-media
+ * doesn't need. Each fails with a CatalogueError of kind `unavailable`.
+ */
+export interface CatalogueSearch {
+  /** The Media whose title matches `query`, in either Language; none for a blank one. */
+  search(query: string): Promise<MediaSummarySnapshot[]>;
+  /** The Media trending this week. */
+  trending(): Promise<MediaSummarySnapshot[]>;
 }

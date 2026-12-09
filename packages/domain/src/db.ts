@@ -73,6 +73,7 @@ export type Database = {
           media_id: string
           season_number: number
           title: string
+          title_en: string | null
         }
         Insert: {
           air_date?: string | null
@@ -80,6 +81,7 @@ export type Database = {
           media_id: string
           season_number: number
           title: string
+          title_en?: string | null
         }
         Update: {
           air_date?: string | null
@@ -87,6 +89,7 @@ export type Database = {
           media_id?: string
           season_number?: number
           title?: string
+          title_en?: string | null
         }
         Relationships: [
           {
@@ -143,6 +146,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -150,6 +156,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         Insert: {
@@ -157,6 +164,9 @@ export type Database = {
           created_at?: string
           id?: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title?: string | null
+          overview?: string | null
+          overview_en?: string | null
           poster_path?: string | null
           release_date?: string | null
           run?: Database["public"]["Enums"]["media_run"] | null
@@ -164,6 +174,7 @@ export type Database = {
           sync_failed_at?: string | null
           synced_at?: string | null
           title: string
+          title_en?: string | null
           tmdb_id: number
         }
         Update: {
@@ -171,6 +182,9 @@ export type Database = {
           created_at?: string
           id?: string
           media_type?: Database["public"]["Enums"]["media_type"]
+          original_title?: string | null
+          overview?: string | null
+          overview_en?: string | null
           poster_path?: string | null
           release_date?: string | null
           run?: Database["public"]["Enums"]["media_run"] | null
@@ -178,6 +192,7 @@ export type Database = {
           sync_failed_at?: string | null
           synced_at?: string | null
           title?: string
+          title_en?: string | null
           tmdb_id?: number
         }
         Relationships: []
@@ -219,6 +234,7 @@ export type Database = {
           downloads_enabled: boolean
           friend_requests_enabled: boolean
           id: string
+          language: Database["public"]["Enums"]["app_language"]
           recommendations_enabled: boolean
           theme_preference: Database["public"]["Enums"]["theme_pref"]
           timezone: string
@@ -234,6 +250,7 @@ export type Database = {
           downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id: string
+          language?: Database["public"]["Enums"]["app_language"]
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
           timezone?: string
@@ -249,6 +266,7 @@ export type Database = {
           downloads_enabled?: boolean
           friend_requests_enabled?: boolean
           id?: string
+          language?: Database["public"]["Enums"]["app_language"]
           recommendations_enabled?: boolean
           theme_preference?: Database["public"]["Enums"]["theme_pref"]
           timezone?: string
@@ -387,18 +405,21 @@ export type Database = {
           is_special: boolean | null
           media_id: string
           name: string
+          name_en: string | null
           season_number: number
         }
         Insert: {
           is_special?: boolean | null
           media_id: string
           name: string
+          name_en?: string | null
           season_number: number
         }
         Update: {
           is_special?: boolean | null
           media_id?: string
           name?: string
+          name_en?: string | null
           season_number?: number
         }
         Relationships: [
@@ -503,6 +524,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -510,6 +534,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         SetofOptions: {
@@ -570,6 +595,9 @@ export type Database = {
           created_at: string
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
+          original_title: string | null
+          overview: string | null
+          overview_en: string | null
           poster_path: string | null
           release_date: string | null
           run: Database["public"]["Enums"]["media_run"] | null
@@ -577,6 +605,7 @@ export type Database = {
           sync_failed_at: string | null
           synced_at: string | null
           title: string
+          title_en: string | null
           tmdb_id: number
         }
         SetofOptions: {
@@ -636,6 +665,7 @@ export type Database = {
       }
     }
     Enums: {
+      app_language: "fr" | "en"
       density_pref: "comfortable" | "compact"
       friendship_status: "pending" | "accepted"
       media_run: "unreleased" | "running" | "ended" | "canceled"
@@ -778,6 +808,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      app_language: ["fr", "en"],
       density_pref: ["comfortable", "compact"],
       friendship_status: ["pending", "accepted"],
       media_run: ["unreleased", "running", "ended", "canceled"],

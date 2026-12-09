@@ -1,4 +1,4 @@
-// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens free-standing,
+// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens and i18n free-standing,
 // no platform module in domain or client, no cycles. Runs in `npm run check`.
 // Deno imports in supabase/functions (`npm:`, `jsr:`, URLs) don't resolve under Node and are left alone.
 
@@ -12,6 +12,29 @@ const analytics = ['posthog-react-native', 'posthog-js'];
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    {
+      name: 'no-app-imports-another-app',
+      comment: 'The apps share code through the packages only, never with each other (ADR 0006).',
+      severity: 'error',
+      from: { path: '^apps/([^/]+)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
+    },
+    {
+      name: 'apps-import-only-the-shared-packages',
+      comment:
+        'An app builds on client, domain, tokens and i18n, and no other workspace (ADR 0006).',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: '^packages/', pathNot: '^packages/(client|domain|tokens|i18n)/' },
+    },
+    {
+      name: 'web-imports-no-mobile-platform',
+      comment:
+        'The web app is not React Native (ADR 0005): no React Native, Expo or phone analytics.',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: modules([...reactNative, ...expo, 'posthog-react-native']) },
+    },
     {
       name: 'no-package-imports-an-app',
       comment: 'A package is shared by every app, so it never reaches into one (ADR 0006).',
@@ -116,6 +139,14 @@ module.exports = {
       to: { pathNot: '^packages/tokens/' },
     },
     {
+      name: 'i18n-imports-nothing',
+      comment:
+        'i18n holds the shared messages, read by every app: it imports nothing (ADR 0006). Its tests render them through i18next.',
+      severity: 'error',
+      from: { path: '^packages/i18n/', pathNot: '[.]test[.]ts$' },
+      to: { pathNot: '^packages/i18n/' },
+    },
+    {
       name: 'not-to-unresolvable',
       comment: 'An import that does not resolve slips past every path rule above.',
       severity: 'error',
@@ -132,7 +163,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^apps/[^/]+/(ios|android|\\.expo)/' },
+    exclude: { path: '^apps/[^/]+/(ios|android|\\.expo|dist)/' },
     tsConfig: { fileName: 'apps/mobile/tsconfig.json' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
