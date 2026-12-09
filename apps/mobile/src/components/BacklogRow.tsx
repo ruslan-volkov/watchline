@@ -17,6 +17,7 @@ import Animated, {
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
 import { CardRow } from '@/components/CardRow';
+import type { CheckMark } from '@/components/checkMark';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -34,8 +35,9 @@ export interface BacklogRowItem {
 interface Props {
   item: BacklogRowItem;
   onOpen: () => void;
-  /** Called when the check is tapped (mark the shown episode watched). */
-  onMark?: () => void;
+  /** Called when the check is tapped (mark the shown episode watched). A promise it returns
+   *  un-fills the check if it rejects. */
+  onMark?: CheckMark;
   /** Called when swiped left to "Pause" (set the title aside). */
   onSnooze?: () => void;
 }
@@ -65,7 +67,7 @@ export function BacklogRow({ item, onOpen, onMark, onSnooze }: Props) {
       withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }),
       withTiming(0, { duration: 620, easing: Easing.inOut(Easing.quad) }),
     );
-    onMark?.();
+    return onMark?.();
   };
 
   const renderRightActions = () => (
