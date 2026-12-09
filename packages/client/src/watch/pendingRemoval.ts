@@ -1,5 +1,5 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /** A Remove waiting on its toast: the Media whose entry it erases, and how to send it. */
 interface Held {
@@ -92,8 +92,15 @@ export function pendingRemoval(qc: QueryClient): PendingRemoval {
   return pending;
 }
 
-/** The Media whose entries a pending Remove hides from the lists, kept up to date. */
-export function useHiddenMedia(): ReadonlySet<string> {
+/**
+ * A list query's `select` that leaves out the items of a Media whose Remove waits on its
+ * Undo toast, kept up to date. `mediaIdOf` must not change between renders.
+ */
+export function useWithoutHiddenMedia<T>(mediaIdOf: (item: T) => string): (items: T[]) => T[] {
   const pending = pendingRemoval(useQueryClient());
-  return useSyncExternalStore(pending.subscribe, pending.hidden, pending.hidden);
+  const hidden = useSyncExternalStore(pending.subscribe, pending.hidden, pending.hidden);
+  return useCallback(
+    (items: T[]) => (hidden.size ? items.filter((item) => !hidden.has(mediaIdOf(item))) : items),
+    [hidden, mediaIdOf],
+  );
 }

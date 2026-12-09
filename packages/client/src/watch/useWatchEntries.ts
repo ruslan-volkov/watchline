@@ -1,23 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
 
 import { useClient, useSession } from '../clientContext';
 import { fetchEntries } from './api';
-import { useHiddenMedia } from './pendingRemoval';
+import { useWithoutHiddenMedia } from './pendingRemoval';
 import { watchKeys } from './watchKeys';
 import type { EntryWithMedia } from '@watchline/domain';
+
+const mediaIdOf = (e: EntryWithMedia) => e.media_id;
 
 /** Current user's watch entries (with media). Empty list until authenticated. An entry
  *  whose Remove waits on its Undo toast is left out (useRemoveWithUndo). */
 export function useWatchEntries() {
   const client = useClient();
   const userId = useSession()?.userId;
-  const hidden = useHiddenMedia();
-  const select = useCallback(
-    (entries: EntryWithMedia[]) =>
-      hidden.size ? entries.filter((e) => !hidden.has(e.media_id)) : entries,
-    [hidden],
-  );
+  const select = useWithoutHiddenMedia(mediaIdOf);
 
   return useQuery<EntryWithMedia[]>({
     queryKey: watchKeys.entries(),

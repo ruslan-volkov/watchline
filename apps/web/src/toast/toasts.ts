@@ -44,7 +44,7 @@ export function createToasts(): Toasts {
   let toasts: readonly Toast[] = [];
   let nextId = 1;
   const actions = new Map<number, () => void>();
-  const onClose = new Map<number, () => void>();
+  const closeHandlers = new Map<number, () => void>();
   const listeners = new Set<() => void>();
 
   function set(next: readonly Toast[]) {
@@ -55,8 +55,8 @@ export function createToasts(): Toasts {
   function dismiss(id: number) {
     actions.delete(id);
     if (toasts.some((toast) => toast.id === id)) set(toasts.filter((toast) => toast.id !== id));
-    const closed = onClose.get(id);
-    onClose.delete(id);
+    const closed = closeHandlers.get(id);
+    closeHandlers.delete(id);
     closed?.();
   }
 
@@ -73,7 +73,7 @@ export function createToasts(): Toasts {
       ...(values ? { values } : {}),
     };
     if (action) actions.set(toast.id, action);
-    if (closed) onClose.set(toast.id, closed);
+    if (closed) closeHandlers.set(toast.id, closed);
     set([...toasts, toast]);
     setTimeout(() => dismiss(toast.id), SHOWN_FOR_MS);
   }

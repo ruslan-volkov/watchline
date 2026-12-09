@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
 
 import { useClient, useSession } from '../clientContext';
 import { fetchTimelineItems } from './api';
-import { useHiddenMedia } from './pendingRemoval';
+import { useWithoutHiddenMedia } from './pendingRemoval';
 import { watchKeys } from './watchKeys';
 import type { TimelineItem } from '@watchline/domain';
+
+const mediaIdOf = (item: TimelineItem) => item.mediaId;
 
 /**
  * What's coming up for the signed-in user, as the database decides it (timeline_items()):
@@ -18,12 +19,7 @@ import type { TimelineItem } from '@watchline/domain';
 export function useTimelineItems() {
   const client = useClient();
   const userId = useSession()?.userId;
-  const hidden = useHiddenMedia();
-  const select = useCallback(
-    (items: TimelineItem[]) =>
-      hidden.size ? items.filter((item) => !hidden.has(item.mediaId)) : items,
-    [hidden],
-  );
+  const select = useWithoutHiddenMedia(mediaIdOf);
 
   return useQuery<TimelineItem[]>({
     queryKey: watchKeys.timeline(),
