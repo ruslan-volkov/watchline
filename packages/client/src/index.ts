@@ -55,6 +55,7 @@ export * from './watch/useTimelineItems';
 export * from './watch/useSettleEntryChange';
 export * from './watch/useToday';
 export * from './watch/useTrack';
+export * from './watch/mutationFailures';
 export * from './watch/useWatchEntries';
 export * from './watch/useWatchingSeries';
 export * from './watch/watchKeys';

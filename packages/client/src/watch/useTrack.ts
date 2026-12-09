@@ -6,6 +6,7 @@ import { setStatus, trackMedia } from './api';
 import { useAnalytics, useClient } from '../clientContext';
 import type { Surface } from '../analytics/events';
 import type { MediaRow, MediaSummary, WatchStatus } from '@watchline/domain';
+import { callerReportsFailures } from './mutationFailures';
 import { refreshCopyInBackground } from './refreshCopy';
 import { copyFreshnessFor, needsBackgroundRefresh } from './track';
 import { useSettleEntryChange } from './useSettleEntryChange';
@@ -16,6 +17,10 @@ import { useSettleEntryChange } from './useSettleEntryChange';
  * EntryChange, so the caller can tell whether the entry has just become Completed
  * (`justCompleted`). The Status is shown once the server has returned it; nothing changes
  * on screen before. Both reject with an EntryError when the database refuses.
+ *
+ * Every caller reports a failure with its own alert, so neither raises the app's global one
+ * (`callerReportsFailures`). They aren't cancelled when the screen that started them unmounts,
+ * and `Alert.alert` is global, so a caller's alert in a `catch` still shows after the user left.
  *
  * The returned Watch Entry goes straight into the entries list (useSettleEntryChange).
  *
@@ -35,6 +40,7 @@ export function useTrack(surface: Surface, now: () => Date = () => new Date()) {
    *  needs (copyFreshnessFor). A Media already tracked is left as it is. A stale copy is
    *  refreshed in the background once the Track has succeeded. */
   const add = useMutation({
+    meta: callerReportsFailures,
     mutationFn: async (vars: { summary: MediaSummary; status: WatchStatus }) => {
       const sync = await syncMedia(
         client,
@@ -64,6 +70,7 @@ export function useTrack(surface: Surface, now: () => Date = () => new Date()) {
    *  `media` is its Media row, when the caller holds one: a new Watch Entry then goes
    *  straight into the entries list. */
   const set = useMutation({
+    meta: callerReportsFailures,
     mutationFn: (vars: { mediaId: string; status: WatchStatus; media?: MediaRow }) =>
       setStatus(client, vars.mediaId, vars.status),
     onSuccess: (change, vars) => {
