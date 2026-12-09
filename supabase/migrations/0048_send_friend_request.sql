@@ -26,6 +26,30 @@
 
 create type public.friend_request_outcome as enum ('sent', 'accepted');
 
+-- The index cannot build while a pair already has two rows, and the bug above wrote such
+-- pairs. Resolve them as the rule would have: two users who each sent the other a request
+-- are Friends, through the first one; a request next to a Friendship goes. friendships has
+-- no trigger, so these touch only the rows they resolve.
+update public.friendships f
+   set status = 'accepted'
+ where f.status = 'pending'
+   and exists (
+     select 1 from public.friendships r
+      where r.user_id = f.friend_id
+        and r.friend_id = f.user_id
+        and r.status = 'pending'
+        and (r.created_at, r.id) > (f.created_at, f.id)
+   );
+
+delete from public.friendships f
+ using public.friendships r
+ where r.user_id = f.friend_id
+   and r.friend_id = f.user_id
+   and (
+     (f.status = 'pending' and r.status = 'accepted')
+     or (f.status = r.status and (f.created_at, f.id) > (r.created_at, r.id))
+   );
+
 create unique index friendships_pair_key on public.friendships (
   least(user_id, friend_id), greatest(user_id, friend_id)
 );
