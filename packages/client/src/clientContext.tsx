@@ -23,14 +23,18 @@ interface ClientValue {
   session: SignedInUser | null;
   /** The Language the User reads the Catalogue copy in; French when left out. */
   language: Enums<'app_language'>;
+  /** Where the hooks read the current moment; the system clock when left out. */
+  now: () => Date;
 }
+
+const systemClock = () => new Date();
 
 const ClientContext = createContext<ClientValue | undefined>(undefined);
 
 /**
  * What the data hooks get from the app instead of importing it: the Supabase client and
- * its project URL, the Catalogue, where analytics events go, and who is signed in. Each app
- * provides it once, near its root.
+ * its project URL, the Catalogue, where analytics events go, who is signed in, and the
+ * clock. Each app provides it once, near its root; a test passes `now` to pin the moment.
  */
 export function ClientProvider({
   client,
@@ -39,12 +43,13 @@ export function ClientProvider({
   track,
   session,
   language = 'fr',
+  now = systemClock,
   children,
-}: Omit<ClientValue, 'language'> &
-  Partial<Pick<ClientValue, 'language'>> & { children: React.ReactNode }) {
+}: Omit<ClientValue, 'language' | 'now'> &
+  Partial<Pick<ClientValue, 'language' | 'now'>> & { children: React.ReactNode }) {
   const value = useMemo(
-    () => ({ client, supabaseUrl, catalogue, track, session, language }),
-    [client, supabaseUrl, catalogue, track, session, language],
+    () => ({ client, supabaseUrl, catalogue, track, session, language, now }),
+    [client, supabaseUrl, catalogue, track, session, language, now],
   );
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
@@ -83,4 +88,9 @@ export function useSession(): SignedInUser | null {
 /** The Language the User reads the Catalogue copy in. */
 export function useLanguage(): Enums<'app_language'> {
   return useClientValue().language;
+}
+
+/** The current moment, read from the clock the app provided. */
+export function useNow(): Date {
+  return useClientValue().now();
 }

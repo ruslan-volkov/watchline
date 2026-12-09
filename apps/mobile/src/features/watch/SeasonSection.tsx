@@ -6,7 +6,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
 import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
-import type { DownloadScope, useDownloads } from '@watchline/client';
+import { type DownloadScope, type useDownloads, useNow } from '@watchline/client';
 
 interface Props {
   season: CopySeason;
@@ -41,6 +41,7 @@ export function SeasonSection({
   onToggleEpisode,
 }: Props) {
   const { colors } = useTheme();
+  const now = useNow();
   // Progress and the Season's check count Aired Episodes only, so a Season still airing
   // can reach 100% before all of its Episodes exist.
   const total = aired.length;
@@ -132,7 +133,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate, new Date())}
+                    {airDateLabel(ep.airDate, now)}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

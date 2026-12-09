@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CardRow } from '@/components/CardRow';
 import { useTheme } from '@/contexts/ThemeContext';
-import { nudgeBlock } from '../../../../../supabase/functions/recommend-media/rules';
 import type { RecommendationItem } from '@watchline/domain';
+import { useNudgeBlock } from './useNudgeBlock';
 
 interface Props {
   item: RecommendationItem;
@@ -45,7 +45,7 @@ export function RecommendationRow({ item, onOpen, onAdd, onDismiss, onNudge }: P
   const name = other?.username ? `@${other.username}` : 'Un ami';
   const kind = rec.media.media_type === 'tv' ? 'Série' : 'Film';
   const subtitle = direction === 'received' ? `↙ De ${name} · ${kind}` : `↗ À ${name} · ${kind}`;
-  const blocked = nudgeBlock(rec, Date.now());
+  const blocked = useNudgeBlock(rec);
 
   return (
     <CardRow

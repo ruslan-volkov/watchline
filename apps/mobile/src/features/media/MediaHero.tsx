@@ -5,6 +5,7 @@ import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaDetails, type MediaType, releaseLine } from '@watchline/domain';
 import { releaseText } from '@/lib/i18n';
+import { useNow } from '@watchline/client';
 
 interface Props {
   details: MediaDetails;
@@ -25,6 +26,7 @@ const formatRuntime = (m: number) => {
 export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
   const { colors } = useTheme();
   const [overviewExpanded, setOverviewExpanded] = useState(false);
+  const now = useNow();
 
   const metaParts: string[] = [mediaType === 'tv' ? 'Série' : 'Film'];
   if (details.releaseDate) metaParts.push(details.releaseDate.slice(0, 4));
@@ -37,7 +39,7 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
   const genres = (details.genres ?? []).slice(0, 3);
   // Where the title stands: a movie's release date, a series' return date, or
   // whether it is over for good.
-  const release = releaseLine(details, new Date());
+  const release = releaseLine(details, now);
 
   return (
     <>
