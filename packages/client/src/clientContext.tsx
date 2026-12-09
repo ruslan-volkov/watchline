@@ -90,7 +90,10 @@ export function useLanguage(): Enums<'app_language'> {
   return useClientValue().language;
 }
 
-/** The current moment, read from the clock the app provided. */
+/**
+ * The current moment, read from the clock the app provided. A new Date each render: derive
+ * from it during render, and keep it out of effect and memo deps and query keys.
+ */
 export function useNow(): Date {
   return useClientValue().now();
 }

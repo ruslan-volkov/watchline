@@ -2,7 +2,10 @@ import { act } from 'react';
 import { createRoot } from 'test-renderer';
 
 import { ClientProvider, createClient, createMediaProvider } from '@watchline/client';
-import type { NudgeBlock } from '../../../../../supabase/functions/recommend-media/rules';
+import type {
+  NudgeBlock,
+  nudgeBlock,
+} from '../../../../../supabase/functions/recommend-media/rules';
 import { useNudgeBlock } from './useNudgeBlock';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -13,7 +16,7 @@ const client = createClient({
   storage: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
 });
 
-type Rec = { nudge_count: number; last_nudged_at: string | null };
+type Rec = Parameters<typeof nudgeBlock>[0];
 
 function Probe({ rec, onBlock }: { rec: Rec; onBlock: (block: NudgeBlock | null) => void }) {
   onBlock(useNudgeBlock(rec));
