@@ -131,7 +131,7 @@ export default function Timeline() {
     timeline: grouped,
     catchUp,
     undated,
-    calendar: byMonthItems,
+    byMonth: byMonthItems,
   } = useMemo(() => groupTimeline(items ?? [], today), [items, today]);
   const hasContent = hasHomeContent(entries ?? []);
 

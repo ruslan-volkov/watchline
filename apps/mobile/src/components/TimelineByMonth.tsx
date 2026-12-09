@@ -13,15 +13,10 @@ import { runOnJS } from 'react-native-reanimated';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
-import {
-  type CalendarItem,
-  dayMonthLabel,
-  type MediaType,
-  monthYearLabel,
-} from '@watchline/domain';
+import { type ByMonthItem, dayMonthLabel, type MediaType, monthYearLabel } from '@watchline/domain';
 
 interface Props {
-  items: CalendarItem[];
+  items: ByMonthItem[];
   onOpen: (tmdbId: number, type: MediaType) => void;
   /** Horizontal padding of the parent, to compute poster widths. */
   screenPadding: number;
@@ -102,7 +97,7 @@ export function TimelineByMonth({
   // by month, past years are grouped by year.
   const months = useMemo(() => {
     const curYear = new Date().getFullYear();
-    const map = new Map<string, { key: string; label: string; items: CalendarItem[] }>();
+    const map = new Map<string, { key: string; label: string; items: ByMonthItem[] }>();
     for (const it of items) {
       const year = Number(it.date.slice(0, 4));
       const monthly = year >= curYear;
