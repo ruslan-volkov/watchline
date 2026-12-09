@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { withCors } from '../_shared/cors.ts';
 import { requiredEnv } from '../_shared/env.ts';
 import type { Catalogue } from './catalogue.ts';
 import { fixtureCatalogue } from './fixtureCatalogue.ts';
@@ -53,7 +54,7 @@ if (!CRON_SECRET) console.log('sync-media: no CRON_SECRET, scheduled runs are re
  * failed while an older copy is still returned. With no copy to fall back on, 404
  * (`not_found`) or 502 (`unavailable`), and the caller must not create an entry.
  */
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null);
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const deps = { store: supabaseMediaStore(admin), catalogue, now: () => new Date() };
@@ -102,4 +103,8 @@ Deno.serve(async (req: Request) => {
     console.error('sync-media: failed', request, e);
     return json({ error: 'internal' }, 500);
   }
-});
+}
+
+// The web calls it from the browser (spec #164), so it answers CORS; pg_cron and the phone
+// don't need it, and get the same answers.
+Deno.serve(withCors(handle, 'POST'));
