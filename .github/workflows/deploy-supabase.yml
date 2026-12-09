@@ -19,6 +19,15 @@
 # supabase/functions/.env.example exists in the project. The workflow never sets
 # secrets: their values aren't in the repo. A run by hand deploys every function.
 #
+# Cron secret: each job first checks that the functions' CRON_SECRET matches the
+# digest_cron_secret pg_cron sends from Vault, by SHA-256 hash only
+# (scripts/compareCronSecret.ts). A mismatch gets every scheduled daily-digest and
+# sync-media run a 401 while cron.job_run_details reports success, as staging did on
+# 2026-12-09. It runs on every run, since either side is set by hand and can drift
+# without a change here, and before anything ships, so a project in that state gets
+# fixed first. No deploy creates the Vault secret: a migration that reads Vault already
+# waits for a person to set it (vault_ready).
+#
 # Set up once, in Settings → Environments, `staging` and `production`: the
 # variable SUPABASE_PROJECT_REF in each (docs/deployment.md keeps the refs out
 # of the repo); required reviewers on `production`. SUPABASE_ACCESS_TOKEN is
@@ -73,8 +82,19 @@ jobs:
         with:
           version: 2.109.1
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: &install npm ci --legacy-peer-deps
+
       - name: Link staging
         run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Check the cron secret
+        run: &check-cron-secret npx tsx scripts/compareCronSecret.ts hosted "$PROJECT_REF" "$GITHUB_JOB"
 
       - name: Check the pooler is linked
         # Runners have no IPv6, and the direct database address is IPv6 only, so
@@ -181,8 +201,19 @@ jobs:
         with:
           version: 2.109.1
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: *install
+
       - name: Link production
         run: supabase link --project-ref "$PROJECT_REF"
+
+      - name: Check the cron secret
+        run: *check-cron-secret
 
       - name: Check the pooler is linked
         run: |
