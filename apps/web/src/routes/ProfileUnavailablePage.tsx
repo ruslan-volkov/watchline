@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
@@ -7,6 +8,11 @@ import { useAuth } from '@watchline/client';
 export function ProfileUnavailablePage() {
   const { t } = useTranslation();
   const { retryProfile } = useAuth();
+  const [retrying, setRetrying] = useState(false);
+  const retry = () => {
+    setRetrying(true);
+    void retryProfile().finally(() => setRetrying(false));
+  };
   return (
     <main className="flex min-h-dvh items-center justify-center p-screenPadding">
       <div role="alert" className="flex max-w-[28rem] flex-col items-start gap-sm">
@@ -14,8 +20,10 @@ export function ProfileUnavailablePage() {
         <p className="text-textSecondary">{t('profileUnavailable.body')}</p>
         <button
           type="button"
-          onClick={() => void retryProfile()}
-          className="rounded border border-border px-md py-sm font-semibold"
+          onClick={retry}
+          disabled={retrying}
+          aria-busy={retrying}
+          className="rounded border border-border px-md py-sm font-semibold disabled:opacity-60"
         >
           {t('profileUnavailable.retry')}
         </button>

@@ -40,7 +40,7 @@ export interface AuthSession {
   subscribe(listener: () => void): () => void;
   /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails. */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
-  /** Reads the profile again after its read failed. */
+  /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile(): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -192,7 +192,6 @@ export function createAuthSession({
     async retryProfile() {
       const userId = state.session?.user.id;
       if (!userId) return;
-      set({ profileError: null });
       await fetchProfile(userId);
     },
 

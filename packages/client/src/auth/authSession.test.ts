@@ -179,7 +179,9 @@ describe('createAuthSession', () => {
 
     const retrying = auth.retryProfile();
 
-    expect(auth.getState().profileError).toBeNull();
+    // Still failed while the read is under way, so the guard keeps the error screen up
+    // rather than dropping to an empty wait.
+    expect(auth.getState().profileError).toMatchObject({ message: 'server down' });
     await retrying;
     expect(auth.getState()).toMatchObject({
       profile: { username: 'user-u1' },
