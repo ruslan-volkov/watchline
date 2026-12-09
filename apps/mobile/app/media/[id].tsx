@@ -42,7 +42,7 @@ import { SeasonSection } from '@/features/watch/SeasonSection';
 import { StatusSegments } from '@/features/watch/StatusSegments';
 import { usePendingStatus } from '@/features/watch/usePendingStatus';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { askQualityProfile } from '@/lib/alerts';
+import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
@@ -92,7 +92,7 @@ export default function MediaDetail() {
         successHaptic();
         rating.offer(change, title);
       },
-      onFailure: (e) => Alert.alert('Statut non enregistré', entryErrorMessage(e)),
+      onFailure: alertStatusNotSaved,
     });
 
   const submitRating = async (value: number | null, notes: string | null) => {

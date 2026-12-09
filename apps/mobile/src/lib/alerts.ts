@@ -34,7 +34,7 @@ export function alertMarkFailed(error: unknown) {
   Alert.alert('Épisode non marqué', entryErrorMessage(error));
 }
 
-/** A Status change from Home's Movie check did not land. */
+/** A Status change by hand did not land: Home's Movie check, or a Status segment of the media detail screen. */
 export function alertStatusNotSaved(error: unknown) {
   Alert.alert('Statut non enregistré', entryErrorMessage(error));
 }
