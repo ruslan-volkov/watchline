@@ -20,8 +20,7 @@ function json(body: unknown, status = 200): Response {
 
 /**
  * Delete Account: erases the caller, read from their own token and never from the body.
- * Storage does not cascade, so the avatar goes first: if it cannot, the account stays and
- * the User can try again, rather than leaving a photo nothing points to.
+ * The avatar goes before the User (docs/adr/0013).
  */
 export async function handleDeleteAccount(req: Request, accounts: Accounts): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);

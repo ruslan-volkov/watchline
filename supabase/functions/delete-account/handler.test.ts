@@ -104,4 +104,15 @@ describe('Delete Account', () => {
 
     expect(res.status).toBe(500);
   });
+
+  it('removes the avatar before the account, so no photo outlives its User', async () => {
+    const accounts = memoryAccounts(seed());
+    accounts.deleteUser = async () => {
+      throw new Error('auth unavailable');
+    };
+
+    await handleDeleteAccount(deleteRequest('token-ada'), accounts);
+
+    expect(accounts.avatars.has('ada')).toBe(false);
+  });
 });

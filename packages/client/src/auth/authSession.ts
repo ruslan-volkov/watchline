@@ -151,7 +151,6 @@ export function createAuthSession({
 
     async deleteAccount() {
       await deleteAccount(client);
-      // No signed_out event: the account is gone, and nothing more is recorded about it.
       await client.auth.signOut();
     },
   };
