@@ -10,6 +10,7 @@ export function areaOf(segments: string[]): Area {
 
 const redirects: Record<Destination, Href | null> = {
   wait: null,
+  error: null,
   stay: null,
   signIn: '/(auth)/sign-in',
   onboarding: '/(auth)/onboarding',

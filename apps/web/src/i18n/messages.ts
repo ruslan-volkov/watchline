@@ -28,6 +28,11 @@ export type WebMessages = {
     title: string;
     body: string;
   };
+  profileUnavailable: {
+    title: string;
+    body: string;
+    retry: string;
+  };
   search: {
     label: string;
     placeholder: string;
@@ -133,6 +138,11 @@ const fr: WebMessages = {
   accountSetup: {
     title: 'Termine la création de ton compte',
     body: 'Choisis ton nom d’utilisateur dans l’application Watchline sur ton téléphone, puis reviens ici.',
+  },
+  profileUnavailable: {
+    title: 'Profil indisponible',
+    body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
+    retry: 'Réessayer',
   },
   search: {
     label: 'Rechercher',
@@ -241,6 +251,11 @@ const en: WebMessages = {
   accountSetup: {
     title: 'Finish setting up your account',
     body: 'Choose your username in the Watchline app on your phone, then come back here.',
+  },
+  profileUnavailable: {
+    title: 'Profile unavailable',
+    body: 'Your profile couldn’t be loaded. Check your connection.',
+    retry: 'Try again',
   },
   search: {
     label: 'Search',

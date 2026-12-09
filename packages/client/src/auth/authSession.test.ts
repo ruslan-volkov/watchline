@@ -38,6 +38,8 @@ interface Backend {
   profiles: Map<string, Tables<'profiles'>>;
   /** When set, a profile update is refused with this status. */
   refuseUpdates?: number;
+  /** How many profile reads still to answer with a server error. */
+  failReads?: number;
 }
 
 /** Answers like Supabase would for the auth and `profiles` requests the session makes. */
@@ -57,6 +59,10 @@ function serve(backend: Backend): SupabaseRequest[] {
         }
         if (row && id) backend.profiles.set(id, { ...row, ...(request.body as object) });
         return { status: 204 };
+      }
+      if (backend.failReads) {
+        backend.failReads--;
+        return { status: 500, body: { message: 'server down', code: 'XX000' } };
       }
       return { body: row ?? null };
     }
@@ -95,6 +101,7 @@ function start(storedUserId?: string) {
     dropPersistedCache,
     timeZone: () => zone,
     track,
+    profileRetryDelayMs: 0,
   });
   stop = auth.start();
   return { auth, client, queryClient, dropPersistedCache, track };
@@ -137,6 +144,69 @@ describe('createAuthSession', () => {
     expect(state.session?.user.id).toBe('u1');
     expect(state.profile?.username).toBe('user-u1');
     expect(state.user).toEqual({ userId: 'u1', timeZone: zone });
+  });
+
+  it('reads the profile again, twice, before giving up on it', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]), failReads: 2 };
+    const requests = serve(backend);
+    const { auth } = start('u1');
+
+    const state = await until(auth, settled);
+
+    expect(state.profile?.username).toBe('user-u1');
+    expect(state.profileError).toBeNull();
+    expect(requests.filter(isProfileRead)).toHaveLength(3);
+  });
+
+  it('settles with the failure, not with an empty profile, once the reads give up', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]), failReads: 3 };
+    const requests = serve(backend);
+    const { auth } = start('u1');
+
+    const state = await until(auth, settled);
+
+    expect(state.session?.user.id).toBe('u1');
+    expect(state.profile).toBeNull();
+    expect(state.profileError).toMatchObject({ message: 'server down' });
+    expect(requests.filter(isProfileRead)).toHaveLength(3);
+  });
+
+  it('reads the profile again on a retry, and forgets the failure once it arrives', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]), failReads: 3 };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    const retrying = auth.retryProfile();
+
+    expect(auth.getState().profileError).toBeNull();
+    await retrying;
+    expect(auth.getState()).toMatchObject({
+      profile: { username: 'user-u1' },
+      profileError: null,
+      user: { userId: 'u1', timeZone: zone },
+    });
+  });
+
+  it('fails again when a retry cannot read the profile either', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]), failReads: 6 };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    await auth.retryProfile();
+
+    expect(auth.getState().profile).toBeNull();
+    expect(auth.getState().profileError).toMatchObject({ message: 'server down' });
+  });
+
+  it('settles with an empty profile and no failure when the User has no profile row', async () => {
+    serve({ profiles: new Map() });
+    const { auth } = start('u1');
+
+    const state = await until(auth, settled);
+
+    expect(state).toMatchObject({ profile: null, profileError: null });
   });
 
   it('settles with nobody signed in when no session is stored', async () => {
@@ -241,6 +311,10 @@ describe('createAuthSession', () => {
     expect(dropPersistedCache).toHaveBeenCalledTimes(1);
   });
 });
+
+function isProfileRead(request: SupabaseRequest) {
+  return request.method === 'GET' && request.path.startsWith('/rest/v1/profiles');
+}
 
 function isPatch(request: SupabaseRequest) {
   return request.method === 'PATCH';

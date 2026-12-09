@@ -12,6 +12,8 @@ export type Profile = Tables<'profiles'>;
 export interface AuthState {
   session: Session | null;
   profile: Profile | null;
+  /** Why the profile could not be read, after its retries; null when nothing failed. */
+  profileError: Error | null;
   /** True until the first session and profile read settles. */
   initializing: boolean;
   /** The signed-in User as the data hooks need it, or null when signed out. */
@@ -27,6 +29,8 @@ export interface AuthOptions {
   /** The device's or browser's IANA time zone. */
   timeZone: () => string | undefined;
   track: Track;
+  /** How long to wait before reading a failed profile again. */
+  profileRetryDelayMs?: number;
 }
 
 export interface AuthSession {
@@ -36,8 +40,13 @@ export interface AuthSession {
   subscribe(listener: () => void): () => void;
   /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails. */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
+  /** Reads the profile again after its read failed. */
+  retryProfile(): Promise<void>;
   signOut(): Promise<void>;
 }
+
+/** How many times a failed profile read is tried again before the failure shows. */
+const PROFILE_READ_RETRIES = 2;
 
 /** Not yet known: the first session read decides it without counting as a change of user. */
 const UNKNOWN = Symbol('unknown user');
@@ -57,8 +66,16 @@ export function createAuthSession({
   dropPersistedCache,
   timeZone,
   track,
+  profileRetryDelayMs = 1000,
 }: AuthOptions): AuthSession {
-  let state: AuthState = { session: null, profile: null, initializing: true, user: null };
+  let state: AuthState = {
+    session: null,
+    profile: null,
+    profileError: null,
+    initializing: true,
+    user: null,
+  };
+  let reading: { userId: string; done: Promise<void> } | null = null;
   let currentUserId: string | null | typeof UNKNOWN = UNKNOWN;
   const listeners = new Set<() => void>();
 
@@ -80,10 +97,41 @@ export function createAuthSession({
     currentUserId = userId;
   }
 
-  async function fetchProfile(userId: string) {
-    const { data } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
+  async function readProfile(userId: string): Promise<Profile | null> {
+    for (let attempt = 0; ; attempt++) {
+      const { data, error } = await client
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+      if (!error) return data;
+      if (attempt === PROFILE_READ_RETRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, profileRetryDelayMs));
+    }
+  }
+
+  /** Reads `userId`'s profile into the state, joining a read of it already under way. */
+  function fetchProfile(userId: string): Promise<void> {
+    if (reading?.userId === userId) return reading.done;
+    const done = loadProfile(userId).finally(() => {
+      if (reading?.done === done) reading = null;
+    });
+    reading = { userId, done };
+    return done;
+  }
+
+  async function loadProfile(userId: string) {
+    let data: Profile | null;
+    try {
+      data = await readProfile(userId);
+    } catch (error) {
+      if (state.session?.user.id !== userId) return;
+      // A profile already shown stays: only a User with none is told the read failed.
+      if (!state.profile) set({ profileError: error as Error });
+      return;
+    }
     if (state.session?.user.id !== userId) return;
-    set({ profile: data ?? null });
+    set({ profile: data, profileError: null });
     const zone = timeZone();
     if (data && zone && data.timezone !== zone) {
       // A query builder sends nothing until it is awaited or `then`'d.
@@ -111,7 +159,7 @@ export function createAuthSession({
         if (!active) return;
         follow(next);
         const switched = next?.user.id !== state.session?.user.id;
-        set(switched ? { session: next, profile: null } : { session: next });
+        set(switched ? { session: next, profile: null, profileError: null } : { session: next });
         if (next) void fetchProfile(next.user.id);
       });
 
@@ -137,6 +185,13 @@ export function createAuthSession({
         await fetchProfile(userId);
         throw error;
       }
+    },
+
+    async retryProfile() {
+      const userId = state.session?.user.id;
+      if (!userId) return;
+      set({ profileError: null });
+      await fetchProfile(userId);
     },
 
     async signOut() {
