@@ -38,6 +38,8 @@ interface Backend {
   profiles: Map<string, Tables<'profiles'>>;
   /** When set, a profile update is refused with this status. */
   refuseUpdates?: number;
+  /** When set, the delete-account function fails with this status. */
+  refuseDeletion?: number;
 }
 
 /** Answers like Supabase would for the auth and `profiles` requests the session makes. */
@@ -48,6 +50,12 @@ function serve(backend: Backend): SupabaseRequest[] {
       return { body: sessionOf(email.split('@')[0]) };
     }
     if (request.path.startsWith('/auth/v1/logout')) return { status: 204 };
+    if (request.path === '/functions/v1/delete-account') {
+      if (backend.refuseDeletion) {
+        return { status: backend.refuseDeletion, body: { error: 'internal error' } };
+      }
+      return { body: { deleted: true } };
+    }
     if (request.path.startsWith('/rest/v1/profiles')) {
       const id = new URLSearchParams(request.path.split('?')[1]).get('id')?.replace('eq.', '');
       const row = id ? backend.profiles.get(id) : undefined;
@@ -239,6 +247,36 @@ describe('createAuthSession', () => {
     expect(state).toMatchObject({ session: null, profile: null, user: null });
     expect(queryClient.getQueryData(['entries'])).toBeUndefined();
     expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes the account, then signs out and empties the cache without tracking it', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth, queryClient, dropPersistedCache, track } = start('u1');
+    await until(auth, settled);
+
+    await auth.deleteAccount();
+    const state = await until(auth, (s) => s.session === null);
+
+    const paths = requests.map((r) => r.path);
+    const deletion = paths.indexOf('/functions/v1/delete-account');
+    expect(deletion).toBeGreaterThan(-1);
+    expect(paths.findIndex((p) => p.startsWith('/auth/v1/logout'))).toBeGreaterThan(deletion);
+    expect(track).not.toHaveBeenCalled();
+    expect(state).toMatchObject({ session: null, profile: null, user: null });
+    expect(queryClient.getQueryData(['entries'])).toBeUndefined();
+    expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays signed in, with its cache, when the account could not be deleted', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]), refuseDeletion: 500 });
+    const { auth, queryClient } = start('u1');
+    await until(auth, settled);
+
+    await expect(auth.deleteAccount()).rejects.toThrow();
+
+    expect(requests.some((r) => r.path.startsWith('/auth/v1/logout'))).toBe(false);
+    expect(auth.getState().user).toEqual({ userId: 'u1', timeZone: zone });
+    expect(queryClient.getQueryData(['entries'])).toEqual(['cached']);
   });
 });
 

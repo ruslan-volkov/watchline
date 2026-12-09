@@ -28,3 +28,12 @@ export async function signUp(
   if (error) throw error;
   return { needsConfirmation: !data.session };
 }
+
+/**
+ * Delete Account: the delete-account Edge Function erases the signed-in User, their avatar
+ * and everything that belongs to them, for good. Throws when it could not.
+ */
+export async function deleteAccount(client: Client): Promise<void> {
+  const { error } = await client.functions.invoke('delete-account', { method: 'POST' });
+  if (error) throw error;
+}

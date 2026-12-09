@@ -5,6 +5,7 @@ import type { Tables, TablesUpdate } from '@watchline/domain';
 import type { Track } from '../analytics/events';
 import type { SignedInUser } from '../clientContext';
 import type { Client } from '../createClient';
+import { deleteAccount } from './api';
 
 export type Profile = Tables<'profiles'>;
 
@@ -37,6 +38,8 @@ export interface AuthSession {
   /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails. */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
   signOut(): Promise<void>;
+  /** Erases the account for good, then signs out, which empties the query cache. */
+  deleteAccount(): Promise<void>;
 }
 
 /** Not yet known: the first session read decides it without counting as a change of user. */
@@ -143,6 +146,12 @@ export function createAuthSession({
       // Before the call: the app forgets the person for analytics as soon as the session
       // clears, and this event belongs to the account that left.
       track('signed_out');
+      await client.auth.signOut();
+    },
+
+    async deleteAccount() {
+      await deleteAccount(client);
+      // No signed_out event: the account is gone, and nothing more is recorded about it.
       await client.auth.signOut();
     },
   };
