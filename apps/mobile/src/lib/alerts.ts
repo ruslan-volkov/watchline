@@ -34,6 +34,12 @@ export function alertMarkFailed(error: unknown) {
   Alert.alert('Épisode non marqué', entryErrorMessage(error));
 }
 
+/** A Track did not land: one alert naming the title, with the reason. Search's Track and its
+ *  Undo after Untrack both report through it; the global alert stays quiet (useTrack). */
+export function alertTrackFailed(title: string, error: unknown) {
+  Alert.alert(`« ${title} » non ajouté`, entryErrorMessage(error));
+}
+
 /** The Quality Profile for one Download Request, among the NAS's; the default is marked. */
 export const askQualityProfile: ChooseProfile = ({ profiles, defaultId }) =>
   askAlert<ProfileChoice>(

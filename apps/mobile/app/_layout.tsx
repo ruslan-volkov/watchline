@@ -14,11 +14,17 @@ import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
-import { EntryError, whereTo } from '@watchline/domain';
+import { whereTo } from '@watchline/domain';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
-import { AuthProvider, createClient, ClientProvider, useAuth } from '@watchline/client';
+import {
+  AuthProvider,
+  createClient,
+  ClientProvider,
+  raisesGlobalAlert,
+  useAuth,
+} from '@watchline/client';
 import { areaOf, redirectFor } from '@/lib/guard';
 import { queryPersister, queryPersistOptions } from '@/lib/queryPersist';
 import { mediaProvider } from '@/media/provider';
@@ -44,10 +50,11 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
   // Screens fire mutations without their own error handling, so a failed write
   // (rejected insert, network drop) would otherwise vanish silently. A refusal by the
-  // database's rules (EntryError) is explained by the screen that asked, with its reason.
+  // database's rules (EntryError), and any failure of a mutation whose caller reports it
+  // (a Track, a Status change), is explained by the screen that asked: one alert, not two.
   mutationCache: new MutationCache({
-    onError: (error) => {
-      if (error instanceof EntryError) return;
+    onError: (error, _variables, _context, mutation) => {
+      if (!raisesGlobalAlert(error, mutation.meta)) return;
       console.warn('[mutation]', error);
       Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
     },

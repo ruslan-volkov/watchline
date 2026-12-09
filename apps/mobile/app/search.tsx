@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Keyboard,
   Pressable,
@@ -26,7 +25,8 @@ import type { MediaSummary, WatchStatus } from '@watchline/domain';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
-import { entryErrorMessage, statusLabel } from '@/lib/i18n';
+import { alertTrackFailed } from '@/lib/alerts';
+import { statusLabel } from '@/lib/i18n';
 import {
   useMediaSearch,
   useTrending,
@@ -96,7 +96,7 @@ export default function Search() {
       // status badge. Passing to "vu" still offers the optional rating.
       rating.offer(change, summary.title);
     } catch (e) {
-      Alert.alert('Titre non ajouté', entryErrorMessage(e));
+      alertTrackFailed(summary.title, e);
     } finally {
       setBusy(false);
     }
@@ -124,9 +124,7 @@ export default function Search() {
     setToast({
       message: 'Retiré de ton suivi',
       onUndo: () =>
-        void add({ summary: item, status }).catch((e: unknown) =>
-          Alert.alert('Titre non ajouté', entryErrorMessage(e)),
-        ),
+        void add({ summary: item, status }).catch((e: unknown) => alertTrackFailed(item.title, e)),
     });
   };
 
