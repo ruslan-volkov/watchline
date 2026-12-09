@@ -126,8 +126,8 @@ export function createAuthSession({
       data = await readProfile(userId);
     } catch (error) {
       if (state.session?.user.id !== userId) return;
-      // A profile already shown stays: only a User with none is told the read failed.
-      if (!state.profile) set({ profileError: error as Error });
+      const profileShown = state.profile !== null;
+      if (!profileShown) set({ profileError: error as Error });
       return;
     }
     if (state.session?.user.id !== userId) return;
@@ -179,9 +179,11 @@ export function createAuthSession({
     async updateProfile(patch) {
       const userId = state.session?.user.id;
       if (!userId) return;
-      if (state.profile) set({ profile: { ...state.profile, ...patch } });
+      const saved = state.profile;
+      if (saved) set({ profile: { ...saved, ...patch } });
       const { error } = await client.from('profiles').update(patch).eq('id', userId);
       if (error) {
+        if (state.session?.user.id === userId) set({ profile: saved });
         await fetchProfile(userId);
         throw error;
       }

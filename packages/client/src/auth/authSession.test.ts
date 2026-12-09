@@ -269,6 +269,21 @@ describe('createAuthSession', () => {
     expect(auth.getState().profile?.theme_preference).toBe('system');
   });
 
+  it('rolls a refused profile change back even when the profile cannot be read again', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+    backend.refuseUpdates = 403;
+    backend.failReads = 3;
+
+    await expect(auth.updateProfile({ theme_preference: 'dark' })).rejects.toMatchObject({
+      message: 'refused',
+    });
+
+    expect(auth.getState().profile?.theme_preference).toBe('system');
+  });
+
   it('keeps the cached lists of the User already signed in on the device', async () => {
     serve({ profiles: new Map([['u1', profileOf('u1')]]) });
     const { auth, queryClient, dropPersistedCache } = start('u1');
