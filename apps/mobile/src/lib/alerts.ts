@@ -34,6 +34,11 @@ export function alertMarkFailed(error: unknown) {
   Alert.alert('Épisode non marqué', entryErrorMessage(error));
 }
 
+/** A Status change from Home's Movie check did not land. */
+export function alertStatusNotSaved(error: unknown) {
+  Alert.alert('Statut non enregistré', entryErrorMessage(error));
+}
+
 /** A Track did not land: one alert naming the title, with the reason. Search's Track and its
  *  Undo after Untrack both report through it; the global alert stays quiet (useTrack). */
 export function alertTrackFailed(title: string, error: unknown) {

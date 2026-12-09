@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
@@ -25,8 +25,8 @@ import {
   type HomeRow,
   type MediaType,
 } from '@watchline/domain';
+import { completeMovieFromCheck } from '@/features/watch/movieCheck';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { entryErrorMessage } from '@/lib/i18n';
 import {
   watchKeys,
   useEntryMutations,
@@ -101,13 +101,6 @@ export default function Timeline() {
     });
   };
 
-  const completeMovie = async (mediaId: string, title: string) => {
-    try {
-      rating.offer(await setStatus({ mediaId, status: 'completed' }), title);
-    } catch (e) {
-      Alert.alert('Statut non enregistré', entryErrorMessage(e));
-    }
-  };
   /** The row's check: Mark its Next Episode, or set its Movie Completed. */
   const onMarkOf = (row: HomeRow) => {
     const { episode } = row;
@@ -117,7 +110,13 @@ export default function Timeline() {
           .then((change) => rating.offer(change, row.title))
           .catch(alertMarkFailed);
     }
-    return row.check === 'movie' ? () => void completeMovie(row.mediaId, row.title) : undefined;
+    if (row.check !== 'movie') return undefined;
+    // The check fills on tap; this promise rejects on a refusal, so it un-fills.
+    return () =>
+      completeMovieFromCheck(
+        () => setStatus({ mediaId: row.mediaId, status: 'completed' }),
+        (change) => rating.offer(change, row.title),
+      );
   };
   const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
