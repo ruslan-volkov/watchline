@@ -205,6 +205,7 @@ export default function Timeline() {
               calendarItems.length > 0 ? (
                 <UpcomingCalendar
                   items={calendarItems}
+                  today={today}
                   onOpen={openMedia}
                   screenPadding={spacing.screenPadding}
                   scrollRef={scrollRef}
