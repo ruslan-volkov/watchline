@@ -216,43 +216,35 @@ logs.
 
 `0045_media_copy_in_english.sql` adds the English beside the French in the Catalogue copy
 (ADR 0012). The English comes only from TMDB, so the copies written before it are filled by a
-re-sync: `0045` marks each copy with no English as never synced (`synced_at` null). The
-workflow deploys the new `sync-media` right after pushing `0045`, in the same job. Then:
+re-sync, and that needs no one: the nightly run (02:00 UTC) refreshes every tracked copy with no
+English (`0046`), those first, and any other copy is refreshed the next time someone opens its
+details. A run cut short by the function's time limit leaves the rest to the next night.
 
-1. Wait for the next nightly run (02:00 UTC), or start one by hand in the SQL editor, with the
-   same Vault secrets the schedule reads:
+One reason not to wait for the night: `0045` marks each copy with no English as never synced,
+and until a Series' copy is refreshed, Completed by hand and Marking a whole Season refuse it
+(`not_synced`). After the deploy, start one run by hand in each project's SQL editor, with the
+same Vault secrets the schedule reads:
 
-   ```sql
-   select net.http_post(
-     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
-            || '/functions/v1/sync-media',
-     headers := jsonb_build_object(
-       'Content-Type', 'application/json',
-       'x-cron-secret',
-       (select decrypted_secret from vault.decrypted_secrets where name = 'digest_cron_secret')),
-     body := '{"cadence": "nightly"}'::jsonb,
-     timeout_milliseconds := 150000);
-   ```
+```sql
+select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
+         || '/functions/v1/sync-media',
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'x-cron-secret',
+    (select decrypted_secret from vault.decrypted_secrets where name = 'digest_cron_secret')),
+  body := '{"cadence": "nightly"}'::jsonb,
+  timeout_milliseconds := 150000);
+```
 
-   A run refreshes the copies marked never synced first. Its summary
-   (`{ cadence, due, refreshed, failed }`) is in `net._http_response` and the function's logs.
-2. Check what is left. Only Media someone tracks are refreshed by the schedule; any other
-   copy is refreshed the next time someone opens its details.
+Its summary (`{ cadence, due, refreshed, failed }`) is in `net._http_response` and the
+function's logs. To see what is left, the tracked copies with no English:
 
-   ```sql
-   select count(*) from public.media m
-    where m.title_en is null
-      and exists (select 1 from public.watch_entries w where w.media_id = m.id);
-   ```
-
-   Start another run while it isn't 0 and the last run's `refreshed` wasn't 0: a run stops
-   at the function's time limit, and each Media now costs two TMDB calls per page.
-3. If the count stops going down with copies that have a `synced_at` (an old `sync-media`
-   synced them between the push and the deploy), mark them again and go back to step 1:
-   `update public.media set synced_at = null where title_en is null;` Nothing else on the
-   row changes, and no trigger is on `media`.
-
-Do it on staging first, then on production after the approval.
+```sql
+select count(*) from public.media m
+ where m.title_en is null
+   and exists (select 1 from public.watch_entries w where w.media_id = m.id);
+```
 
 ## Guest cleanup
 

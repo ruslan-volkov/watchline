@@ -5,7 +5,7 @@
 -- sync-media does; entries and Marks are inserted as the owner.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -229,14 +229,25 @@ insert into public.watch_entries (user_id, media_id, status)
    where title <> 'Personne'
   on conflict (user_id, media_id) do nothing;
 
+-- Every copy above was synced since the English (0045), which sync-media always fills.
+-- Except one: a Movie already out, synced with no English, as the old sync-media wrote it.
+update public.media set title_en = title where synced_at is not null;
+set local role service_role;
+select public.apply_media_snapshot(
+  '{"tmdb_id": 100011, "media_type": "movie", "title": "Sans anglais", "release_date": "2026-10-01"}');
+reset role;
+insert into public.watch_entries (user_id, media_id, status)
+  select '00000000-0000-0000-0000-00000000000b', id, 'plan_to_watch' from public.media
+   where tmdb_id = 100011;
+
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 set local role service_role;
 select is(
   array(select m.title from public.due_media('nightly') d(id) join public.media m on m.id = d.id
          order by m.title),
   array['Ancien film', 'Ancienne série', 'Aujourd''hui', 'Comète', 'Les Veilleurs',
-        'Projet sans titre', 'Sans Run', 'Signal'],
-  'nightly: tracked Unreleased or Running Series, Movies not out yet or undated, and anything never synced');
+        'Projet sans titre', 'Sans anglais', 'Sans Run', 'Signal'],
+  'nightly: tracked Unreleased or Running Series, Movies not out yet or undated, anything never synced, and any copy with no English');
 select is(
   array(select m.title from public.due_media('weekly') d(id) join public.media m on m.id = d.id
          order by m.title),
@@ -255,6 +266,17 @@ select is(
      select m.title from public.due_media('nightly') with ordinality as d(id, n)
        join public.media m on m.id = d.id order by d.n limit 2) first_two),
   array['Ancien film', 'Ancienne série'], 'Media never synced come first');
+select is(
+  (select m.title from public.due_media('nightly') with ordinality as d(id, n)
+     join public.media m on m.id = d.id order by d.n offset 2 limit 1),
+  'Sans anglais', 'then the copies with no English, before the ones only changing');
+select public.apply_media_snapshot(
+  '{"tmdb_id": 100011, "media_type": "movie", "title": "Sans anglais", "title_en": "No English",
+    "release_date": "2026-10-01"}');
+select is(
+  (select count(*)::int from public.due_media('nightly') d(id)
+     join public.media m on m.id = d.id where m.tmdb_id = 100011),
+  0, 'once refreshed with its English, a Movie already out is no longer due');
 select throws_ok($$ select public.due_media('hourly') $$, 'P0001', 'bad_cadence',
   'an unknown cadence is refused');
 reset role;
