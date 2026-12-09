@@ -36,8 +36,7 @@ export function whereTo({
   area,
 }: GuardInput): Destination {
   if (initializing) return 'wait';
-  if (session && !profile && profileError) return 'error';
-  if (session && !profile) return 'wait';
+  if (session && !profile) return profileError ? 'error' : 'wait';
   if (!session || !profile) return area === 'auth' || area === 'onboarding' ? 'stay' : 'signIn';
   if (!profile.username) return area === 'onboarding' ? 'stay' : 'onboarding';
   return area === 'app' ? 'stay' : 'app';
