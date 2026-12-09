@@ -78,9 +78,12 @@ describe('functionHashFrom', () => {
     expect(functionHashFrom(list)).toBe(hash);
   });
 
-  it('is missing when the list has no CRON_SECRET, or is not a list', () => {
+  it('is missing when the list has no CRON_SECRET', () => {
     expect(functionHashFrom([{ name: 'TMDB_ACCESS_TOKEN', value: other }])).toBeUndefined();
-    expect(functionHashFrom({ message: 'Unauthorized' })).toBeUndefined();
+  });
+
+  it('rejects output that is not a list, rather than reading it as a missing CRON_SECRET', () => {
+    expect(() => functionHashFrom({ message: 'Unauthorized' })).toThrow('not a list');
   });
 });
 
@@ -91,7 +94,10 @@ describe('databaseHashFrom', () => {
 
   it('is missing when the query returns no row', () => {
     expect(databaseHashFrom([])).toBeUndefined();
-    expect(databaseHashFrom({ message: 'error' })).toBeUndefined();
+  });
+
+  it('rejects an answer that is not a list of rows, rather than reading it as a missing secret', () => {
+    expect(() => databaseHashFrom({ message: 'error' })).toThrow('not a list');
   });
 });
 

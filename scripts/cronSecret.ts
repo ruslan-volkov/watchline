@@ -54,10 +54,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** Output that is not a list. Its message holds none of that output, so it is safe to print. */
+export class NotAListError extends Error {}
+
+function asList(value: unknown, what: string): unknown[] {
+  if (!Array.isArray(value)) throw new NotAListError(`${what} is not a list.`);
+  return value;
+}
+
 /** The CRON_SECRET entry of `supabase secrets list -o json`, whose value is already a SHA-256. */
 export function functionHashFrom(secretsList: unknown): string | undefined {
-  if (!Array.isArray(secretsList)) return undefined;
-  const entry = secretsList.find((secret) => isRecord(secret) && secret.name === 'CRON_SECRET');
+  const entry = asList(secretsList, 'The output of supabase secrets list').find(
+    (secret) => isRecord(secret) && secret.name === 'CRON_SECRET',
+  );
   return isRecord(entry) && typeof entry.value === 'string' ? entry.value : undefined;
 }
 
@@ -67,7 +76,6 @@ export const databaseHashQuery =
 
 /** The hash from the rows `databaseHashQuery` returns. */
 export function databaseHashFrom(rows: unknown): string | undefined {
-  if (!Array.isArray(rows)) return undefined;
-  const [row] = rows;
+  const [row] = asList(rows, 'The answer to the Vault query');
   return isRecord(row) && typeof row.hash === 'string' ? row.hash : undefined;
 }

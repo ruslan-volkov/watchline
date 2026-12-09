@@ -13,6 +13,7 @@ import {
   databaseHashFrom,
   databaseHashQuery,
   functionHashFrom,
+  NotAListError,
   type Project,
 } from './cronSecret';
 
@@ -51,13 +52,15 @@ async function hostedDatabaseHash(ref: string, token: string): Promise<string | 
   if (!response.ok) {
     throw new CheckError(`The Management API query endpoint answered ${response.status}.`);
   }
+  let rows: unknown;
   try {
-    return databaseHashFrom(await response.json());
+    rows = await response.json();
   } catch {
     throw new CheckError(
       "The Management API query endpoint answered with something that isn't JSON.",
     );
   }
+  return databaseHashFrom(rows);
 }
 
 async function hostedHashes(ref: string): Promise<CronSecretHashes> {
@@ -119,7 +122,10 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  const message = error instanceof CheckError ? error.message : 'The check failed unexpectedly.';
+  const message =
+    error instanceof CheckError || error instanceof NotAListError
+      ? error.message
+      : 'The check failed unexpectedly.';
   console.log(`::error::Comparing CRON_SECRET with digest_cron_secret: ${message}`);
   process.exit(1);
 });
