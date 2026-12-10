@@ -20,6 +20,7 @@ import {
 } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
+import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
 import { track } from '@/lib/analytics';
@@ -389,6 +390,7 @@ export default function Profile() {
           onPress={() => void signOut()}
           style={{ marginTop: 16 }}
         />
+        <DeleteAccountButton />
       </ScrollView>
     </Screen>
   );

@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMediaDetails } from '@watchline/client';
+import { useMediaDetails, useNow } from '@watchline/client';
 import { numberedSeasons } from '@watchline/domain';
 import { EntryPanel } from './EntryPanel';
 import { MediaHeader } from './MediaHeader';
@@ -19,7 +18,7 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   const { t } = useTranslation();
   const details = useMediaDetails(ref);
   const page = useMediaPage(ref);
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const { entry } = page.media;
 
   if (details.isPending) {

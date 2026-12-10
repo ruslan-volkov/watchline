@@ -1,4 +1,10 @@
-import { type CopyEpisode, type CopySeason, numberedSeasons, specials } from '@watchline/domain';
+import {
+  type CopyEpisode,
+  type CopySeason,
+  numberedSeasons,
+  seasonSections,
+  specials,
+} from '@watchline/domain';
 
 const ep = (s: number, e: number): CopyEpisode => ({
   seasonNumber: s,
@@ -35,5 +41,27 @@ describe('numberedSeasons: the Seasons the detail screen counts', () => {
   it('leaves the Specials out', () => {
     const given = copy(season(0, [ep(0, 1)]), season(1, [ep(1, 1)]), season(2, [ep(2, 1)]));
     expect(numberedSeasons(given).map((s) => s.seasonNumber)).toEqual([1, 2]);
+  });
+});
+
+describe('seasonSections: the sections a Series’ details page lists', () => {
+  const shown = (given: Parameters<typeof seasonSections>[0]) =>
+    seasonSections(given).map((s) => s.seasonNumber);
+
+  it('lists the Specials after the numbered Seasons', () => {
+    expect(
+      shown(copy(season(0, [ep(0, 1)]), season(1, [ep(1, 1)]), season(2, [ep(2, 1)]))),
+    ).toEqual([1, 2, 0]);
+  });
+
+  it.each([
+    ['the copy lists no Specials', copy(season(1, [ep(1, 1)]))],
+    ['the copy lists a Season 0 with no Episode', copy(season(0, []), season(1, [ep(1, 1)]))],
+  ])('lists no Specials when %s', (_case, given) => {
+    expect(shown(given)).toEqual([1]);
+  });
+
+  it('lists nothing before the copy has loaded', () => {
+    expect(shown(null)).toEqual([]);
   });
 });

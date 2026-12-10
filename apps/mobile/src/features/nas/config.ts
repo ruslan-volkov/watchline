@@ -67,3 +67,8 @@ export async function clearArrConfig(service: ArrService): Promise<void> {
     AsyncStorage.removeItem(settingsKey(service)),
   ]);
 }
+
+/** Forgets every service on this device, API keys included. */
+export async function clearNasConfig(): Promise<void> {
+  await Promise.all(SERVICES.map(clearArrConfig));
+}

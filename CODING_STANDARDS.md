@@ -82,7 +82,7 @@ limit or `.range()`.
 
 If another row references it, or a person has a link to it, do not delete
 it. Mark it deleted and filter it out on read. The exceptions are the ones
-the glossary says are erased: **Remove** and **Delete Account**.
+the glossary says are erased: **Untrack** and **Delete Account**.
 
 ## Enumerations live in the schema
 

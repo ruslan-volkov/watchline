@@ -6,8 +6,9 @@ import { episodeCheck, seasonCheck } from './marks';
 import type { MediaPageState } from './useMediaPage';
 
 /**
- * One Season of a Series: its header, with how many of its Aired Episodes are Marked and a
- * check that Marks or Unmarks them all, and when open its Episodes with their Air Dates.
+ * One Season of a Series, or its Specials under their shared title: its header, with how
+ * many of its Aired Episodes are Marked and a check that Marks or Unmarks them all, and when
+ * open its Episodes with their Air Dates.
  */
 export function SeasonSection({
   season,
@@ -31,6 +32,7 @@ export function SeasonSection({
   const check = seasonCheck({ watched, aired: aired.length });
   const isAired = (episode: CopyEpisode) => progress?.isAired(episode) ?? false;
   const panelId = `season-${season.seasonNumber}`;
+  const name = season.isSpecial ? shared('season.specials') : season.name;
 
   return (
     <li className="border-b border-border py-sm">
@@ -45,7 +47,7 @@ export function SeasonSection({
           <span aria-hidden="true" className="w-4 shrink-0 text-textMeta">
             {open ? '▾' : '▸'}
           </span>
-          <span className="truncate font-bold text-textPrimary">{season.name}</span>
+          <span className="truncate font-bold text-textPrimary">{name}</span>
         </button>
         <span className="shrink-0 text-sm font-semibold text-textMeta">
           {shared('progress.counts', { watched, total: aired.length })}
@@ -61,9 +63,11 @@ export function SeasonSection({
               if (check.action) page.tapSeason(season.seasonNumber, check.action);
             }}
             aria-label={
-              check.action === 'mark'
-                ? t('series.markSeason', { season: season.name })
-                : t('series.unmarkSeason', { season: season.name })
+              season.isSpecial
+                ? t(check.action === 'mark' ? 'series.markSpecials' : 'series.unmarkSpecials')
+                : t(check.action === 'mark' ? 'series.markSeason' : 'series.unmarkSeason', {
+                    season: name,
+                  })
             }
             className="size-5 shrink-0 accent-accent"
           />

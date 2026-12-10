@@ -1,12 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CardRow } from '@/components/CardRow';
 import { useTheme } from '@/contexts/ThemeContext';
-import { nudgeBlock } from '../../../../../supabase/functions/recommend-media/rules';
 import type { RecommendationItem } from '@watchline/domain';
+import { useNudgeBlock } from './useNudgeBlock';
 
 interface Props {
   item: RecommendationItem;
+  /** Add to Watchlist is pending: « Ajouter à ma liste » spins and ignores taps. */
+  adding: boolean;
   onOpen: () => void;
   onAdd: () => void;
   onDismiss: () => void;
@@ -17,35 +19,41 @@ function Pill({
   label,
   onPress,
   primary,
+  pending = false,
 }: {
   label: string;
   onPress: () => void;
   primary?: boolean;
+  /** Shows a spinner over the label, which keeps the pill's width, and ignores taps. */
+  pending?: boolean;
 }) {
   const { colors } = useTheme();
+  const color = primary ? colors.accentText : colors.textPrimary;
   return (
     <Pressable
       onPress={onPress}
+      disabled={pending}
       hitSlop={6}
       style={[styles.pill, { backgroundColor: primary ? colors.accent : colors.surfaceAlt }]}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: pending, busy: pending }}
     >
-      <Text style={[styles.pillText, { color: primary ? colors.accentText : colors.textPrimary }]}>
-        {label}
-      </Text>
+      <Text style={[styles.pillText, { color, opacity: pending ? 0 : 1 }]}>{label}</Text>
+      {pending ? <ActivityIndicator color={color} size="small" style={styles.spinner} /> : null}
     </Pressable>
   );
 }
 
 /** One recommendation, sent or received. The arrow and "De / À" carry the direction;
  *  the accent is kept for what's new, so it keeps meaning "this needs you". */
-export function RecommendationRow({ item, onOpen, onAdd, onDismiss, onNudge }: Props) {
+export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNudge }: Props) {
   const { colors } = useTheme();
   const { rec, direction, other, unseen, inMyList } = item;
   const name = other?.username ? `@${other.username}` : 'Un ami';
   const kind = rec.media.media_type === 'tv' ? 'Série' : 'Film';
   const subtitle = direction === 'received' ? `↙ De ${name} · ${kind}` : `↗ À ${name} · ${kind}`;
-  const blocked = nudgeBlock(rec, Date.now());
+  const blocked = useNudgeBlock(rec);
 
   return (
     <CardRow
@@ -76,7 +84,7 @@ export function RecommendationRow({ item, onOpen, onAdd, onDismiss, onNudge }: P
               <Text style={[styles.status, { color: colors.textMeta }]}>Dans ta liste</Text>
             ) : (
               <View style={styles.actions}>
-                <Pill label="Ajouter à ma liste" onPress={onAdd} primary />
+                <Pill label="Ajouter à ma liste" onPress={onAdd} primary pending={adding} />
                 <Pill label="Pas pour moi" onPress={onDismiss} />
               </View>
             )
@@ -112,4 +120,5 @@ const styles = StyleSheet.create({
   status: { fontSize: 13, fontWeight: '600' },
   pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   pillText: { fontSize: 13, fontWeight: '700' },
+  spinner: StyleSheet.absoluteFill,
 });

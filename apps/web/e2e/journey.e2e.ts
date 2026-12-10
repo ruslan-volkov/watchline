@@ -11,11 +11,12 @@ async function expectNoSidewaysScroll(page: Page) {
 }
 
 /**
- * The critical web path: sign in, search, open a Series, Track it, Mark with a Cascade,
- * reload, and the Marks and the Status are still there. The Series is « Marée haute » of
- * the Catalogue's fixtures (supabase/functions/sync-media/fixtures.ts), read in English.
+ * The critical web path: sign in, search, open a Series, Track it, Mark with a Cascade, Mark
+ * a Special, reload, and the Marks and the Status are still there. The Series is « Marée
+ * haute » of the Catalogue's fixtures (supabase/functions/sync-media/fixtures.ts), read in
+ * English.
  */
-test('sign in, search, Track a Series and Mark with a Cascade, then reload', async ({
+test('sign in, search, Track a Series, Mark with a Cascade and a Special, then reload', async ({
   page,
   request,
 }, testInfo) => {
@@ -51,6 +52,17 @@ test('sign in, search, Track a Series and Mark with a Cascade, then reload', asy
   await expect(page.getByText('Next: S1E4')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
+  // The Specials come after the numbered Seasons, closed, and the Season count leaves them out.
+  await expect(page.getByText(/2 seasons/)).toBeVisible();
+  const specials = page.getByRole('button', { name: 'Specials', exact: true });
+  await expect(specials).toHaveAttribute('aria-expanded', 'false');
+  await specials.click();
+  await page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ }).click();
+  await expect(page.getByRole('checkbox', { name: 'Unmark the specials' })).toBeChecked();
+  await expect(cascade).toBeHidden();
+  await expect(page.getByText('Next: S1E4')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
   await page.reload();
 
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
@@ -63,4 +75,6 @@ test('sign in, search, Track a Series and Mark with a Cascade, then reload', asy
   }
   await expect(page.getByRole('checkbox', { name: /^4\. Slack Water/ })).not.toBeChecked();
   await expect(page.getByText('Next: S1E4')).toBeVisible();
+  await page.getByRole('button', { name: 'Specials', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ })).toBeChecked();
 });

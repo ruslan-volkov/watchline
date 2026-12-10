@@ -166,9 +166,9 @@ describe('groupTimeline: the undated shelf', () => {
   });
 });
 
-describe('groupTimeline: the calendar', () => {
+describe('groupTimeline: the Timeline by month', () => {
   it('holds every dated item at its date, past and future, with its wording', () => {
-    const { calendar } = groupTimeline(
+    const { byMonth } = groupTimeline(
       [
         movie('Vieux film', '2025-03-01'),
         episode('Série en retard', '2026-10-01', 1, 2),
@@ -178,7 +178,7 @@ describe('groupTimeline: the calendar', () => {
       ],
       TODAY,
     );
-    expect(calendar.map((c) => `${c.date} ${c.title}: ${c.subtitle}`)).toEqual([
+    expect(byMonth.map((c) => `${c.date} ${c.title}: ${c.subtitle}`)).toEqual([
       '2025-03-01 Vieux film: Film',
       '2026-10-01 Série en retard: S1E2',
       '2026-12-15 Épisode du jour: S3E4',
@@ -188,7 +188,7 @@ describe('groupTimeline: the calendar', () => {
   });
 
   it('leaves out undated items', () => {
-    const { calendar } = groupTimeline(
+    const { byMonth } = groupTimeline(
       [
         movie('Film', null),
         premiere('Série', null),
@@ -197,6 +197,6 @@ describe('groupTimeline: the calendar', () => {
       ],
       TODAY,
     );
-    expect(calendar).toEqual([]);
+    expect(byMonth).toEqual([]);
   });
 });

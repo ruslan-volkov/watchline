@@ -17,7 +17,11 @@ name: Sign up, pick a username, add a title to the watchlist
     point: 92%,19%
 # The button's label ends with the chevron icon's glyph, hence the wildcard.
 - tapOn: À voir.*
-- assertVisible: .*Retirer de mon suivi.*
+# The sheet closes at once and the "+" turns into a spinner, too short-lived to assert:
+# wait for the end state, the Status badge.
+- extendedWaitUntil:
+    visible: .*Retirer de mon suivi.*
+    timeout: 15000
 
 # The title now shows up in the watchlist tab.
 - tapOn: Annuler

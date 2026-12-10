@@ -28,13 +28,13 @@ const MONTHS_FULL = [
   'Décembre',
 ];
 
-/** "Juillet 2026" from an ISO date, for calendar month headers. */
+/** "Juillet 2026" from an ISO date, for the Timeline by month's month headers. */
 export function monthYearLabel(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00`);
   return `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** "12 juil." — compact day + month, for calendar date pills. */
+/** "12 juil." — compact day + month, for the Timeline by month's date pills. */
 export function dayMonthLabel(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00`);
   return `${d.getDate()} ${MONTHS_FR[d.getMonth()]}`;

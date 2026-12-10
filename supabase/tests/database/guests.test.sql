@@ -5,7 +5,7 @@
 -- here, run as the Guest below.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(47);
+select plan(49);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -226,6 +226,13 @@ select is_empty(
       where user_id = '00000000-0000-0000-0000-00000000000b'
         and friend_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
   'a Guest cannot decline a Friend Request');
+select throws_ok(
+  $$ select * from public.send_friend_request('00000000-0000-0000-0000-00000000000c') $$,
+  '42501', null, 'a Guest cannot send a Friend Request through send_friend_request');
+-- bob's request to the Guest is pending: sending back would Accept it for a User.
+select throws_ok(
+  $$ select * from public.send_friend_request('00000000-0000-0000-0000-00000000000b') $$,
+  '42501', null, 'a Guest cannot Accept a Friend Request by sending one back');
 reset role;
 
 select is(

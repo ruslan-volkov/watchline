@@ -9,7 +9,9 @@ import {
   nudgeRecommendation,
   sendRecommendation,
 } from './api';
+import { addToWatchlist } from './addToWatchlist';
 import { recommendationKeys } from './recommendationKeys';
+import { callerReportsFailures } from '../watch/mutationFailures';
 import { useTrack } from '../watch/useTrack';
 import { useAnalytics, useClient } from '../clientContext';
 import { type MediaSummary, mediaSummary, type RecommendationItem } from '@watchline/domain';
@@ -57,13 +59,18 @@ export function useRecommendationMutations() {
     },
   });
 
+  /** Add to Watchlist. Its caller reports every failure with one alert naming the title,
+   *  so neither this nor its inner Track raises the global one (`callerReportsFailures`). */
   const addToList = useMutation({
-    mutationFn: async (item: RecommendationItem) => {
-      // A Media already tracked keeps its Status.
-      await add({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' });
-      await markAdded(client, item.rec.id);
-    },
-    onSuccess: invalidate,
+    meta: callerReportsFailures,
+    mutationFn: (item: RecommendationItem) =>
+      addToWatchlist({
+        // A Media already tracked keeps its Status.
+        track: () => add({ summary: mediaSummary(item.rec.media), status: 'plan_to_watch' }),
+        markAdded: () => markAdded(client, item.rec.id),
+      }),
+    // Also after AddedButNotMarked: the Track landed, so the feed is read again.
+    onSettled: () => void invalidate(),
   });
 
   const dismiss = useMutation({

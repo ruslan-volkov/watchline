@@ -48,9 +48,15 @@ if (!CRON_SECRET) console.log('sync-media: no CRON_SECRET, scheduled runs are re
  *   200 `{ cadence, due, refreshed, failed: [{ mediaId, error }] }`.
  * - Everything else needs a signed-in user's token.
  *
- * Body: `{ ref: { mediaType, tmdbId } | mediaId, maxAgeHours }`. A copy younger than
- * maxAgeHours is returned without asking the Catalogue; a missing copy is infinitely old.
- * Answers 200 `{ mediaId, syncedAt, refreshed, error }`, where `error` says why a refresh
+ * Body: `{ ref: { mediaType, tmdbId } | mediaId }` with exactly one of:
+ * - `maxAgeHours`: a copy younger than that is returned without asking the Catalogue; a
+ *   missing copy is infinitely old.
+ * - `anyCopy: true`: any existing copy is returned however old, without asking the
+ *   Catalogue; only a missing copy is fetched.
+ * Anything else is 400 `bad_request`.
+ *
+ * Answers 200 `{ mediaId, syncedAt, refreshed, error, media }`. `media` is the stored copy
+ * after this sync: the whole `media` row, with its column names. `error` says why a refresh
  * failed while an older copy is still returned. With no copy to fall back on, 404
  * (`not_found`) or 502 (`unavailable`), and the caller must not create an entry.
  */

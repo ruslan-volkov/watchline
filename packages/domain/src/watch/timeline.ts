@@ -66,11 +66,11 @@ export interface GroupedTimeline {
   /** Not dated yet: « Pas encore daté ». */
   undated: HomeRow[];
   /** Every dated item at its date, past and future, by date. */
-  calendar: CalendarItem[];
+  byMonth: ByMonthItem[];
 }
 
-/** A title on the calendar, at its date. */
-export interface CalendarItem {
+/** A title in the Timeline by month, at its date. */
+export interface ByMonthItem {
   key: string;
   date: string;
   seed: string;
@@ -112,28 +112,28 @@ const row = (item: TimelineItem, key: string, subtitle: string, today: string): 
 interface Subtitles {
   undated: string;
   catchUp: string;
-  calendar: string;
+  byMonth: string;
 }
 
 const SUBTITLES: Record<TimelineItemKind, (episode: TimelineItem['episode']) => Subtitles> = {
   release: () => ({
     undated: 'Film · sortie non datée',
     catchUp: 'Sorti · à voir',
-    calendar: 'Film',
+    byMonth: 'Film',
   }),
   premiere: () => ({
     undated: 'Série · sortie non datée',
     catchUp: 'Dispo · à commencer',
-    calendar: 'Série',
+    byMonth: 'Série',
   }),
   episode: (episode) =>
     episode
       ? {
           undated: `${label(episode)} · date non annoncée`,
           catchUp: `${label(episode)} · ${episode.title}`,
-          calendar: label(episode),
+          byMonth: label(episode),
         }
-      : { undated: 'À jour · suite non datée', catchUp: '', calendar: '' },
+      : { undated: 'À jour · suite non datée', catchUp: '', byMonth: '' },
 };
 
 const subtitles = (item: TimelineItem) => SUBTITLES[item.kind](item.episode);
@@ -144,14 +144,14 @@ const byDateThenTitle = (a: { date: string | null; title: string }, b: typeof a)
 /**
  * Splits the Timeline items (timeline_items()) on `today` (YYYY-MM-DD): the Timeline's
  * proximity groups, Catch-up for what came out more than RECENT_WINDOW_DAYS ago, the
- * undated shelf, and the calendar (every dated item, past and future).
+ * undated shelf, and the Timeline by month (every dated item, past and future).
  */
 export function groupTimeline(items: readonly TimelineItem[], today: string): GroupedTimeline {
   const now = new Date(`${today}T00:00:00`);
   const groups = new Map<string, TimelineRow[]>();
   const catchUp: HomeRow[] = [];
   const undated: HomeRow[] = [];
-  const calendar: CalendarItem[] = [];
+  const byMonth: ByMonthItem[] = [];
 
   for (const item of [...items].sort(byDateThenTitle)) {
     const { date } = item;
@@ -159,13 +159,13 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
       undated.push(row(item, `u-${item.entryId}`, subtitles(item).undated, today));
       continue;
     }
-    calendar.push({
+    byMonth.push({
       key: `k-${item.entryId}`,
       date,
       seed: `${item.tmdbId}`,
       title: item.title,
       posterPath: item.posterPath,
-      subtitle: subtitles(item).calendar,
+      subtitle: subtitles(item).byMonth,
       tmdbId: item.tmdbId,
       mediaType: item.mediaType,
     });
@@ -188,5 +188,5 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
   const timeline = [...groups.entries()].sort(
     (a, b) => bucketRank(a[0]) - bucketRank(b[0]) || a[1][0].date.localeCompare(b[1][0].date),
   );
-  return { timeline, catchUp, undated, calendar };
+  return { timeline, catchUp, undated, byMonth };
 }
