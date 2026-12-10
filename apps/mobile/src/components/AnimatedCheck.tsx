@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** Circular "mark watched" check with a green fill confirmation. Shared by the
- *  home backlog-style rows and the watchlist "En cours" rows.
+ *  home Catch-up rows and the watchlist "En cours" rows.
  *
  *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
  *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check.
