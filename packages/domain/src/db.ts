@@ -197,6 +197,38 @@ export type Database = {
         }
         Relationships: []
       }
+      nas_settings: {
+        Row: {
+          quality_profile_id: number | null
+          root_folder_path: string | null
+          service: Database["public"]["Enums"]["arr_service"]
+          url: string
+          user_id: string
+        }
+        Insert: {
+          quality_profile_id?: number | null
+          root_folder_path?: string | null
+          service: Database["public"]["Enums"]["arr_service"]
+          url: string
+          user_id: string
+        }
+        Update: {
+          quality_profile_id?: number | null
+          root_folder_path?: string | null
+          service?: Database["public"]["Enums"]["arr_service"]
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nas_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nas_webhook_tokens: {
         Row: {
           created_at: string
@@ -673,6 +705,7 @@ export type Database = {
     }
     Enums: {
       app_language: "fr" | "en"
+      arr_service: "radarr" | "sonarr"
       density_pref: "comfortable" | "compact"
       friend_request_outcome: "sent" | "accepted"
       friendship_status: "pending" | "accepted"
@@ -817,6 +850,7 @@ export const Constants = {
   public: {
     Enums: {
       app_language: ["fr", "en"],
+      arr_service: ["radarr", "sonarr"],
       density_pref: ["comfortable", "compact"],
       friend_request_outcome: ["sent", "accepted"],
       friendship_status: ["pending", "accepted"],

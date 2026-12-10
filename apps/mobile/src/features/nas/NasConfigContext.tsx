@@ -1,23 +1,43 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { type ArrConfig, type ArrService, type NasConfig, nasKeys } from '@watchline/client';
-import { clearArrConfig, clearNasConfig, loadNasConfig, saveArrConfig } from './config';
+import {
+  type ArrConfig,
+  type ArrService,
+  type NasConfig,
+  type NasSettings,
+  nasKeys,
+  useAuth,
+  useNasSettings,
+} from '@watchline/client';
+import {
+  clearArrConfig,
+  forgetNasOnDevice,
+  loadNasSetup,
+  type NasSettingsStore,
+  type NasSetup,
+  saveArrConfig,
+} from './config';
 
-// Read once at the root so every screen sees the same config. Deliberately not
-// React Query: its cache is persisted in clear, and this holds the API keys.
+// Read once per signed-in User at the root so every screen sees the same config. Deliberately
+// not React Query: its cache is persisted in clear, and this holds the API keys.
 interface NasConfigValue {
+  /** What the User has set up, synced across their devices. */
+  settings: NasSettings;
+  /** The services this device can call: their settings with this device's API key. */
   config: NasConfig;
-  /** False until the stored config has been read. */
+  /** False until the User's setup has been read. */
   loaded: boolean;
   save: (service: ArrService, config: ArrConfig) => Promise<void>;
   clear: (service: ArrService) => Promise<void>;
-  /** Forgets every service on this device, as after a Delete Account. */
+  /** Forgets every API key on this device, as after a Delete Account. */
   forget: () => Promise<void>;
 }
 
+const noSetup: NasSetup = { settings: {}, config: {} };
+
 const NasConfigContext = createContext<NasConfigValue>({
-  config: {},
+  ...noSetup,
   loaded: false,
   save: async () => {},
   clear: async () => {},
@@ -25,49 +45,85 @@ const NasConfigContext = createContext<NasConfigValue>({
 });
 
 export function NasConfigProvider({ children }: { children: React.ReactNode }) {
-  const [config, setConfig] = useState<NasConfig>({});
+  const [setup, setSetup] = useState<NasSetup>(noSetup);
   const [loaded, setLoaded] = useState(false);
   const qc = useQueryClient();
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const api = useNasSettings();
+
+  const store = useMemo<NasSettingsStore | null>(
+    () =>
+      userId
+        ? {
+            fetch: () => api.fetch(userId),
+            save: (service, settings) => api.save(userId, service, settings),
+            remove: (service) => api.remove(userId, service),
+          }
+        : null,
+    [api, userId],
+  );
 
   useEffect(() => {
-    loadNasConfig()
-      .then(setConfig)
-      // Keychain unavailable: behave as "not configured" rather than crash.
+    let current = true;
+    setLoaded(false);
+    setSetup(noSetup);
+    if (!store) {
+      setLoaded(true);
+      return;
+    }
+    loadNasSetup(store)
+      .then((next) => {
+        if (current) setSetup(next);
+      })
+      // Offline or keychain unavailable: behave as "not configured" rather than crash.
       .catch(() => {})
-      .finally(() => setLoaded(true));
-  }, []);
+      .finally(() => {
+        if (current) setLoaded(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [store]);
 
   const save = useCallback(
     async (service: ArrService, next: ArrConfig) => {
-      await saveArrConfig(service, next);
-      setConfig((c) => ({ ...c, [service]: next }));
+      if (!store) throw new Error('not_signed_in');
+      await saveArrConfig(store, service, next);
+      const { apiKey: _apiKey, ...settings } = next;
+      setSetup((s) => ({
+        settings: { ...s.settings, [service]: settings },
+        config: { ...s.config, [service]: next },
+      }));
       // States read from the old address no longer apply.
       qc.removeQueries({ queryKey: nasKeys.all });
     },
-    [qc],
+    [qc, store],
   );
 
   const clear = useCallback(
     async (service: ArrService) => {
-      await clearArrConfig(service);
-      setConfig((c) => {
-        const { [service]: _removed, ...rest } = c;
-        return rest;
+      if (!store) throw new Error('not_signed_in');
+      await clearArrConfig(store, service);
+      setSetup((s) => {
+        const { [service]: _settings, ...settings } = s.settings;
+        const { [service]: _config, ...config } = s.config;
+        return { settings, config };
       });
       qc.removeQueries({ queryKey: nasKeys.all });
     },
-    [qc],
+    [qc, store],
   );
 
   const forget = useCallback(async () => {
-    await clearNasConfig();
-    setConfig({});
+    await forgetNasOnDevice();
+    setSetup(noSetup);
     qc.removeQueries({ queryKey: nasKeys.all });
   }, [qc]);
 
   const value = useMemo(
-    () => ({ config, loaded, save, clear, forget }),
-    [config, loaded, save, clear, forget],
+    () => ({ ...setup, loaded, save, clear, forget }),
+    [setup, loaded, save, clear, forget],
   );
   return <NasConfigContext.Provider value={value}>{children}</NasConfigContext.Provider>;
 }
