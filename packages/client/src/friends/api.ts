@@ -142,12 +142,19 @@ export async function fetchFriendActivity(
 /**
  * Each accepted Friend's latest Watching entry, at most one per Friend, for the « Regarde … »
  * line. friends_watching (0050) picks it in the database and names its columns as
- * fetchFriendActivity does (docs/adr/0011).
+ * fetchFriendActivity does (docs/adr/0011). One row per Friend still grows with the Friends
+ * list, so it is read in pages on `user_id`, unique in the answer.
  */
-export async function fetchFriendsWatching(client: Client): Promise<ActivityEntry[]> {
-  const { data, error } = await client.rpc('friends_watching');
-  if (error) throw error;
-  return data.map(({ tmdb_id, media_type, title, poster_path, ...entry }) => ({
+export async function fetchFriendsWatching(
+  client: Client,
+  pageSize = READ_PAGE_SIZE,
+): Promise<ActivityEntry[]> {
+  const rows = await readInPages(async (from, to) => {
+    const { data, error } = await client.rpc('friends_watching').order('user_id').range(from, to);
+    if (error) throw error;
+    return data;
+  }, pageSize);
+  return rows.map(({ tmdb_id, media_type, title, poster_path, ...entry }) => ({
     ...entry,
     media: { tmdb_id, media_type, title, poster_path },
   }));

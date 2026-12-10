@@ -53,6 +53,27 @@ describe('fetchFriendsWatching', () => {
     ]);
   });
 
+  it('reads every Friend when there are more than one page of them', async () => {
+    const rows = ['f3', 'f1', 'f5', 'f2', 'f4'].map((user_id) => ({
+      id: `e-${user_id}`,
+      user_id,
+      status: 'watching',
+      rating: null,
+      last_activity_at: '2026-02-01T10:00:00+00:00',
+      tmdb_id: 1,
+      media_type: 'tv',
+      title: user_id,
+      poster_path: null,
+    }));
+    const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
+
+    const entries = await fetchFriendsWatching(client, 2);
+
+    expect(entries.map((e) => e.user_id).sort()).toEqual(['f1', 'f2', 'f3', 'f4', 'f5']);
+    expect(requests).toHaveLength(3);
+    expect(requests[0].path).toContain('order=user_id');
+  });
+
   it('throws when the database refuses the read', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
