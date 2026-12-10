@@ -78,4 +78,18 @@ describe('nowWatchingCard', () => {
     expect(card.awaitingDate).toBe(false);
     expect(card.subtitle).toBe('Épisodes indisponibles');
   });
+
+  it.each([
+    ['its Season’s last unwatched Episode', marks([1, 1], [1, 2]), true],
+    ['its Season’s last, with a skipped one still unwatched', marks([1, 2]), false],
+    ['an Episode with more left in its Season', marks([1, 1]), false],
+    ['in a Season with Episodes not Aired yet', marks([1, 3]), false],
+    ['none: caught up', marks([2, 3]), false],
+  ])('Marking the Next Episode completes its Season when it is %s', (_c, given, completes) => {
+    expect(nowWatchingCard(twoSeasons, given, TODAY).nextEpisodeCompletesSeason).toBe(completes);
+  });
+
+  it('completes no Season before the Series is in the copy', () => {
+    expect(nowWatchingCard(null, marks([1, 1]), TODAY).nextEpisodeCompletesSeason).toBe(false);
+  });
 });
