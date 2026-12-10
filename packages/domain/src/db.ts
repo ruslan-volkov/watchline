@@ -439,8 +439,8 @@ export type Database = {
           id: string
           last_activity_at: string
           media_id: string
+          paused: boolean
           rating: number | null
-          snoozed: boolean
           started_at: string | null
           status: Database["public"]["Enums"]["watch_status"]
           updated_at: string
@@ -452,8 +452,8 @@ export type Database = {
           id?: string
           last_activity_at?: string
           media_id: string
+          paused?: boolean
           rating?: number | null
-          snoozed?: boolean
           started_at?: string | null
           status?: Database["public"]["Enums"]["watch_status"]
           updated_at?: string
@@ -465,8 +465,8 @@ export type Database = {
           id?: string
           last_activity_at?: string
           media_id?: string
+          paused?: boolean
           rating?: number | null
-          snoozed?: boolean
           started_at?: string | null
           status?: Database["public"]["Enums"]["watch_status"]
           updated_at?: string

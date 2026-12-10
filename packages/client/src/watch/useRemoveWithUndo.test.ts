@@ -31,7 +31,7 @@ const storedEntry = (mediaId: string, title: string): StoredEntry => ({
   media_id: mediaId,
   status: 'completed',
   rating: 4,
-  snoozed: false,
+  paused: false,
   started_at: '2026-01-02',
   finished_at: '2026-02-03',
   created_at: '2026-01-02T10:00:00Z',

@@ -118,12 +118,12 @@ select is(
 select lives_ok(
   $$ select public.update_entry(
        (select id from public.watch_entries where media_id = (select id from comete)),
-       '{"rating": 4.5, "notes": "Revoir la fin", "snoozed": true}') $$,
+       '{"rating": 4.5, "notes": "Revoir la fin", "paused": true}') $$,
   'a Guest rates and updates their entry');
 select is(
-  (select format('rating=%s snoozed=%s', rating, snoozed::text)
+  (select format('rating=%s paused=%s', rating, paused::text)
      from public.watch_entries where media_id = (select id from comete)),
-  'rating=4.5 snoozed=true', 'the Guest reads their Rating and Paused back');
+  'rating=4.5 paused=true', 'the Guest reads their Rating and Paused back');
 select is(
   (select n.notes from public.watch_entry_notes n
      join public.watch_entries e on e.id = n.entry_id

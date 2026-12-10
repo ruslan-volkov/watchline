@@ -39,7 +39,7 @@ interface Props {
    *  un-fills the check if it rejects. */
   onMark?: CheckMark;
   /** Called when swiped left to "Pause" (set the title aside). */
-  onSnooze?: () => void;
+  onPause?: () => void;
 }
 
 /**
@@ -47,7 +47,7 @@ interface Props {
  * and washes the artwork green; swiping left sets the title aside. Rows fade out
  * and the list reflows smoothly when a title leaves Catch-up.
  */
-export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
+export function CatchUpRow({ item, onOpen, onMark, onPause }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const swipeRef = useRef<SwipeableMethods>(null);
@@ -74,10 +74,10 @@ export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
     <Pressable
       onPress={() => {
         swipeRef.current?.close();
-        onSnooze?.();
+        onPause?.();
       }}
       style={[
-        styles.snoozeAction,
+        styles.pauseAction,
         {
           backgroundColor: colors.surfaceAlt,
           borderRadius: spacing.posterRadius,
@@ -89,7 +89,7 @@ export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
       accessibilityLabel="Mettre en pause"
     >
       <Ionicons name="pause" size={20} color={colors.textSecondary} />
-      <Text style={[styles.snoozeText, { color: colors.textSecondary }]}>Pause</Text>
+      <Text style={[styles.pauseText, { color: colors.textSecondary }]}>Pause</Text>
     </Pressable>
   );
 
@@ -125,7 +125,7 @@ export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(160)}
     >
-      {onSnooze ? (
+      {onPause ? (
         <ReanimatedSwipeable
           ref={swipeRef}
           renderRightActions={renderRightActions}
@@ -143,12 +143,12 @@ export function CatchUpRow({ item, onOpen, onMark, onSnooze }: Props) {
 }
 
 const styles = StyleSheet.create({
-  snoozeAction: {
+  pauseAction: {
     width: 78,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
     marginLeft: 6,
   },
-  snoozeText: { fontSize: 12, fontWeight: '600' },
+  pauseText: { fontSize: 12, fontWeight: '600' },
 });

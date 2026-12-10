@@ -86,7 +86,7 @@ describe('withEntry', () => {
     media_id: media.id,
     status: 'plan_to_watch',
     rating: null,
-    snoozed: false,
+    paused: false,
     started_at: null,
     finished_at: null,
     created_at: updatedAt,

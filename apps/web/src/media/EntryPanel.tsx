@@ -52,7 +52,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
       {entry ? (
         <>
           <div className="flex flex-wrap items-center gap-sm">
-            {entry.snoozed ? (
+            {entry.paused ? (
               <span className="rounded bg-surfaceAlt px-sm py-xs text-sm font-semibold text-textSecondary">
                 {t('media.paused')}
               </span>
@@ -62,7 +62,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
               onClick={page.pause}
               className="rounded border border-border px-md py-sm font-semibold"
             >
-              {entry.snoozed ? t('media.unpause') : t('media.pause')}
+              {entry.paused ? t('media.unpause') : t('media.pause')}
             </button>
             <button
               type="button"

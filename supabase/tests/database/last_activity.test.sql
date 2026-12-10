@@ -124,10 +124,10 @@ select is(pg_temp.last_activity((select id from comete)), '2020-01-01 00:00:00+0
 select public.update_entry(pg_temp.entry_on((select id from comete)), '{"notes": "Superbe"}');
 select is(pg_temp.last_activity((select id from comete)), '2020-01-01 00:00:00+00'::timestamptz,
   'notes do not move it');
-select public.update_entry(pg_temp.entry_on((select id from comete)), '{"snoozed": true}');
+select public.update_entry(pg_temp.entry_on((select id from comete)), '{"paused": true}');
 select is(pg_temp.last_activity((select id from comete)), '2020-01-01 00:00:00+00'::timestamptz,
   'pausing does not move it');
-select public.update_entry(pg_temp.entry_on((select id from comete)), '{"snoozed": false}');
+select public.update_entry(pg_temp.entry_on((select id from comete)), '{"paused": false}');
 select is(pg_temp.last_activity((select id from comete)), '2020-01-01 00:00:00+00'::timestamptz,
   'unpausing does not move it');
 reset role;

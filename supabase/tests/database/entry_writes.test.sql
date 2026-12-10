@@ -132,7 +132,7 @@ select is(
 -- ============ alice: the functions act on her own rows only ============
 select is(pg_temp.sqlstate_of($$
   select public.update_entry('22222222-2222-2222-2222-22222222222b',
-    '{"rating": 1, "snoozed": true, "notes": "alice was here"}') $$),
+    '{"rating": 1, "paused": true, "notes": "alice was here"}') $$),
   'P0002', 'alice cannot rate bob''s entry through update_entry');
 select is(pg_temp.sqlstate_of($$ select public.mark_episodes((select id from bureau),
   '[{"season_number":1,"episode_number":2}]') $$),

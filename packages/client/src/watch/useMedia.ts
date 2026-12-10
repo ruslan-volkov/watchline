@@ -137,7 +137,7 @@ export function useMedia(ref: CatalogueRef) {
     /** Pauses the entry, or brings it back. */
     pause: (paused: boolean) => {
       const id = knownEntryId();
-      return id ? update.mutateAsync({ entryId: id, patch: { snoozed: paused } }) : notTracked();
+      return id ? update.mutateAsync({ entryId: id, patch: { paused } }) : notTracked();
     },
     /** Removes the entry on a Media by its id: what Undo does to an entry a Cascade created. */
     removeEntry: (id: string) => removeEntry.mutateAsync(id),

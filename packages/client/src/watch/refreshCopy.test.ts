@@ -31,7 +31,7 @@ const tracked: EntryWithMedia = {
   media_id: comete.id,
   status: 'plan_to_watch',
   rating: null,
-  snoozed: false,
+  paused: false,
   started_at: null,
   finished_at: null,
   created_at: '2026-12-09T12:00:00Z',

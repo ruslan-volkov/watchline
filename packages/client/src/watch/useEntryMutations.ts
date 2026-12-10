@@ -35,8 +35,8 @@ export function useEntryMutations(surface: Surface) {
           source: surface,
         });
       }
-      if (patch.snoozed !== undefined) {
-        track('entry_snooze_toggled', { snoozed: patch.snoozed, source: surface });
+      if (patch.paused !== undefined) {
+        track('entry_pause_toggled', { paused: patch.paused, source: surface });
       }
     },
   });

@@ -2,7 +2,7 @@
 -- Watch Entry or its Marks through any select, and the owner still can. Unpausing brings
 -- the entry back as it is now. Run with `npm run test:db` (needs `supabase start`).
 begin;
-select plan(20);
+select plan(22);
 
 -- ============ Fixtures (as the table owner, RLS bypassed) ============
 -- alice <-> bob and erin <-> bob: accepted friends. dave: a stranger to alice.
@@ -23,7 +23,7 @@ insert into public.media (id, tmdb_id, media_type, title) values
   ('11111111-1111-1111-1111-111111111111', 1, 'tv', 'Paused Show'),
   ('11111111-1111-1111-1111-111111111112', 2, 'tv', 'Watched Show');
 
-insert into public.watch_entries (id, user_id, media_id, status, snoozed) values
+insert into public.watch_entries (id, user_id, media_id, status, paused) values
   ('22222222-2222-2222-2222-22222222222a', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'watching', true),
   ('22222222-2222-2222-2222-22222222222b', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111112', 'watching', false),
   ('22222222-2222-2222-2222-22222222222e', '00000000-0000-0000-0000-00000000000e', '11111111-1111-1111-1111-111111111112', 'watching', false);
@@ -39,7 +39,7 @@ set local role authenticated;
 
 select is((select count(*)::int from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
   0, 'a Friend cannot read a Paused entry by its id');
-select is((select count(*)::int from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000a' and snoozed),
+select is((select count(*)::int from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000a' and paused),
   0, 'a Friend cannot find a Friend''s Paused entries by asking for them');
 select is((select array_agg(m.title)::text from public.watch_entries e join public.media m on m.id = e.media_id
              where e.user_id = '00000000-0000-0000-0000-00000000000a'),
@@ -72,7 +72,7 @@ insert into public.episode_progress (entry_id, season_number, episode_number) va
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
-select is((select snoozed::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
+select is((select paused::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
   'true', 'the owner reads her Paused entry');
 select is((select count(*)::int from public.watch_entries),
   2, 'the owner reads all her entries, Paused or not');
@@ -89,12 +89,12 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
-select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"snoozed": false}');
+select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"paused": false}');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
-select is((select row(status, snoozed)::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
+select is((select row(status, paused)::text from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
   '(watching,f)', 'once unpaused, the entry is back for a Friend as it is now');
 select is((select array_agg(episode_number order by episode_number)::text from public.episode_progress
             where entry_id = '22222222-2222-2222-2222-22222222222a'),
@@ -106,7 +106,12 @@ reset role;
 -- ============ alice pauses again ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
-select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"snoozed": true}');
+select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"paused": true}');
+select throws_ok($$ select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"snoozed": false}') $$,
+  'P0001', 'snoozed_is_now_paused',
+  'update_entry refuses the old snoozed key loudly, so a build sending it doesn''t fail silently');
+select is((select paused from public.watch_entries where id = '22222222-2222-2222-2222-22222222222a'),
+  true, 'the refused snoozed key leaves the entry Paused');
 select is((select count(*)::int from public.episode_progress where entry_id = '22222222-2222-2222-2222-22222222222a'),
   2, 'the owner still reads the Marks after pausing again');
 reset role;
@@ -117,7 +122,7 @@ select is((select count(*)::int from public.watch_entries where id = '22222222-2
   0, 'pausing again hides the entry from a Friend');
 select is((select count(*)::int from public.episode_progress where entry_id = '22222222-2222-2222-2222-22222222222a'),
   0, 'pausing again hides its Marks from a Friend');
-select is((select count(*)::int from public.watch_entries where snoozed),
+select is((select count(*)::int from public.watch_entries where paused),
   0, 'a Friend never reads an entry flagged Paused, so the flag reveals nothing');
 reset role;
 
