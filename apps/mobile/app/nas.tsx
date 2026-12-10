@@ -60,7 +60,7 @@ export default function Nas() {
   const confirmClear = (service: ArrService) =>
     askAlert(
       `Supprimer ${serviceLabels[service]} ?`,
-      'L’adresse et la clé API seront effacées de cet appareil.',
+      'L’adresse sera effacée de tous tes appareils, et la clé API de celui-ci.',
       [
         { text: 'Annuler', style: 'cancel', value: false },
         { text: 'Supprimer', style: 'destructive', value: true },

@@ -21,6 +21,7 @@ const defaultPorts: Record<ArrService, number> = { radarr: 7878, sonarr: 8989 };
 
 type Status =
   | { kind: 'idle' }
+  | { kind: 'needsKey' }
   | { kind: 'testing' }
   | { kind: 'ok'; version: string }
   | { kind: 'error'; message: string };
@@ -98,15 +99,20 @@ function ServiceFields({
   confirmClear: (service: ArrService) => Promise<boolean>;
 }) {
   const { colors } = useTheme();
-  const { config, loaded, save, clear } = useNasConfig();
+  const { settings, config, loaded, save, clear } = useNasConfig();
+  const synced = settings[service];
   const saved = config[service];
   const label = serviceLabels[service];
 
-  // The stored config as this mount found it; it never changes for the mount's lifetime.
+  // The setup as this mount found it; it never changes for the mount's lifetime. Settings
+  // synced from another device without this device's API key fill the address and ask for
+  // the key only.
   const [stored] = useState(() => (loaded ? saved : undefined));
-  const [url, setUrl] = useState(stored?.url ?? '');
+  const [url, setUrl] = useState(() => (loaded ? synced?.url : undefined) ?? '');
   const [apiKey, setApiKey] = useState(stored?.apiKey ?? '');
-  const [status, setStatus] = useState<Status>(stored ? { kind: 'testing' } : { kind: 'idle' });
+  const [status, setStatus] = useState<Status>(() =>
+    stored ? { kind: 'testing' } : loaded && synced ? { kind: 'needsKey' } : { kind: 'idle' },
+  );
   const [profiles, setProfiles] = useState<QualityProfile[]>([]);
   const [folders, setFolders] = useState<RootFolder[]>([]);
 
@@ -144,11 +150,11 @@ function ServiceFields({
       });
       // Keep earlier choices while the NAS still has them; otherwise start from
       // the first it lists, visibly selected, so a download always has a target.
-      const profileId = profileList.some((p) => p.id === saved?.qualityProfileId)
-        ? (saved?.qualityProfileId ?? null)
+      const profileId = profileList.some((p) => p.id === synced?.qualityProfileId)
+        ? (synced?.qualityProfileId ?? null)
         : (profileList[0]?.id ?? null);
-      const rootPath = folderList.some((f) => f.path === saved?.rootFolderPath)
-        ? (saved?.rootFolderPath ?? null)
+      const rootPath = folderList.some((f) => f.path === synced?.rootFolderPath)
+        ? (synced?.rootFolderPath ?? null)
         : (folderList[0]?.path ?? null);
       await save(service, {
         url: normalized,
@@ -208,6 +214,11 @@ function ServiceFields({
         <Text style={[styles.status, { color: colors.success }]}>
           Connecté · {label} {status.version}
         </Text>
+      ) : status.kind === 'needsKey' ? (
+        <Text style={[styles.status, { color: colors.textSecondary }]}>
+          Réglé sur un autre appareil. Saisis la clé API pour l’utiliser ici : elle reste sur cet
+          appareil.
+        </Text>
       ) : status.kind === 'error' ? (
         <Text style={[styles.status, { color: colors.danger }]}>{status.message}</Text>
       ) : null}
@@ -245,7 +256,7 @@ function ServiceFields({
         disabled={!url.trim() || !apiKey.trim()}
         style={{ marginTop: 8 }}
       />
-      {saved ? (
+      {synced ? (
         <Button
           label={`Supprimer ${label}`}
           variant="secondary"

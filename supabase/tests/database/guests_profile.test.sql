@@ -3,7 +3,7 @@
 -- push, and is never a push recipient.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(15);
+select plan(16);
 
 -- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
@@ -48,6 +48,10 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.nas_webhook_tokens (user_id)
      values ('00000000-0000-0000-0000-0000000000a9') $$,
+  '42501', null, 'a Guest cannot save a NAS webhook token');
+select throws_ok(
+  $$ insert into public.nas_settings (user_id, service, url)
+     values ('00000000-0000-0000-0000-0000000000a9', 'radarr', 'http://192.168.1.20:7878') $$,
   '42501', null, 'a Guest cannot save NAS settings');
 select throws_ok(
   $$ insert into public.push_tokens (user_id, token)
