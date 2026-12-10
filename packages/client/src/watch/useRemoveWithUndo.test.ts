@@ -66,7 +66,13 @@ function fakeSupabase(entries: StoredEntry[]) {
     from: () => ({
       select: () => ({
         eq: () => ({
-          order: async () => ({ data: db.entries.map((e) => ({ ...e })), error: null }),
+          // fetchEntries reads in pages (readInPages), so the read ends with a range.
+          order: () => ({
+            range: async (from: number, to: number) => ({
+              data: db.entries.slice(from, to + 1).map((e) => ({ ...e })),
+              error: null,
+            }),
+          }),
         }),
       }),
     }),
