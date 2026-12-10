@@ -44,7 +44,7 @@ interface Props {
 
 /**
  * Animated "À rattraper" banner row: tapping the check marks the shown episode
- * and washes the artwork green; swiping left sets the title aside. Rows fade out
+ * and washes the artwork yellow; swiping left sets the title aside. Rows fade out
  * and the list reflows smoothly when a title leaves Catch-up.
  */
 export function CatchUpRow({ item, onOpen, onMark, onPause }: Props) {
@@ -104,7 +104,7 @@ export function CatchUpRow({ item, onOpen, onMark, onPause }: Props) {
       overlay={
         <Animated.View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.success }, washStyle]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.accent }, washStyle]}
         />
       }
       right={
