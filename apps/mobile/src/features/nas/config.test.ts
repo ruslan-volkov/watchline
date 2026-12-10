@@ -6,6 +6,7 @@ import {
   forgetNasOnDevice,
   loadNasSetup,
   type NasSettingsStore,
+  nasConfig,
   normalizeUrl,
   saveArrConfig,
 } from './config';
@@ -22,11 +23,12 @@ jest.mock('expo-secure-store', () => ({
   },
 }));
 
-/** The User's settings on Supabase, held in memory. Every value it is sent is recorded. */
-function syncedStore(initial: NasSettings = {}) {
+/** A User's settings on Supabase, held in memory. Every value it is sent is recorded. */
+function syncedStore(initial: NasSettings = {}, userId = 'alice') {
   const settings: NasSettings = { ...initial };
   const sent: unknown[] = [];
   const store: NasSettingsStore = {
+    userId,
     fetch: async () => ({ ...settings }),
     save: async (service: ArrService, value: ArrSettings) => {
       sent.push(value);
@@ -53,6 +55,14 @@ async function setUpBeforeSync() {
   await AsyncStorage.setItem('watchline-nas-radarr', JSON.stringify(radarrSettings));
   mockKeychain.set('watchline-nas-radarr-key', radarr.apiKey);
 }
+
+/** What the app sees once a User's setup is loaded on this device. */
+async function load(store: NasSettingsStore) {
+  const setup = await loadNasSetup(store);
+  return { settings: setup.settings, config: nasConfig(setup) };
+}
+
+const keychainHolds = (secret: string) => [...mockKeychain.values()].includes(secret);
 
 beforeEach(async () => {
   mockKeychain.clear();
@@ -85,7 +95,7 @@ describe('NAS setup synced with the User', () => {
   it('round-trips a service', async () => {
     const { store } = syncedStore();
     await saveArrConfig(store, 'radarr', radarr);
-    expect(await loadNasSetup(store)).toEqual({
+    expect(await load(store)).toEqual({
       settings: { radarr: radarrSettings },
       config: { radarr },
     });
@@ -105,7 +115,7 @@ describe('NAS setup synced with the User', () => {
   it('asks a device with synced settings for the API key only', async () => {
     const { store } = syncedStore({ radarr: radarrSettings });
 
-    expect(await loadNasSetup(store)).toEqual({ settings: { radarr: radarrSettings }, config: {} });
+    expect(await load(store)).toEqual({ settings: { radarr: radarrSettings }, config: {} });
   });
 
   it('uses this device’s API key with settings saved on another device', async () => {
@@ -114,7 +124,7 @@ describe('NAS setup synced with the User', () => {
     const elsewhere = { ...radarrSettings, url: 'http://nas.local:7878', qualityProfileId: 6 };
     await store.save('radarr', elsewhere);
 
-    expect((await loadNasSetup(store)).config).toEqual({
+    expect((await load(store)).config).toEqual({
       radarr: { ...elsewhere, apiKey: radarr.apiKey },
     });
   });
@@ -130,21 +140,33 @@ describe('NAS setup synced with the User', () => {
 
     await clearArrConfig(store, 'sonarr');
 
-    expect(await loadNasSetup(store)).toEqual({
+    expect(await load(store)).toEqual({
       settings: { radarr: radarrSettings },
       config: { radarr },
     });
-    expect(mockKeychain.has('watchline-nas-sonarr-key')).toBe(false);
+    expect(keychainHolds('sonarr-key')).toBe(false);
   });
 
-  it('forgets every API key on this device', async () => {
+  it('forgets the User’s API keys on this device, and only theirs', async () => {
     const { store } = syncedStore();
     await saveArrConfig(store, 'radarr', radarr);
     await saveArrConfig(store, 'sonarr', { ...radarr, apiKey: 'sonarr-key' });
+    const bob = syncedStore({}, 'bob');
+    await saveArrConfig(bob.store, 'radarr', { ...radarr, apiKey: 'bob-key' });
 
-    await forgetNasOnDevice();
+    await forgetNasOnDevice('alice');
 
-    expect(mockKeychain.size).toBe(0);
+    expect([...mockKeychain.values()]).toEqual(['bob-key']);
+  });
+
+  it('never gives one User’s API key to another User signed in on this device', async () => {
+    const { store } = syncedStore();
+    await saveArrConfig(store, 'radarr', radarr);
+    const bobs = { ...radarrSettings, url: 'http://bob.example:7878' };
+    const bob = syncedStore({ radarr: bobs }, 'bob');
+
+    expect(await load(bob.store)).toEqual({ settings: { radarr: bobs }, config: {} });
+    expect((await load(store)).config).toEqual({ radarr });
   });
 });
 
@@ -153,7 +175,7 @@ describe('a device set up before settings synced', () => {
     await setUpBeforeSync();
     const { store, settings } = syncedStore();
 
-    expect(await loadNasSetup(store)).toEqual({
+    expect(await load(store)).toEqual({
       settings: { radarr: radarrSettings },
       config: { radarr },
     });
@@ -161,7 +183,7 @@ describe('a device set up before settings synced', () => {
 
     // Deleted on another device since: this device doesn't bring it back.
     await store.remove('radarr');
-    expect(await loadNasSetup(store)).toEqual({ settings: {}, config: {} });
+    expect(await load(store)).toEqual({ settings: {}, config: {} });
   });
 
   it('keeps what is already synced rather than its own settings', async () => {
@@ -169,7 +191,7 @@ describe('a device set up before settings synced', () => {
     const synced = { ...radarrSettings, url: 'http://nas.local:7878' };
     const { store, sent } = syncedStore({ radarr: synced });
 
-    expect((await loadNasSetup(store)).config).toEqual({
+    expect((await load(store)).config).toEqual({
       radarr: { ...synced, apiKey: radarr.apiKey },
     });
     expect(sent).toEqual([]);
@@ -181,20 +203,31 @@ describe('a device set up before settings synced', () => {
     const { store, settings } = syncedStore();
     const failing = { ...store, save: async () => Promise.reject(new Error('offline')) };
 
-    expect((await loadNasSetup(failing)).config).toEqual({ radarr });
+    expect((await load(failing)).config).toEqual({ radarr });
 
-    expect(await loadNasSetup(store)).toEqual({
+    expect(await load(store)).toEqual({
       settings: { radarr: radarrSettings },
       config: { radarr },
     });
     expect(settings).toEqual({ radarr: radarrSettings });
   });
 
+  it('gives its API key to the first User who signs in, and to no one else', async () => {
+    await setUpBeforeSync();
+    const { store } = syncedStore();
+
+    expect((await load(store)).config).toEqual({ radarr });
+
+    const bob = syncedStore({ radarr: radarrSettings }, 'bob');
+    expect((await load(bob.store)).config).toEqual({});
+    expect((await load(store)).config).toEqual({ radarr });
+  });
+
   it('ignores corrupted settings', async () => {
     await AsyncStorage.setItem('watchline-nas-radarr', '{not json');
     const { store, sent } = syncedStore();
 
-    expect(await loadNasSetup(store)).toEqual({ settings: {}, config: {} });
+    expect(await load(store)).toEqual({ settings: {}, config: {} });
     expect(sent).toEqual([]);
   });
 });

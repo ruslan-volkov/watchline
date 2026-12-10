@@ -15,6 +15,7 @@ import {
   forgetNasOnDevice,
   loadNasSetup,
   type NasSettingsStore,
+  nasConfig,
   type NasSetup,
   saveArrConfig,
 } from './config';
@@ -30,14 +31,15 @@ interface NasConfigValue {
   loaded: boolean;
   save: (service: ArrService, config: ArrConfig) => Promise<void>;
   clear: (service: ArrService) => Promise<void>;
-  /** Forgets every API key on this device, as after a Delete Account. */
+  /** Forgets the User's API keys on this device, as after a Delete Account. */
   forget: () => Promise<void>;
 }
 
-const noSetup: NasSetup = { settings: {}, config: {} };
+const noSetup: NasSetup = { settings: {}, apiKeys: {} };
 
 const NasConfigContext = createContext<NasConfigValue>({
-  ...noSetup,
+  settings: {},
+  config: {},
   loaded: false,
   save: async () => {},
   clear: async () => {},
@@ -56,6 +58,7 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
     () =>
       userId
         ? {
+            userId,
             fetch: () => api.fetch(userId),
             save: (service, settings) => api.save(userId, service, settings),
             remove: (service) => api.remove(userId, service),
@@ -93,7 +96,7 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
       const { apiKey: _apiKey, ...settings } = next;
       setSetup((s) => ({
         settings: { ...s.settings, [service]: settings },
-        config: { ...s.config, [service]: next },
+        apiKeys: { ...s.apiKeys, [service]: next.apiKey },
       }));
       // States read from the old address no longer apply.
       qc.removeQueries({ queryKey: nasKeys.all });
@@ -107,8 +110,8 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
       await clearArrConfig(store, service);
       setSetup((s) => {
         const { [service]: _settings, ...settings } = s.settings;
-        const { [service]: _config, ...config } = s.config;
-        return { settings, config };
+        const { [service]: _apiKey, ...apiKeys } = s.apiKeys;
+        return { settings, apiKeys };
       });
       qc.removeQueries({ queryKey: nasKeys.all });
     },
@@ -116,13 +119,13 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
   );
 
   const forget = useCallback(async () => {
-    await forgetNasOnDevice();
+    if (userId) await forgetNasOnDevice(userId);
     setSetup(noSetup);
     qc.removeQueries({ queryKey: nasKeys.all });
-  }, [qc]);
+  }, [qc, userId]);
 
   const value = useMemo(
-    () => ({ ...setup, loaded, save, clear, forget }),
+    () => ({ settings: setup.settings, config: nasConfig(setup), loaded, save, clear, forget }),
     [setup, loaded, save, clear, forget],
   );
   return <NasConfigContext.Provider value={value}>{children}</NasConfigContext.Provider>;
