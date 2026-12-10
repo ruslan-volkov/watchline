@@ -12,7 +12,7 @@
 -- private.timeline_items from 0034. `create or replace` keeps their grants; they are
 -- repeated so the file says what the API can do.
 --
--- update_entry refuses the old `snoozed` key rather than accepting both (docs/adr/0013).
+-- update_entry refuses the old `snoozed` key rather than accepting both (docs/adr/0015).
 
 alter table public.watch_entries rename column snoozed to paused;
 alter index public.idx_watch_entries_snoozed rename to idx_watch_entries_paused;
