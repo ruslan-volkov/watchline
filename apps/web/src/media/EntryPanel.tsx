@@ -1,14 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Constants } from '@watchline/domain';
-import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { Dialog, DialogActions, DialogButton } from './Dialog';
 import { RefusedChange } from './RefusedChange';
+import { StatusPicker } from './StatusPicker';
 import type { MediaPageState } from './useMediaPage';
-
-/** Every Status, in the order the schema declares them. */
-const STATUSES = Constants.public.Enums.watch_status;
 
 /**
  * The User's Watch Entry on a Media: its Status, which Tracks the Media when it has none,
@@ -16,37 +12,16 @@ const STATUSES = Constants.public.Enums.watch_status;
  */
 export function EntryPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
-  const { t: shared } = useTranslation(SHARED_NAMESPACE);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const { entry } = page.media;
 
   return (
     <section className="flex flex-col gap-md">
-      <fieldset>
-        <legend className="mb-xs text-sm font-semibold text-textSecondary">
-          {entry ? t('media.status') : t('media.trackHint')}
-        </legend>
-        <div className="grid grid-cols-2 gap-xs rounded bg-surfaceAlt p-xs sm:grid-cols-4">
-          {STATUSES.map((status) => {
-            const active = page.status === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  if (!active) void page.pickStatus(status);
-                }}
-                className={`rounded px-sm py-sm text-sm font-semibold ${
-                  active ? 'bg-surface text-textPrimary shadow' : 'text-textSecondary'
-                }`}
-              >
-                {shared(`status.${status}`)}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <StatusPicker
+        legend={entry ? t('media.status') : t('media.trackHint')}
+        selected={page.status}
+        onPick={(status) => void page.pickStatus(status)}
+      />
       <RefusedChange code={page.statusRefused} />
 
       {entry ? (
