@@ -1,11 +1,11 @@
 import type { Client } from '../createClient';
+import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import type {
   ActivityEntry,
   Enums,
   FriendshipWith,
   PublicProfile,
   Tables,
-  WatchStatus,
 } from '@watchline/domain';
 
 /**
@@ -107,25 +107,55 @@ export async function removeFriendship(client: Client, friendshipId: string): Pr
   if (error) throw error;
 }
 
+/** Newest `last_activity_at` first. PostgREST writes the timestamps as ISO strings in UTC,
+ *  which sort as text. */
+function byNewestActivity(a: ActivityEntry, b: ActivityEntry): number {
+  if (a.last_activity_at === b.last_activity_at) return 0;
+  return a.last_activity_at > b.last_activity_at ? -1 : 1;
+}
+
 /**
- * Friends' Activity, newest first by `last_activity_at` (docs/adr/0011).
- * `status` narrows it to one Status, so the « Regarde … » line fetches
- * Friends' Watching titles, not their whole libraries.
+ * A Friend's Activity for their screen, newest first by `last_activity_at` (docs/adr/0011).
+ * Read in pages ordered by `id`, which no write changes: `last_activity_at` moves as the
+ * Friend Marks episodes, so ordering the pages on it could skip an entry or read one twice.
  */
-export async function fetchActivity(
+export async function fetchFriendActivity(
   client: Client,
-  friendIds: readonly string[],
-  status?: WatchStatus,
+  friendId: string,
+  pageSize = READ_PAGE_SIZE,
 ): Promise<ActivityEntry[]> {
-  if (friendIds.length === 0) return [];
-  let query = client
-    .from('watch_entries')
-    .select(
-      'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
-    )
-    .in('user_id', [...friendIds]);
-  if (status) query = query.eq('status', status);
-  const { data, error } = await query.order('last_activity_at', { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as ActivityEntry[];
+  const rows = await readInPages(async (from, to) => {
+    const { data, error } = await client
+      .from('watch_entries')
+      .select(
+        'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
+      )
+      .eq('user_id', friendId)
+      .order('id')
+      .range(from, to);
+    if (error) throw error;
+    return data as ActivityEntry[];
+  }, pageSize);
+  return rows.sort(byNewestActivity);
+}
+
+/**
+ * Each accepted Friend's latest Watching entry, at most one per Friend, for the « Regarde … »
+ * line. friends_watching (0050) picks it in the database and names its columns as
+ * fetchFriendActivity does (docs/adr/0011). One row per Friend still grows with the Friends
+ * list, so it is read in pages on `user_id`, unique in the answer.
+ */
+export async function fetchFriendsWatching(
+  client: Client,
+  pageSize = READ_PAGE_SIZE,
+): Promise<ActivityEntry[]> {
+  const rows = await readInPages(async (from, to) => {
+    const { data, error } = await client.rpc('friends_watching').order('user_id').range(from, to);
+    if (error) throw error;
+    return data;
+  }, pageSize);
+  return rows.map(({ tmdb_id, media_type, title, poster_path, ...entry }) => ({
+    ...entry,
+    media: { tmdb_id, media_type, title, poster_path },
+  }));
 }
