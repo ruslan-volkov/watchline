@@ -570,6 +570,20 @@ export type Database = {
       }
       due_media: { Args: { p_cadence: string }; Returns: string[] }
       forget_push_tokens: { Args: { tokens: string[] }; Returns: number }
+      friends_watching: {
+        Args: never
+        Returns: {
+          id: string
+          last_activity_at: string
+          media_type: Database["public"]["Enums"]["media_type"]
+          poster_path: string
+          rating: number
+          status: Database["public"]["Enums"]["watch_status"]
+          title: string
+          tmdb_id: number
+          user_id: string
+        }[]
+      }
       mark_episodes: {
         Args: { p_episodes: Json; p_media_id: string }
         Returns: Json
