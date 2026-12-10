@@ -1,6 +1,6 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
-import { paths } from './auth/guard';
+import { MEDIA_PATH, paths } from './auth/guard';
 import { AccountSetupPage } from './routes/AccountSetupPage';
 import { HomePage } from './routes/HomePage';
 import { MediaPage } from './routes/MediaPage';
@@ -45,7 +45,7 @@ const searchRoute = createRoute({
 
 const mediaRoute = createRoute({
   getParentRoute: () => signedInRoute,
-  path: '/media/$type/$tmdbId',
+  path: MEDIA_PATH,
   component: MediaPage,
 });
 
