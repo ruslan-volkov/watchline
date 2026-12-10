@@ -1,4 +1,4 @@
-import { signUp } from './api';
+import { becomeGuest, signUp } from './api';
 import { createClient } from '../createClient';
 import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
 
@@ -54,5 +54,76 @@ describe('signUp', () => {
     await expect(signUp(client(), 'new@test.local', 'secret', 'fr')).resolves.toEqual({
       needsConfirmation: false,
     });
+  });
+});
+
+const guestSession = {
+  access_token: 'guest-token',
+  refresh_token: 'guest-refresh',
+  token_type: 'bearer',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  user: { ...newUser, id: 'guest', is_anonymous: true },
+};
+
+describe('becomeGuest', () => {
+  it('signs someone with no session in as a Guest, in the Language the page speaks', async () => {
+    const requests = answerWith(() => ({ body: guestSession }));
+    const signedOut = client();
+
+    await becomeGuest(signedOut, 'fr');
+
+    const signUpRequest = requests.find((r) => r.path.startsWith('/auth/v1/signup'));
+    expect(signUpRequest?.body).toMatchObject({ data: { language: 'fr' } });
+    expect(signUpRequest?.body).not.toHaveProperty('email');
+    const { data } = await signedOut.auth.getSession();
+    expect(data.session?.user.id).toBe('guest');
+  });
+
+  it('leaves a session already there alone, so a Guest is created only once', async () => {
+    const requests = answerWith(() => ({ body: guestSession }));
+    const signedIn = client();
+    await becomeGuest(signedIn, 'en');
+
+    await becomeGuest(signedIn, 'en');
+
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
+  });
+
+  it('creates one Guest for two first writes at once', async () => {
+    const requests = answerWith(() => ({ body: guestSession }));
+    const signedOut = client();
+
+    await Promise.all([becomeGuest(signedOut, 'en'), becomeGuest(signedOut, 'en')]);
+
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
+  });
+
+  it('tries again after a refusal', async () => {
+    let refuse = true;
+    const requests = answerWith(() =>
+      refuse
+        ? { status: 429, body: { code: 429, error_code: 'over_request_rate_limit', msg: 'No' } }
+        : { body: guestSession },
+    );
+    const signedOut = client();
+    await expect(becomeGuest(signedOut, 'en')).rejects.toThrow('No');
+    refuse = false;
+
+    await becomeGuest(signedOut, 'en');
+
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(2);
+  });
+
+  it('fails when the project refuses another Guest', async () => {
+    answerWith(() => ({
+      status: 429,
+      body: { code: 429, error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' },
+    }));
+    const signedOut = client();
+
+    await expect(becomeGuest(signedOut, 'en')).rejects.toThrow('Request rate limit reached');
+    const { data } = await signedOut.auth.getSession();
+    expect(data.session).toBeNull();
   });
 });

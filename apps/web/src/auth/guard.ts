@@ -1,5 +1,7 @@
 import type { Area, Destination } from '@watchline/domain';
 
+import { SEARCH_PATH } from '../search/searchParams';
+
 /** The web's pages the navigation guard sends people to. */
 export const paths = {
   signIn: '/sign-in',
@@ -9,12 +11,26 @@ export const paths = {
 
 export type GuardPath = (typeof paths)[keyof typeof paths];
 
+/** A Media's details page, as the router declares it. */
+export const MEDIA_PATH = '/media/$type/$tmdbId';
+
+/** Matches the paths a route declaration covers: each `$param` stands for one segment. */
+function routePattern(route: string): RegExp {
+  return new RegExp(`^${route.replace(/\$[^/]+/g, '[^/]+')}$`);
+}
+
+/** The pages anyone may see with no session (ADR 0007): Trending at `/`, Media Search and
+ *  a Media's details. A passer-by becomes a Guest only on their first write. Built from the
+ *  router's own paths, so renaming a route can't quietly close it. */
+const OPEN_PAGES = [paths.home, SEARCH_PATH, MEDIA_PATH].map(routePattern);
+
 /** Where a page's path puts a person, for the navigation guard. The web has no entry
  *  screen of its own: `/` is the app. */
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path === paths.signIn) return 'auth';
   if (path === paths.accountSetup) return 'onboarding';
+  if (OPEN_PAGES.some((page) => page.test(path))) return 'open';
   return 'app';
 }
 

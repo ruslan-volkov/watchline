@@ -106,6 +106,12 @@ export type WebMessages = {
     themes: { system: string; light: string; dark: string };
     signOut: string;
   };
+  guest: {
+    name: string;
+    banner: string;
+    signIn: string;
+    endTrial: string;
+  };
   toast: {
     changeFailed: string;
     removed: string;
@@ -221,6 +227,12 @@ const fr: WebMessages = {
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
     signOut: 'Se déconnecter',
   },
+  guest: {
+    name: 'Invité',
+    banner: 'Tu essaies Watchline en invité. Crée un compte pour garder ta liste.',
+    signIn: 'Se connecter',
+    endTrial: 'Quitter l’essai',
+  },
   toast: {
     changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
     removed: 'Retiré de ton suivi',
@@ -335,6 +347,12 @@ const en: WebMessages = {
     theme: 'Theme',
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     signOut: 'Sign out',
+  },
+  guest: {
+    name: 'Guest',
+    banner: 'You’re trying Watchline as a Guest. Create an account to keep your list.',
+    signIn: 'Sign in',
+    endTrial: 'End the trial',
   },
   toast: {
     changeFailed: 'Your change couldn’t be saved. Try again.',

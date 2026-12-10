@@ -2,10 +2,12 @@ import { Outlet } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { AccountMenu } from '../account/AccountMenu';
+import { GuestBanner } from '../account/GuestBanner';
 import { SearchField } from '../search/SearchField';
 import { useSearchKeyboard } from '../search/useSearchKeyboard';
 
-/** The signed-in pages: a top bar with the Media Search field and the account menu. `/`
+/** The app's pages, open to anyone (ADR 0007): a top bar with the Media Search field and
+ *  the account menu, and under it, for a Guest, the invitation to create an account. `/`
  *  focuses the field from anywhere, and the arrow keys move from it through the results. */
 export function SignedInLayout() {
   const { t } = useTranslation();
@@ -21,6 +23,7 @@ export function SignedInLayout() {
           <AccountMenu />
         </div>
       </header>
+      <GuestBanner />
       <Outlet />
     </div>
   );

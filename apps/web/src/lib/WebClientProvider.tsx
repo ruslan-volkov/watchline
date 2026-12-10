@@ -18,7 +18,8 @@ const catalogueIn = webCatalogues({ supabaseUrl: supabase.url, anonKey: supabase
 /**
  * What the data hooks need from the web: its Supabase client, the Catalogue through the
  * catalogue Edge Function in the User's Language, its analytics, who is signed in, and the
- * Language the Catalogue copy is read in. When the Language changes, what the Catalogue and
+ * Language the Catalogue copy is read in. Someone with no session becomes a Guest on their
+ * first Track (ADR 0007). When the Language changes, what the Catalogue and
  * the copy said in the other one is read again.
  */
 export function WebClientProvider({
@@ -49,6 +50,7 @@ export function WebClientProvider({
       track={track}
       session={user}
       language={language}
+      welcomesGuests
     >
       {children}
     </ClientProvider>

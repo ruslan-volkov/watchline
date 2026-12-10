@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { Tables, TablesUpdate } from '@watchline/domain';
+import { isGuest, type Tables, type TablesUpdate } from '@watchline/domain';
 import type { Track } from '../analytics/events';
 import type { SignedInUser } from '../clientContext';
 import type { Client } from '../createClient';
@@ -90,10 +90,15 @@ export function createAuthSession({
     for (const listener of listeners) listener();
   }
 
-  /** Empties the query cache when the session belongs to someone other than before. */
+  /**
+   * Empties the query cache when the session belongs to someone other than before. Not when
+   * someone with no session becomes a Guest (ADR 0007): the cache holds only what anyone may
+   * read, and the Track that created the Guest is still settling in it.
+   */
   function follow(session: Session | null) {
     const userId = session?.user.id ?? null;
-    if (currentUserId !== UNKNOWN && userId !== currentUserId) {
+    const becameGuest = currentUserId === null && isGuest(session);
+    if (currentUserId !== UNKNOWN && userId !== currentUserId && !becameGuest) {
       queryClient.clear();
       void dropPersistedCache?.();
     }

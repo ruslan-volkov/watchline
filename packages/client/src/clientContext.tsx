@@ -25,6 +25,9 @@ interface ClientValue {
   language: Enums<'app_language'>;
   /** Where the hooks read the current moment; the system clock when left out. */
   now: () => Date;
+  /** Whether someone with no session becomes a Guest on their first Track (ADR 0007): the
+   *  web does, the phone doesn't. False when left out. */
+  welcomesGuests: boolean;
 }
 
 const systemClock = () => new Date();
@@ -44,12 +47,15 @@ export function ClientProvider({
   session,
   language = 'fr',
   now = systemClock,
+  welcomesGuests = false,
   children,
-}: Omit<ClientValue, 'language' | 'now'> &
-  Partial<Pick<ClientValue, 'language' | 'now'>> & { children: React.ReactNode }) {
+}: Omit<ClientValue, 'language' | 'now' | 'welcomesGuests'> &
+  Partial<Pick<ClientValue, 'language' | 'now' | 'welcomesGuests'>> & {
+    children: React.ReactNode;
+  }) {
   const value = useMemo(
-    () => ({ client, supabaseUrl, catalogue, track, session, language, now }),
-    [client, supabaseUrl, catalogue, track, session, language, now],
+    () => ({ client, supabaseUrl, catalogue, track, session, language, now, welcomesGuests }),
+    [client, supabaseUrl, catalogue, track, session, language, now, welcomesGuests],
   );
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
 }
@@ -88,6 +94,11 @@ export function useSession(): SignedInUser | null {
 /** The Language the User reads the Catalogue copy in. */
 export function useLanguage(): Enums<'app_language'> {
   return useClientValue().language;
+}
+
+/** Whether someone with no session becomes a Guest on their first Track. */
+export function useWelcomesGuests(): boolean {
+  return useClientValue().welcomesGuests;
 }
 
 /**
