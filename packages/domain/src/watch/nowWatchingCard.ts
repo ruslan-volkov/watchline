@@ -16,6 +16,9 @@ export interface NowWatchingCardView {
   nextEpisodeAired: boolean;
   /** The Series owes the user a date (see SeriesProgress.awaitingDate). */
   awaitingDate: boolean;
+  /** Marking the Next Episode makes its Season fully Marked (see
+   *  SeriesProgress.completesSeason): the check plays the Season confetti. */
+  nextEpisodeCompletesSeason: boolean;
   subtitle: string;
 }
 
@@ -54,6 +57,7 @@ export function nowWatchingCard(
     nextEpisode: next,
     nextEpisodeAired: next ? p.isAired(next) : false,
     awaitingDate: copy ? p.awaitingDate : false,
+    nextEpisodeCompletesSeason: next ? p.completesSeason([next]) !== null : false,
     subtitle,
   };
 }

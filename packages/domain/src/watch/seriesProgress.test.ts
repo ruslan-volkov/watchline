@@ -273,3 +273,105 @@ describe('seriesProgress: the Next Episode, as timeline_items() decides it', () 
     expect(seriesProgress({ ...copy, run }, all, SQL_TODAY).awaitingDate).toBe(waiting);
   });
 });
+
+describe('seriesProgress: completesSeason, for the Season confetti', () => {
+  /** S0: two Specials. S1: three Aired. S2: two Aired. S3: one Aired, one tomorrow. */
+  const copy = series([
+    season(0, [ep(0, 1), ep(0, 2)]),
+    season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),
+    season(2, [ep(2, 1), ep(2, 2)]),
+    season(3, [ep(3, 1), ep(3, 2, '2026-12-02')]),
+  ]);
+  const completes = (given: MarkRef[], marking: MarkRef[]) =>
+    seriesProgress(copy, given, TODAY).completesSeason(marking);
+
+  it.each([
+    ['the last Episode left in a Season', marks([1, 1], [1, 2]), marks([1, 3]), 1],
+    ['the last one left, out of order', marks([1, 1], [1, 3]), marks([1, 2]), 1],
+    ['another Episode, with one still left', marks([1, 1]), marks([1, 2]), null],
+    ['the first Episode of a fresh Season', marks(), marks([1, 1]), null],
+  ])('Marking %s', (_case, given, marking, expected) => {
+    expect(completes(given, marking)).toBe(expected);
+  });
+
+  it('a Cascade that fills the Season completes it', () => {
+    const p = seriesProgress(copy, marks([1, 2]), TODAY);
+    const tapped = ep(1, 3);
+    expect(p.completesSeason([tapped, ...p.earlierUnwatched(tapped)])).toBe(1);
+  });
+
+  it('a Cascade that leaves an Episode of the Season unwatched completes nothing', () => {
+    const p = seriesProgress(copy, marks(), TODAY);
+    const tapped = ep(1, 2);
+    expect(p.completesSeason([tapped, ...p.earlierUnwatched(tapped)])).toBeNull();
+  });
+
+  it('Marking a whole Season completes it', () => {
+    const p = seriesProgress(copy, marks([2, 1]), TODAY);
+    expect(p.completesSeason(p.season(2).airedUnwatched)).toBe(2);
+  });
+
+  it('a Season already fully Marked is not completed again', () => {
+    const p = seriesProgress(copy, marks([2, 1], [2, 2]), TODAY);
+    expect(p.completesSeason(marks([2, 1], [2, 2]))).toBeNull();
+  });
+
+  it('a Season with an Episode not Aired yet cannot be completed', () => {
+    const p = seriesProgress(copy, marks(), TODAY);
+    expect(p.completesSeason(p.season(3).airedUnwatched)).toBeNull();
+    expect(completes(marks(), marks([3, 1], [3, 2]))).toBeNull();
+  });
+
+  it('a Season with an Episode with no Air Date cannot be completed', () => {
+    const undated = series([season(1, [ep(1, 1), ep(1, 2, null)])]);
+    expect(seriesProgress(undated, marks(), TODAY).completesSeason(marks([1, 1], [1, 2]))).toBe(
+      null,
+    );
+  });
+
+  it.each([
+    ['the last Special left', marks([0, 1]), marks([0, 2])],
+    ['every Special at once', marks(), marks([0, 1], [0, 2])],
+  ])('Specials never complete anything: Marking %s', (_case, given, marking) => {
+    const p = seriesProgress(copy, given, TODAY);
+    expect(p.completesSeason(marking)).toBeNull();
+  });
+
+  it.each([
+    ['already Marked does not fill the Season', marks([1, 1], [1, 9]), marks([1, 2]), null],
+    ['being Marked does not fill the Season', marks([1, 1]), marks([1, 2], [1, 9]), null],
+    ['does not stop the Season completing', marks([1, 1], [1, 9]), marks([1, 2], [1, 3]), 1],
+  ])('a Mark on an Episode the copy no longer lists %s', (_case, given, marking, expected) => {
+    expect(completes(given, marking)).toBe(expected);
+  });
+
+  it('re-Marking the last Episode after an Unmark completes the Season again', () => {
+    const completed = marks([1, 1], [1, 2], [1, 3]);
+    expect(completes(completed, marks([1, 3]))).toBeNull();
+    const afterUnmark = completed.filter((m) => m.episodeNumber !== 3);
+    expect(completes(afterUnmark, marks([1, 3]))).toBe(1);
+  });
+
+  it.each([
+    [
+      'a Cascade across a Season boundary: the tapped Episode’s Season',
+      marks([1, 1], [1, 2]),
+      marks([2, 2], [1, 3], [2, 1]),
+      2,
+    ],
+    [
+      'a Cascade that completes an earlier Season only: that Season',
+      marks([1, 1], [1, 2]),
+      marks([2, 1], [1, 3]),
+      1,
+    ],
+    [
+      'only the Season being Marked, not one already complete',
+      marks([1, 1], [1, 2], [1, 3], [2, 1]),
+      marks([2, 2]),
+      2,
+    ],
+  ])('several Seasons listed: %s', (_case, given, marking, expected) => {
+    expect(completes(given, marking)).toBe(expected);
+  });
+});

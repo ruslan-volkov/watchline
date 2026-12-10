@@ -34,6 +34,15 @@ export interface SeriesProgress {
   /** One Season's Aired Episodes, and those not yet Marked: what marking the whole Season
    *  covers. Season 0 is the Specials. Both empty for a Season the copy doesn't list. */
   season(seasonNumber: number): { aired: CopyEpisode[]; airedUnwatched: CopyEpisode[] };
+  /**
+   * The numbered Season that Marking `episodes` makes fully Marked, asked before the Mark is
+   * sent: the Season confetti. null when none, or when it already was. A Season is fully
+   * Marked when every Episode the copy lists in it is, so one with an Episode not Aired can't
+   * be. Specials never complete anything. Covers one Episode, a Cascade (the Episode plus
+   * `earlierUnwatched`) and a whole Season (`season(n).airedUnwatched`); when several Seasons
+   * complete, the highest, which in a Cascade is the tapped Episode's.
+   */
+  completesSeason(episodes: readonly MarkRef[]): number | null;
 }
 
 const key = (e: MarkRef) => `${e.seasonNumber}-${e.episodeNumber}`;
@@ -80,6 +89,18 @@ export function seriesProgress(
       const listed = series.seasons.find((s) => s.seasonNumber === seasonNumber);
       const aired = (listed?.episodes ?? []).filter(isAired).sort(byNumber);
       return { aired, airedUnwatched: aired.filter((e) => !isWatched(e)) };
+    },
+    completesSeason: (episodes) => {
+      const marking = new Set(episodes.map(key));
+      const isFullyMarked = (listed: CopyEpisode[], mark: (e: MarkRef) => boolean) =>
+        listed.length > 0 && listed.every((e) => isAired(e) && mark(e));
+      const completed = series.seasons.filter(
+        (s) =>
+          !s.isSpecial &&
+          isFullyMarked(s.episodes, (e) => isWatched(e) || marking.has(key(e))) &&
+          !isFullyMarked(s.episodes, isWatched),
+      );
+      return completed.length ? Math.max(...completed.map((s) => s.seasonNumber)) : null;
     },
   };
 }
