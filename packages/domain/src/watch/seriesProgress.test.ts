@@ -93,19 +93,6 @@ describe('seriesProgress: Aired', () => {
   ])('an Episode dated %s', (_case, airDate, aired) => {
     expect(p.isAired(ep(2, 1, airDate))).toBe(aired);
   });
-
-  it.each([
-    ['nothing Marked', marks(), 4],
-    ['a skipped Episode still counts', marks([1, 2], [1, 3]), 2],
-    ['Episodes that have not Aired never count', marks([1, 1], [1, 2], [1, 3], [2, 1]), 0],
-  ])('counts Aired Episodes not yet Marked: %s', (_case, given, count) => {
-    expect(seriesProgress(twoSeasons, given, TODAY).airedUnwatched).toBe(count);
-  });
-
-  it('leaves Specials out of the Aired count', () => {
-    const withSpecials = series([season(0, [ep(0, 1)]), season(1, [ep(1, 1)])]);
-    expect(seriesProgress(withSpecials, marks(), TODAY).airedUnwatched).toBe(1);
-  });
 });
 
 describe('seriesProgress: waiting for a date', () => {
@@ -228,14 +215,14 @@ describe('seriesProgress: Specials and Episodes the copy no longer lists', () =>
   });
 
   it.each([
-    ['one Special Marked', marks([0, 1]), [0, 2, 2, 'S1E1']],
-    ['every Special Marked', marks([0, 1], [0, 2]), [0, 2, 2, 'S1E1']],
-    ['every Special and Episode Marked', marks([0, 1], [0, 2], [1, 1], [1, 2]), [2, 2, 0, null]],
-    ['every Episode Marked, no Special', marks([1, 1], [1, 2]), [2, 2, 0, null]],
-    ['every Special Marked, Episodes left', marks([0, 1], [0, 2], [1, 1]), [1, 2, 1, 'S1E2']],
+    ['one Special Marked', marks([0, 1]), [0, 2, 'S1E1']],
+    ['every Special Marked', marks([0, 1], [0, 2]), [0, 2, 'S1E1']],
+    ['every Special and Episode Marked', marks([0, 1], [0, 2], [1, 1], [1, 2]), [2, 2, null]],
+    ['every Episode Marked, no Special', marks([1, 1], [1, 2]), [2, 2, null]],
+    ['every Special Marked, Episodes left', marks([0, 1], [0, 2], [1, 1]), [1, 2, 'S1E2']],
   ])('Marking Specials never changes Progress: %s', (_case, given, expected) => {
     const p = seriesProgress(withSpecials, given, TODAY);
-    expect([p.watched, p.total, p.airedUnwatched, label(p.nextEpisode)]).toEqual(expected);
+    expect([p.watched, p.total, label(p.nextEpisode)]).toEqual(expected);
   });
 
   it('never makes a Special the Next Episode', () => {

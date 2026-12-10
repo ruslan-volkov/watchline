@@ -8,8 +8,8 @@ import { useWatchingSeries } from './useWatchingSeries';
 
 /**
  * The Series the user is Watching, each as a card worked out from Watchline's copy of
- * the Series and the user's Marks: Progress, the Next Episode, the Catch-up count, and
- * a `markNext` action for the Next Episode once it has Aired.
+ * the Series and the user's Marks: Progress, the Next Episode, and a `markNext` action
+ * for the Next Episode once it has Aired.
  *
  * The copies and Marks come from useWatchingSeries, under the same keys as the detail
  * screen's, so a Mark made on one shows on the other. `onMarked` gets what each

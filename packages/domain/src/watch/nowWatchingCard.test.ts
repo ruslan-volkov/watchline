@@ -38,7 +38,6 @@ describe('nowWatchingCard', () => {
     const card = nowWatchingCard(twoSeasons, marks([1, 1], [1, 3], [9, 9]), TODAY);
     expect(card.subtitle).toBe('S2E1 · 2/6');
     expect(card.progress).toBeCloseTo(2 / 6);
-    expect(card.airedUnwatched).toBe(2);
     expect(card.nextEpisodeAired).toBe(true);
   });
 
