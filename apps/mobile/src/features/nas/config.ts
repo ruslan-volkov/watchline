@@ -18,6 +18,9 @@ const secretKey = (userId: string, service: ArrService) => `watchline-nas-${user
 // Where a device kept its settings and key before they synced; read only to move them once.
 const localSettingsKey = (service: ArrService) => `watchline-nas-${service}`;
 const localSecretKey = (service: ArrService) => `watchline-nas-${service}-key`;
+// The User's settings as last synced on this device, read when Supabase can't be reached so
+// the NAS on the home network still answers. Settings only: the keys stay in the keychain.
+const syncedCopyKey = (userId: string) => `watchline-nas-${userId}-synced`;
 
 /**
  * Accepts what people type or paste (`192.168.1.20:7878`, `nas.local/radarr/`)
@@ -78,6 +81,19 @@ async function readLocalSettings(service: ArrService): Promise<ArrSettings | nul
   }
 }
 
+async function readSyncedCopy(userId: string): Promise<NasSettings> {
+  const raw = await AsyncStorage.getItem(syncedCopyKey(userId));
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) as NasSettings;
+  } catch {
+    return {};
+  }
+}
+
+const writeSyncedCopy = (userId: string, settings: NasSettings) =>
+  AsyncStorage.setItem(syncedCopyKey(userId), JSON.stringify(settings));
+
 /**
  * The settings of one service: the synced ones, or else the ones this device kept before
  * they synced, uploaded once and then dropped. A failed upload keeps them for the next load.
@@ -112,8 +128,19 @@ async function readApiKey(userId: string, service: ArrService): Promise<string |
   return local;
 }
 
+/**
+ * The User's setup on this device. When Supabase can't be reached, the settings last synced
+ * here stand in, so a device that holds its keys still reaches its NAS.
+ */
 export async function loadNasSetup(store: NasSettingsStore): Promise<NasSetup> {
-  const synced = await store.fetch();
+  let synced: NasSettings;
+  let reached = true;
+  try {
+    synced = await store.fetch();
+  } catch {
+    synced = await readSyncedCopy(store.userId);
+    reached = false;
+  }
   const setup: NasSetup = { settings: {}, apiKeys: {} };
   await Promise.all(
     SERVICES.map(async (service) => {
@@ -126,6 +153,7 @@ export async function loadNasSetup(store: NasSettingsStore): Promise<NasSetup> {
       if (apiKey) setup.apiKeys[service] = apiKey;
     }),
   );
+  if (reached) await writeSyncedCopy(store.userId, setup.settings);
   return setup;
 }
 
@@ -137,25 +165,31 @@ export async function saveArrConfig(
   const { apiKey, ...settings } = config;
   await store.save(service, settings);
   await SecureStore.setItemAsync(secretKey(store.userId, service), apiKey);
+  const copy = await readSyncedCopy(store.userId);
+  await writeSyncedCopy(store.userId, { ...copy, [service]: settings });
 }
 
 /** Forgets a service for the User on every device, and its API key on this one. */
 export async function clearArrConfig(store: NasSettingsStore, service: ArrService): Promise<void> {
   await store.remove(service);
+  const { [service]: _cleared, ...copy } = await readSyncedCopy(store.userId);
   await Promise.all([
+    writeSyncedCopy(store.userId, copy),
     SecureStore.deleteItemAsync(secretKey(store.userId, service)),
     SecureStore.deleteItemAsync(localSecretKey(service)),
     AsyncStorage.removeItem(localSettingsKey(service)),
   ]);
 }
 
-/** Forgets the User's API keys on this device, and anything kept before settings synced. */
+/** Forgets the User's API keys and synced settings on this device, and anything kept before
+ *  settings synced. */
 export async function forgetNasOnDevice(userId: string): Promise<void> {
-  await Promise.all(
-    SERVICES.flatMap((service) => [
+  await Promise.all([
+    AsyncStorage.removeItem(syncedCopyKey(userId)),
+    ...SERVICES.flatMap((service) => [
       SecureStore.deleteItemAsync(secretKey(userId, service)),
       SecureStore.deleteItemAsync(localSecretKey(service)),
       AsyncStorage.removeItem(localSettingsKey(service)),
     ]),
-  );
+  ]);
 }

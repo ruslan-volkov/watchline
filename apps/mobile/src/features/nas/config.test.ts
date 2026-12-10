@@ -170,6 +170,57 @@ describe('NAS setup synced with the User', () => {
   });
 });
 
+/** The same User's store with Supabase out of reach: every call fails. */
+const offline = (store: NasSettingsStore): NasSettingsStore => {
+  const fail = async () => {
+    throw new Error('network_unreachable');
+  };
+  return { ...store, fetch: fail, save: fail, remove: fail };
+};
+
+describe('when Supabase can’t be reached', () => {
+  it('uses the settings last synced on this device, so the NAS still answers', async () => {
+    const { store } = syncedStore();
+    await saveArrConfig(store, 'radarr', radarr);
+
+    expect(await load(offline(store))).toEqual({
+      settings: { radarr: radarrSettings },
+      config: { radarr },
+    });
+  });
+
+  it('uses the settings last loaded from another device', async () => {
+    const { store } = syncedStore({ radarr: radarrSettings });
+    await load(store);
+
+    expect((await load(offline(store))).settings).toEqual({ radarr: radarrSettings });
+  });
+
+  it('keeps a cleared service cleared', async () => {
+    const { store } = syncedStore();
+    await saveArrConfig(store, 'radarr', radarr);
+    await clearArrConfig(store, 'radarr');
+
+    expect(await load(offline(store))).toEqual({ settings: {}, config: {} });
+  });
+
+  it('never shows one User the settings another User synced on this device', async () => {
+    const { store } = syncedStore();
+    await saveArrConfig(store, 'radarr', radarr);
+    const bob = syncedStore({}, 'bob');
+
+    expect(await load(offline(bob.store))).toEqual({ settings: {}, config: {} });
+  });
+
+  it('keeps nothing once the User is forgotten on this device', async () => {
+    const { store } = syncedStore();
+    await saveArrConfig(store, 'radarr', radarr);
+    await forgetNasOnDevice('alice');
+
+    expect(await load(offline(store))).toEqual({ settings: {}, config: {} });
+  });
+});
+
 describe('a device set up before settings synced', () => {
   it('uploads its settings once, so the User doesn’t set up again', async () => {
     await setUpBeforeSync();

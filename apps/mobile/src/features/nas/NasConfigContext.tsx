@@ -79,7 +79,8 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
       .then((next) => {
         if (current) setSetup(next);
       })
-      // Offline or keychain unavailable: behave as "not configured" rather than crash.
+      // Keychain or storage unavailable: behave as "not configured" rather than crash. Supabase
+      // being out of reach doesn't land here: loadNasSetup falls back on the last synced settings.
       .catch(() => {})
       .finally(() => {
         if (current) setLoaded(true);
