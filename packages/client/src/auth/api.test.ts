@@ -90,6 +90,31 @@ describe('becomeGuest', () => {
     expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
   });
 
+  it('creates one Guest for two first writes at once', async () => {
+    const requests = answerWith(() => ({ body: guestSession }));
+    const signedOut = client();
+
+    await Promise.all([becomeGuest(signedOut, 'en'), becomeGuest(signedOut, 'en')]);
+
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
+  });
+
+  it('tries again after a refusal', async () => {
+    let refuse = true;
+    const requests = answerWith(() =>
+      refuse
+        ? { status: 429, body: { code: 429, error_code: 'over_request_rate_limit', msg: 'No' } }
+        : { body: guestSession },
+    );
+    const signedOut = client();
+    await expect(becomeGuest(signedOut, 'en')).rejects.toThrow('No');
+    refuse = false;
+
+    await becomeGuest(signedOut, 'en');
+
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(2);
+  });
+
   it('fails when the project refuses another Guest', async () => {
     answerWith(() => ({
       status: 429,

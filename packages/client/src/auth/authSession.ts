@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { Tables, TablesUpdate } from '@watchline/domain';
+import { isGuest, type Tables, type TablesUpdate } from '@watchline/domain';
 import type { Track } from '../analytics/events';
 import type { SignedInUser } from '../clientContext';
 import type { Client } from '../createClient';
@@ -97,7 +97,7 @@ export function createAuthSession({
    */
   function follow(session: Session | null) {
     const userId = session?.user.id ?? null;
-    const becameGuest = currentUserId === null && session?.user.is_anonymous === true;
+    const becameGuest = currentUserId === null && isGuest(session);
     if (currentUserId !== UNKNOWN && userId !== currentUserId && !becameGuest) {
       queryClient.clear();
       void dropPersistedCache?.();
