@@ -1,15 +1,14 @@
 -- NAS settings (GLOSSARY.md: NAS, docs/adr/0001): each service's address, Quality Profile
 -- and default folder follow the User to every device. A User reads and writes only their own;
--- the API key is never stored here. Guests have no NAS (ADR 0007).
+-- the API key is never stored here. That a Guest has no NAS is in guests_profile.test.sql.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(13);
+select plan(12);
 
--- alice and bob are Users, gaspard a Guest.
+-- alice and bob are Users.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
-  ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false),
-  ('00000000-0000-0000-0000-0000000000a9', null, true);
+  ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false);
 
 -- ============ alice ============
 select set_config('request.jwt.claims',
@@ -73,16 +72,6 @@ select is(
 select ok(
   not has_table_privilege('anon', 'public.nas_settings', 'select'),
   'anon cannot read NAS settings');
-
--- ============ gaspard, a Guest ============
-select set_config('request.jwt.claims',
-  '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
-set local role authenticated;
-select throws_ok(
-  $$ insert into public.nas_settings (user_id, service, url)
-     values ('00000000-0000-0000-0000-0000000000a9', 'radarr', 'http://192.168.1.20:7878') $$,
-  '42501', null, 'a Guest cannot save NAS settings');
-reset role;
 
 -- ============ Delete Account ============
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
