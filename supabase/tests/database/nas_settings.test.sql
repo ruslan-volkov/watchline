@@ -3,7 +3,7 @@
 -- the API key is never stored here. That a Guest has no NAS is in guests_profile.test.sql.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(12);
+select plan(14);
 
 -- alice and bob are Users.
 insert into auth.users (id, email, is_anonymous) values
@@ -24,6 +24,20 @@ select lives_ok(
   $$ update public.nas_settings set quality_profile_id = 6
       where user_id = '00000000-0000-0000-0000-00000000000a' and service = 'radarr' $$,
   'a User changes their Quality Profile');
+-- What the client sends (settingsApi.ts): PostgREST's upsert sets every column it is given.
+select lives_ok(
+  $$ insert into public.nas_settings (user_id, service, url, quality_profile_id, root_folder_path)
+     values ('00000000-0000-0000-0000-00000000000a', 'radarr', 'http://192.168.1.20:7878', 6,
+       '/data/media/movies')
+     on conflict (user_id, service) do update set
+       user_id = excluded.user_id, service = excluded.service, url = excluded.url,
+       quality_profile_id = excluded.quality_profile_id,
+       root_folder_path = excluded.root_folder_path $$,
+  'a User saves their settings again, as the app does');
+select throws_ok(
+  $$ update public.nas_settings set user_id = '00000000-0000-0000-0000-00000000000b'
+      where user_id = '00000000-0000-0000-0000-00000000000a' and service = 'radarr' $$,
+  '42501', null, 'a User cannot hand their settings to another User');
 select is(
   (select format('%s %s %s', url, quality_profile_id, root_folder_path) from public.nas_settings
     where user_id = '00000000-0000-0000-0000-00000000000a' and service = 'radarr'),

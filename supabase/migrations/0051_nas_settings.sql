@@ -41,4 +41,8 @@ create policy "nas_settings_no_guests" on public.nas_settings
 -- nothing.
 revoke all on public.nas_settings from anon, authenticated, service_role;
 grant select, insert, delete on public.nas_settings to authenticated;
-grant update (url, quality_profile_id, root_folder_path) on public.nas_settings to authenticated;
+-- Update on every column: the app saves with an upsert, and PostgREST's upsert sets every
+-- column it sends, user_id and service included. The update policy's check keeps the row the
+-- User's own.
+grant update (user_id, service, url, quality_profile_id, root_folder_path)
+  on public.nas_settings to authenticated;
