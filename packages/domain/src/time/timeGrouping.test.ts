@@ -46,7 +46,7 @@ describe('timeGrouping', () => {
     expect(proximityBucket(iso(-1), NOW)).toBe(RECENT);
     expect(proximityBucket(iso(-7), NOW)).toBe(RECENT);
     expect(proximityBucket(iso(-14), NOW)).toBe(RECENT);
-    // Past the window: no longer a timeline bucket, it belongs to the backlog.
+    // Past the window: no longer a timeline bucket, it belongs to Catch-up.
     expect(proximityBucket(iso(-15), NOW)).toBe('Plus ancien');
   });
 

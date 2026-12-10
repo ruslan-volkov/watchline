@@ -2,20 +2,20 @@
 // Trending and Media details in the Language the caller asks for. Kept free of Deno APIs
 // so Jest can test it; index.ts only picks the Catalogue adapter and serves it.
 import {
-  type Catalogue,
+  type CatalogueDetails,
   CatalogueError,
   type CatalogueSearch,
-  type EpisodeSnapshot,
+  type EpisodeRefSnapshot,
   inLanguage,
   type Language,
-  type MediaSnapshot,
+  type MediaDetailsSnapshot,
   type MediaSummarySnapshot,
   type MediaType,
   type Run,
 } from '../sync-media/catalogue.ts';
 
 /** Where the function reads the Catalogue: TMDB, or the fixtures without a token. */
-export type CatalogueSource = Catalogue & CatalogueSearch;
+export type CatalogueSource = CatalogueSearch & CatalogueDetails;
 
 // The answers below are the app's MediaSummary and MediaDetails (packages/domain
 // media/types.ts), copied here as docs/adr/0009 asks. The app's adapter parses them.
@@ -38,7 +38,10 @@ export interface EpisodeResult {
   airDate: string | null;
 }
 
-/** One Media's details. A Series also has its Seasons, Specials left out, as the app shows. */
+/**
+ * One Media's details. A Series also has its Seasons, Specials left out, as the app shows,
+ * each with no Episodes: the web reads them from the copy.
+ */
 export interface MediaDetailsResult extends MediaResult {
   /** TMDB's own status word, which the app's release line reads. */
   status: string | null;
@@ -101,28 +104,34 @@ function movieStatus(releaseDate: string | null, today: string): string {
   return releaseDate !== null && releaseDate <= today ? 'Released' : 'Planned';
 }
 
-function details(media: MediaSnapshot, language: Language, today: string): MediaDetailsResult {
+function episode(e: EpisodeRefSnapshot | null, language: Language): EpisodeResult | null {
+  if (e === null) return null;
+  return {
+    seasonNumber: e.seasonNumber,
+    episodeNumber: e.episodeNumber,
+    title: inLanguage(language, e.title, GENERIC.episode[language](e.episodeNumber)),
+    airDate: e.airDate,
+  };
+}
+
+function details(
+  media: MediaDetailsSnapshot,
+  language: Language,
+  today: string,
+): MediaDetailsResult {
   const base = result(media, language);
   if (media.ref.mediaType === 'movie') {
     return { ...base, status: movieStatus(media.releaseDate, today) };
   }
   const seasons = media.seasons
-    .filter((s) => !s.isSpecial && s.episodes.length > 0)
+    .filter((s) => !s.isSpecial && s.episodeCount > 0)
     .map((s) => ({
       seasonNumber: s.seasonNumber,
       name: inLanguage(language, s.name, GENERIC.season[language](s.seasonNumber)),
-      episodes: s.episodes.map(
-        (e: EpisodeSnapshot): EpisodeResult => ({
-          seasonNumber: s.seasonNumber,
-          episodeNumber: e.episodeNumber,
-          title: inLanguage(language, e.title, GENERIC.episode[language](e.episodeNumber)),
-          airDate: e.airDate,
-        }),
-      ),
+      // The app's parser (packages/client catalogueFunction.ts) still asks for the list.
+      episodes: [],
     }));
-  const dated = seasons.flatMap((s) => s.episodes).filter((e) => e.airDate !== null);
-  const aired = dated.filter((e) => (e.airDate as string) <= today);
-  const last = aired.at(-1) ?? null;
+  const last = episode(media.lastEpisode, language);
   return {
     ...base,
     status: media.run === null ? null : STATUS_OF_RUN[media.run],
@@ -130,7 +139,7 @@ function details(media: MediaSnapshot, language: Language, today: string): Media
     seasonCount: seasons.length,
     lastAirDate: last?.airDate ?? null,
     lastEpisodeToAir: last,
-    nextEpisodeToAir: dated.find((e) => (e.airDate as string) > today) ?? null,
+    nextEpisodeToAir: episode(media.nextEpisode, language),
   };
 }
 
@@ -180,7 +189,7 @@ async function answer(route: Route, catalogue: CatalogueSource, today: string) {
     }
     case 'details': {
       const { mediaType, tmdbId } = route;
-      const media = await catalogue.fetch({ mediaType, tmdbId });
+      const media = await catalogue.details({ mediaType, tmdbId }, language);
       return json(details(media, language, today), 200, DETAILS_CACHE);
     }
   }

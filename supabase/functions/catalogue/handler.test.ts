@@ -15,7 +15,7 @@ function get(path: string, source: CatalogueSource = fixtures): Promise<Response
 /** A source whose every call fails the way `error` says. */
 function failing(error: CatalogueError): CatalogueSource {
   return {
-    fetch: async (_: CatalogueRef) => Promise.reject(error),
+    details: async (_: CatalogueRef) => Promise.reject(error),
     search: async () => Promise.reject(error),
     trending: async () => Promise.reject(error),
   };
@@ -120,7 +120,7 @@ describe('Media details', () => {
     });
   });
 
-  it('describes a Series in English with its Seasons, Episodes and next Episode', async () => {
+  it('describes a Series in English with its Seasons and its last and next Episodes', async () => {
     const res = await get('/media/tv/200001?language=en');
     const series = await res.json();
     expect(series).toMatchObject({
@@ -139,22 +139,18 @@ describe('Media details', () => {
       },
       nextEpisodeToAir: { seasonNumber: 2, episodeNumber: 2, title: 'Fog', airDate: '2026-12-02' },
     });
-    expect(series.seasons.map((s: { name: string }) => s.name)).toEqual(['Season 1', 'Season 2']);
-    expect(series.seasons[0].episodes[0]).toEqual({
-      seasonNumber: 1,
-      episodeNumber: 1,
-      title: 'The Shore',
-      airDate: '2026-06-04',
-    });
+    expect(series.seasons).toEqual([
+      { seasonNumber: 1, name: 'Season 1', episodes: [] },
+      { seasonNumber: 2, name: 'Season 2', episodes: [] },
+    ]);
   });
 
-  it('names a Series’ Seasons and Episodes in French, leaving the Specials out', async () => {
+  it('names a Series’ Seasons in French, leaving the Specials out', async () => {
     const res = await get('/media/tv/200006?language=fr');
     const series = await res.json();
     expect(series).toMatchObject({ title: 'Les Copains d’abord', status: 'Ended' });
     expect(series.seasons.map((s: { seasonNumber: number }) => s.seasonNumber)).toEqual([1, 2]);
     expect(series.seasons[0].name).toBe('Saison 1');
-    expect(series.seasons[0].episodes[0].title).toBe('La colocation');
   });
 
   it('answers 404 for a Media the Catalogue does not know', async () => {

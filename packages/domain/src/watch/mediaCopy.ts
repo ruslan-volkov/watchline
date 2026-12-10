@@ -33,7 +33,12 @@ export interface MediaCopy extends SeriesCopy {
   syncedAt: string | null;
 }
 
-/** The numbered Seasons of a copy, without the Specials (docs/adr/0004). */
+/** The numbered Seasons of a copy, without the Specials: what the Season count counts. */
 export function numberedSeasons(copy: SeriesCopy | null): CopySeason[] {
   return (copy?.seasons ?? []).filter((s) => !s.isSpecial);
+}
+
+/** A Series' Specials (Season 0), or null when the copy lists none (docs/adr/0004). */
+export function specials(copy: SeriesCopy | null): CopySeason | null {
+  return copy?.seasons.find((s) => s.isSpecial && s.episodes.length > 0) ?? null;
 }
