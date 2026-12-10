@@ -15,14 +15,8 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import {
-  daysUntil,
-  type EntryWithMedia,
-  type MediaType,
-  type NowWatchingCardData,
-  releaseSubtitle,
-} from '@watchline/domain';
-import { watchKeys, useNowWatching, useWatchEntries } from '@watchline/client';
+import { type MediaType, type NowWatchingCardData, watchlistSubtitle } from '@watchline/domain';
+import { watchKeys, useNowWatching, useToday, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
@@ -34,21 +28,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'movie', label: 'Films' },
   { key: 'tv', label: 'Séries' },
 ];
-
-function subtitleFor(entry: EntryWithMedia): string {
-  const { release_date, media_type } = entry.media;
-  if (!release_date) return 'Date non annoncée';
-  const now = new Date();
-  if (daysUntil(release_date, now) > 0) {
-    return releaseSubtitle(
-      release_date,
-      media_type === 'movie' ? 'movie' : 'episode',
-      undefined,
-      now,
-    );
-  }
-  return 'Disponible';
-}
 
 /** Collapsible section with a tappable header (title · count + chevron). */
 function Section({
@@ -109,6 +88,7 @@ export default function Watchlist() {
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
+  const today = useToday();
   const rating = useRatingOffer('watchlist');
   const { cards } = useNowWatching((change, entry) => rating.offer(change, entry.media.title));
   const [filter, setFilter] = useState<Filter>('all');
@@ -219,7 +199,7 @@ export default function Watchlist() {
                   title={item.media.title}
                   posterPath={item.media.poster_path}
                   backdropPath={item.media.backdrop_path}
-                  subtitle={subtitleFor(item)}
+                  subtitle={watchlistSubtitle(item.media, today)}
                   onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
                 />
               ))}

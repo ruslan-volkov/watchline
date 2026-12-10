@@ -13,10 +13,19 @@ import { runOnJS } from 'react-native-reanimated';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
-import { type ByMonthItem, dayMonthLabel, type MediaType, monthYearLabel } from '@watchline/domain';
+import {
+  type ByMonthItem,
+  byMonthScrollTarget,
+  dayMonthLabel,
+  groupByMonth,
+  type MediaType,
+} from '@watchline/domain';
 
 interface Props {
   items: ByMonthItem[];
+  /** Today, YYYY-MM-DD (useToday): decides which months are grouped by month and where the
+   *  Timeline opens. */
+  today: string;
   onOpen: (tmdbId: number, type: MediaType) => void;
   /** Horizontal padding of the parent, to compute poster widths. */
   screenPadding: number;
@@ -39,10 +48,12 @@ const MIN_COLS = 1;
 const MAX_COLS = 5;
 const GAP = 10;
 
-/** Vertical "photo library" style timeline: releases grouped by month, with a
+/** Vertical "photo library" style timeline: releases grouped by month (by year
+ *  before this one), with a
  *  pinch gesture to change grid density (1 = one row per title, up to 5). */
 export function TimelineByMonth({
   items,
+  today,
   onOpen,
   screenPadding,
   scrollRef,
@@ -93,30 +104,8 @@ export function TimelineByMonth({
     [step],
   );
 
-  // Coarser grouping the further back we go: current year + future are grouped
-  // by month, past years are grouped by year.
-  const months = useMemo(() => {
-    const curYear = new Date().getFullYear();
-    const map = new Map<string, { key: string; label: string; items: ByMonthItem[] }>();
-    for (const it of items) {
-      const year = Number(it.date.slice(0, 4));
-      const monthly = year >= curYear;
-      const key = monthly ? it.date.slice(0, 7) : String(year);
-      const label = monthly ? monthYearLabel(it.date) : String(year);
-      let group = map.get(key);
-      if (!group) {
-        group = { key, label, items: [] };
-        map.set(key, group);
-      }
-      group.items.push(it);
-    }
-    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
-  }, [items]);
-
-  const now = new Date();
-  const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  // Current month if present, else the first upcoming one, else the latest.
-  const targetKey = months.find((m) => m.key >= nowKey)?.key ?? months[months.length - 1]?.key;
+  const months = useMemo(() => groupByMonth(items, today), [items, today]);
+  const targetKey = byMonthScrollTarget(months, today);
 
   const availWidth = Dimensions.get('window').width - screenPadding * 2;
   const posterW = (availWidth - GAP * (columns - 1)) / columns;

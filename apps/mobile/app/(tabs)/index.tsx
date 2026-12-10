@@ -204,6 +204,7 @@ export default function Timeline() {
               byMonthItems.length > 0 ? (
                 <TimelineByMonth
                   items={byMonthItems}
+                  today={today}
                   onOpen={openMedia}
                   screenPadding={spacing.screenPadding}
                   scrollRef={scrollRef}
