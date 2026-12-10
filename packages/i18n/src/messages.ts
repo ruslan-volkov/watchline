@@ -4,6 +4,7 @@ import type { Language } from './language';
 //   status.<watch_status>                t(`status.${status}`)
 //   release.<ReleaseLine kind>           t(`release.${line.kind}`, line)
 //   progress.<SeriesProgressLine kind>   t(`progress.${line.kind}`, line)
+//   season.specials                      the title of a Series' Specials (Season 0)
 //   entryError.<EntryErrorCode kind>     t(`entryError.${code.kind}`, code)
 // Plurals follow i18next's suffixes (`_zero`, `_one`, `_other`) on `count`. Dates and Episode
 // lists go through the formatters in ./formatters.
@@ -17,12 +18,12 @@ export const fr = {
     dropped: 'Abandonné',
   },
   release: {
-    unannounced: 'Date de sortie non annoncée',
+    unannounced: 'Date non annoncée',
     releasesOn: 'Sortie le {{date, longDate}}',
     releasesToday: "Sort aujourd'hui",
     releasedOn: 'Sorti le {{date, longDate}}',
     premiere: 'Première le {{date, longDate}}',
-    premiereUnannounced: 'Pas encore datée',
+    premiereUnannounced: 'Date non annoncée',
     returns: 'Reprise le {{date, longDate}} · saison {{season}}',
     nextEpisode: 'Prochain épisode le {{date, longDate}} · S{{season}}E{{episode}}',
     ended: 'Terminée',
@@ -37,6 +38,9 @@ export const fr = {
     next: 'Prochain : S{{season}}E{{episode}}',
     upToDate: 'À jour',
     counts: '{{watched}}/{{total}}',
+  },
+  season: {
+    specials: 'Épisodes spéciaux',
   },
   entryError: {
     not_aired_one: '{{episodes, episodeList}} n’est pas encore diffusé.',
@@ -71,12 +75,12 @@ export const en: SharedMessages = {
     dropped: 'Dropped',
   },
   release: {
-    unannounced: 'Release date not announced',
+    unannounced: 'Date not announced',
     releasesOn: 'Out {{date, longDate}}',
     releasesToday: 'Out today',
     releasedOn: 'Released {{date, longDate}}',
     premiere: 'Premieres {{date, longDate}}',
-    premiereUnannounced: 'Not dated yet',
+    premiereUnannounced: 'Date not announced',
     returns: 'Returns {{date, longDate}} · season {{season}}',
     nextEpisode: 'Next episode {{date, longDate}} · S{{season}}E{{episode}}',
     ended: 'Ended',
@@ -91,6 +95,9 @@ export const en: SharedMessages = {
     next: 'Next: S{{season}}E{{episode}}',
     upToDate: 'Up to date',
     counts: '{{watched}}/{{total}}',
+  },
+  season: {
+    specials: 'Specials',
   },
   entryError: {
     not_aired_one: '{{episodes, episodeList}} hasn’t aired yet.',

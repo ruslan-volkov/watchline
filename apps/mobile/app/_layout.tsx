@@ -14,7 +14,8 @@ import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
-import { whereTo } from '@watchline/domain';
+import { type Destination, whereTo } from '@watchline/domain';
+import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
@@ -85,25 +86,32 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sends people where the navigation guard says, and tells whether to hold the splash. */
-function useProtectedRoute(): { waiting: boolean } {
-  const { session, profile, initializing } = useAuth();
+/** Sends people where the navigation guard says, and returns its answer. */
+function useProtectedRoute(): Destination {
+  const { session, profile, profileError, initializing } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
-  const destination = whereTo({ session, profile, initializing, area: areaOf(segments) });
+  const destination = whereTo({
+    session,
+    profile,
+    profileError,
+    initializing,
+    area: areaOf(segments),
+  });
 
   useEffect(() => {
     const href = redirectFor(destination);
     if (href) router.replace(href);
   }, [destination, router]);
 
-  return { waiting: destination === 'wait' };
+  return destination;
 }
 
 function RootNavigator() {
   const { profile } = useAuth();
   const { colors, scheme } = useTheme();
-  const { waiting: gating } = useProtectedRoute();
+  const destination = useProtectedRoute();
+  const gating = destination === 'wait';
 
   useNotificationRouting(!gating && !!profile?.username);
 
@@ -119,6 +127,8 @@ function RootNavigator() {
       <View style={{ flex: 1, backgroundColor: scheme === 'dark' ? SPLASH_DARK : SPLASH_LIGHT }} />
     );
   }
+
+  if (destination === 'error') return <ProfileUnavailable />;
 
   return (
     <>

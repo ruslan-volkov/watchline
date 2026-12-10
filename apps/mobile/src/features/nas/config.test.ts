@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { clearArrConfig, loadNasConfig, normalizeUrl, saveArrConfig } from './config';
+import {
+  clearArrConfig,
+  clearNasConfig,
+  loadNasConfig,
+  normalizeUrl,
+  saveArrConfig,
+} from './config';
 
 // The keychain is native; this stands in for it.
 const mockKeychain = new Map<string, string>();
@@ -81,5 +87,15 @@ describe('stored NAS config', () => {
     await saveArrConfig('radarr', radarr);
     await AsyncStorage.setItem('watchline-nas-radarr', '{not json');
     expect(await loadNasConfig()).toEqual({});
+  });
+
+  it('forgets every service, keys included, when the device is cleared', async () => {
+    await saveArrConfig('radarr', radarr);
+    await saveArrConfig('sonarr', { ...radarr, apiKey: 'sonarr-key' });
+
+    await clearNasConfig();
+
+    expect(await loadNasConfig()).toEqual({});
+    expect(mockKeychain.size).toBe(0);
   });
 });

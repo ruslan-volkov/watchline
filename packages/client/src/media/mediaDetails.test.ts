@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import type { MediaDetails } from '@watchline/domain';
 
 import type { MediaProvider } from '../catalogue/mediaProvider';
-import { mockMediaProvider } from '../catalogue/mock';
+import { createMockMediaProvider } from '../catalogue/mock';
 import { mediaKeys } from './mediaKeys';
 import { mediaDetailsQuery } from './mediaDetails';
 
@@ -17,7 +17,7 @@ const severance: MediaDetails = {
 
 /** The offline Catalogue, except for the one Media it is asked to answer differently. */
 const catalogueWith = (details: MediaDetails): MediaProvider => ({
-  ...mockMediaProvider,
+  ...createMockMediaProvider(),
   getDetails: async (tmdbId, mediaType) =>
     tmdbId === details.tmdbId && mediaType === details.mediaType ? details : null,
 });

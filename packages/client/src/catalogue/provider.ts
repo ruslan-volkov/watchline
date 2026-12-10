@@ -1,5 +1,5 @@
 import type { MediaProvider } from './mediaProvider';
-import { mockMediaProvider } from './mock';
+import { createMockMediaProvider } from './mock';
 import { createTmdbMediaProvider } from './tmdb';
 
 /**
@@ -11,5 +11,5 @@ export function createMediaProvider({
 }: {
   tmdbAccessToken: string | undefined;
 }): MediaProvider {
-  return tmdbAccessToken ? createTmdbMediaProvider(tmdbAccessToken) : mockMediaProvider;
+  return tmdbAccessToken ? createTmdbMediaProvider(tmdbAccessToken) : createMockMediaProvider();
 }
