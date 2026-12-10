@@ -10,14 +10,12 @@
 -- the answer to the caller's accepted Friends, not their own entries. A security definer
 -- function would have to restate every one of those rules and keep them in step.
 --
--- It names its columns, the ones fetchActivity names (docs/adr/0011), so a column added
+-- It names its columns, the ones fetchFriendActivity names (docs/adr/0011), so a column added
 -- to watch_entries or media later does not reach Friends until someone adds it here.
 -- Rejected: a view, for the reason 0020 gives (privacy resting on callers picking the
 -- right relation).
 --
--- Ties on last_activity_at go to the greatest entry id. The app kept whichever row of a
--- tie the unordered read happened to return first; a fixed rule keeps the line from
--- flipping between two titles on a refresh.
+-- Ties on last_activity_at go to the greatest entry id (docs/adr/0011).
 
 create or replace function public.friends_watching()
 returns table (

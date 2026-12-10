@@ -4,6 +4,8 @@ A **Friend**'s screen and the « Regarde … » line on the Friends list read **
 
 `friends_watching` is `security invoker`, so the read rules below decide what it returns, as they do for the select. It is a function, not a view: see the options below.
 
+When a Friend has two Watching entries with the same `last_activity_at`, the line shows the one with the greater entry id. Until 0050 the app kept whichever of the tied rows Postgres returned first, which no order fixed, so the line could flip between two titles on a refresh.
+
 What a Friend may read at all is still the database's call: the read rules on `watch_entries` and `episode_progress` return only accepted Friends who share their Activity, and never **Paused** entries or their **Marks** (migration 0037). The named columns keep the app from showing more than Activity; the read rules keep anyone from reading more.
 
 ## Considered Options
