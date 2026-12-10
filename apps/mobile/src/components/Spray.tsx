@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useConfettiFrom } from '@/components/Confetti';
 import { markCelebration, SPRAY_DOTS, SPRAY_MS, sprayDot, sprayDotColor } from '@/components/spray';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -85,19 +86,20 @@ function SprayDot({
 }
 
 /** The celebration a quick-mark button plays when tapped: it bounces (1 → 1.15, springing back)
- *  and the spray flies out from its centre. Put `anchorRef` on the button, `bounceStyle` on an
- *  `Animated.View` round it, and call `celebrate()` on tap, before the Mark is sent.
- *  `celebrate({ spray: false })` keeps the bounce but skips the dots for that tap. With Reduce
+ *  and the spray flies out from its centre, or the Season confetti instead when
+ *  `celebrate({ completesSeason: true })`. Put `anchorRef` on the button, `bounceStyle` on an
+ *  `Animated.View` round it, and call `celebrate()` on tap, before the Mark is sent. With Reduce
  *  Motion on, it plays nothing. */
 export function useMarkCelebration() {
   const sprayAt = useContext(SprayContext);
+  const confettiFrom = useConfettiFrom();
   const reduceMotion = useReducedMotion();
   const anchorRef = useRef<HostInstance>(null);
   const scale = useSharedValue(1);
   const bounceStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  const celebrate = (options: { spray?: boolean } = {}) => {
-    const plays = markCelebration({ reduceMotion, spray: options.spray });
+  const celebrate = ({ completesSeason = false }: { completesSeason?: boolean } = {}) => {
+    const plays = markCelebration({ reduceMotion, completesSeason });
     if (plays.bounce) {
       scale.value = withSequence(
         withTiming(1.15, { duration: 110 }),
@@ -109,6 +111,7 @@ export function useMarkCelebration() {
         sprayAt(x + width / 2, y + height / 2),
       );
     }
+    if (plays.confetti) confettiFrom(anchorRef.current);
   };
 
   return { anchorRef, bounceStyle, celebrate };

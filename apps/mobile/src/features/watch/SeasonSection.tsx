@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { type HostInstance, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ProgressBar } from '@/components/ProgressBar';
@@ -19,10 +20,14 @@ interface Props {
   isAired: (episode: CopyEpisode) => boolean;
   downloads: ReturnType<typeof useDownloads>;
   onDownload: (scope: DownloadScope, askForProfile?: boolean) => void;
-  /** The Season's check: Mark every Aired Episode, or take them all back. */
-  onToggleSeason: () => void;
-  onToggleEpisode: (episode: CopyEpisode) => void;
+  /** The Season's check: Mark every Aired Episode, or take them all back. `check` is the
+   *  Season's check box, for the Season confetti to start from. */
+  onToggleSeason: (check: HostInstance | null) => void;
+  /** `check` is the Episode's check box, for the Season confetti to start from. */
+  onToggleEpisode: (episode: CopyEpisode, check: HostInstance | null) => void;
 }
+
+const episodeKey = (ep: CopyEpisode) => `${ep.seasonNumber}-${ep.episodeNumber}`;
 
 const checkLabel = (special: boolean, allMarked: boolean) =>
   special
@@ -54,6 +59,8 @@ export function SeasonSection({
   const total = aired.length;
   const allMarked = total > 0 && watched === total;
   const frac = total ? watched / total : 0;
+  const seasonCheck = useRef<HostInstance>(null);
+  const episodeChecks = useRef(new Map<string, HostInstance>());
   return (
     <View style={styles.season}>
       <Pressable style={styles.seasonHeader} onPress={onToggleOpen} accessibilityRole="button">
@@ -81,7 +88,8 @@ export function SeasonSection({
           ) : null}
           {total > 0 ? (
             <Pressable
-              onPress={onToggleSeason}
+              ref={seasonCheck}
+              onPress={() => onToggleSeason(seasonCheck.current)}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={checkLabel(season.isSpecial, allMarked)}
@@ -120,8 +128,12 @@ export function SeasonSection({
             const canToggle = !unaired || isWatched;
             return (
               <Pressable
-                key={`${ep.seasonNumber}-${ep.episodeNumber}`}
-                onPress={() => (canToggle ? onToggleEpisode(ep) : undefined)}
+                key={episodeKey(ep)}
+                onPress={() =>
+                  canToggle
+                    ? onToggleEpisode(ep, episodeChecks.current.get(episodeKey(ep)) ?? null)
+                    : undefined
+                }
                 disabled={!canToggle}
                 style={styles.episode}
                 accessibilityRole="checkbox"
@@ -178,6 +190,10 @@ export function SeasonSection({
                   </View>
                 ) : (
                   <View
+                    ref={(check) => {
+                      if (check) episodeChecks.current.set(episodeKey(ep), check);
+                      else episodeChecks.current.delete(episodeKey(ep));
+                    }}
                     style={[
                       styles.checkbox,
                       {

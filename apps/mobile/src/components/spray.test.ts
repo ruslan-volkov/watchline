@@ -45,21 +45,24 @@ describe('sprayDotColor', () => {
 
 describe('markCelebration', () => {
   it('bounces the check and sprays dots on a Mark', () => {
-    expect(markCelebration({ reduceMotion: false })).toEqual({ bounce: true, spray: true });
+    expect(markCelebration({ reduceMotion: false })).toEqual({
+      bounce: true,
+      spray: true,
+      confetti: false,
+    });
   });
 
-  it('still bounces when the spray is skipped for this tap', () => {
-    expect(markCelebration({ reduceMotion: false, spray: false })).toEqual({
+  it('throws the confetti instead of the spray when the Mark completes a Season, and still bounces', () => {
+    expect(markCelebration({ reduceMotion: false, completesSeason: true })).toEqual({
       bounce: true,
       spray: false,
+      confetti: true,
     });
   });
 
   it('plays nothing with Reduce Motion on', () => {
-    expect(markCelebration({ reduceMotion: true })).toEqual({ bounce: false, spray: false });
-    expect(markCelebration({ reduceMotion: true, spray: true })).toEqual({
-      bounce: false,
-      spray: false,
-    });
+    const nothing = { bounce: false, spray: false, confetti: false };
+    expect(markCelebration({ reduceMotion: true })).toEqual(nothing);
+    expect(markCelebration({ reduceMotion: true, completesSeason: true })).toEqual(nothing);
   });
 });
