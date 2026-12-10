@@ -194,6 +194,26 @@ describe('seriesProgress: one Season, for marking it whole', () => {
   });
 });
 
+describe('seriesProgress: the Specials, for marking them whole', () => {
+  const withSpecials = series([
+    season(0, [ep(0, 1), ep(0, 2), ep(0, 3, '2026-12-24')]),
+    season(1, [ep(1, 1), ep(1, 2)]),
+  ]);
+  const specialsProgress = (given: MarkRef[]) => {
+    const s = seriesProgress(withSpecials, given, TODAY).season(0);
+    return { aired: s.aired.map(label), airedUnwatched: s.airedUnwatched.map(label) };
+  };
+
+  it.each([
+    ['nothing Marked', marks(), ['S0E1', 'S0E2'], ['S0E1', 'S0E2']],
+    ['one Marked', marks([0, 2]), ['S0E1', 'S0E2'], ['S0E1']],
+    ['a numbered Mark is not a Special', marks([1, 1]), ['S0E1', 'S0E2'], ['S0E1', 'S0E2']],
+    ['every Aired Special Marked', marks([0, 1], [0, 2]), ['S0E1', 'S0E2'], []],
+  ])('%s', (_case, given, aired, airedUnwatched) => {
+    expect(specialsProgress(given)).toEqual({ aired, airedUnwatched });
+  });
+});
+
 describe('seriesProgress: Specials and Episodes the copy no longer lists', () => {
   const withSpecials = series([season(0, [ep(0, 1), ep(0, 2)]), season(1, [ep(1, 1), ep(1, 2)])]);
 
@@ -205,6 +225,17 @@ describe('seriesProgress: Specials and Episodes the copy no longer lists', () =>
   it('keeps a Mark on an Episode the copy no longer lists out of Progress', () => {
     const p = seriesProgress(withSpecials, marks([1, 1], [1, 9], [4, 1]), TODAY);
     expect([p.watched, p.total]).toEqual([1, 2]);
+  });
+
+  it.each([
+    ['one Special Marked', marks([0, 1]), [0, 2, 2, 'S1E1']],
+    ['every Special Marked', marks([0, 1], [0, 2]), [0, 2, 2, 'S1E1']],
+    ['every Special and Episode Marked', marks([0, 1], [0, 2], [1, 1], [1, 2]), [2, 2, 0, null]],
+    ['every Episode Marked, no Special', marks([1, 1], [1, 2]), [2, 2, 0, null]],
+    ['every Special Marked, Episodes left', marks([0, 1], [0, 2], [1, 1]), [1, 2, 1, 'S1E2']],
+  ])('Marking Specials never changes Progress: %s', (_case, given, expected) => {
+    const p = seriesProgress(withSpecials, given, TODAY);
+    expect([p.watched, p.total, p.airedUnwatched, label(p.nextEpisode)]).toEqual(expected);
   });
 
   it('never makes a Special the Next Episode', () => {

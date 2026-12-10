@@ -23,15 +23,17 @@ const ep = (s: number, e: number, airDate: string | null = '2026-01-01'): CopyEp
 
 const season = (n: number, episodes: CopyEpisode[]): CopySeason => ({
   seasonNumber: n,
-  name: `Saison ${n}`,
-  isSpecial: false,
+  name: n === 0 ? 'Épisodes spéciaux' : `Saison ${n}`,
+  isSpecial: n === 0,
   episodes,
 });
 
-/** S1: three Aired Episodes. S2: one Aired, one airing tomorrow. */
+/** Specials: two Aired, one airing tomorrow. S1: three Aired Episodes. S2: one Aired, one
+ *  airing tomorrow. */
 const series: SeriesCopy = {
   run: 'running',
   seasons: [
+    season(0, [ep(0, 1), ep(0, 2), ep(0, 3, '2026-12-02')]),
     season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),
     season(2, [ep(2, 1, '2026-11-24'), ep(2, 2, '2026-12-02')]),
   ],
@@ -173,6 +175,34 @@ describe('markFlow: a whole Season', () => {
     ]);
     await flow.unmarkSeason(1);
     expect(writes).toEqual([{ kind: 'unmark', episodes: ['S1E1', 'S1E2', 'S1E3'] }]);
+  });
+});
+
+describe('markFlow: the Specials', () => {
+  it('marks a Special without asking, whatever is unwatched before it', () => {
+    const { flow } = seriesWithMarks([]);
+    expect(flow.tap(ep(0, 2))).toEqual({ kind: 'mark' });
+  });
+
+  it('never makes a Special part of a Cascade', async () => {
+    const { flow, writes } = seriesWithMarks([]);
+    await flow.mark(ep(1, 3), { withEarlier: true });
+    expect(writes).toEqual([{ kind: 'mark', episodes: ['S1E1', 'S1E2', 'S1E3'], mode: 'cascade' }]);
+  });
+
+  it('marks every Aired Special not yet Marked, without asking', async () => {
+    const { flow, writes } = seriesWithMarks([[0, 1]]);
+    await flow.markSeason(0);
+    expect(writes).toEqual([{ kind: 'mark', episodes: ['S0E2'], mode: 'manual' }]);
+  });
+
+  it('unmarks every Aired Special', async () => {
+    const { flow, writes } = seriesWithMarks([
+      [0, 1],
+      [0, 2],
+    ]);
+    await flow.unmarkSeason(0);
+    expect(writes).toEqual([{ kind: 'unmark', episodes: ['S0E1', 'S0E2'] }]);
   });
 });
 

@@ -1,7 +1,8 @@
--- Who can Accept a Friend Request (see Accept in GLOSSARY.md): only the recipient.
+-- Who can send a Friend Request, and who can Accept one (see Accept in GLOSSARY.md):
+-- a User sends only as pending, and only the recipient accepts.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(6);
+select plan(9);
 
 -- ============ Fixtures (as the table owner, RLS bypassed) ============
 -- alice -> bob: request still pending. dave: stranger.
@@ -21,6 +22,22 @@ update public.friendships set status = 'accepted' where id = '33333333-3333-3333
 reset role;
 select is((select status::text from public.friendships where id = '33333333-3333-3333-3333-333333333333'),
   'pending', 'the sender cannot Accept their own Friend Request');
+
+set local role authenticated;
+-- Sending a request already accepted would make alice Friends with dave without dave's Accept.
+select throws_ok(
+  $$ insert into public.friendships (user_id, friend_id, status)
+     values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000d', 'accepted') $$,
+  '42501', null, 'a User cannot send a Friend Request already accepted');
+select lives_ok(
+  $$ insert into public.friendships (user_id, friend_id, status)
+     values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000d', 'pending') $$,
+  'a User can send a pending Friend Request');
+select throws_ok(
+  $$ insert into public.friendships (user_id, friend_id, status)
+     values ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000b', 'pending') $$,
+  '42501', null, 'a User cannot send a Friend Request on someone else''s behalf');
+reset role;
 
 -- ============ bob, the recipient ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);

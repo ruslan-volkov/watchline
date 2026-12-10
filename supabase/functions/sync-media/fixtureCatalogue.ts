@@ -4,8 +4,12 @@
 import {
   type Catalogue,
   CatalogueError,
+  type CatalogueDetails,
   type CatalogueRef,
   type CatalogueSearch,
+  type EpisodeRefSnapshot,
+  type MediaDetailsSnapshot,
+  type MediaSnapshot,
   type MediaSummarySnapshot,
   type SeasonSnapshot,
 } from './catalogue.ts';
@@ -59,21 +63,53 @@ function summary(found: FixtureMedia, today: string): MediaSummarySnapshot {
   };
 }
 
-export function fixtureCatalogue(deps: { today?: () => string } = {}): Catalogue & CatalogueSearch {
+/**
+ * A snapshot's details on `today`: its Seasons without their Episodes, and the last aired
+ * and next dated Episodes outside the Specials, as TMDB reports them.
+ */
+function detailsOf(snapshot: MediaSnapshot, today: string): MediaDetailsSnapshot {
+  const dated = snapshot.seasons
+    .filter((s) => !s.isSpecial)
+    .flatMap((s) =>
+      s.episodes.map((e): EpisodeRefSnapshot => ({ ...e, seasonNumber: s.seasonNumber })),
+    )
+    .filter((e) => e.airDate !== null);
+  const { seasons, ...rest } = snapshot;
+  return {
+    ...rest,
+    seasons: seasons.map(({ episodes, ...s }) => ({ ...s, episodeCount: episodes.length })),
+    lastEpisode: dated.filter((e) => (e.airDate as string) <= today).at(-1) ?? null,
+    nextEpisode: dated.find((e) => (e.airDate as string) > today) ?? null,
+  };
+}
+
+export function fixtureCatalogue(
+  deps: { today?: () => string } = {},
+): Catalogue & CatalogueSearch & CatalogueDetails {
   const today = deps.today ?? utcToday;
+
+  function snapshot(ref: CatalogueRef, day: string): MediaSnapshot {
+    const found = FIXTURES.find((f) => f.tmdbId === ref.tmdbId && f.mediaType === ref.mediaType);
+    if (!found) {
+      throw new CatalogueError('not_found', `no fixture for ${ref.mediaType} ${ref.tmdbId}`);
+    }
+    return {
+      ...summary(found, day),
+      ref,
+      run: found.run,
+      seasons: (found.seasons ?? []).map((s) => fixtureSeason(s, day)),
+    };
+  }
+
   return {
     async fetch(ref: CatalogueRef) {
-      const found = FIXTURES.find((f) => f.tmdbId === ref.tmdbId && f.mediaType === ref.mediaType);
-      if (!found) {
-        throw new CatalogueError('not_found', `no fixture for ${ref.mediaType} ${ref.tmdbId}`);
-      }
+      return snapshot(ref, today());
+    },
+
+    /** Every fixture is in both Languages, so the one asked for changes nothing. */
+    async details(ref: CatalogueRef) {
       const day = today();
-      return {
-        ...summary(found, day),
-        ref,
-        run: found.run,
-        seasons: (found.seasons ?? []).map((s) => fixtureSeason(s, day)),
-      };
+      return detailsOf(snapshot(ref, day), day);
     },
 
     async search(query: string) {
