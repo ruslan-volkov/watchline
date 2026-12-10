@@ -38,6 +38,9 @@ interface Props {
   /** Called when the check is tapped (mark the shown episode watched). A promise it returns
    *  un-fills the check if it rejects. */
   onMark?: CheckMark;
+  /** Marking the row's Episode makes its Season fully Marked: the check throws the Season
+   *  confetti instead of the spray. */
+  completesSeason?: boolean;
   /** Called when swiped left to "Pause" (set the title aside). */
   onPause?: () => void;
 }
@@ -47,7 +50,7 @@ interface Props {
  * and washes the artwork yellow; swiping left sets the title aside. Rows fade out
  * and the list reflows smoothly when a title leaves Catch-up.
  */
-export function CatchUpRow({ item, onOpen, onMark, onPause }: Props) {
+export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const swipeRef = useRef<SwipeableMethods>(null);
@@ -112,6 +115,7 @@ export function CatchUpRow({ item, onOpen, onMark, onPause }: Props) {
           <AnimatedCheck
             key={epKey}
             onMark={handleMark}
+            completesSeason={completesSeason}
             accessibilityLabel={item.episode ? 'Marquer cet épisode vu' : 'Marquer comme vu'}
           />
         ) : undefined

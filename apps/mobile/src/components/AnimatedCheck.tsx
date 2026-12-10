@@ -18,15 +18,18 @@ interface Props {
    *  rejects, the check un-fills: the Mark was refused. */
   onMark: CheckMark;
   accessibilityLabel: string;
+  /** The Mark makes a numbered Season fully Marked: the check throws the Season confetti
+   *  instead of the spray. Read on tap. */
+  completesSeason?: boolean;
 }
 
-/** Circular "mark watched" check with a yellow (`accent`) fill confirmation and the spray
- *  (see `useMarkCelebration`). Shared by the home Catch-up rows and the watchlist "En cours" rows.
+/** Circular "mark watched" check with a yellow (`accent`) fill confirmation and the spray, or
+ *  the Season confetti (see `useMarkCelebration`). Shared by the home Catch-up rows and the watchlist "En cours" rows.
  *
  *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
  *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check.
  *  The one exception is a refused Mark (see `onMark`), which un-fills it in place. */
-export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
+export function AnimatedCheck({ onMark, accessibilityLabel, completesSeason }: Props) {
   const { colors } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
   const fill = useSharedValue(0);
@@ -41,7 +44,7 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
     successHaptic();
     setConfirmed(true);
     fill.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
-    celebrate();
+    celebrate({ completesSeason });
     void checkStaysFilled(onMark).then((filled) => {
       if (filled) return;
       fill.value = 0;

@@ -206,6 +206,46 @@ describe('markFlow: the Specials', () => {
   });
 });
 
+describe('markFlow: whether a Mark completes a Season (the Season confetti)', () => {
+  it('answers yes for the last unwatched Episode of a Season, and no for any other', () => {
+    const { flow } = seriesWithMarks([
+      [1, 1],
+      [1, 2],
+    ]);
+    expect(flow.completesSeason(ep(1, 3))).toBe(true);
+    const { flow: early } = seriesWithMarks([[1, 1]]);
+    expect(early.completesSeason(ep(1, 2))).toBe(false);
+  });
+
+  it('answers yes for a Cascade that fills the Season, and no for the Episode alone', () => {
+    const { flow } = seriesWithMarks([]);
+    expect(flow.completesSeason(ep(1, 3), { withEarlier: true })).toBe(true);
+    expect(flow.completesSeason(ep(1, 3))).toBe(false);
+  });
+
+  it('answers yes for a whole Season Marked at once, and no once it is already complete', () => {
+    expect(seriesWithMarks([[1, 2]]).flow.seasonCompletes(1)).toBe(true);
+    const complete = seriesWithMarks([
+      [1, 1],
+      [1, 2],
+      [1, 3],
+    ]);
+    expect(complete.flow.seasonCompletes(1)).toBe(false);
+  });
+
+  it('never answers yes for a Season with an Episode still to Air', () => {
+    const { flow } = seriesWithMarks([]);
+    expect(flow.seasonCompletes(2)).toBe(false);
+    expect(flow.completesSeason(ep(2, 1, '2026-11-24'))).toBe(false);
+  });
+
+  it('never answers yes for the Specials', () => {
+    const { flow } = seriesWithMarks([[0, 1]]);
+    expect(flow.completesSeason(ep(0, 2))).toBe(false);
+    expect(flow.seasonCompletes(0)).toBe(false);
+  });
+});
+
 describe('markFlow: Undo after a Cascade (ADR 0002)', () => {
   const cascade = async (options: Parameters<typeof seriesWithMarks>[1]) => {
     const { flow, writes } = seriesWithMarks([], options);

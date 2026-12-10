@@ -75,6 +75,7 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
           <AnimatedCheck
             key={`${ep.seasonNumber}-${ep.episodeNumber}`}
             onMark={() => void markNext().catch(alertMarkFailed)}
+            completesSeason={card.nextEpisodeCompletesSeason}
             accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
           />
         ) : undefined

@@ -39,15 +39,16 @@ export function sprayDotColor(index: number): 'accent' | 'accentInk' {
   return index % 2 === 0 ? 'accent' : 'accentInk';
 }
 
-/** What a Mark from a quick-mark button plays. `spray: false` skips the dots for this one tap
- *  (a Mark that has a bigger celebration of its own); the button still bounces. Reduce Motion
- *  turns both off: only the fill and the haptic remain. */
+/** What a Mark from a quick-mark button plays: the spray, or the Season confetti instead when
+ *  the Mark makes a numbered Season fully Marked. The button bounces either way. Reduce Motion
+ *  turns all of it off: only the fill and the haptic remain. */
 export function markCelebration({
   reduceMotion,
-  spray = true,
+  completesSeason = false,
 }: {
   reduceMotion: boolean;
-  spray?: boolean;
-}): { bounce: boolean; spray: boolean } {
-  return { bounce: !reduceMotion, spray: !reduceMotion && spray };
+  completesSeason?: boolean;
+}): { bounce: boolean; spray: boolean; confetti: boolean } {
+  const plays = !reduceMotion;
+  return { bounce: plays, spray: plays && !completesSeason, confetti: plays && completesSeason };
 }

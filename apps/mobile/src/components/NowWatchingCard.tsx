@@ -20,10 +20,13 @@ interface Props {
   onPress?: () => void;
   /** Tap-only check (never swipe — conflicts with the horizontal carousel). */
   onCheck?: () => void;
+  /** Marking the Next Episode from the check makes its Season fully Marked: the check throws
+   *  the Season confetti instead of the spray. */
+  completesSeason?: boolean;
 }
 
-/** "En cours" card: poster + thin progress bar + overlay check button, which plays the spray
- *  when it Marks (see `useMarkCelebration`). */
+/** "En cours" card: poster + thin progress bar + overlay check button, which plays the spray,
+ *  or the Season confetti, when it Marks (see `useMarkCelebration`). */
 export function NowWatchingCard({
   seed,
   title,
@@ -33,6 +36,7 @@ export function NowWatchingCard({
   width,
   onPress,
   onCheck,
+  completesSeason,
 }: Props) {
   const { colors } = useTheme();
   const posterH = Math.round(width * 1.5);
@@ -55,7 +59,7 @@ export function NowWatchingCard({
               ref={anchorRef}
               onPress={() => {
                 tapHaptic();
-                celebrate();
+                celebrate({ completesSeason });
                 onCheck();
               }}
               hitSlop={8}

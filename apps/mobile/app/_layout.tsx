@@ -10,6 +10,7 @@ import { Alert, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ConfettiProvider } from '@/components/Confetti';
 import { SprayProvider } from '@/components/Spray';
 import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
@@ -161,9 +162,11 @@ export default function RootLayout() {
                   <AnalyticsProvider>
                     <PushRegistrationProvider>
                       <NasConfigProvider>
-                        <SprayProvider>
-                          <RootNavigator />
-                        </SprayProvider>
+                        <ConfettiProvider>
+                          <SprayProvider>
+                            <RootNavigator />
+                          </SprayProvider>
+                        </ConfettiProvider>
                       </NasConfigProvider>
                     </PushRegistrationProvider>
                   </AnalyticsProvider>
