@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,9 +28,10 @@ import { track } from '@/lib/analytics';
 import { tapHaptic } from '@/lib/haptics';
 import { entryErrorMessage, statusLabel } from '@/lib/i18n';
 import {
+  type HeldRemove,
   useMediaSearch,
+  useRemoveWithUndo,
   useTrending,
-  useEntryMutations,
   useTrack,
   useWatchEntries,
 } from '@watchline/client';
@@ -50,7 +51,7 @@ export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
-  const { remove } = useEntryMutations('search');
+  const removeWithUndo = useRemoveWithUndo('search');
   const rating = useRatingOffer('search');
   const { add } = useTrack('search');
 
@@ -85,6 +86,9 @@ export default function Search() {
   const [selected, setSelected] = useState<MediaSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0014).
+  const heldRemove = useRef<HeldRemove | null>(null);
+  useEffect(() => () => heldRemove.current?.toastClosed(), []);
 
   const chooseStatus = async (summary: MediaSummary, status: WatchStatus) => {
     setBusy(true);
@@ -116,19 +120,18 @@ export default function Search() {
     });
   };
 
-  // Re-tapping the status tag removes the entry, with an "Annuler" toast that
-  // re-adds it — an easy fix for a mis-add.
-  const removeEntry = (item: MediaSummary, status: WatchStatus, mediaId: string) => {
+  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0014).
+  const removeEntry = (mediaId: string) => {
     tapHaptic();
-    remove.mutate(mediaId);
-    setToast({
-      message: 'Retiré de ton suivi',
-      onUndo: () =>
-        void add({ summary: item, status }).catch((e: unknown) =>
-          Alert.alert('Titre non ajouté', entryErrorMessage(e)),
-        ),
-    });
+    const held = removeWithUndo(mediaId);
+    heldRemove.current = held;
+    setToast({ message: 'Retiré de ton suivi', onUndo: held.undo });
   };
+  const closeToast = useCallback(() => {
+    setToast(null);
+    heldRemove.current?.toastClosed();
+    heldRemove.current = null;
+  }, []);
 
   const listData = useMemo(
     () => (showTrending ? (trending ?? []) : (results ?? [])),
@@ -199,7 +202,7 @@ export default function Search() {
                 right={
                   tracked ? (
                     <Pressable
-                      onPress={() => removeEntry(item, tracked.status, tracked.mediaId)}
+                      onPress={() => removeEntry(tracked.mediaId)}
                       hitSlop={8}
                       accessibilityRole="button"
                       accessibilityLabel="Retirer de mon suivi"
@@ -266,7 +269,7 @@ export default function Search() {
       ) : null}
 
       <RatingSheet {...rating.sheet} />
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <Toast toast={toast} onDismiss={closeToast} />
     </SafeAreaView>
   );
 }

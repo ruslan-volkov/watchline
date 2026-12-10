@@ -51,6 +51,7 @@ export * from './watch/useMarkEpisodes';
 export * from './watch/useMedia';
 export * from './watch/useNowWatching';
 export * from './watch/useProgressForEntries';
+export * from './watch/useRemoveWithUndo';
 export * from './watch/useRevalidateCopy';
 export * from './watch/useTimelineItems';
 export * from './watch/useSettleEntryChange';

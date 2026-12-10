@@ -1,0 +1,304 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, createElement, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+import type { Track } from '../analytics/events';
+import { ClientProvider } from '../clientContext';
+import type { Client } from '../createClient';
+import type { MediaProvider } from '../catalogue/mediaProvider';
+import type { MediaRow, TimelineItem, WatchEntryRow, WatchStatus } from '@watchline/domain';
+import { type HeldRemove, useRemoveWithUndo } from './useRemoveWithUndo';
+import { useTimelineItems } from './useTimelineItems';
+import { useTrack } from './useTrack';
+import { useWatchEntries } from './useWatchEntries';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const USER = 'user-1';
+
+type StoredEntry = WatchEntryRow & {
+  media: MediaRow;
+  watch_entry_notes: { notes: string | null } | null;
+};
+
+const media = (id: string, title: string): MediaRow =>
+  ({ id, tmdb_id: Number(id.replace(/\D/g, '')), media_type: 'movie', title }) as MediaRow;
+
+const storedEntry = (mediaId: string, title: string): StoredEntry => ({
+  id: `entry-${mediaId}`,
+  user_id: USER,
+  media_id: mediaId,
+  status: 'completed',
+  rating: 4,
+  snoozed: false,
+  started_at: '2026-01-02',
+  finished_at: '2026-02-03',
+  created_at: '2026-01-02T10:00:00Z',
+  updated_at: '2026-02-03T10:00:00Z',
+  last_activity_at: '2026-02-03T10:00:00Z',
+  media: media(mediaId, title),
+  watch_entry_notes: { notes: 'Une fin parfaite' },
+});
+
+/**
+ * Stands in for Supabase: the user's entries in memory, every RPC recorded. `remove_entry`
+ * erases an entry as the database does; `failRemove` makes it refuse instead.
+ */
+function fakeSupabase(entries: StoredEntry[]) {
+  const db = { entries: [...entries], failRemove: false };
+  const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
+  const timelineRow = (e: StoredEntry) => ({
+    entry_id: e.id,
+    media_id: e.media_id,
+    tmdb_id: e.media.tmdb_id,
+    media_type: e.media.media_type,
+    title: e.media.title,
+    poster_path: null,
+    backdrop_path: null,
+    kind: 'release',
+    date: null,
+    season_number: null,
+    episode_number: null,
+    episode_title: null,
+  });
+  const client = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          order: async () => ({ data: db.entries.map((e) => ({ ...e })), error: null }),
+        }),
+      }),
+    }),
+    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+      rpcs.push({ fn, args });
+      if (fn === 'timeline_items') return { data: db.entries.map(timelineRow), error: null };
+      if (fn === 'remove_entry') {
+        if (db.failRemove) return { data: null, error: { message: 'refused', code: 'P0001' } };
+        db.entries = db.entries.filter((e) => e.media_id !== args.p_media_id);
+        return { data: null, error: null };
+      }
+      if (fn === 'set_status') {
+        const entry = db.entries.find((e) => e.media_id === args.p_media_id) as StoredEntry;
+        const previous = entry.status;
+        entry.status = args.p_status as WatchStatus;
+        const { media: _m, watch_entry_notes: _n, ...row } = entry;
+        return { data: { entry: row, marks: [], previous_status: previous }, error: null };
+      }
+      throw new Error(`unexpected rpc ${fn}`);
+    },
+  };
+  const removes = () => rpcs.filter((r) => r.fn === 'remove_entry').map((r) => r.args.p_media_id);
+  return { client: client as unknown as Client, db, removes };
+}
+
+/** What the screen under test reads and does, the way Media Search uses them. */
+function useSearchScreen() {
+  return {
+    entries: useWatchEntries().data,
+    timeline: useTimelineItems().data,
+    removeWithUndo: useRemoveWithUndo('search'),
+    track: useTrack('search'),
+  };
+}
+
+type Screen = ReturnType<typeof useSearchScreen>;
+
+function Probe({ onRender }: { onRender: (screen: Screen) => void }) {
+  onRender(useSearchScreen());
+  return null;
+}
+
+const roots: Root[] = [];
+
+async function renderSearch(entries: StoredEntry[]) {
+  const supabase = fakeSupabase(entries);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const tracked: string[] = [];
+  const latest: { current: Screen } = { current: undefined as unknown as Screen };
+  const onRender = (screen: Screen) => {
+    latest.current = screen;
+  };
+  const wrapper = (children: ReactNode) =>
+    createElement(
+      QueryClientProvider,
+      { client: qc },
+      createElement(ClientProvider, {
+        client: supabase.client,
+        supabaseUrl: 'http://localhost',
+        catalogue: {} as MediaProvider,
+        track: ((event: string) => {
+          tracked.push(event);
+        }) as Track,
+        session: { userId: USER, timeZone: null },
+        children,
+      }),
+    );
+  const root = createRoot(document.createElement('div'));
+  roots.push(root);
+  await act(async () => root.render(wrapper(createElement(Probe, { onRender }))));
+  await settle();
+  /** Removes `mediaId` with an Undo toast; resolves to that Remove, held. */
+  const remove = async (mediaId: string) => {
+    let held: HeldRemove | undefined;
+    await act(async () => {
+      held = latest.current.removeWithUndo(mediaId);
+    });
+    return held as HeldRemove;
+  };
+  return {
+    ...supabase,
+    remove,
+    tracked,
+    screen: () => latest.current,
+    unmount: async () => {
+      roots.splice(roots.indexOf(root), 1);
+      await act(async () => root.unmount());
+    },
+  };
+}
+
+/** Lets every pending request and refetch finish. */
+async function settle() {
+  for (let i = 0; i < 5; i += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+}
+
+const mediaIds = (screen: Screen) => ({
+  entries: screen.entries?.map((e) => e.media_id),
+  timeline: screen.timeline?.map((item: TimelineItem) => item.mediaId),
+});
+
+afterEach(async () => {
+  for (const root of roots.splice(0)) await act(async () => root.unmount());
+});
+
+const DUNE = storedEntry('media-1', 'Dune');
+const HEAT = storedEntry('media-2', 'Heat');
+
+test('Remove hides the Watch Entry from every list at once, without sending it', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  await app.remove('media-1');
+  await settle();
+
+  expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
+  expect(app.removes()).toEqual([]);
+});
+
+test('the Remove is sent once the toast closes, and the entry stays gone', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const held = await app.remove('media-1');
+  await act(async () => held.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+  expect(app.db.entries.map((e) => e.media_id)).toEqual(['media-2']);
+  expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
+  expect(app.tracked).toContain('entry_removed');
+});
+
+test('Undo brings the Watch Entry back unchanged, and the Remove is never sent', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  const before = app.screen().entries?.find((e) => e.media_id === 'media-1');
+
+  const held = await app.remove('media-1');
+  await act(async () => held.undo());
+  await act(async () => held.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+  const after = app.screen().entries?.find((e) => e.media_id === 'media-1');
+  expect(after).toEqual({
+    ...before,
+    status: 'completed',
+    rating: 4,
+    notes: 'Une fin parfaite',
+    started_at: '2026-01-02',
+    finished_at: '2026-02-03',
+  });
+  expect(mediaIds(app.screen()).timeline).toEqual(['media-1', 'media-2']);
+});
+
+test('a second Remove while the toast still shows sends the first one straight away', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const first = await app.remove('media-1');
+  const second = await app.remove('media-2');
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+  expect(mediaIds(app.screen())).toEqual({ entries: [], timeline: [] });
+
+  await act(async () => first.toastClosed());
+  await act(async () => second.undo());
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+  expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
+});
+
+test('a Remove the database refuses shows the Watch Entry again', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  app.db.failRemove = true;
+
+  const held = await app.remove('media-1');
+  await act(async () => held.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+  expect(mediaIds(app.screen()).entries).toEqual(['media-1', 'media-2']);
+});
+
+test('setting a Status on the Media while its toast shows cancels the Remove', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const held = await app.remove('media-1');
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
+  });
+  await act(async () => held.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+  expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
+});
+
+test('the toast of an earlier Remove of the Media leaves a later one held', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const earlier = await app.remove('media-1');
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
+  });
+  const later = await app.remove('media-1');
+  await act(async () => earlier.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+
+  await act(async () => later.undo());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+  expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
+});
+
+test('a Remove waits for its toast even once the hook that held it has unmounted', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  const held = await app.remove('media-1');
+  await app.unmount();
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+
+  await act(async () => held.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+});

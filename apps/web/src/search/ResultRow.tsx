@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useEntryMutations, useTrack } from '@watchline/client';
+import { useRemoveWithUndo, useTrack } from '@watchline/client';
 import {
   EntryError,
   type EntryErrorCode,
@@ -27,7 +27,7 @@ const statusClasses: Record<WatchStatus, string> = {
 /**
  * One Media Search result: its poster, its title in the User's Language, Movie or Series and
  * its year, opening its details page. The User Tracks it from here at the Status they pick;
- * once tracked it shows their Status, and Removing it offers an Undo.
+ * once tracked it shows their Status, and Removing it offers an Undo (ADR 0014).
  */
 export function ResultRow({
   item,
@@ -39,7 +39,7 @@ export function ResultRow({
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   const { add } = useTrack('search');
-  const { remove } = useEntryMutations('search');
+  const removeWithUndo = useRemoveWithUndo('search');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<EntryErrorCode | null>(null);
   const year = releaseYear(item.releaseDate);
@@ -57,17 +57,9 @@ export function ResultRow({
     setBusy(false);
   };
 
-  const removeTracked = async ({ mediaId, status }: TrackedMedia) => {
-    setBusy(true);
-    try {
-      await remove.mutateAsync(mediaId);
-      toasts.removed(() => {
-        add({ summary: item, status }).catch(toasts.undoFailed);
-      });
-    } catch {
-      // The query cache's toast says it failed.
-    }
-    setBusy(false);
+  const removeTracked = ({ mediaId }: TrackedMedia) => {
+    const held = removeWithUndo(mediaId);
+    toasts.removed(held.undo, held.toastClosed);
   };
 
   return (
@@ -103,7 +95,7 @@ export function ResultRow({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void removeTracked(tracked)}
+              onClick={() => removeTracked(tracked)}
               aria-label={t('search.remove', { title: item.title })}
               className="rounded px-sm py-xs text-textMeta hover:text-danger disabled:opacity-50"
             >
