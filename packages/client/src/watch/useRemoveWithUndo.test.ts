@@ -62,6 +62,21 @@ function fakeSupabase(entries: StoredEntry[]) {
     episode_number: null,
     episode_title: null,
   });
+  const write = async (fn: string, args: Record<string, unknown>) => {
+    if (fn === 'remove_entry') {
+      if (db.failRemove) return { data: null, error: { message: 'refused', code: 'P0001' } };
+      db.entries = db.entries.filter((e) => e.media_id !== args.p_media_id);
+      return { data: null, error: null };
+    }
+    if (fn === 'set_status') {
+      const entry = db.entries.find((e) => e.media_id === args.p_media_id) as StoredEntry;
+      const previous = entry.status;
+      entry.status = args.p_status as WatchStatus;
+      const { media: _m, watch_entry_notes: _n, ...row } = entry;
+      return { data: { entry: row, marks: [], previous_status: previous }, error: null };
+    }
+    throw new Error(`unexpected rpc ${fn}`);
+  };
   const client = {
     from: () => ({
       select: () => ({
@@ -76,22 +91,20 @@ function fakeSupabase(entries: StoredEntry[]) {
         }),
       }),
     }),
-    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+    rpc: (fn: string, args: Record<string, unknown> = {}) => {
       rpcs.push({ fn, args });
-      if (fn === 'timeline_items') return { data: db.entries.map(timelineRow), error: null };
-      if (fn === 'remove_entry') {
-        if (db.failRemove) return { data: null, error: { message: 'refused', code: 'P0001' } };
-        db.entries = db.entries.filter((e) => e.media_id !== args.p_media_id);
-        return { data: null, error: null };
+      // fetchTimelineItems reads in pages too, so its read ends with a range.
+      if (fn === 'timeline_items') {
+        return {
+          order: () => ({
+            range: async (from: number, to: number) => ({
+              data: db.entries.slice(from, to + 1).map(timelineRow),
+              error: null,
+            }),
+          }),
+        };
       }
-      if (fn === 'set_status') {
-        const entry = db.entries.find((e) => e.media_id === args.p_media_id) as StoredEntry;
-        const previous = entry.status;
-        entry.status = args.p_status as WatchStatus;
-        const { media: _m, watch_entry_notes: _n, ...row } = entry;
-        return { data: { entry: row, marks: [], previous_status: previous }, error: null };
-      }
-      throw new Error(`unexpected rpc ${fn}`);
+      return write(fn, args);
     },
   };
   const removes = () => rpcs.filter((r) => r.fn === 'remove_entry').map((r) => r.args.p_media_id);

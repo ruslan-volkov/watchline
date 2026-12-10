@@ -1,15 +1,27 @@
 import type { Client } from '../createClient';
+import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import type { RecommendationWithDetails } from '@watchline/domain';
 
-/** Everything the current user sent or received. */
-export async function fetchRecommendations(client: Client): Promise<RecommendationWithDetails[]> {
-  const { data, error } = await client
-    .from('recommendations')
-    .select(
-      '*, media(*), sender:profiles!recommendations_sender_id_fkey(id,username,avatar_url), recipient:profiles!recommendations_recipient_id_fkey(id,username,avatar_url), inbox:recommendation_inbox(seen_at,dismissed_at)',
-    );
-  if (error) throw error;
-  return (data ?? []) as unknown as RecommendationWithDetails[];
+const RECOMMENDATION_SELECT =
+  '*, media(*), sender:profiles!recommendations_sender_id_fkey(id,username,avatar_url), recipient:profiles!recommendations_recipient_id_fkey(id,username,avatar_url), inbox:recommendation_inbox(seen_at,dismissed_at)';
+
+/**
+ * Everything the current user sent or received. Read in pages ordered by `id`, which no
+ * write changes, so none is cut off at max_rows; buildFeed puts them in the feed's order.
+ */
+export async function fetchRecommendations(
+  client: Client,
+  pageSize = READ_PAGE_SIZE,
+): Promise<RecommendationWithDetails[]> {
+  return readInPages(async (from, to) => {
+    const { data, error } = await client
+      .from('recommendations')
+      .select(RECOMMENDATION_SELECT)
+      .order('id')
+      .range(from, to);
+    if (error) throw error;
+    return data as unknown as RecommendationWithDetails[];
+  }, pageSize);
 }
 
 /** Unlike the friend pings, the function writes the row: its failure is the action's. */

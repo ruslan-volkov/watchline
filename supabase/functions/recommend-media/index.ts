@@ -1,7 +1,8 @@
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
+import { acceptedFriendIds } from './friends.ts';
 import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
 import { json, senderOf } from './sender.ts';
@@ -10,17 +11,6 @@ import { json, senderOf } from './sender.ts';
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
-
-/** The caller's accepted friends; none when they can't be read. */
-async function friendIds(admin: SupabaseClient, userId: string): Promise<Set<string>> {
-  const { data, error } = await admin
-    .from('friendships')
-    .select('user_id, friend_id')
-    .eq('status', 'accepted')
-    .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
-  if (error) console.error('recommend-media: could not read the friends', error);
-  return new Set((data ?? []).map((f) => (f.user_id === userId ? f.friend_id : f.user_id)));
-}
 
 /**
  * Recommends a title to friends, or nudges a friend about one already recommended.
@@ -48,7 +38,7 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-  const friends = await friendIds(admin, user.id);
+  const friends = await acceptedFriendIds(admin, user.id);
   const { data: sender, error: senderError } = await admin
     .from('profiles')
     .select('username')

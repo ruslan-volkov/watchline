@@ -1,4 +1,5 @@
 import type { Client } from '../createClient';
+import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import type {
   ActivityEntry,
   Enums,
@@ -48,15 +49,28 @@ export async function searchUsers(client: Client, q: string): Promise<PublicProf
   return (data ?? []) as PublicProfile[];
 }
 
-/** All friendships involving the current user, with both profiles embedded. */
-export async function fetchFriendships(client: Client): Promise<FriendshipWithProfiles[]> {
-  const { data, error } = await client
-    .from('friendships')
-    .select(
-      '*, requester:profiles!friendships_user_id_fkey(id,username,avatar_url,activity_visible), addressee:profiles!friendships_friend_id_fkey(id,username,avatar_url,activity_visible)',
-    );
-  if (error) throw error;
-  return (data ?? []) as unknown as FriendshipWithProfiles[];
+const FRIENDSHIP_SELECT =
+  '*, requester:profiles!friendships_user_id_fkey(id,username,avatar_url,activity_visible), addressee:profiles!friendships_friend_id_fkey(id,username,avatar_url,activity_visible)';
+
+/**
+ * All friendships involving the current user, with both profiles embedded, oldest first.
+ * Read in pages ordered by `created_at` then `id`, which no write changes, so none is cut
+ * off at max_rows and none is read twice.
+ */
+export async function fetchFriendships(
+  client: Client,
+  pageSize = READ_PAGE_SIZE,
+): Promise<FriendshipWithProfiles[]> {
+  return readInPages(async (from, to) => {
+    const { data, error } = await client
+      .from('friendships')
+      .select(FRIENDSHIP_SELECT)
+      .order('created_at')
+      .order('id')
+      .range(from, to);
+    if (error) throw error;
+    return data as unknown as FriendshipWithProfiles[];
+  }, pageSize);
 }
 
 /** Whether sending made a new Friend Request, or Accepted the friend's one to you. */
