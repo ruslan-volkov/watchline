@@ -15,7 +15,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonList } from '@/components/SkeletonRow';
 import { Toast, type ToastState } from '@/components/Toast';
 import { SectionHeader } from '@/components/SectionHeader';
-import { UpcomingCalendar } from '@/components/UpcomingCalendar';
+import { TimelineByMonth } from '@/components/TimelineByMonth';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
@@ -42,7 +42,7 @@ import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 
-/** How far the bottom-right floating cluster (Liste/Calendrier toggle stacked
+/** How far the bottom-right floating cluster (list/by-month toggle stacked
  *  above the FAB) rises past the tab-bar clearance. Content pads this much extra
  *  so the last rows' checkboxes aren't hidden behind it. */
 const BOTTOM_CONTROLS_CLEARANCE = 176;
@@ -64,34 +64,34 @@ export default function Timeline() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [catchUpOpen, setCatchUpOpen] = useState(false);
   const [undatedOpen, setUndatedOpen] = useState(false);
-  const [upcomingView, setUpcomingView] = useState<'list' | 'calendar'>('list');
+  const [timelineView, setTimelineView] = useState<'list' | 'byMonth'>('list');
   const scrollRef = useRef<Animated.ScrollView>(null);
   // Both views share one ScrollView, so switching kept the outgoing view's
   // offset — which lands you at the foot of the shorter one. Remember where
   // each view was and put it back.
-  const offsets = useRef<Record<'list' | 'calendar', number>>({ list: 0, calendar: 0 });
+  const offsets = useRef<Record<'list' | 'byMonth', number>>({ list: 0, byMonth: 0 });
   const currentOffset = useRef(0);
-  /** The calendar jumps to the current month the first time it opens; after
+  /** The by-month view jumps to the current month the first time it opens; after
    *  that, the saved position is the better answer. */
-  const calendarSeen = useRef(false);
+  const byMonthSeen = useRef(false);
 
-  const switchView = (next: 'list' | 'calendar') => {
-    if (next === upcomingView) return;
-    offsets.current[upcomingView] = currentOffset.current;
-    if (upcomingView === 'calendar') calendarSeen.current = true;
-    setUpcomingView(next);
+  const switchView = (next: 'list' | 'byMonth') => {
+    if (next === timelineView) return;
+    offsets.current[timelineView] = currentOffset.current;
+    if (timelineView === 'byMonth') byMonthSeen.current = true;
+    setTimelineView(next);
   };
 
   useEffect(() => {
-    // Leave the calendar's own jump to the current month alone on first open.
-    if (upcomingView === 'calendar' && !calendarSeen.current) return;
+    // Leave the by-month view's own jump to the current month alone on first open.
+    if (timelineView === 'byMonth' && !byMonthSeen.current) return;
     // One frame late: the incoming content must lay out first, or the scroll is
     // clamped to the outgoing view's height.
     const frame = requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ y: offsets.current[upcomingView], animated: false });
+      scrollRef.current?.scrollTo({ y: offsets.current[timelineView], animated: false });
     });
     return () => cancelAnimationFrame(frame);
-  }, [upcomingView]);
+  }, [timelineView]);
 
   const pause = (entryId: string) => {
     update.mutate({ entryId, patch: { snoozed: true } });
@@ -130,7 +130,7 @@ export default function Timeline() {
     timeline: grouped,
     catchUp,
     undated,
-    calendar: calendarItems,
+    byMonth: byMonthItems,
   } = useMemo(() => groupTimeline(items ?? [], today), [items, today]);
   const hasContent = hasHomeContent(entries ?? []);
 
@@ -157,8 +157,8 @@ export default function Timeline() {
             style={[styles.toggleBar, { bottom: tabBarClearance + 68 }]}
           >
             <View style={styles.viewToggle}>
-              {(['list', 'calendar'] as const).map((v) => {
-                const active = upcomingView === v;
+              {(['list', 'byMonth'] as const).map((v) => {
+                const active = timelineView === v;
                 return (
                   <Pressable
                     key={v}
@@ -200,14 +200,14 @@ export default function Timeline() {
               />
             }
           >
-            {upcomingView === 'calendar' ? (
-              calendarItems.length > 0 ? (
-                <UpcomingCalendar
-                  items={calendarItems}
+            {timelineView === 'byMonth' ? (
+              byMonthItems.length > 0 ? (
+                <TimelineByMonth
+                  items={byMonthItems}
                   onOpen={openMedia}
                   screenPadding={spacing.screenPadding}
                   scrollRef={scrollRef}
-                  autoJump={!calendarSeen.current}
+                  autoJump={!byMonthSeen.current}
                 />
               ) : (
                 <Text style={[styles.quiet, { color: colors.textMeta }]}>
@@ -272,7 +272,7 @@ export default function Timeline() {
                                 }
                               />
                             ) : (
-                              <Text style={[styles.upcomingDate, { color: colors.textMeta }]}>
+                              <Text style={[styles.timelineDate, { color: colors.textMeta }]}>
                                 {dayMonthLabel(item.date)}
                               </Text>
                             )
@@ -332,7 +332,7 @@ export default function Timeline() {
 
 const styles = StyleSheet.create({
   quiet: { fontSize: 15, marginTop: 24, textAlign: 'center' },
-  upcomingDate: { fontSize: 13, fontWeight: '600' },
+  timelineDate: { fontSize: 13, fontWeight: '600' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   collapseHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   toggleBar: {
