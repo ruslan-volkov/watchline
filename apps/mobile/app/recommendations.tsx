@@ -23,8 +23,11 @@ import {
   useRecommendations,
 } from '@watchline/client';
 import { RecommendationRow } from '@/features/recommendations/RecommendationRow';
+import { usePendingTracks } from '@/features/watch/usePendingTracks';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { alertAddToWatchlistFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { successHaptic } from '@/lib/haptics';
 
 const FILTERS: { key: FeedFilter; label: string }[] = [
   { key: 'all', label: 'Tout' },
@@ -50,6 +53,20 @@ export default function Recommendations() {
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const visible = useMemo(() => filterFeed(items, filter), [items, filter]);
+  // Keyed by Recommendation: an add stays pending until its pill shows « Dans ta liste ».
+  const added = useMemo(
+    () => new Set(items.filter((i) => i.inMyList).map((i) => i.rec.id)),
+    [items],
+  );
+  const adding = usePendingTracks(added);
+
+  const addToWatchlist = (item: RecommendationItem) =>
+    void adding.run({
+      key: item.rec.id,
+      send: () => addToList.mutateAsync(item),
+      onSuccess: successHaptic,
+      onFailure: (e) => alertAddToWatchlistFailed(item.rec.media.title, e),
+    });
 
   // On leaving rather than on arrival: new rows keep their highlight while they're read.
   useFocusEffect(useCallback(() => markSeen, [markSeen]));
@@ -122,7 +139,8 @@ export default function Recommendations() {
             <RecommendationRow
               item={item}
               onOpen={() => openMedia(item)}
-              onAdd={() => addToList.mutate(item)}
+              adding={adding.stateOf(item.rec.id) === 'pending'}
+              onAdd={() => addToWatchlist(item)}
               onDismiss={() => dismiss.mutate(item.rec.id)}
               onNudge={() => setNudging(item)}
             />

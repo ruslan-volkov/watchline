@@ -98,9 +98,10 @@ export function useMedia(ref: CatalogueRef) {
 
   const setStatus = useCallback(
     async (status: WatchStatus) => {
+      if (mediaId) return settled(await statusActions.setStatus({ mediaId, status }));
       // A Media with no copy yet is synced before its entry is created.
-      const id = mediaId ?? (await syncMedia(client, { ref: { mediaType, tmdbId } })).mediaId;
-      return settled(await statusActions.setStatus({ mediaId: id, status }));
+      const { media } = await syncMedia(client, { ref: { mediaType, tmdbId } });
+      return settled(await statusActions.setStatus({ mediaId: media.id, status, media }));
     },
     [client, statusActions, mediaId, mediaType, tmdbId, settled],
   );

@@ -40,14 +40,14 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
+import { StatusSegments } from '@/features/watch/StatusSegments';
+import { usePendingStatus } from '@/features/watch/usePendingStatus';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { askQualityProfile } from '@/lib/alerts';
+import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
-import { entryErrorMessage, progressCounts, progressText, statusLabel } from '@/lib/i18n';
-
-const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
+import { entryErrorMessage, progressCounts, progressText } from '@/lib/i18n';
 
 export default function MediaDetail() {
   const { colors, scheme } = useTheme();
@@ -72,6 +72,7 @@ export default function MediaDetail() {
   const downloads = useDownloads(tmdbId, mediaType, nasConfig);
 
   const rating = useRatingOffer('media_detail');
+  const statusChange = usePendingStatus(entry?.status ?? null);
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -85,13 +86,18 @@ export default function MediaDetail() {
   const seed = `${tmdbId}`;
   const title = details?.title ?? '';
 
-  const changeStatus = async (status: WatchStatus) => {
-    try {
-      rating.offer(await media.setStatus(status), title);
-    } catch (e) {
-      Alert.alert('Statut non enregistré', entryErrorMessage(e));
-    }
-  };
+  // The segment moves once the server has confirmed the Status; Episodes, Rating and Pause
+  // stay usable meanwhile.
+  const changeStatus = (status: WatchStatus) =>
+    void statusChange.run({
+      status,
+      send: () => media.setStatus(status),
+      onSuccess: (change) => {
+        successHaptic();
+        rating.offer(change, title);
+      },
+      onFailure: alertStatusNotSaved,
+    });
 
   const submitRating = async (value: number | null, notes: string | null) => {
     await media.rate(value, notes);
@@ -294,32 +300,7 @@ export default function MediaDetail() {
           seed={seed}
         />
 
-        {/* Status selector */}
-        <View style={[styles.segment, { backgroundColor: colors.surfaceAlt }]}>
-          {STATUSES.map((s) => {
-            const active = entry?.status === s;
-            return (
-              <Pressable
-                key={s}
-                onPress={() => changeStatus(s)}
-                style={[styles.segmentItem, active && { backgroundColor: colors.surface }]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={[
-                    styles.segmentText,
-                    { color: active ? colors.textPrimary : colors.textSecondary },
-                  ]}
-                >
-                  {statusLabel(s)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <StatusSegments stateOf={statusChange.stateOf} onChoose={changeStatus} />
 
         {/* Series Progress, from the copy */}
         {mediaType === 'tv' && entry && series && progressLine && series.total > 0 ? (
@@ -462,21 +443,6 @@ const styles = StyleSheet.create({
   },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   content: { paddingHorizontal: 20 },
-  segment: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 16,
-  },
-  segmentItem: {
-    flex: 1,
-    height: 38,
-    paddingHorizontal: 4,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentText: { fontSize: 14, fontWeight: '600' },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
