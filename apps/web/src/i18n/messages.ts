@@ -85,6 +85,8 @@ export type WebMessages = {
     notDated: string;
     markSeason: string;
     unmarkSeason: string;
+    markSpecials: string;
+    unmarkSpecials: string;
     cascadeTitle: string;
     cascadeBody_one: string;
     cascadeBody_other: string;
@@ -191,6 +193,8 @@ const fr: WebMessages = {
     notDated: 'Pas encore daté',
     markSeason: 'Marquer {{season}} vue',
     unmarkSeason: 'Décocher {{season}}',
+    markSpecials: 'Marquer les épisodes spéciaux vus',
+    unmarkSpecials: 'Décocher les épisodes spéciaux',
     cascadeTitle: 'Épisodes précédents non vus',
     cascadeBody_one:
       '{{count}} épisode avant S{{season}}E{{episode}} n’est pas vu. Que veux-tu marquer ?',
@@ -299,6 +303,8 @@ const en: WebMessages = {
     notDated: 'Not dated yet',
     markSeason: 'Mark {{season}} watched',
     unmarkSeason: 'Unmark {{season}}',
+    markSpecials: 'Mark the specials watched',
+    unmarkSpecials: 'Unmark the specials',
     cascadeTitle: 'Earlier episodes not watched',
     cascadeBody_one:
       '{{count}} episode before S{{season}}E{{episode}} isn’t watched. What do you want to mark?',

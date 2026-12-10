@@ -42,3 +42,10 @@ export function numberedSeasons(copy: SeriesCopy | null): CopySeason[] {
 export function specials(copy: SeriesCopy | null): CopySeason | null {
   return copy?.seasons.find((s) => s.isSpecial && s.episodes.length > 0) ?? null;
 }
+
+/** The sections a Series' details screen lists: its numbered Seasons, then its Specials. */
+export function seasonSections(copy: SeriesCopy | null): CopySeason[] {
+  const s0 = specials(copy);
+  const numbered = numberedSeasons(copy);
+  return s0 ? [...numbered, s0] : numbered;
+}
