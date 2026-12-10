@@ -36,7 +36,12 @@ name: Receive a recommendation and add it, send one, then nudge about it
 - assertVisible: .*Regarde celle-ci.*
 - takeScreenshot: recommendation-received
 - tapOn: Ajouter à ma liste
-- assertVisible: Dans ta liste
+# The pill spins while the Track is pending, too short-lived to assert: wait for the end state,
+# the pill replaced by « Dans ta liste ».
+- extendedWaitUntil:
+    visible: Dans ta liste
+    timeout: 15000
+- assertNotVisible: Ajouter à ma liste
 
 # Recommend a title in return.
 - launchApp

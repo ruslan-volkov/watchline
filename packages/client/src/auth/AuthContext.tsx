@@ -6,7 +6,11 @@ import { type AuthOptions, type AuthState, createAuthSession } from './authSessi
 
 interface AuthContextValue extends AuthState {
   updateProfile: (patch: TablesUpdate<'profiles'>) => Promise<void>;
+  /** Reads the profile again after its read failed; the failure stands until the read settles. */
+  retryProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Delete Account: erases the account for good, then signs out. */
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -34,7 +38,13 @@ export function AuthProvider({
   const state = useSyncExternalStore(auth.subscribe, auth.getState);
 
   const value = useMemo(
-    () => ({ ...state, updateProfile: auth.updateProfile, signOut: auth.signOut }),
+    () => ({
+      ...state,
+      updateProfile: auth.updateProfile,
+      retryProfile: auth.retryProfile,
+      signOut: auth.signOut,
+      deleteAccount: auth.deleteAccount,
+    }),
     [state, auth],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

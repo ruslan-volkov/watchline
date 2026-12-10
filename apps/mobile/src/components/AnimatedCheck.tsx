@@ -8,12 +8,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { type CheckMark, checkStaysFilled } from '@/components/checkMark';
 import { useTheme } from '@/contexts/ThemeContext';
 import { successHaptic } from '@/lib/haptics';
 
 interface Props {
-  /** Called when tapped (after the green fill starts). */
-  onMark: () => void;
+  /** Called when tapped (after the green fill starts). When it returns a promise that
+   *  rejects, the check un-fills: the Mark was refused. */
+  onMark: CheckMark;
   accessibilityLabel: string;
 }
 
@@ -21,7 +23,8 @@ interface Props {
  *  home Catch-up rows and the watchlist "En cours" rows.
  *
  *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
- *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check. */
+ *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check.
+ *  The one exception is a refused Mark (see `onMark`), which un-fills it in place. */
 export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
@@ -36,7 +39,11 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
     successHaptic();
     setConfirmed(true);
     fill.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
-    onMark();
+    void checkStaysFilled(onMark).then((filled) => {
+      if (filled) return;
+      fill.value = 0;
+      setConfirmed(false);
+    });
   };
 
   return (

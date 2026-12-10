@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Keyboard,
   Pressable,
@@ -19,18 +18,21 @@ import { ListRow } from '@/components/ListRow';
 import { RatingSheet } from '@/components/RatingSheet';
 import { SectionHeader } from '@/components/SectionHeader';
 import { StatusBadge } from '@/components/StatusBadge';
+import { StatusSheet } from '@/components/StatusSheet';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { MediaSummary, WatchStatus } from '@watchline/domain';
+import { usePendingTracks } from '@/features/watch/usePendingTracks';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
-import { tapHaptic } from '@/lib/haptics';
-import { entryErrorMessage, statusLabel } from '@/lib/i18n';
+import { successHaptic, tapHaptic } from '@/lib/haptics';
+import { alertTrackFailed } from '@/lib/alerts';
 import {
+  type HeldRemove,
   useMediaSearch,
+  useRemoveWithUndo,
   useTrending,
-  useEntryMutations,
   useTrack,
   useWatchEntries,
 } from '@watchline/client';
@@ -44,13 +46,13 @@ function useDebounced<T>(value: T, ms = 250): T {
   return debounced;
 }
 
-const STATUS_OPTIONS: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
+const resultKey = (item: MediaSummary) => `${item.mediaType}-${item.tmdbId}`;
 
 export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
   const router = useRouter();
-  const { remove } = useEntryMutations('search');
+  const removeWithUndo = useRemoveWithUndo('search');
   const rating = useRatingOffer('search');
   const { add } = useTrack('search');
 
@@ -64,6 +66,7 @@ export default function Search() {
       });
     return map;
   }, [entries]);
+  const pending = usePendingTracks(trackedEntry);
 
   const [query, setQuery] = useState('');
   const debounced = useDebounced(query);
@@ -83,23 +86,25 @@ export default function Search() {
   }, [debounced, isLoading, results]);
 
   const [selected, setSelected] = useState<MediaSummary | null>(null);
-  const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0014).
+  const heldRemove = useRef<HeldRemove | null>(null);
+  useEffect(() => () => heldRemove.current?.toastClosed(), []);
 
-  const chooseStatus = async (summary: MediaSummary, status: WatchStatus) => {
-    setBusy(true);
-    try {
-      const change = await add({ summary, status });
-      setSelected(null);
-      tapHaptic();
-      // Stay in search so you can keep adding — the result row now shows its
-      // status badge. Passing to "vu" still offers the optional rating.
-      rating.offer(change, summary.title);
-    } catch (e) {
-      Alert.alert('Titre non ajouté', entryErrorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+  const startTrack = (summary: MediaSummary, status: WatchStatus, offerRating: boolean) =>
+    void pending.run({
+      key: resultKey(summary),
+      send: () => add({ summary, status }),
+      onSuccess: (change) => {
+        successHaptic();
+        if (offerRating) rating.offer(change, summary.title);
+      },
+      onFailure: (e) => alertTrackFailed(summary.title, e),
+    });
+
+  const chooseStatus = (summary: MediaSummary, status: WatchStatus) => {
+    setSelected(null);
+    startTrack(summary, status, true);
   };
 
   // Tapping a result row opens its detail sheet; adding is reserved for the "+".
@@ -116,19 +121,18 @@ export default function Search() {
     });
   };
 
-  // Re-tapping the status tag removes the entry, with an "Annuler" toast that
-  // re-adds it — an easy fix for a mis-add.
-  const removeEntry = (item: MediaSummary, status: WatchStatus, mediaId: string) => {
+  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0014).
+  const removeEntry = (mediaId: string) => {
     tapHaptic();
-    remove.mutate(mediaId);
-    setToast({
-      message: 'Retiré de ton suivi',
-      onUndo: () =>
-        void add({ summary: item, status }).catch((e: unknown) =>
-          Alert.alert('Titre non ajouté', entryErrorMessage(e)),
-        ),
-    });
+    const held = removeWithUndo(mediaId);
+    heldRemove.current = held;
+    setToast({ message: 'Retiré de ton suivi', onUndo: held.undo });
   };
+  const closeToast = useCallback(() => {
+    setToast(null);
+    heldRemove.current?.toastClosed();
+    heldRemove.current = null;
+  }, []);
 
   const listData = useMemo(
     () => (showTrending ? (trending ?? []) : (results ?? [])),
@@ -188,7 +192,9 @@ export default function Search() {
           renderItem={({ item }) => {
             const typeLabel = item.mediaType === 'tv' ? 'Série' : 'Film';
             const year = item.releaseDate ? item.releaseDate.slice(0, 4) : null;
-            const tracked = trackedEntry.get(`${item.mediaType}-${item.tmdbId}`);
+            const key = resultKey(item);
+            const tracked = trackedEntry.get(key);
+            const state = pending.stateOf(key);
             return (
               <ListRow
                 seed={`${item.tmdbId}`}
@@ -197,9 +203,19 @@ export default function Search() {
                 subtitle={year ? `${typeLabel} · ${year}` : typeLabel}
                 onPress={() => openMedia(item)}
                 right={
-                  tracked ? (
+                  state === 'pending' ? (
+                    // Swallows the tap so the row doesn't open: a pending Track is sent once.
                     <Pressable
-                      onPress={() => removeEntry(item, tracked.status, tracked.mediaId)}
+                      onPress={() => {}}
+                      hitSlop={8}
+                      accessibilityLabel="Ajout en cours"
+                      accessibilityState={{ busy: true }}
+                    >
+                      <ActivityIndicator color={colors.accentInk} style={styles.pending} />
+                    </Pressable>
+                  ) : state === 'tracked' && tracked ? (
+                    <Pressable
+                      onPress={() => removeEntry(tracked.mediaId)}
                       hitSlop={8}
                       accessibilityRole="button"
                       accessibilityLabel="Retirer de mon suivi"
@@ -212,6 +228,7 @@ export default function Search() {
                         // The status sheet slides up from the bottom — the
                         // keyboard would otherwise cover it.
                         Keyboard.dismiss();
+                        tapHaptic();
                         setSelected(item);
                       }}
                       hitSlop={8}
@@ -228,45 +245,14 @@ export default function Search() {
         />
       )}
 
-      {/* Status chooser */}
-      {selected ? (
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-          onPress={() => (busy ? null : setSelected(null))}
-          accessible={false}
-        >
-          <Pressable
-            style={[styles.sheet, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-            // Only there to swallow taps; as an accessible parent it would hide the
-            // status buttons from VoiceOver (and from UI tests).
-            accessible={false}
-          >
-            <View style={[styles.handle, { backgroundColor: colors.border }]} />
-            <Text style={[styles.sheetTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              {selected.title}
-            </Text>
-            <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>Ajouter comme…</Text>
-            {STATUS_OPTIONS.map((status) => (
-              <Pressable
-                key={status}
-                onPress={() => chooseStatus(selected, status)}
-                disabled={busy}
-                style={[styles.statusBtn, { borderColor: colors.border }]}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.statusText, { color: colors.textPrimary }]}>
-                  {statusLabel(status)}
-                </Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMeta} />
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      ) : null}
+      <StatusSheet
+        title={selected?.title ?? null}
+        onChoose={(status) => selected && chooseStatus(selected, status)}
+        onClose={() => setSelected(null)}
+      />
 
       <RatingSheet {...rating.sheet} />
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <Toast toast={toast} onDismiss={closeToast} />
     </SafeAreaView>
   );
 }
@@ -292,27 +278,5 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16 },
   cancel: { fontSize: 16, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'flex-end',
-  },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 34 },
-  handle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  sheetTitle: { fontSize: 20, fontWeight: '700' },
-  sheetSub: { fontSize: 14, marginTop: 4, marginBottom: 16 },
-  statusBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 52,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    marginBottom: 10,
-  },
-  statusText: { fontSize: 16, fontWeight: '600' },
+  pending: { width: 24, height: 24 },
 });

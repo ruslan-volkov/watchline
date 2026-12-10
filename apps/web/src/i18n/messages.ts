@@ -28,6 +28,11 @@ export type WebMessages = {
     title: string;
     body: string;
   };
+  profileUnavailable: {
+    title: string;
+    body: string;
+    retry: string;
+  };
   search: {
     label: string;
     placeholder: string;
@@ -85,6 +90,8 @@ export type WebMessages = {
     notDated: string;
     markSeason: string;
     unmarkSeason: string;
+    markSpecials: string;
+    unmarkSpecials: string;
     cascadeTitle: string;
     cascadeBody_one: string;
     cascadeBody_other: string;
@@ -133,6 +140,11 @@ const fr: WebMessages = {
   accountSetup: {
     title: 'Termine la création de ton compte',
     body: 'Choisis ton nom d’utilisateur dans l’application Watchline sur ton téléphone, puis reviens ici.',
+  },
+  profileUnavailable: {
+    title: 'Profil indisponible',
+    body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
+    retry: 'Réessayer',
   },
   search: {
     label: 'Rechercher',
@@ -191,6 +203,8 @@ const fr: WebMessages = {
     notDated: 'Pas encore daté',
     markSeason: 'Marquer {{season}} vue',
     unmarkSeason: 'Décocher {{season}}',
+    markSpecials: 'Marquer les épisodes spéciaux vus',
+    unmarkSpecials: 'Décocher les épisodes spéciaux',
     cascadeTitle: 'Épisodes précédents non vus',
     cascadeBody_one:
       '{{count}} épisode avant S{{season}}E{{episode}} n’est pas vu. Que veux-tu marquer ?',
@@ -241,6 +255,11 @@ const en: WebMessages = {
   accountSetup: {
     title: 'Finish setting up your account',
     body: 'Choose your username in the Watchline app on your phone, then come back here.',
+  },
+  profileUnavailable: {
+    title: 'Profile unavailable',
+    body: 'Your profile couldn’t be loaded. Check your connection.',
+    retry: 'Try again',
   },
   search: {
     label: 'Search',
@@ -299,6 +318,8 @@ const en: WebMessages = {
     notDated: 'Not dated yet',
     markSeason: 'Mark {{season}} watched',
     unmarkSeason: 'Unmark {{season}}',
+    markSpecials: 'Mark the specials watched',
+    unmarkSpecials: 'Unmark the specials',
     cascadeTitle: 'Earlier episodes not watched',
     cascadeBody_one:
       '{{count}} episode before S{{season}}E{{episode}} isn’t watched. What do you want to mark?',

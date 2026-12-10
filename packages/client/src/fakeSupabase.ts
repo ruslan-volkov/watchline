@@ -69,3 +69,31 @@ export function answerWith(
   }) as unknown as typeof fetch;
   return requests;
 }
+
+/**
+ * What PostgREST answers a read of `rows` at `path` (as a SupabaseRequest records it) with:
+ * the rows sorted by its `order` and cut to its `offset` and `limit`, as `.order()` and
+ * `.range()` ask. Filters such as `user_id=eq.u1` are not applied: pass only the rows they
+ * would keep.
+ */
+export function readRows<T extends Record<string, unknown>>(rows: T[], path: string): T[] {
+  const query = new URL(path, 'http://fake').searchParams;
+  const sorted = [...rows];
+  const order = query.get('order');
+  if (order) {
+    const keys = order.split(',').map((term) => {
+      const [column, direction] = term.split('.');
+      return { column, sign: direction === 'desc' ? -1 : 1 };
+    });
+    sorted.sort((a, b) => {
+      for (const { column, sign } of keys) {
+        const [x, y] = [String(a[column]), String(b[column])];
+        if (x !== y) return x < y ? -sign : sign;
+      }
+      return 0;
+    });
+  }
+  const offset = Number(query.get('offset') ?? 0);
+  const limit = query.has('limit') ? Number(query.get('limit')) : sorted.length;
+  return sorted.slice(offset, offset + limit);
+}

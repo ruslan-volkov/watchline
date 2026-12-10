@@ -9,7 +9,7 @@ export * from './nas/state';
 export * from './notifications/attempt';
 export * from './recommendations/feed';
 export * from './time/timeGrouping';
-export * from './watch/calendar';
+export * from './watch/byMonth';
 export * from './watch/cascadeUndo';
 export * from './watch/entry';
 export * from './watch/entryError';

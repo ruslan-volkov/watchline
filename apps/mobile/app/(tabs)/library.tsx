@@ -69,7 +69,7 @@ export default function Library() {
       series: list.filter((e) => e.media.media_type === 'tv' && e.status === 'completed').length,
       episodes: progressRows?.length ?? 0,
       watching: list.filter((e) => e.status === 'watching').length,
-      planned: list.filter((e) => e.status === 'plan_to_watch').length,
+      planToWatch: list.filter((e) => e.status === 'plan_to_watch').length,
       dropped: list.filter((e) => e.status === 'dropped').length,
       avg: avg != null ? avg.toFixed(1).replace('.', ',') : '—',
     };
@@ -131,7 +131,7 @@ export default function Library() {
         <Counter value={stats.episodes} label="épisodes vus" />
         <Counter value={stats.avg} label="note moy." />
         <Counter value={stats.watching} label="en cours" />
-        <Counter value={stats.planned} label="à voir" />
+        <Counter value={stats.planToWatch} label="à voir" />
         <Counter value={stats.dropped} label="abandonnés" />
       </View>
       <View style={[styles.shelves, { backgroundColor: colors.surfaceAlt }]}>

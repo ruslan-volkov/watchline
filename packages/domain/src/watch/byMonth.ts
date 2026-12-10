@@ -1,20 +1,20 @@
 import { monthYearLabel } from '../time/timeGrouping';
-import type { CalendarItem } from './timeline';
+import type { ByMonthItem } from './timeline';
 
-/** One section of the Timeline calendar: a month (YYYY-MM) or, for a past year, the year. */
-export interface CalendarGroup {
+/** One section of the Timeline by month: a month (YYYY-MM) or, for a past year, the year. */
+export interface ByMonthGroup {
   key: string;
   label: string;
-  items: CalendarItem[];
+  items: ByMonthItem[];
 }
 
 /**
- * Groups the calendar items by month for the year of `today` (YYYY-MM-DD) and later, and by
+ * Groups the Timeline's items by month for the year of `today` (YYYY-MM-DD) and later, and by
  * year before it: the further back, the coarser. Groups are ordered by key, oldest first.
  */
-export function groupCalendar(items: readonly CalendarItem[], today: string): CalendarGroup[] {
+export function groupByMonth(items: readonly ByMonthItem[], today: string): ByMonthGroup[] {
   const thisYear = today.slice(0, 4);
-  const groups = new Map<string, CalendarGroup>();
+  const groups = new Map<string, ByMonthGroup>();
   for (const item of items) {
     const year = item.date.slice(0, 4);
     const monthly = year >= thisYear;
@@ -30,11 +30,11 @@ export function groupCalendar(items: readonly CalendarItem[], today: string): Ca
 }
 
 /**
- * The group the calendar opens on: the month of `today` (YYYY-MM-DD) if it has items, else the
- * first upcoming one, else the latest. Undefined on an empty calendar.
+ * The group the Timeline by month opens on: the month of `today` (YYYY-MM-DD) if it has items, else the
+ * first upcoming one, else the latest. Undefined on an empty Timeline.
  */
-export function calendarScrollTarget(
-  groups: readonly CalendarGroup[],
+export function byMonthScrollTarget(
+  groups: readonly ByMonthGroup[],
   today: string,
 ): string | undefined {
   const thisMonth = today.slice(0, 7);

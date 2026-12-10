@@ -36,7 +36,7 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ['status.completed', {}, 'Vu', 'Completed'],
   ['status.dropped', {}, 'Abandonné', 'Dropped'],
 
-  ['release.unannounced', {}, 'Date de sortie non annoncée', 'Release date not announced'],
+  ['release.unannounced', {}, 'Date non annoncée', 'Date not announced'],
   ['release.releasesOn', { date: '2026-04-14' }, 'Sortie le 14 avril 2026', 'Out April 14, 2026'],
   ['release.releasesToday', {}, "Sort aujourd'hui", 'Out today'],
   [
@@ -51,7 +51,7 @@ const cases: [key: string, values: object, french: string, english: string][] = 
     'Première le 1er mars 2026',
     'Premieres March 1, 2026',
   ],
-  ['release.premiereUnannounced', {}, 'Pas encore datée', 'Not dated yet'],
+  ['release.premiereUnannounced', {}, 'Date non annoncée', 'Date not announced'],
   [
     'release.returns',
     { date: '2026-04-04', season: 2 },
@@ -95,6 +95,8 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ['progress.next', { season: 2, episode: 3 }, 'Prochain : S2E3', 'Next: S2E3'],
   ['progress.upToDate', {}, 'À jour', 'Up to date'],
   ['progress.counts', { watched: 4, total: 10 }, '4/10', '4/10'],
+
+  ['season.specials', {}, 'Épisodes spéciaux', 'Specials'],
 
   [
     'entryError.not_aired',

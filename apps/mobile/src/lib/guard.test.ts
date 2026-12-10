@@ -21,6 +21,7 @@ describe('redirectFor', () => {
     ['onboarding', '/(auth)/onboarding'],
     ['app', '/(tabs)'],
     ['wait', null],
+    ['error', null],
     ['stay', null],
   ] as const)('sends %s to %s', (destination, href) => {
     expect(redirectFor(destination)).toBe(href);

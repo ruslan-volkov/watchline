@@ -72,6 +72,10 @@ _Avoid_: Discover, popular, explore
 A user's relationship to one **Media**: where they are with it and what they thought of it. A user has at most one per **Media**.
 _Avoid_: List item, tracking, title
 
+**Track**:
+Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi ».
+_Avoid_: Add, follow, save
+
 **Status**:
 The stage a **Watch Entry** is at. Every entry has exactly one: **Plan to Watch**, **Watching**, **Completed** or **Dropped**.
 _Avoid_: State
@@ -113,16 +117,16 @@ The series the user is **Watching** and hasn't **Paused**, each shown with its p
 _Avoid_: In progress, current shows
 
 **Timeline**:
-What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show.
+What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show. Home shows it as a list or by month: every dated title, past and future, in a grid grouped by month.
 _Avoid_: Upcoming, calendar, schedule
 
 **Catch-up**:
 Things from the **Watchlist** and **Now Watching** that came out more than 14 days ago and are still unwatched, the ones that have aged out of the **Timeline**. UI: « À rattraper ».
 _Avoid_: Backlog, overdue, missed
 
-**Remove**:
-Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been tracked. Unlike **Dropped**, nothing is kept.
-_Avoid_: Delete, untrack
+**Untrack**:
+Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi ».
+_Avoid_: Remove, delete
 
 ### Episodes
 
@@ -239,7 +243,7 @@ _Avoid_: Daily summary, briefing, newsletter
 ### NAS
 
 **NAS**:
-The user's own home server, which downloads **Media** for them. It runs **Radarr** for **Movies** and **Sonarr** for **Series**. Its settings follow the **User** to every device, but each service's API key is entered on each device and never leaves it. It's independent of the user's lists: tracking, **Marking**, **Completed** or **Remove** never touch it.
+The user's own home server, which downloads **Media** for them. It runs **Radarr** for **Movies** and **Sonarr** for **Series**. Its settings follow the **User** to every device, but each service's API key is entered on each device and never leaves it. It's independent of the user's lists: **Tracking**, **Marking**, **Completed** or **Untrack** never touch it.
 _Avoid_: Server, seedbox, media server
 
 **Radarr**:

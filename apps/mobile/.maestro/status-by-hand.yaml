@@ -30,9 +30,12 @@ name: Set a Status by hand, and undo a Cascade
     visible: À jour
     timeout: 10000
 - assertVisible: 6/6
-- assertVisible:
-    text: Vu
-    selected: true
+# The segment moved once the server confirmed Completed, and stayed there.
+- extendedWaitUntil:
+    visible:
+      text: Vu
+      selected: true
+    timeout: 10000
 
 # Les Veilleurs has Episodes that haven't Aired: Completed is refused, and says why.
 - tapOn: Retour
@@ -48,17 +51,25 @@ name: Set a Status by hand, and undo a Cascade
     visible: Statut non enregistré
     timeout: 10000
 - tapOn: OK
+# The segments are as they were: none selected, and none disabled any more.
 - assertNotVisible:
     text: Vu
     selected: true
+- assertVisible:
+    text: À voir
+    enabled: true
 
-# Track it as Plan to Watch, then Mark S1E3 with the Episodes before it.
+# Track it as Plan to Watch: the segment moves once the server confirms, and stays.
+# Then Mark S1E3 with the Episodes before it.
 - tapOn: À voir
 - extendedWaitUntil:
     visible:
       text: À voir
       selected: true
     timeout: 10000
+- assertNotVisible:
+    text: Vu
+    selected: true
 - tapOn: .*Le gardien-chef.*
 - tapOn: Celui-ci \+ les précédents
 - extendedWaitUntil:

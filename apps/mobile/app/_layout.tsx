@@ -14,11 +14,18 @@ import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
-import { EntryError, whereTo } from '@watchline/domain';
+import { type Destination, whereTo } from '@watchline/domain';
+import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
-import { AuthProvider, createClient, ClientProvider, useAuth } from '@watchline/client';
+import {
+  AuthProvider,
+  createClient,
+  ClientProvider,
+  raisesGlobalAlert,
+  useAuth,
+} from '@watchline/client';
 import { areaOf, redirectFor } from '@/lib/guard';
 import { queryPersister, queryPersistOptions } from '@/lib/queryPersist';
 import { mediaProvider } from '@/media/provider';
@@ -44,10 +51,11 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
   // Screens fire mutations without their own error handling, so a failed write
   // (rejected insert, network drop) would otherwise vanish silently. A refusal by the
-  // database's rules (EntryError) is explained by the screen that asked, with its reason.
+  // database's rules (EntryError), and any failure of a mutation whose caller reports it
+  // (a Track, a Status change), is explained by the screen that asked: one alert, not two.
   mutationCache: new MutationCache({
-    onError: (error) => {
-      if (error instanceof EntryError) return;
+    onError: (error, _variables, _context, mutation) => {
+      if (!raisesGlobalAlert(error, mutation.meta)) return;
       console.warn('[mutation]', error);
       Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
     },
@@ -78,25 +86,32 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sends people where the navigation guard says, and tells whether to hold the splash. */
-function useProtectedRoute(): { waiting: boolean } {
-  const { session, profile, initializing } = useAuth();
+/** Sends people where the navigation guard says, and returns its answer. */
+function useProtectedRoute(): Destination {
+  const { session, profile, profileError, initializing } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
-  const destination = whereTo({ session, profile, initializing, area: areaOf(segments) });
+  const destination = whereTo({
+    session,
+    profile,
+    profileError,
+    initializing,
+    area: areaOf(segments),
+  });
 
   useEffect(() => {
     const href = redirectFor(destination);
     if (href) router.replace(href);
   }, [destination, router]);
 
-  return { waiting: destination === 'wait' };
+  return destination;
 }
 
 function RootNavigator() {
   const { profile } = useAuth();
   const { colors, scheme } = useTheme();
-  const { waiting: gating } = useProtectedRoute();
+  const destination = useProtectedRoute();
+  const gating = destination === 'wait';
 
   useNotificationRouting(!gating && !!profile?.username);
 
@@ -112,6 +127,8 @@ function RootNavigator() {
       <View style={{ flex: 1, backgroundColor: scheme === 'dark' ? SPLASH_DARK : SPLASH_LIGHT }} />
     );
   }
+
+  if (destination === 'error') return <ProfileUnavailable />;
 
   return (
     <>

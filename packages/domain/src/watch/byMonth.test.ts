@@ -1,8 +1,8 @@
-import { type CalendarItem, calendarScrollTarget, groupCalendar } from '@watchline/domain';
+import { type ByMonthItem, byMonthScrollTarget, groupByMonth } from '@watchline/domain';
 
 const TODAY = '2026-06-15';
 
-const at = (date: string): CalendarItem => ({
+const at = (date: string): ByMonthItem => ({
   key: `k-${date}`,
   date,
   seed: date,
@@ -13,10 +13,10 @@ const at = (date: string): CalendarItem => ({
   mediaType: 'movie',
 });
 
-const shape = (items: CalendarItem[], today = TODAY) =>
-  groupCalendar(items, today).map((g) => [g.key, g.label, g.items.map((i) => i.date)]);
+const shape = (items: ByMonthItem[], today = TODAY) =>
+  groupByMonth(items, today).map((g) => [g.key, g.label, g.items.map((i) => i.date)]);
 
-describe('groupCalendar', () => {
+describe('groupByMonth', () => {
   it('groups the current year and later by month, past years by year', () => {
     expect(
       shape([
@@ -49,9 +49,9 @@ describe('groupCalendar', () => {
   });
 });
 
-describe('calendarScrollTarget', () => {
+describe('byMonthScrollTarget', () => {
   const target = (dates: string[], today = TODAY) =>
-    calendarScrollTarget(groupCalendar(dates.map(at), today), today);
+    byMonthScrollTarget(groupByMonth(dates.map(at), today), today);
 
   it('is the current month when it has items', () => {
     expect(target(['2026-05-30', '2026-06-01', '2026-07-01'])).toBe('2026-06');
@@ -69,7 +69,7 @@ describe('calendarScrollTarget', () => {
     expect(target(['2024-03-01', '2025-11-01'])).toBe('2025');
   });
 
-  it('is nothing on an empty calendar', () => {
+  it('is nothing on an empty Timeline', () => {
     expect(target([])).toBeUndefined();
   });
 });

@@ -1,11 +1,14 @@
-import { useMutation } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useRef } from 'react';
 
 import { syncMedia } from '../media/syncMedia';
 import { setStatus, trackMedia } from './api';
 import { useAnalytics, useClient } from '../clientContext';
 import type { Surface } from '../analytics/events';
-import type { MediaSummary, WatchStatus } from '@watchline/domain';
+import type { MediaRow, MediaSummary, WatchStatus } from '@watchline/domain';
+import { callerReportsFailures } from './mutationFailures';
+import { refreshCopyInBackground } from './refreshCopy';
+import { copyFreshnessFor, needsBackgroundRefresh } from './track';
 import { useSettleEntryChange } from './useSettleEntryChange';
 
 /**
@@ -15,24 +18,43 @@ import { useSettleEntryChange } from './useSettleEntryChange';
  * (`justCompleted`). The Status is shown once the server has returned it; nothing changes
  * on screen before. Both reject with an EntryError when the database refuses.
  *
- * `surface` is where the hook is mounted; it rides along on the analytics events.
+ * Every caller reports a failure with its own alert, so neither raises the app's global one
+ * (`callerReportsFailures`). They aren't cancelled when the screen that started them unmounts,
+ * and `Alert.alert` is global, so a caller's alert in a `catch` still shows after the user left.
+ *
+ * The returned Watch Entry goes straight into the entries list (useSettleEntryChange).
+ *
+ * `surface` is where the hook is mounted; it rides along on the analytics events. `now` is
+ * the clock that says whether the copy a Track used is stale.
  */
-export function useTrack(surface: Surface) {
+export function useTrack(surface: Surface, now: () => Date = () => new Date()) {
   const settle = useSettleEntryChange();
   const client = useClient();
+  const qc = useQueryClient();
   const track = useAnalytics();
+  // Kept in a ref, so a new clock each render doesn't make new callbacks.
+  const clock = useRef(now);
+  clock.current = now;
 
-  /** Adds a Media at a Status, syncing it into the copy first. A Media already tracked is
-   *  left as it is. */
+  /** Tracks a Media at a Status, making sure its copy exists first, as fresh as the Status
+   *  needs (copyFreshnessFor). A Media already tracked is left as it is. A stale copy is
+   *  refreshed in the background once the Track has succeeded. */
   const add = useMutation({
+    meta: callerReportsFailures,
     mutationFn: async (vars: { summary: MediaSummary; status: WatchStatus }) => {
-      const { mediaId } = await syncMedia(client, {
-        ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId },
-      });
-      return trackMedia(client, mediaId, vars.status);
+      const sync = await syncMedia(
+        client,
+        { ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId } },
+        copyFreshnessFor(vars.status),
+      );
+      return { change: await trackMedia(client, sync.mediaId, vars.status), sync };
     },
-    onSuccess: (change, vars) => {
-      settle(change);
+    onSuccess: ({ change, sync }, vars) => {
+      settle(change, sync.media);
+      if (needsBackgroundRefresh(sync, clock.current())) {
+        const { mediaType, tmdbId } = vars.summary;
+        void refreshCopyInBackground(client, qc, { mediaType, tmdbId });
+      }
       if (change.previousStatus === null) {
         track('entry_added', {
           media_type: vars.summary.mediaType,
@@ -44,19 +66,29 @@ export function useTrack(surface: Surface) {
     },
   });
 
-  /** Sets the Status of a Media whose copy exists, creating its Watch Entry if needed. */
+  /** Sets the Status of a Media whose copy exists, creating its Watch Entry if needed.
+   *  `media` is its Media row, when the caller holds one: a new Watch Entry then goes
+   *  straight into the entries list. */
   const set = useMutation({
-    mutationFn: (vars: { mediaId: string; status: WatchStatus }) =>
+    meta: callerReportsFailures,
+    mutationFn: (vars: { mediaId: string; status: WatchStatus; media?: MediaRow }) =>
       setStatus(client, vars.mediaId, vars.status),
-    onSuccess: (change) => {
+    onSuccess: (change, vars) => {
       if (change.previousStatus !== change.entry.status) {
         track('entry_status_changed', { status: change.entry.status, source: surface });
       }
-      settle(change);
+      settle(change, vars.media);
     },
   });
 
   const addAsync = add.mutateAsync;
   const setAsync = set.mutateAsync;
-  return useMemo(() => ({ add: addAsync, setStatus: setAsync }), [addAsync, setAsync]);
+  return useMemo(
+    () => ({
+      add: async (vars: { summary: MediaSummary; status: WatchStatus }) =>
+        (await addAsync(vars)).change,
+      setStatus: setAsync,
+    }),
+    [addAsync, setAsync],
+  );
 }

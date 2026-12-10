@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { type ArrConfig, type ArrService, type NasConfig, nasKeys } from '@watchline/client';
-import { clearArrConfig, loadNasConfig, saveArrConfig } from './config';
+import { clearArrConfig, clearNasConfig, loadNasConfig, saveArrConfig } from './config';
 
 // Read once at the root so every screen sees the same config. Deliberately not
 // React Query: its cache is persisted in clear, and this holds the API keys.
@@ -12,6 +12,8 @@ interface NasConfigValue {
   loaded: boolean;
   save: (service: ArrService, config: ArrConfig) => Promise<void>;
   clear: (service: ArrService) => Promise<void>;
+  /** Forgets every service on this device, as after a Delete Account. */
+  forget: () => Promise<void>;
 }
 
 const NasConfigContext = createContext<NasConfigValue>({
@@ -19,6 +21,7 @@ const NasConfigContext = createContext<NasConfigValue>({
   loaded: false,
   save: async () => {},
   clear: async () => {},
+  forget: async () => {},
 });
 
 export function NasConfigProvider({ children }: { children: React.ReactNode }) {
@@ -56,7 +59,16 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
     [qc],
   );
 
-  const value = useMemo(() => ({ config, loaded, save, clear }), [config, loaded, save, clear]);
+  const forget = useCallback(async () => {
+    await clearNasConfig();
+    setConfig({});
+    qc.removeQueries({ queryKey: nasKeys.all });
+  }, [qc]);
+
+  const value = useMemo(
+    () => ({ config, loaded, save, clear, forget }),
+    [config, loaded, save, clear, forget],
+  );
   return <NasConfigContext.Provider value={value}>{children}</NasConfigContext.Provider>;
 }
 

@@ -14,17 +14,17 @@ import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  type CalendarItem,
-  calendarScrollTarget,
+  type ByMonthItem,
+  byMonthScrollTarget,
   dayMonthLabel,
-  groupCalendar,
+  groupByMonth,
   type MediaType,
 } from '@watchline/domain';
 
 interface Props {
-  items: CalendarItem[];
+  items: ByMonthItem[];
   /** Today, YYYY-MM-DD (useToday): decides which months are grouped by month and where the
-   *  calendar opens. */
+   *  Timeline opens. */
   today: string;
   onOpen: (tmdbId: number, type: MediaType) => void;
   /** Horizontal padding of the parent, to compute poster widths. */
@@ -39,7 +39,7 @@ interface Props {
   autoJump?: boolean;
 }
 
-/** Minimal scroll surface the calendar needs — works for RN and Animated ScrollView. */
+/** Minimal scroll surface TimelineByMonth needs — works for RN and Animated ScrollView. */
 interface ScrollLike {
   scrollTo: (opts: { x?: number; y?: number; animated?: boolean }) => void;
 }
@@ -51,7 +51,7 @@ const GAP = 10;
 /** Vertical "photo library" style timeline: releases grouped by month (by year
  *  before this one), with a
  *  pinch gesture to change grid density (1 = one row per title, up to 5). */
-export function UpcomingCalendar({
+export function TimelineByMonth({
   items,
   today,
   onOpen,
@@ -64,7 +64,7 @@ export function UpcomingCalendar({
   const [columns, setColumns] = useState(3);
 
   // Jump the parent scroll to the current month (or the nearest upcoming one)
-  // once both the calendar's offset and the target month's offset are known.
+  // once both this view's offset and the target month's offset are known.
   const rootY = useRef<number | null>(null);
   const monthY = useRef<number | null>(null);
   const jumped = useRef(false);
@@ -104,8 +104,8 @@ export function UpcomingCalendar({
     [step],
   );
 
-  const months = useMemo(() => groupCalendar(items, today), [items, today]);
-  const targetKey = calendarScrollTarget(months, today);
+  const months = useMemo(() => groupByMonth(items, today), [items, today]);
+  const targetKey = byMonthScrollTarget(months, today);
 
   const availWidth = Dimensions.get('window').width - screenPadding * 2;
   const posterW = (availWidth - GAP * (columns - 1)) / columns;
