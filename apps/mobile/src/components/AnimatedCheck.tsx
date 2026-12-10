@@ -13,13 +13,13 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { successHaptic } from '@/lib/haptics';
 
 interface Props {
-  /** Called when tapped (after the green fill starts). When it returns a promise that
+  /** Called when tapped (after the yellow fill starts). When it returns a promise that
    *  rejects, the check un-fills: the Mark was refused. */
   onMark: CheckMark;
   accessibilityLabel: string;
 }
 
-/** Circular "mark watched" check with a green fill confirmation. Shared by the
+/** Circular "mark watched" check with a yellow (`accent`) fill confirmation. Shared by the
  *  home Catch-up rows and the watchlist "En cours" rows.
  *
  *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
@@ -59,8 +59,8 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
     >
       <Ionicons name="checkmark" size={18} color={colors.textMeta} />
       {confirmed ? (
-        <Animated.View style={[styles.fill, { backgroundColor: colors.success }, fillStyle]}>
-          <Ionicons name="checkmark" size={18} color="#fff" />
+        <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fillStyle]}>
+          <Ionicons name="checkmark" size={18} color={colors.accentText} />
         </Animated.View>
       ) : null}
     </Pressable>

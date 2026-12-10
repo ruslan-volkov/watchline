@@ -5,7 +5,6 @@ import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { tapHaptic } from '@/lib/haptics';
-import { posterAccentColor } from '@/theme/posterColors';
 
 interface Props {
   seed: string;
@@ -32,9 +31,8 @@ export function NowWatchingCard({
   onPress,
   onCheck,
 }: Props) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const posterH = Math.round(width * 1.5);
-  const accent = posterAccentColor(seed, scheme);
   const clamped = Math.max(0, Math.min(1, progress));
 
   return (
@@ -63,7 +61,7 @@ export function NowWatchingCard({
         ) : null}
         <ProgressBar
           progress={clamped}
-          color={accent}
+          color={colors.accentInk}
           trackColor={colors.overlay}
           height={4}
           radius={0}

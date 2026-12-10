@@ -17,7 +17,6 @@ interface Props {
   onToggleOpen: () => void;
   isMarked: (episode: MarkRef) => boolean;
   isAired: (episode: CopyEpisode) => boolean;
-  accent: string;
   downloads: ReturnType<typeof useDownloads>;
   onDownload: (scope: DownloadScope, askForProfile?: boolean) => void;
   /** The Season's check: Mark every Aired Episode, or take them all back. */
@@ -43,7 +42,6 @@ export function SeasonSection({
   onToggleOpen,
   isMarked,
   isAired,
-  accent,
   downloads,
   onDownload,
   onToggleSeason,
@@ -90,15 +88,15 @@ export function SeasonSection({
               style={[
                 styles.seasonCheck,
                 {
-                  borderColor: watched > 0 ? accent : colors.border,
-                  backgroundColor: allMarked ? accent : 'transparent',
+                  borderColor: watched > 0 ? colors.accentInk : colors.border,
+                  backgroundColor: allMarked ? colors.accent : 'transparent',
                 },
               ]}
             >
               {allMarked ? (
-                <Ionicons name="checkmark" size={17} color="#fff" />
+                <Ionicons name="checkmark" size={17} color={colors.accentText} />
               ) : watched > 0 ? (
-                <View style={[styles.partialDash, { backgroundColor: accent }]} />
+                <View style={[styles.partialDash, { backgroundColor: colors.accentInk }]} />
               ) : null}
             </Pressable>
           ) : null}
@@ -108,7 +106,7 @@ export function SeasonSection({
         <Animated.View entering={FadeIn.duration(160)}>
           <ProgressBar
             progress={frac}
-            color={accent}
+            color={colors.accentInk}
             trackColor={colors.surfaceAlt}
             height={5}
             radius={3}
@@ -183,12 +181,14 @@ export function SeasonSection({
                     style={[
                       styles.checkbox,
                       {
-                        borderColor: isWatched ? accent : colors.border,
-                        backgroundColor: isWatched ? accent : 'transparent',
+                        borderColor: isWatched ? colors.accentInk : colors.border,
+                        backgroundColor: isWatched ? colors.accent : 'transparent',
                       },
                     ]}
                   >
-                    {isWatched ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
+                    {isWatched ? (
+                      <Ionicons name="checkmark" size={15} color={colors.accentText} />
+                    ) : null}
                   </View>
                 )}
               </Pressable>

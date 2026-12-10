@@ -25,12 +25,6 @@ export function posterColor(seed: string, scheme: ColorScheme): string {
   return scheme === 'light' ? `hsl(${h}, 55%, 82%)` : `hsl(${h}, 40%, 32%)`;
 }
 
-/** A more saturated tint of the same hue — used for progress bars. */
-export function posterAccentColor(seed: string, scheme: ColorScheme): string {
-  const h = hue(seed);
-  return scheme === 'light' ? `hsl(${h}, 62%, 52%)` : `hsl(${h}, 60%, 62%)`;
-}
-
 /** Readable text/initial color drawn on top of the placeholder fill. */
 export function posterTextColor(seed: string, scheme: ColorScheme): string {
   const h = hue(seed);
