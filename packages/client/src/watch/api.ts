@@ -273,11 +273,21 @@ interface TimelineItemRow {
   episode_title: string | null;
 }
 
-/** The signed-in user's Timeline items (timeline_items(), 0034). */
-export async function fetchTimelineItems(client: Client): Promise<TimelineItem[]> {
-  const { data, error } = await client.rpc('timeline_items');
-  if (error) throw error;
-  return ((data ?? []) as unknown as TimelineItemRow[]).map((r) => ({
+/**
+ * The signed-in user's Timeline items (timeline_items(), 0034). Read in pages ordered by
+ * `entry_id`, one row per Watch Entry, so none is cut off at max_rows; groupTimeline puts
+ * them in date order.
+ */
+export async function fetchTimelineItems(
+  client: Client,
+  pageSize = READ_PAGE_SIZE,
+): Promise<TimelineItem[]> {
+  const rows = await readInPages(async (from, to) => {
+    const { data, error } = await client.rpc('timeline_items').order('entry_id').range(from, to);
+    if (error) throw error;
+    return data as unknown as TimelineItemRow[];
+  }, pageSize);
+  return rows.map((r) => ({
     entryId: r.entry_id,
     mediaId: r.media_id,
     tmdbId: r.tmdb_id,
