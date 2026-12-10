@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useMarkCelebration } from '@/components/Spray';
 import { type CheckMark, checkStaysFilled } from '@/components/checkMark';
 import { useTheme } from '@/contexts/ThemeContext';
 import { successHaptic } from '@/lib/haptics';
@@ -19,8 +20,8 @@ interface Props {
   accessibilityLabel: string;
 }
 
-/** Circular "mark watched" check with a yellow (`accent`) fill confirmation. Shared by the
- *  home Catch-up rows and the watchlist "En cours" rows.
+/** Circular "mark watched" check with a yellow (`accent`) fill confirmation and the spray
+ *  (see `useMarkCelebration`). Shared by the home Catch-up rows and the watchlist "En cours" rows.
  *
  *  It keeps its confirmed fill until unmounted: give it a `key` of the target it
  *  marks (e.g. the next episode), so a new target mounts a fresh, unfilled check.
@@ -29,6 +30,7 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const [confirmed, setConfirmed] = useState(false);
   const fill = useSharedValue(0);
+  const { anchorRef, bounceStyle, celebrate } = useMarkCelebration();
 
   const fillStyle = useAnimatedStyle(() => ({
     opacity: fill.value,
@@ -39,6 +41,7 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
     successHaptic();
     setConfirmed(true);
     fill.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
+    celebrate();
     void checkStaysFilled(onMark).then((filled) => {
       if (filled) return;
       fill.value = 0;
@@ -47,23 +50,28 @@ export function AnimatedCheck({ onMark, accessibilityLabel }: Props) {
   };
 
   return (
-    <Pressable
-      onPress={handle}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [
-        styles.check,
-        { borderColor: colors.border, opacity: pressed ? 0.5 : 1 },
-      ]}
-    >
-      <Ionicons name="checkmark" size={18} color={colors.textMeta} />
-      {confirmed ? (
-        <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fillStyle]}>
-          <Ionicons name="checkmark" size={18} color={colors.accentText} />
-        </Animated.View>
-      ) : null}
-    </Pressable>
+    // The bounce wraps the check, which clips only its own fill: the spray is drawn above the
+    // whole app.
+    <Animated.View style={bounceStyle}>
+      <Pressable
+        ref={anchorRef}
+        onPress={handle}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [
+          styles.check,
+          { borderColor: colors.border, opacity: pressed ? 0.5 : 1 },
+        ]}
+      >
+        <Ionicons name="checkmark" size={18} color={colors.textMeta} />
+        {confirmed ? (
+          <Animated.View style={[styles.fill, { backgroundColor: colors.accent }, fillStyle]}>
+            <Ionicons name="checkmark" size={18} color={colors.accentText} />
+          </Animated.View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }
 

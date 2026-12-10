@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { ProgressBar } from '@/components/ProgressBar';
+import { useMarkCelebration } from '@/components/Spray';
 import { useTheme } from '@/contexts/ThemeContext';
 import { tapHaptic } from '@/lib/haptics';
 
@@ -20,7 +22,8 @@ interface Props {
   onCheck?: () => void;
 }
 
-/** "En cours" card: poster + thin progress bar + overlay check button. */
+/** "En cours" card: poster + thin progress bar + overlay check button, which plays the spray
+ *  when it Marks (see `useMarkCelebration`). */
 export function NowWatchingCard({
   seed,
   title,
@@ -34,6 +37,7 @@ export function NowWatchingCard({
   const { colors } = useTheme();
   const posterH = Math.round(width * 1.5);
   const clamped = Math.max(0, Math.min(1, progress));
+  const { anchorRef, bounceStyle, celebrate } = useMarkCelebration();
 
   return (
     <Pressable onPress={onPress} style={{ width }} accessibilityRole="button">
@@ -46,18 +50,22 @@ export function NowWatchingCard({
           height={posterH}
         />
         {onCheck ? (
-          <Pressable
-            onPress={() => {
-              tapHaptic();
-              onCheck();
-            }}
-            hitSlop={8}
-            style={[styles.check, { backgroundColor: colors.overlay }]}
-            accessibilityRole="button"
-            accessibilityLabel="Marquer le prochain épisode vu"
-          >
-            <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-          </Pressable>
+          <Animated.View style={[styles.check, bounceStyle]}>
+            <Pressable
+              ref={anchorRef}
+              onPress={() => {
+                tapHaptic();
+                celebrate();
+                onCheck();
+              }}
+              hitSlop={8}
+              style={[styles.checkButton, { backgroundColor: colors.overlay }]}
+              accessibilityRole="button"
+              accessibilityLabel="Marquer le prochain épisode vu"
+            >
+              <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+            </Pressable>
+          </Animated.View>
         ) : null}
         <ProgressBar
           progress={clamped}
@@ -79,10 +87,8 @@ export function NowWatchingCard({
 }
 
 const styles = StyleSheet.create({
-  check: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
+  check: { position: 'absolute', top: 8, right: 8 },
+  checkButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
