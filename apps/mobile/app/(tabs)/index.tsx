@@ -24,9 +24,9 @@ import {
   hasHomeContent,
   type HomeRow,
   type MediaType,
+  rowCompletesSeason,
 } from '@watchline/domain';
 import { completeMovieFromCheck } from '@/features/watch/movieCheck';
-import { rowCompletesSeason } from '@/features/watch/seasonConfetti';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import {
   watchKeys,
