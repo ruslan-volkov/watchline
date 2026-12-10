@@ -19,7 +19,7 @@ export interface HeldRemove {
 }
 
 /**
- * Remove with an Undo toast, held back until the toast closes (ADR 0013). The function it
+ * Remove with an Undo toast, held back until the toast closes (ADR 0014). The function it
  * returns takes the Media's entry off every list at once, and hands back the held Remove for
  * the toast. The Remove outlives the component that asked for it: whoever shows the toast
  * calls `toastClosed` when it goes, its screen leaving included.

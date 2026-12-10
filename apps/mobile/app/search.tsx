@@ -86,7 +86,7 @@ export default function Search() {
   const [selected, setSelected] = useState<MediaSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0013).
+  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0014).
   const heldRemove = useRef<HeldRemove | null>(null);
   useEffect(() => () => heldRemove.current?.toastClosed(), []);
 
@@ -120,7 +120,7 @@ export default function Search() {
     });
   };
 
-  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0013).
+  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0014).
   const removeEntry = (mediaId: string) => {
     tapHaptic();
     const held = removeWithUndo(mediaId);

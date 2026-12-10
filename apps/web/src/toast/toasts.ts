@@ -85,7 +85,7 @@ export function createToasts(): Toasts {
       show('toast.changeFailed');
     },
     removed(undo, closed) {
-      // One Remove waits at a time (ADR 0013): the next one has sent it.
+      // One Remove waits at a time (ADR 0014): the next one has sent it.
       for (const toast of toasts) if (toast.message === 'toast.removed') dismiss(toast.id);
       show('toast.removed', undo, undefined, closed);
     },
