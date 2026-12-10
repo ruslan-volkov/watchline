@@ -9,6 +9,8 @@ interface AuthContextValue extends AuthState {
   /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Delete Account: erases the account for good, then signs out. */
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -41,6 +43,7 @@ export function AuthProvider({
       updateProfile: auth.updateProfile,
       retryProfile: auth.retryProfile,
       signOut: auth.signOut,
+      deleteAccount: auth.deleteAccount,
     }),
     [state, auth],
   );

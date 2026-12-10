@@ -5,6 +5,7 @@ import type { Tables, TablesUpdate } from '@watchline/domain';
 import type { Track } from '../analytics/events';
 import type { SignedInUser } from '../clientContext';
 import type { Client } from '../createClient';
+import { deleteAccount } from './api';
 
 export type Profile = Tables<'profiles'>;
 
@@ -43,6 +44,8 @@ export interface AuthSession {
   /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile(): Promise<void>;
   signOut(): Promise<void>;
+  /** Erases the account for good, then signs out, which empties the query cache. */
+  deleteAccount(): Promise<void>;
 }
 
 /** How many times a failed profile read is tried again before the failure shows. */
@@ -199,6 +202,11 @@ export function createAuthSession({
       // Before the call: the app forgets the person for analytics as soon as the session
       // clears, and this event belongs to the account that left.
       track('signed_out');
+      await client.auth.signOut();
+    },
+
+    async deleteAccount() {
+      await deleteAccount(client);
       await client.auth.signOut();
     },
   };
