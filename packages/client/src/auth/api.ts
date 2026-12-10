@@ -30,6 +30,19 @@ export async function signUp(
 }
 
 /**
+ * Makes whoever is on the page a Guest (ADR 0007) when nobody is signed in: an anonymous
+ * sign-in, in the Language the page speaks, which the sign-up trigger stores on their
+ * profile. Called on the first write, never on page load, so a passer-by creates no
+ * account. Leaves a session already there alone. Throws when the project refuses.
+ */
+export async function becomeGuest(client: Client, language: Enums<'app_language'>): Promise<void> {
+  const { data } = await client.auth.getSession();
+  if (data.session) return;
+  const { error } = await client.auth.signInAnonymously({ options: { data: { language } } });
+  if (error) throw error;
+}
+
+/**
  * Delete Account: the delete-account Edge Function erases the signed-in User, their avatar
  * and everything that belongs to them, for good. Throws when it could not.
  */

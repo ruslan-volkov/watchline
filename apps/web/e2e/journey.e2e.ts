@@ -23,6 +23,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   const user = await seedUser(request, `web${testInfo.project.name}`);
 
   await page.goto('/');
+  await page.getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -77,4 +78,55 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expect(page.getByText('Next: S1E4')).toBeVisible();
   await page.getByRole('button', { name: 'Specials', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ })).toBeChecked();
+});
+
+/**
+ * A Guest (ADR 0007): someone with no session searches and opens a Media with no account
+ * created; their first Track makes them a Guest and Tracks it; the invitation shows and the
+ * trial survives a reload; clearing the browser's storage ends it.
+ */
+test('search with no session, Track as a Guest, then clear the storage', async ({ page }) => {
+  const guests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
+  });
+  const banner = page.getByText('You’re trying Watchline as a Guest.');
+
+  await page.goto('/');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('high tide');
+  await expect(page).toHaveURL(/\/search\?q=high/);
+  await page.getByRole('link', { name: /High Tide/ }).click();
+  await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
+  expect(guests).toEqual([]);
+  await expect(banner).toBeHidden();
+
+  const tracked = page.waitForResponse((response) => response.url().includes('/rpc/track_media'));
+  await page.getByRole('button', { name: 'Watching' }).click();
+  expect((await tracked).ok()).toBe(true);
+  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(banner).toBeVisible();
+  await expect(page).toHaveURL(/\/media\/tv\/200001$/);
+  expect(guests).toHaveLength(1);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('checkbox', { name: /^1\. The Shore/ })).toBeVisible();
+  await expect(banner).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible();
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(banner).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });

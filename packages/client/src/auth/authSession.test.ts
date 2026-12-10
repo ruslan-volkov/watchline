@@ -51,6 +51,10 @@ function serve(backend: Backend): SupabaseRequest[] {
       const { email } = request.body as { email: string };
       return { body: sessionOf(email.split('@')[0]) };
     }
+    if (request.path.startsWith('/auth/v1/signup')) {
+      const guest = sessionOf('guest');
+      return { body: { ...guest, user: { ...guest.user, is_anonymous: true } } };
+    }
     if (request.path.startsWith('/auth/v1/logout')) return { status: 204 };
     if (request.path === '/functions/v1/delete-account') {
       if (backend.refuseDeletion) {
@@ -316,6 +320,38 @@ describe('createAuthSession', () => {
     expect(state.user).toEqual({ userId: 'u2', timeZone: zone });
     expect(queryClient.getQueryData(['entries'])).toBeUndefined();
     expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the cache when someone with no session becomes a Guest on their first write', async () => {
+    serve({ profiles: new Map([['guest', profileOf('guest', { username: null })]]) });
+    const { auth, client, queryClient, dropPersistedCache } = start();
+    await until(auth, settled);
+
+    await client.auth.signInAnonymously();
+    const state = await until(auth, (s) => s.profile !== null);
+
+    expect(state.user).toEqual({ userId: 'guest', timeZone: zone });
+    expect(queryClient.getQueryData(['entries'])).toEqual(['cached']);
+    expect(dropPersistedCache).not.toHaveBeenCalled();
+  });
+
+  it('empties the cache when a Guest signs in to an account', async () => {
+    serve({
+      profiles: new Map([
+        ['guest', profileOf('guest', { username: null })],
+        ['u2', profileOf('u2')],
+      ]),
+    });
+    const { auth, client, queryClient } = start();
+    await until(auth, settled);
+    await client.auth.signInAnonymously();
+    await until(auth, (s) => s.profile?.id === 'guest');
+    queryClient.setQueryData(['entries'], ['the Guest’s']);
+
+    await client.auth.signInWithPassword({ email: 'u2@example.com', password: 'secret' });
+    await until(auth, (s) => s.profile?.id === 'u2');
+
+    expect(queryClient.getQueryData(['entries'])).toBeUndefined();
   });
 
   it('signs out, tracking signed_out for the account that left, and empties the cache', async () => {

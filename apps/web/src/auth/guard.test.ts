@@ -11,7 +11,14 @@ describe('areaOf', () => {
     expect(areaOf('/account-setup')).toBe('onboarding');
   });
 
-  it.each(['/', '/search', '/media/tv/1399', '/sign-in-elsewhere'])(
+  it.each(['/', '/search', '/search/', '/media/tv/1399'])(
+    'opens %s to anyone, signed in or not',
+    (path) => {
+      expect(areaOf(path)).toBe('open');
+    },
+  );
+
+  it.each(['/sign-in-elsewhere', '/searching', '/library', '/media'])(
     'puts %s in the app',
     (path) => {
       expect(areaOf(path)).toBe('app');
@@ -38,7 +45,8 @@ describe('redirectFor', () => {
 });
 
 describe('the web guard', () => {
-  const session = {};
+  const session = { user: { id: 'u1' } };
+  const guest = { user: { id: 'g1', is_anonymous: true } };
   const onboarded = { username: 'ada' };
 
   it('sends a profile without a Username to the account-setup page', () => {
@@ -75,7 +83,7 @@ describe('the web guard', () => {
     expect(redirectFor(destination)).toBe('/');
   });
 
-  it('sends someone signed out from a Media page to sign-in', () => {
+  it('lets someone signed out open a Media page', () => {
     const destination = whereTo({
       session: null,
       profile: null,
@@ -83,6 +91,28 @@ describe('the web guard', () => {
       initializing: false,
       area: areaOf('/media/movie/603'),
     });
-    expect(redirectFor(destination)).toBe('/sign-in');
+    expect(destination).toBe('stay');
+  });
+
+  it('keeps a Guest on Media Search rather than sending them to account setup', () => {
+    const destination = whereTo({
+      session: guest,
+      profile: { username: null },
+      profileError: null,
+      initializing: false,
+      area: areaOf('/search'),
+    });
+    expect(destination).toBe('stay');
+  });
+
+  it('sends a Guest who opens the account-setup page to the app', () => {
+    const destination = whereTo({
+      session: guest,
+      profile: { username: null },
+      profileError: null,
+      initializing: false,
+      area: areaOf('/account-setup'),
+    });
+    expect(redirectFor(destination)).toBe('/');
   });
 });

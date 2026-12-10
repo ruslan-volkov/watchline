@@ -90,10 +90,15 @@ export function createAuthSession({
     for (const listener of listeners) listener();
   }
 
-  /** Empties the query cache when the session belongs to someone other than before. */
+  /**
+   * Empties the query cache when the session belongs to someone other than before. Not when
+   * someone with no session becomes a Guest (ADR 0007): the cache holds only what anyone may
+   * read, and the Track that created the Guest is still settling in it.
+   */
   function follow(session: Session | null) {
     const userId = session?.user.id ?? null;
-    if (currentUserId !== UNKNOWN && userId !== currentUserId) {
+    const becameGuest = currentUserId === null && session?.user.is_anonymous === true;
+    if (currentUserId !== UNKNOWN && userId !== currentUserId && !becameGuest) {
       queryClient.clear();
       void dropPersistedCache?.();
     }

@@ -3,7 +3,8 @@ import { useMemo, useRef } from 'react';
 
 import { syncMedia } from '../media/syncMedia';
 import { setStatus, trackMedia } from './api';
-import { useAnalytics, useClient } from '../clientContext';
+import { becomeGuest } from '../auth/api';
+import { useAnalytics, useClient, useLanguage, useWelcomesGuests } from '../clientContext';
 import type { Surface } from '../analytics/events';
 import type { MediaRow, MediaSummary, WatchStatus } from '@watchline/domain';
 import { callerReportsFailures } from './mutationFailures';
@@ -24,6 +25,10 @@ import { useSettleEntryChange } from './useSettleEntryChange';
  *
  * The returned Watch Entry goes straight into the entries list (useSettleEntryChange).
  *
+ * In an app that welcomes Guests, the first Track of someone with no session creates the
+ * Guest first (ADR 0007), in the same mutation: one gesture, and nothing written when the
+ * Guest could not be created.
+ *
  * `surface` is where the hook is mounted; it rides along on the analytics events. `now` is
  * the clock that says whether the copy a Track used is stale.
  */
@@ -32,6 +37,8 @@ export function useTrack(surface: Surface, now: () => Date = () => new Date()) {
   const client = useClient();
   const qc = useQueryClient();
   const track = useAnalytics();
+  const language = useLanguage();
+  const welcomesGuests = useWelcomesGuests();
   // Kept in a ref, so a new clock each render doesn't make new callbacks.
   const clock = useRef(now);
   clock.current = now;
@@ -42,6 +49,7 @@ export function useTrack(surface: Surface, now: () => Date = () => new Date()) {
   const add = useMutation({
     meta: callerReportsFailures,
     mutationFn: async (vars: { summary: MediaSummary; status: WatchStatus }) => {
+      if (welcomesGuests) await becomeGuest(client, language);
       const sync = await syncMedia(
         client,
         { ref: { mediaType: vars.summary.mediaType, tmdbId: vars.summary.tmdbId } },

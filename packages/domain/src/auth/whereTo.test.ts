@@ -1,6 +1,7 @@
 import { type Area, whereTo } from '@watchline/domain';
 
 const session = { user: { id: 'u1' } };
+const guestSession = { user: { id: 'g1', is_anonymous: true } };
 const onboarded = { username: 'ruslan' };
 const noUsername = { username: null };
 const offline = new Error('offline');
@@ -68,5 +69,36 @@ describe('whereTo', () => {
 
   it('lets a signed-in, onboarded User stay where they are in the app', () => {
     expect(guard({ session, profile: onboarded, area: 'app' })).toBe('stay');
+  });
+
+  it('lets someone with no session stay on a page open to anyone', () => {
+    expect(guard({ area: 'open' })).toBe('stay');
+  });
+
+  it('lets a signed-in, onboarded User stay on a page open to anyone', () => {
+    expect(guard({ session, profile: onboarded, area: 'open' })).toBe('stay');
+  });
+
+  it('still sends a User without a Username from an open page to onboarding', () => {
+    expect(guard({ session, profile: noUsername, area: 'open' })).toBe('onboarding');
+  });
+
+  it.each(['auth', 'app', 'open'] as Area[])(
+    'never sends a Guest, who has no Username, to onboarding from %s',
+    (area) => {
+      expect(guard({ session: guestSession, profile: noUsername, area })).toBe('stay');
+    },
+  );
+
+  it.each(['root', 'onboarding'] as Area[])('sends a Guest from %s to the app', (area) => {
+    expect(guard({ session: guestSession, profile: noUsername, area })).toBe('app');
+  });
+
+  it('lets a Guest stay before their profile has arrived, so their first Track leaves the page alone', () => {
+    expect(guard({ session: guestSession, area: 'open' })).toBe('stay');
+  });
+
+  it('waits while a Guest session is still loading', () => {
+    expect(guard({ session: guestSession, initializing: true, area: 'open' })).toBe('wait');
   });
 });
