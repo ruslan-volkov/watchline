@@ -1,5 +1,6 @@
 import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import type { Client } from '../createClient';
+import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import {
   type Enums,
   type EntryWithMedia,
@@ -28,15 +29,34 @@ function toEntry({ watch_entry_notes, ...entry }: PostgrestEntryRow): EntryWithM
   return { ...entry, notes: watch_entry_notes?.notes ?? null };
 }
 
-/** All of a user's entries (with media), newest first. */
-export async function fetchEntries(client: Client, userId: string): Promise<EntryWithMedia[]> {
-  const { data, error } = await client
-    .from('watch_entries')
-    .select(ENTRY_SELECT)
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as PostgrestEntryRow[]).map(toEntry);
+/** Newest `updated_at` first. PostgREST writes the timestamps as ISO strings in UTC, which sort
+ *  as text, to the microsecond, as the database ordered them. */
+function byNewestUpdate(a: EntryWithMedia, b: EntryWithMedia): number {
+  if (a.updated_at === b.updated_at) return 0;
+  return a.updated_at > b.updated_at ? -1 : 1;
+}
+
+/**
+ * All of a user's entries (with media), newest `updated_at` first. Read in pages ordered by
+ * `id`, which no write changes, so an entry written between two pages is neither skipped nor
+ * read twice; the newest-first order is applied once every page is in.
+ */
+export async function fetchEntries(
+  client: Client,
+  userId: string,
+  pageSize = READ_PAGE_SIZE,
+): Promise<EntryWithMedia[]> {
+  const rows = await readInPages(async (from, to) => {
+    const { data, error } = await client
+      .from('watch_entries')
+      .select(ENTRY_SELECT)
+      .eq('user_id', userId)
+      .order('id')
+      .range(from, to);
+    if (error) throw error;
+    return data as PostgrestEntryRow[];
+  }, pageSize);
+  return rows.map(toEntry).sort(byNewestUpdate);
 }
 
 /** The entry fields update_entry (0028) edits: Rating, notes and Paused. A Status only

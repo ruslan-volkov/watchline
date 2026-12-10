@@ -20,6 +20,7 @@ export function areaOf(pathname: string): Area {
 
 const redirects: Record<Destination, GuardPath | null> = {
   wait: null,
+  error: null,
   stay: null,
   signIn: paths.signIn,
   onboarding: paths.accountSetup,

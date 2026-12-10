@@ -3,9 +3,9 @@
 // shows without a TMDB token is then also what sync-media can copy. Dates are offsets from
 // today, which keeps the Timeline populated whatever day it is.
 //
-// The Series cover each case the app shows differently: Running mid-Season (200001), Ended
-// (200002), Unreleased (200003), Running with a Return dated later (200004), Running with
-// an undated Return (200005) and Ended with Specials (200006).
+// The Series cover each case the app shows differently: Running mid-Season with one Special
+// (200001), Ended (200002), Unreleased (200003), Running with a Return dated later (200004),
+// Running with an undated Return (200005) and Ended with Specials (200006).
 import type { Run } from './catalogue.ts';
 
 export interface FixtureSeason {
@@ -117,6 +117,14 @@ export const FIXTURES: FixtureMedia[] = [
     releaseOffset: -200,
     run: 'running',
     seasons: [
+      // One Special, for the web journey to Mark.
+      {
+        seasonNumber: 0,
+        episodeCount: 1,
+        episodeTitles: ['Les coulisses'],
+        episodeTitlesEn: ['Behind the Scenes'],
+        firstAirOffset: -100,
+      },
       {
         seasonNumber: 1,
         episodeCount: 8,

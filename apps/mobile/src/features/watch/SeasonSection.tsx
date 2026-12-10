@@ -6,7 +6,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
 import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
-import type { DownloadScope, useDownloads } from '@watchline/client';
+import { type DownloadScope, type useDownloads, useNow } from '@watchline/client';
 
 interface Props {
   season: CopySeason;
@@ -25,7 +25,16 @@ interface Props {
   onToggleEpisode: (episode: CopyEpisode) => void;
 }
 
-/** One Season on the detail screen: its header with Progress and check, and its Episodes. */
+const checkLabel = (special: boolean, allMarked: boolean) =>
+  special
+    ? allMarked
+      ? 'Décocher les épisodes spéciaux'
+      : 'Marquer les épisodes spéciaux vus'
+    : allMarked
+      ? 'Décocher la saison'
+      : 'Marquer la saison vue';
+
+/** One Season, or the Specials, on the detail screen: its header with Progress and check, and its Episodes. */
 export function SeasonSection({
   season,
   aired,
@@ -41,9 +50,11 @@ export function SeasonSection({
   onToggleEpisode,
 }: Props) {
   const { colors } = useTheme();
+  const now = useNow();
   // Progress and the Season's check count Aired Episodes only, so a Season still airing
   // can reach 100% before all of its Episodes exist.
   const total = aired.length;
+  const allMarked = total > 0 && watched === total;
   const frac = total ? watched / total : 0;
   return (
     <View style={styles.season}>
@@ -59,7 +70,8 @@ export function SeasonSection({
           <Text style={[styles.seasonCount, { color: colors.textMeta }]}>
             {watched}/{total}
           </Text>
-          {downloads.enabled && aired.length > 0 ? (
+          {/* Sonarr downloads Specials one at a time only (requestSeries in packages/client). */}
+          {downloads.enabled && aired.length > 0 && !season.isSpecial ? (
             <DownloadIcon
               state={downloads.stateOf(aired)}
               disabled={downloads.pending}
@@ -69,25 +81,27 @@ export function SeasonSection({
               }
             />
           ) : null}
-          <Pressable
-            onPress={onToggleSeason}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={watched === total ? 'Décocher la saison' : 'Marquer la saison vue'}
-            style={[
-              styles.seasonCheck,
-              {
-                borderColor: watched > 0 ? accent : colors.border,
-                backgroundColor: total > 0 && watched === total ? accent : 'transparent',
-              },
-            ]}
-          >
-            {total > 0 && watched === total ? (
-              <Ionicons name="checkmark" size={17} color="#fff" />
-            ) : watched > 0 ? (
-              <View style={[styles.partialDash, { backgroundColor: accent }]} />
-            ) : null}
-          </Pressable>
+          {total > 0 ? (
+            <Pressable
+              onPress={onToggleSeason}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={checkLabel(season.isSpecial, allMarked)}
+              style={[
+                styles.seasonCheck,
+                {
+                  borderColor: watched > 0 ? accent : colors.border,
+                  backgroundColor: allMarked ? accent : 'transparent',
+                },
+              ]}
+            >
+              {allMarked ? (
+                <Ionicons name="checkmark" size={17} color="#fff" />
+              ) : watched > 0 ? (
+                <View style={[styles.partialDash, { backgroundColor: accent }]} />
+              ) : null}
+            </Pressable>
+          ) : null}
         </View>
       </Pressable>
       {open ? (
@@ -132,7 +146,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate, new Date())}
+                    {airDateLabel(ep.airDate, now)}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

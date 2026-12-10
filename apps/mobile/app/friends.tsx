@@ -101,8 +101,6 @@ export default function Friends() {
                       <Text style={[styles.badge, { color: colors.textMeta }]}>Ami</Text>
                     ) : rel === 'outgoing' ? (
                       <Text style={[styles.badge, { color: colors.textMeta }]}>Envoyée</Text>
-                    ) : rel === 'incoming' ? (
-                      <Text style={[styles.badge, { color: colors.accentInk }]}>Vous a ajouté</Text>
                     ) : (
                       <Pressable
                         onPress={() => send.mutate(u.id)}
@@ -110,7 +108,7 @@ export default function Friends() {
                         accessibilityRole="button"
                       >
                         <Text style={[styles.actionText, { color: colors.accentText }]}>
-                          Ajouter
+                          {rel === 'incoming' ? 'Accepter' : 'Ajouter'}
                         </Text>
                       </Pressable>
                     )}

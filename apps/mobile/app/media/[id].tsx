@@ -36,6 +36,7 @@ import {
   type MediaType,
   numberedSeasons,
   seriesProgressLine,
+  seasonSections,
   type WatchStatus,
 } from '@watchline/domain';
 import { SeasonSection } from '@/features/watch/SeasonSection';
@@ -58,6 +59,9 @@ export default function MediaDetail() {
   const media = useMedia({ mediaType, tmdbId });
   const entry = media.entry ?? undefined;
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
+  // The Specials keep the name the Catalogue gives Season 0 (« Épisodes spéciaux »), as each
+  // Season keeps its own.
+  const sections = useMemo(() => seasonSections(media.copy), [media.copy]);
   const series = media.progress;
   const progressLine = series ? seriesProgressLine(series) : null;
 
@@ -391,7 +395,7 @@ export default function MediaDetail() {
           </Text>
         ) : null}
         {mediaType === 'tv'
-          ? seasons.map((season) => {
+          ? sections.map((season) => {
               const { aired, airedUnwatched } = series?.season(season.seasonNumber) ?? {
                 aired: [],
                 airedUnwatched: [],

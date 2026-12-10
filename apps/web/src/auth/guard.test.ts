@@ -24,8 +24,9 @@ describe('areaOf', () => {
 });
 
 describe('redirectFor', () => {
-  it('leaves the person where they are when they wait or stay', () => {
+  it('leaves the person where they are when they wait, stay or their profile failed', () => {
     expect(redirectFor('wait')).toBeNull();
+    expect(redirectFor('error')).toBeNull();
     expect(redirectFor('stay')).toBeNull();
   });
 
@@ -44,16 +45,30 @@ describe('the web guard', () => {
     const destination = whereTo({
       session,
       profile: { username: null },
+      profileError: null,
       initializing: false,
       area: areaOf('/'),
     });
     expect(redirectFor(destination)).toBe('/account-setup');
   });
 
+  it('keeps a User whose profile failed to load off the account-setup page', () => {
+    const destination = whereTo({
+      session,
+      profile: null,
+      profileError: new Error('offline'),
+      initializing: false,
+      area: areaOf('/'),
+    });
+    expect(destination).toBe('error');
+    expect(redirectFor(destination)).toBeNull();
+  });
+
   it('sends a signed-in User away from the sign-in page to the app', () => {
     const destination = whereTo({
       session,
       profile: onboarded,
+      profileError: null,
       initializing: false,
       area: areaOf('/sign-in'),
     });
@@ -64,6 +79,7 @@ describe('the web guard', () => {
     const destination = whereTo({
       session: null,
       profile: null,
+      profileError: null,
       initializing: false,
       area: areaOf('/media/movie/603'),
     });
