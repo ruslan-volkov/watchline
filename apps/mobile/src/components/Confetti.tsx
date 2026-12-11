@@ -16,7 +16,7 @@ import {
   confettiColor,
   confettiFrame,
   confettiThrow,
-} from '@/components/confetti';
+} from '@/components/confettiMotion';
 import { useTheme } from '@/contexts/ThemeContext';
 
 /** Throws the confetti from a point on screen (window coordinates). */

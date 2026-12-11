@@ -12,7 +12,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useConfettiFrom } from '@/components/Confetti';
-import { markCelebration, SPRAY_DOTS, SPRAY_MS, sprayDot, sprayDotColor } from '@/components/spray';
+import {
+  markCelebration,
+  SPRAY_DOTS,
+  SPRAY_MS,
+  sprayDot,
+  sprayDotColor,
+} from '@/components/sprayMotion';
 import { useTheme } from '@/contexts/ThemeContext';
 
 /** Starts the spray at a point on screen (window coordinates). */

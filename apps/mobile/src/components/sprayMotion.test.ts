@@ -1,4 +1,4 @@
-import { markCelebration, SPRAY_DOTS, sprayDot, sprayDotColor } from '@/components/spray';
+import { markCelebration, SPRAY_DOTS, sprayDot, sprayDotColor } from '@/components/sprayMotion';
 
 describe('sprayDot', () => {
   it('starts 18 px out from the check’s centre, at full size and opacity', () => {

@@ -4,7 +4,7 @@ import {
   confettiColor,
   confettiFrame,
   confettiThrow,
-} from '@/components/confetti';
+} from '@/components/confettiMotion';
 
 const piece = { vx: 100, vy: -300, spin: 200 };
 
