@@ -6,7 +6,7 @@
 -- only Guests track. Neither is anyone's business but the person reading the numbers.
 -- Run with `supabase test db` (needs `supabase start`).
 begin;
-select plan(17);
+select plan(18);
 
 select set_config('app.now', '2026-12-03 12:00:00+00', true);
 
@@ -17,6 +17,8 @@ select ok(not has_function_privilege('authenticated', 'private.guests_created_pe
   'authenticated (a User or a Guest) cannot count Guests');
 select ok(not has_function_privilege('service_role', 'private.guests_created_per_day(integer)', 'execute'),
   'service_role cannot count Guests');
+select ok(not has_function_privilege('anon', 'private.guest_only_catalogue()', 'execute'),
+  'anon cannot count the Catalogue rows only Guests track');
 select ok(not has_function_privilege('authenticated', 'private.guest_only_catalogue()', 'execute'),
   'authenticated cannot count the Catalogue rows only Guests track');
 select ok(not has_function_privilege('service_role', 'private.guest_only_catalogue()', 'execute'),
