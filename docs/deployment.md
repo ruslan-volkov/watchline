@@ -114,16 +114,22 @@ they get no preview.
 
 ### Supabase URLs
 
-Each Supabase project's Authentication → URL Configuration lists its web addresses. Sign-in
-is by password and needs no redirect, but the e-mails Supabase sends (confirmation, password
-reset) link to the Site URL, and any other redirect must be listed.
+Each Supabase project's Authentication → URL Configuration sets where the e-mails Supabase
+sends (confirmation, password reset) may lead. Sign-in is by password and needs no redirect,
+but the confirmation link leads back to the address the sign-up asked for: the confirm screen
+of the build that signed up (`<scheme>://confirm`, from `apps/mobile/app.config.js`), or the
+web app's `/confirm` page, which sign the User in from the link. Supabase sends the link to the
+Site URL instead when that address isn't in the project's redirect URLs, so list every one.
+The agent can't set these: a person sets them in the dashboard, once per project.
 
-- Staging: Site URL `https://watchline-staging.vercel.app`; redirect URLs that address plus
-  the previews, `https://watchline-staging-*-<team-slug>.vercel.app/**`.
-- Production: Site URL `https://watchline.vercel.app`, and the same address in the redirect
-  URLs.
+| Project    | Site URL                               | Redirect URLs                                                                                                                                                                      |
+| ---------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Staging    | `https://watchline-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-staging.vercel.app/confirm`, `https://watchline-staging-*-<team-slug>.vercel.app/**` (the web previews) |
+| Production | `https://watchline.vercel.app`         | `watchline://confirm`, `https://watchline.vercel.app/confirm`                                                                                                                      |
 
-Use the actual addresses from Vercel if the names differ.
+`watchlinedev://confirm` is on staging for a dev build pointed at it. Use the actual web
+addresses from Vercel if the names differ. The local stack lists its own in
+`supabase/config.toml` (`additional_redirect_urls`).
 
 ### The Catalogue's TMDB secret
 
@@ -301,5 +307,6 @@ its ad hoc profile there.
 By default, Supabase requires e-mail confirmation at sign-up (no immediate session). For
 smooth personal use, turn it off:
 **Supabase Dashboard → Authentication → Sign In / Providers → Email → uncheck "Confirm email".**
-Without that, after signing up you have to click the link in the e-mail before you can sign
-in (the app handles this case and shows a message).
+Without that, after signing up you open the link in the e-mail on the phone that signed up,
+which opens the app and signs you in ([Supabase URLs](#supabase-urls) lists the redirect URLs
+it needs).

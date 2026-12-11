@@ -5,6 +5,7 @@ describe('areaOf', () => {
     [[], 'root'],
     [['(auth)', 'sign-in'], 'auth'],
     [['(auth)', 'sign-up'], 'auth'],
+    [['(auth)', 'confirm'], 'auth'],
     [['(auth)', 'onboarding'], 'onboarding'],
     [['(tabs)'], 'app'],
     [['(tabs)', 'library'], 'app'],

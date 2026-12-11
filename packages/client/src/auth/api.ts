@@ -8,22 +8,30 @@ export async function signIn(client: Client, email: string, password: string): P
   if (error) throw error;
 }
 
+/** What a sign-up needs besides the credentials. */
+export interface SignUpOptions {
+  /** The Language the app derived from the device or browser: the sign-up trigger stores it
+   *  on the profile. */
+  language: Enums<'app_language'>;
+  /** Where the confirmation e-mail's link leads back to, in the running build or page, which
+   *  signs the User in from it (`signInFromLink`). */
+  confirmationUrl: string;
+}
+
 /**
- * Creates the account, in the Language the app derived from the device or browser: the
- * sign-up trigger stores it on the profile. Resolves to whether the e-mail must be
- * confirmed first: the project then returns no session yet. Otherwise the auth listener
- * routes onward.
+ * Creates the account. Resolves to whether the e-mail must be confirmed first: the project
+ * then returns no session yet. Otherwise the auth listener routes onward.
  */
 export async function signUp(
   client: Client,
   email: string,
   password: string,
-  language: Enums<'app_language'>,
+  { language, confirmationUrl }: SignUpOptions,
 ): Promise<{ needsConfirmation: boolean }> {
   const { data, error } = await client.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: { language } },
+    options: { data: { language }, emailRedirectTo: confirmationUrl },
   });
   if (error) throw error;
   return { needsConfirmation: !data.session };

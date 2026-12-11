@@ -24,6 +24,12 @@ export type WebMessages = {
       unknown: string;
     };
   };
+  confirm: {
+    signingIn: string;
+    failedTitle: string;
+    failedBody: string;
+    signIn: string;
+  };
   accountSetup: {
     title: string;
     body: string;
@@ -142,6 +148,13 @@ const fr: WebMessages = {
       unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La connexion a échoué. Réessaie.',
     },
+  },
+  confirm: {
+    signingIn: 'Connexion…',
+    failedTitle: 'Ce lien ne peut plus te connecter',
+    failedBody:
+      'Ton adresse est peut-être déjà confirmée : le lien a peut-être expiré ou déjà servi. Connecte-toi avec ton e-mail et ton mot de passe.',
+    signIn: 'Se connecter',
   },
   accountSetup: {
     title: 'Termine la création de ton compte',
@@ -263,6 +276,13 @@ const en: WebMessages = {
       unreachable: 'Watchline can’t be reached. Check your connection and try again.',
       unknown: 'Signing in failed. Try again.',
     },
+  },
+  confirm: {
+    signingIn: 'Signing in…',
+    failedTitle: 'This link can’t sign you in any more',
+    failedBody:
+      'Your address may already be confirmed: the link may have expired or been used. Sign in with your email and password.',
+    signIn: 'Sign in',
   },
   accountSetup: {
     title: 'Finish setting up your account',

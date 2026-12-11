@@ -1,7 +1,8 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
-import { MEDIA_PATH, paths } from './auth/guard';
+import { CONFIRM_PATH, MEDIA_PATH, paths } from './auth/guard';
 import { AccountSetupPage } from './routes/AccountSetupPage';
+import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './routes/HomePage';
 import { MediaPage } from './routes/MediaPage';
 import { Root } from './routes/Root';
@@ -16,6 +17,12 @@ const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: paths.signIn,
   component: SignInPage,
+});
+
+const confirmRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: CONFIRM_PATH,
+  component: ConfirmPage,
 });
 
 const accountSetupRoute = createRoute({
@@ -52,6 +59,7 @@ const mediaRoute = createRoute({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     signInRoute,
+    confirmRoute,
     accountSetupRoute,
     signedInRoute.addChildren([homeRoute, searchRoute, mediaRoute]),
   ]),

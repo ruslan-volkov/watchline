@@ -23,13 +23,26 @@ function serveSignUp({ confirmation }: { confirmation: boolean }): SupabaseReque
   }));
 }
 
+const confirmationUrl = 'watchlinedev://confirm';
+
 describe('signUp', () => {
+  it('sends the address the confirmation link leads back to', async () => {
+    const requests = serveSignUp({ confirmation: true });
+
+    await signUp(client(), 'new@test.local', 'secret', { language: 'fr', confirmationUrl });
+
+    const signUpRequest = requests.find((r) => r.path.startsWith('/auth/v1/signup'));
+    expect(new URL(signUpRequest?.path ?? '', 'http://x').searchParams.get('redirect_to')).toBe(
+      'watchlinedev://confirm',
+    );
+  });
+
   it.each(['fr', 'en'] as const)(
     'sends the new User’s Language (%s) with the account',
     async (language) => {
       const requests = serveSignUp({ confirmation: true });
 
-      await signUp(client(), ' new@test.local ', 'secret', language);
+      await signUp(client(), ' new@test.local ', 'secret', { language, confirmationUrl });
 
       const signUpRequest = requests.find((r) => r.path.startsWith('/auth/v1/signup'));
       expect(signUpRequest?.body).toMatchObject({
@@ -43,7 +56,9 @@ describe('signUp', () => {
   it('says the e-mail must be confirmed when the project returns no session', async () => {
     serveSignUp({ confirmation: true });
 
-    await expect(signUp(client(), 'new@test.local', 'secret', 'fr')).resolves.toEqual({
+    await expect(
+      signUp(client(), 'new@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).resolves.toEqual({
       needsConfirmation: true,
     });
   });
@@ -51,7 +66,9 @@ describe('signUp', () => {
   it('says nothing is left to confirm when the project signs the User in at once', async () => {
     serveSignUp({ confirmation: false });
 
-    await expect(signUp(client(), 'new@test.local', 'secret', 'fr')).resolves.toEqual({
+    await expect(
+      signUp(client(), 'new@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).resolves.toEqual({
       needsConfirmation: false,
     });
   });

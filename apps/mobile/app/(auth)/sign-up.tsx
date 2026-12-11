@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signUp, useClient } from '@watchline/client';
+import { confirmationUrl } from '@/features/auth/confirmationUrl';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
 import { deviceLanguage } from '@/lib/deviceLanguage';
@@ -25,7 +26,10 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
     try {
-      const { needsConfirmation } = await signUp(client, email, password, deviceLanguage());
+      const { needsConfirmation } = await signUp(client, email, password, {
+        language: deviceLanguage(),
+        confirmationUrl: confirmationUrl(),
+      });
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
       // Otherwise the auth listener + guard route to onboarding.
@@ -48,8 +52,8 @@ export default function SignUp() {
           {needsConfirm ? (
             <>
               <Text style={[styles.info, { color: colors.textSecondary }]}>
-                On t’a envoyé un e-mail de confirmation. Confirme ton adresse puis reviens te
-                connecter.
+                On t’a envoyé un e-mail de confirmation. Ouvre son lien sur ce téléphone : il te
+                connecte directement.
               </Text>
               <Button
                 label="Se connecter"

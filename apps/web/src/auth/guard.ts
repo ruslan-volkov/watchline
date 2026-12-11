@@ -9,6 +9,15 @@ export const paths = {
   home: '/',
 } as const;
 
+/** The page an e-mail confirmation link leads back to, which signs the User in from it. */
+export const CONFIRM_PATH = '/confirm';
+
+/** Where a confirmation e-mail sent from the page at `origin` leads back to: the same
+ *  browser, which holds a Guest's trial (ADR 0007). */
+export function confirmationUrl(origin: string): string {
+  return `${origin}${CONFIRM_PATH}`;
+}
+
 export type GuardPath = (typeof paths)[keyof typeof paths];
 
 /** A Media's details page, as the router declares it. */
@@ -28,7 +37,7 @@ const OPEN_PAGES = [paths.home, SEARCH_PATH, MEDIA_PATH].map(routePattern);
  *  screen of its own: `/` is the app. */
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  if (path === paths.signIn) return 'auth';
+  if (path === paths.signIn || path === CONFIRM_PATH) return 'auth';
   if (path === paths.accountSetup) return 'onboarding';
   if (OPEN_PAGES.some((page) => page.test(path))) return 'open';
   return 'app';
