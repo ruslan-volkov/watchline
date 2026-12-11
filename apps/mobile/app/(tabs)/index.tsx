@@ -24,6 +24,7 @@ import {
   hasHomeContent,
   type HomeRow,
   type MediaType,
+  rowCompletesSeason,
 } from '@watchline/domain';
 import { completeMovieFromCheck } from '@/features/watch/movieCheck';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
@@ -35,7 +36,7 @@ import {
   useTimelineItems,
   useToday,
   useWatchEntries,
-  useWatchingSeries,
+  useNowWatching,
 } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
@@ -54,8 +55,9 @@ export default function Timeline() {
   const { data: entries, isLoading } = useWatchEntries();
   const { data: items } = useTimelineItems();
   // Copies the Series that have no copy yet, and keeps each copy and its Marks cached, so a
-  // Mark moves the Next Episode before the server replies.
-  useWatchingSeries();
+  // Mark moves the Next Episode before the server replies. Each card says whether Marking its
+  // Next Episode completes a Season, for the row's check to throw the Season confetti.
+  const { cards } = useNowWatching();
   const today = useToday();
   const rating = useRatingOffer('home');
   const { mark } = useMarkEpisodes();
@@ -239,6 +241,7 @@ export default function Timeline() {
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
                           onPause={() => pause(item.entryId)}
                           onMark={onMarkOf(item)}
+                          completesSeason={rowCompletesSeason(cards, item)}
                         />
                       ))}
                     </Collapsible>
@@ -268,6 +271,7 @@ export default function Timeline() {
                                     : item.key
                                 }
                                 onMark={onMark}
+                                completesSeason={rowCompletesSeason(cards, item)}
                                 accessibilityLabel={
                                   item.episode ? 'Marquer cet épisode vu' : 'Marquer comme vu'
                                 }

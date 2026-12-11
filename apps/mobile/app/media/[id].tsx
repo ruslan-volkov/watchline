@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  type HostInstance,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { useSeasonConfetti } from '@/components/Confetti';
 import { ProgressBar } from '@/components/ProgressBar';
 import { RatingSheet } from '@/components/RatingSheet';
 import { RatingStars } from '@/components/RatingStars';
@@ -45,12 +47,11 @@ import { usePendingStatus } from '@/features/watch/usePendingStatus';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
-import { posterAccentColor } from '@/theme/posterColors';
 import { MediaHero } from '@/features/media/MediaHero';
 import { entryErrorMessage, progressCounts, progressText } from '@/lib/i18n';
 
 export default function MediaDetail() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; type: string }>();
   const tmdbId = Number(params.id);
@@ -113,8 +114,12 @@ export default function MediaDetail() {
     }
   };
 
-  const markWithEarlier = async (ref: CopyEpisode) => {
+  // The confetti starts on tap, from the check box tapped, before the Mark is sent.
+  const seasonConfetti = useSeasonConfetti();
+
+  const markWithEarlier = async (ref: CopyEpisode, check: HostInstance | null) => {
     tapHaptic();
+    seasonConfetti(check, marking.completesSeason(ref, { withEarlier: true }));
     try {
       const marked = await marking.mark(ref, { withEarlier: true });
       rating.offer(marked.change, title);
@@ -130,7 +135,7 @@ export default function MediaDetail() {
     }
   };
 
-  const toggleEpisode = async (ref: CopyEpisode) => {
+  const toggleEpisode = async (ref: CopyEpisode, check: HostInstance | null) => {
     const tap = marking.tap(ref);
     if (tap.kind === 'unaired') return;
     if (tap.kind === 'unmark') {
@@ -139,6 +144,7 @@ export default function MediaDetail() {
     }
     const markOne = async () => {
       tapHaptic();
+      seasonConfetti(check, marking.completesSeason(ref));
       await saveMarks(marking.mark(ref).then((marked) => marked.change));
     };
     if (tap.kind === 'mark') {
@@ -156,17 +162,22 @@ export default function MediaDetail() {
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Seulement celui-ci', onPress: () => void markOne() },
-        { text: 'Celui-ci + les précédents', onPress: () => void markWithEarlier(ref) },
+        { text: 'Celui-ci + les précédents', onPress: () => void markWithEarlier(ref, check) },
       ],
     );
   };
 
-  const toggleSeason = async (seasonNumber: number, allMarked: boolean) => {
+  const toggleSeason = async (
+    seasonNumber: number,
+    allMarked: boolean,
+    check: HostInstance | null,
+  ) => {
     if (allMarked) {
       await saveMarks(marking.unmarkSeason(seasonNumber));
       return;
     }
     successHaptic();
+    seasonConfetti(check, marking.seasonCompletes(seasonNumber));
     await saveMarks(marking.markSeason(seasonNumber));
   };
 
@@ -248,8 +259,6 @@ export default function MediaDetail() {
     );
   }
 
-  const accent = posterAccentColor(seed, scheme);
-
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={styles.topBar}>
@@ -315,7 +324,7 @@ export default function MediaDetail() {
             </View>
             <ProgressBar
               progress={series.watched / series.total}
-              color={accent}
+              color={colors.accentInk}
               trackColor={colors.surfaceAlt}
               height={5}
               radius={3}
@@ -392,13 +401,12 @@ export default function MediaDetail() {
                   onToggleOpen={() => toggleSeasonOpen(season.seasonNumber)}
                   isMarked={media.isMarked}
                   isAired={(ep) => series?.isAired(ep) ?? false}
-                  accent={accent}
                   downloads={downloads}
                   onDownload={(scope, askForProfile) => void startDownload(scope, askForProfile)}
-                  onToggleSeason={() =>
-                    void toggleSeason(season.seasonNumber, watched === aired.length)
+                  onToggleSeason={(check) =>
+                    void toggleSeason(season.seasonNumber, watched === aired.length, check)
                   }
-                  onToggleEpisode={(ep) => void toggleEpisode(ep)}
+                  onToggleEpisode={(ep, check) => void toggleEpisode(ep, check)}
                 />
               );
             })

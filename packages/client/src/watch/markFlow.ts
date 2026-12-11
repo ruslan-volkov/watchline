@@ -52,6 +52,11 @@ export function createMarkFlow(source: MarkFlowSource) {
   const season = (seasonNumber: number) =>
     progress?.season(seasonNumber) ?? { aired: [], airedUnwatched: [] };
 
+  const earlierOf = (episode: CopyEpisode, options: { withEarlier?: boolean }) =>
+    options.withEarlier ? (progress?.earlierUnwatched(episode) ?? []) : [];
+  const completes = (episodes: readonly MarkRef[]) =>
+    (progress?.completesSeason(episodes) ?? null) !== null;
+
   const undo = async (episodes: MarkRef[], marked: EntryChange) => {
     const plan = cascadeUndo(marked.previousStatus);
     if (plan.remove) {
@@ -81,11 +86,20 @@ export function createMarkFlow(source: MarkFlowSource) {
         const { seasonNumber, episodeNumber } = episode;
         throw new EntryError('not_aired', [{ seasonNumber, episodeNumber }]);
       }
-      const earlier = options.withEarlier ? (progress?.earlierUnwatched(episode) ?? []) : [];
+      const earlier = earlierOf(episode, options);
       const episodes = [...earlier, episode];
       const change = await source.markEpisodes(episodes, earlier.length > 0 ? 'cascade' : 'manual');
       return { change, episodes, undo: () => undo(episodes, change) };
     },
+    /**
+     * Whether `mark(episode, options)` makes a numbered Season fully Marked
+     * (SeriesProgress.completesSeason). Asked before the Mark is sent, so the screen can
+     * play the Season confetti on tap.
+     */
+    completesSeason: (episode: CopyEpisode, options: { withEarlier?: boolean } = {}) =>
+      completes([...earlierOf(episode, options), episode]),
+    /** Whether `markSeason(seasonNumber)` makes that Season fully Marked. */
+    seasonCompletes: (seasonNumber: number) => completes(season(seasonNumber).airedUnwatched),
     /** Takes back the Mark on one Episode. */
     unmark: (episode: MarkRef) => source.unmarkEpisodes([episode]),
     /** Marks every Aired Episode of a Season not yet Marked. Not a Cascade: nothing asked. */
