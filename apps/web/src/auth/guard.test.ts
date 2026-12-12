@@ -1,10 +1,14 @@
 import { whereTo } from '@watchline/domain';
 
-import { areaOf, redirectFor } from './guard';
+import { areaOf, confirmationUrl, redirectFor } from './guard';
 
 describe('areaOf', () => {
   it('puts the sign-in page in the auth area', () => {
     expect(areaOf('/sign-in')).toBe('auth');
+  });
+
+  it('puts the page a confirmation link leads back to in the auth area', () => {
+    expect(areaOf('/confirm')).toBe('auth');
   });
 
   it('puts the account-setup page in the onboarding area', () => {
@@ -27,6 +31,14 @@ describe('areaOf', () => {
 
   it('ignores a trailing slash', () => {
     expect(areaOf('/sign-in/')).toBe('auth');
+  });
+});
+
+describe('confirmationUrl', () => {
+  it('leads a confirmation link back to the confirm page of the origin it was asked from', () => {
+    expect(confirmationUrl('https://watchline-app-staging.vercel.app')).toBe(
+      'https://watchline-app-staging.vercel.app/confirm',
+    );
   });
 });
 
