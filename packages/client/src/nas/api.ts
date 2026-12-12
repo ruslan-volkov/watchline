@@ -26,7 +26,7 @@ export const testConnection = (service: ArrService, target: Target): Promise<str
     }),
   );
 
-const QualityProfile = Schema.Struct({ id: Schema.Number, name: Schema.String });
+const QualityProfile = Schema.Struct({ id: Schema.Int, name: Schema.String });
 
 export type QualityProfile = typeof QualityProfile.Type;
 

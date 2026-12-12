@@ -12,12 +12,12 @@ export type SeriesScope =
   | { type: 'season'; seasonNumber: number }
   | { type: 'episode'; seasonNumber: number; episodeNumber: number };
 
-const SonarrSeries = Schema.Struct({ id: Schema.Number });
+const SonarrSeries = Schema.Struct({ id: Schema.Int });
 
 const SonarrEpisode = Schema.Struct({
-  id: Schema.Number,
-  seasonNumber: Schema.Number,
-  episodeNumber: Schema.Number,
+  id: Schema.Int,
+  seasonNumber: Schema.Int,
+  episodeNumber: Schema.Int,
   monitored: Schema.Boolean,
   hasFile: Schema.Boolean,
 });
@@ -26,7 +26,7 @@ type SonarrEpisode = typeof SonarrEpisode.Type;
 
 const SonarrQueueItem = Schema.Struct({
   ...QueueItem.fields,
-  episodeId: Schema.optionalKey(Schema.Number),
+  episodeId: Schema.optionalKey(Schema.Int),
 });
 
 const findSeries = (config: ArrConfig, tvdbId: number) =>

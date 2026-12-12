@@ -7,7 +7,7 @@ import { type DownloadState, NONE, stateFromQueueItem } from '@watchline/domain'
 export type RequestResult = 'requested' | 'already-downloaded';
 
 const RadarrMovie = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Int,
   hasFile: Schema.Boolean,
   monitored: Schema.Boolean,
 });

@@ -84,7 +84,7 @@ export const arrRequest = <A>(
 ): Effect.Effect<A, ArrError> =>
   send(target, path, write).pipe(
     Effect.flatMap(({ status, text }) =>
-      Schema.decodeUnknownEffect(Schema.fromJsonString(schema))(text).pipe(
+      Schema.decodeEffect(Schema.fromJsonString(schema))(text).pipe(
         Effect.mapError(() => new ArrError('http', status)),
       ),
     ),
@@ -109,6 +109,6 @@ export const Lookup = Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
 
 export const QueueItem = Schema.Struct({
   status: Schema.optionalKey(Schema.String),
-  size: Schema.optionalKey(Schema.Number),
-  sizeleft: Schema.optionalKey(Schema.Number),
+  size: Schema.optionalKey(Schema.Finite),
+  sizeleft: Schema.optionalKey(Schema.Finite),
 });
