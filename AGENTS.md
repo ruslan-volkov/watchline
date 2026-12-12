@@ -13,6 +13,10 @@ Do these checks in this order before you report a code change as complete:
 
 Before a pull request is marked ready for review, run the full `npm run test:e2e` once on its branch when it changes what the e2e build or its local stack reads: `apps/mobile/` outside `scripts/` (but `scripts/e2e-ios.sh` counts), `packages/`, `supabase/migrations/`, `supabase/seed.sql`, `supabase/config.toml`, or dependencies. A branch touching only docs, CI, agent skills, Edge Functions (the e2e stack runs without them) or dev scripts goes ready without it.
 
+## Effect
+
+Before writing Effect code, read `node_modules/effect/AGENTS.md`. Look up a specific API by searching `node_modules/effect/src` for its name and reading only the matching lines. Never open a `src` file whole.
+
 ## Agent skills
 
 ### Issue tracker

@@ -160,3 +160,27 @@ When a diff touches a comment that records a decision, delete the comment,
 write the ADR if the decision still stands, and name both in the PR. Several
 such comments in one area mean decisions are skipping the ADR step: flag
 that in the PR too.
+
+## Effect stays inside the module
+
+A module may use Effect inside, but what it exports keeps plain signatures:
+functions return a `Promise` and take and give plain types, and a failure
+rejects with the module's own error class. A caller, a hook or a screen never
+sees an `Effect`, a `Layer` or a tagged error, so React Query and the code
+around it stay as they are.
+
+```ts
+// Bad
+export const fetchRootFolders = (target: Target): Effect.Effect<RootFolder[], ArrFailure> => ...
+
+// Good
+export const fetchRootFolders = (target: Target): Promise<RootFolder[]> =>
+  run(rootFolders(target));
+```
+
+Code the mobile app bundles imports Effect by module path, because Expo's
+Metro does not tree-shake: `import * as Option from 'effect/Option'`, not
+`import { Option } from 'effect'`.
+
+Use the v4 names, not the v3 ones you may remember: `Result`, not `Either`;
+`Context.Service` for a service, not `Context.Tag` or `Effect.Service`.
