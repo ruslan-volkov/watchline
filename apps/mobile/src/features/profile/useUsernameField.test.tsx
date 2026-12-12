@@ -39,6 +39,14 @@ describe('useUsernameField', () => {
     expect(field()).toMatchObject({ username: 'marin', error: undefined });
   });
 
+  it('saves what was typed without the spaces at either end, and keeps showing what was typed', () => {
+    const field = render();
+
+    act(() => field().onChangeText(' marin '));
+
+    expect(field()).toMatchObject({ typed: ' marin ', username: 'marin' });
+  });
+
   it('says a Username another User holds is taken', () => {
     const field = render();
 
@@ -62,6 +70,6 @@ describe('useUsernameField', () => {
 
     act(() => field().onChangeText('marine'));
 
-    expect(field()).toMatchObject({ username: 'marine', error: undefined });
+    expect(field()).toMatchObject({ typed: 'marine', error: undefined });
   });
 });

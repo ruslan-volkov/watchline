@@ -52,9 +52,8 @@ export default function EditProfile() {
     }
   };
 
-  const trimmed = username.trim();
-  const dirty = trimmed !== (profile?.username ?? '');
-  const valid = trimmed.length >= 2;
+  const dirty = username !== (profile?.username ?? '');
+  const valid = username.length >= 2;
 
   const save = async () => {
     if (!valid || !dirty) {
@@ -63,7 +62,7 @@ export default function EditProfile() {
     }
     setSaving(true);
     try {
-      await updateProfile({ username: trimmed });
+      await updateProfile({ username });
       router.back();
     } catch (e) {
       usernameField.refuse(e);
@@ -91,7 +90,7 @@ export default function EditProfile() {
           <View style={styles.avatar}>
             <Pressable onPress={changePhoto} disabled={uploading} accessibilityRole="button">
               <Avatar
-                name={trimmed || profile?.username}
+                name={username || profile?.username}
                 avatarUrl={avatarUrl}
                 seed={profile?.id}
                 size={84}
@@ -112,7 +111,7 @@ export default function EditProfile() {
           <TextField
             ref={usernameInput}
             label="Pseudo"
-            value={username}
+            value={usernameField.typed}
             onChangeText={usernameField.onChangeText}
             error={usernameField.error}
             autoCapitalize="none"

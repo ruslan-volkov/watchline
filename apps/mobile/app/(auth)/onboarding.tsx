@@ -19,14 +19,14 @@ export default function Onboarding() {
   const { username } = usernameField;
   const [saving, setSaving] = useState(false);
 
-  const initial = username.trim().charAt(0).toUpperCase() || '?';
+  const initial = username.charAt(0).toUpperCase() || '?';
 
   const finish = async () => {
     setSaving(true);
     try {
       // Persist only at the end so the session guard doesn't bounce us off
       // the confirmation step early.
-      await updateProfile({ username: username.trim() });
+      await updateProfile({ username });
       track('onboarding_completed');
       router.replace('/(tabs)');
       router.push('/search');
@@ -61,7 +61,7 @@ export default function Onboarding() {
                 <TextField
                   label="Pseudo"
                   testID="onboarding-username"
-                  value={username}
+                  value={usernameField.typed}
                   onChangeText={usernameField.onChangeText}
                   error={usernameField.error}
                   autoFocus={usernameField.error !== undefined}
@@ -73,7 +73,7 @@ export default function Onboarding() {
                 <Button
                   label="Continuer"
                   onPress={() => setStep('done')}
-                  disabled={username.trim().length < 2}
+                  disabled={username.length < 2}
                   style={{ marginTop: 6 }}
                 />
               </View>
@@ -81,7 +81,7 @@ export default function Onboarding() {
           ) : (
             <>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
-                Bienvenue, {username.trim()} 👋
+                Bienvenue, {username} 👋
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                 Ajoute un premier titre : une série que tu suis ou un film que tu veux voir.

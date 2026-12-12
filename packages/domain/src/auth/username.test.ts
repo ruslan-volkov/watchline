@@ -1,4 +1,4 @@
-import { isUsernameTaken } from '@watchline/domain';
+import { isUsernameTaken, storedUsername } from '@watchline/domain';
 
 /** How PostgREST reports the Username index refusing a value (0053). */
 const conflict = {
@@ -26,5 +26,19 @@ describe('isUsernameTaken', () => {
     expect(isUsernameTaken(new Error('offline'))).toBe(false);
     expect(isUsernameTaken(null)).toBe(false);
     expect(isUsernameTaken('23505')).toBe(false);
+  });
+});
+
+describe('storedUsername', () => {
+  it('drops the spaces the database refuses at either end, and keeps the case', () => {
+    expect(storedUsername('  Marin ')).toBe('Marin');
+  });
+
+  it('drops any other whitespace at either end too, so the database never sees it', () => {
+    expect(storedUsername('\tmarin\n')).toBe('marin');
+  });
+
+  it('keeps the spaces inside a Username', () => {
+    expect(storedUsername('marin le bleu')).toBe('marin le bleu');
   });
 });

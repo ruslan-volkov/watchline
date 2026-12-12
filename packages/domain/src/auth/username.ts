@@ -16,3 +16,9 @@ export function isUsernameTaken(error: unknown): boolean {
     error.message.includes(`"${USERNAME_INDEX}"`)
   );
 }
+
+/** A typed Username as the database stores it: it refuses spaces at either end (0053), so
+ *  they go, with any other whitespace there. Compare, count and save this, not what was typed. */
+export function storedUsername(typed: string): string {
+  return typed.trim();
+}
