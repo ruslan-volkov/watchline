@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,9 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { TextField } from '@/components/TextField';
+import { TextField, type TextFieldHandle } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
+import { usernameErrorMessage } from '@/lib/i18n';
 import { useAuth, useClient } from '@watchline/client';
 
 export default function EditProfile() {
@@ -30,6 +31,8 @@ export default function EditProfile() {
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [usernameError, setUsernameError] = useState<string>();
+  const usernameField = useRef<TextFieldHandle>(null);
 
   const changePhoto = async () => {
     if (!session) return;
@@ -62,6 +65,11 @@ export default function EditProfile() {
     try {
       await updateProfile({ username: trimmed });
       router.back();
+    } catch (e) {
+      const message = usernameErrorMessage(e);
+      if (!message) throw e;
+      setUsernameError(message);
+      usernameField.current?.focus();
     } finally {
       setSaving(false);
     }
@@ -104,9 +112,14 @@ export default function EditProfile() {
           </View>
 
           <TextField
+            ref={usernameField}
             label="Pseudo"
             value={username}
-            onChangeText={setUsername}
+            onChangeText={(text) => {
+              setUsername(text);
+              setUsernameError(undefined);
+            }}
+            error={usernameError}
             autoCapitalize="none"
             placeholder="ex. marin"
             maxLength={24}

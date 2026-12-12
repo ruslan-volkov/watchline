@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import type { Tables } from '@watchline/domain';
+import { isUsernameTaken, type Tables } from '@watchline/domain';
 import { type AuthSession, type AuthState, createAuthSession } from './authSession';
 import { type Client, createClient } from '../createClient';
 import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
@@ -38,6 +38,8 @@ interface Backend {
   profiles: Map<string, Tables<'profiles'>>;
   /** When set, a profile update is refused with this status. */
   refuseUpdates?: number;
+  /** The Postgres code of that refusal; 42501 (permission denied) unless set. */
+  refusalCode?: string;
   /** When set, the delete-account function fails with this status. */
   refuseDeletion?: number;
   /** How many profile reads still to answer with a server error. */
@@ -67,7 +69,10 @@ function serve(backend: Backend): SupabaseRequest[] {
       const row = id ? backend.profiles.get(id) : undefined;
       if (request.method === 'PATCH') {
         if (backend.refuseUpdates) {
-          return { status: backend.refuseUpdates, body: { message: 'refused', code: '42501' } };
+          return {
+            status: backend.refuseUpdates,
+            body: { message: 'refused', code: backend.refusalCode ?? '42501' },
+          };
         }
         if (row && id) backend.profiles.set(id, { ...row, ...(request.body as object) });
         return { status: 204 };
@@ -281,6 +286,37 @@ describe('createAuthSession', () => {
     expect(auth.getState().profile?.theme_preference).toBe('dark');
     await expect(saving).rejects.toMatchObject({ message: 'refused' });
     expect(auth.getState().profile?.theme_preference).toBe('system');
+  });
+
+  it('fails a Username another User holds as taken, and keeps the one stored', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+    backend.refuseUpdates = 409;
+    backend.refusalCode = '23505';
+
+    const saving = auth.updateProfile({ username: 'Marin' });
+
+    expect(auth.getState().profile?.username).toBe('user-u1');
+    await expect(saving.catch(isUsernameTaken)).resolves.toBe(true);
+    expect(auth.getState().profile?.username).toBe('user-u1');
+  });
+
+  it('shows a new Username once the database holds it, with the rest of the change at once', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    const saving = auth.updateProfile({ username: 'marin', theme_preference: 'dark' });
+
+    expect(auth.getState().profile).toMatchObject({
+      username: 'user-u1',
+      theme_preference: 'dark',
+    });
+    await saving;
+    expect(auth.getState().profile).toMatchObject({ username: 'marin', theme_preference: 'dark' });
   });
 
   it('rolls a refused profile change back even when the profile cannot be read again', async () => {

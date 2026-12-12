@@ -13,6 +13,7 @@ import {
   progressText,
   releaseText,
   statusLabel,
+  usernameErrorMessage,
 } from '@/lib/i18n';
 
 // The i18n package declares its own status keys because it imports nothing;
@@ -94,5 +95,12 @@ describe('the phone’s French, read through i18next', () => {
     expect(entryErrorMessage(new Error('Network request failed'))).toBe(
       'Impossible d’enregistrer pour le moment. Réessaie dans un instant.',
     );
+  });
+
+  it('says a Username another User holds is taken, and nothing for other failures', () => {
+    expect(usernameErrorMessage({ message: 'duplicate key', code: '23505' })).toBe(
+      'Ce pseudo est déjà pris',
+    );
+    expect(usernameErrorMessage(new Error('Network request failed'))).toBeUndefined();
   });
 });
