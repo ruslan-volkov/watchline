@@ -85,8 +85,8 @@ To recreate them, once per project (`watchline-staging`, `watchline`):
    only way in.
 4. No environment variables in Vercel: the workflow writes the Vite env from GitHub's.
 
-The addresses are `https://watchline-staging.vercel.app` and `https://watchline.vercel.app`
-if the names were free; otherwise the project's Settings → Domains shows its own.
+The addresses are `https://watchline-app-staging.vercel.app` and `https://watchline-app.vercel.app`
+(each project's Settings → Domains; the same value is `WEB_URL` in each GitHub environment).
 
 ### Secrets and variables
 
@@ -122,13 +122,12 @@ web app's `/confirm` page, which sign the User in from the link. Supabase sends 
 Site URL instead when that address isn't in the project's redirect URLs, so list every one.
 The agent can't set these: a person sets them in the dashboard, once per project.
 
-| Project    | Site URL                               | Redirect URLs                                                                                                                                                                      |
-| ---------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Staging    | `https://watchline-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-staging.vercel.app/confirm`, `https://watchline-staging-*-<team-slug>.vercel.app/**` (the web previews) |
-| Production | `https://watchline.vercel.app`         | `watchline://confirm`, `https://watchline.vercel.app/confirm`                                                                                                                      |
+| Project    | Site URL                                   | Redirect URLs                                                                                                                                                                              |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Staging    | `https://watchline-app-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-app-staging.vercel.app/confirm`, `https://watchline-app-staging-*-<team-slug>.vercel.app/**` (the web previews) |
+| Production | `https://watchline-app.vercel.app`         | `watchline://confirm`, `https://watchline-app.vercel.app/confirm`                                                                                                                          |
 
-`watchlinedev://confirm` is on staging for a dev build pointed at it. Use the actual web
-addresses from Vercel if the names differ. The local stack lists its own in
+`watchlinedev://confirm` is on staging for a dev build pointed at it. The local stack lists its own in
 `supabase/config.toml` (`additional_redirect_urls`).
 
 ### The Catalogue's TMDB secret

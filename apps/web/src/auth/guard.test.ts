@@ -36,8 +36,8 @@ describe('areaOf', () => {
 
 describe('confirmationUrl', () => {
   it('leads a confirmation link back to the confirm page of the origin it was asked from', () => {
-    expect(confirmationUrl('https://watchline-staging.vercel.app')).toBe(
-      'https://watchline-staging.vercel.app/confirm',
+    expect(confirmationUrl('https://watchline-app-staging.vercel.app')).toBe(
+      'https://watchline-app-staging.vercel.app/confirm',
     );
   });
 });
