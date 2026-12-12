@@ -5,11 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { signUp, useAnalytics, useAuth, useLanguage } from '@watchline/client';
 import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/domain';
 import { confirmationUrl, paths } from '../auth/guard';
+import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
 import { client } from '../lib/supabase';
-
-const field =
-  'w-full min-w-0 rounded border border-border bg-surface px-md py-sm text-textPrimary placeholder:text-textMeta';
 
 /** Creating an account with email and password. A Guest keeps their account and its list
  *  (ADR 0007), and stays a Guest until they open the confirmation link in this browser. An
@@ -66,7 +64,7 @@ export function SignUpPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder={t('signIn.emailPlaceholder')}
-                className={field}
+                className={authFieldClass}
               />
             </label>
             <label className="flex flex-col gap-xs">
@@ -80,7 +78,7 @@ export function SignUpPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={t('signUp.passwordHint')}
-                className={field}
+                className={authFieldClass}
               />
             </label>
             {error ? (

@@ -4,11 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import { signIn } from '@watchline/client';
 import { paths } from '../auth/guard';
+import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
 import { client } from '../lib/supabase';
-
-const field =
-  'w-full min-w-0 rounded border border-border bg-surface px-md py-sm text-textPrimary placeholder:text-textMeta';
 
 /** Signing in with email and password. On success the auth listener and the guard move
  *  the User on. */
@@ -46,7 +44,7 @@ export function SignInPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t('signIn.emailPlaceholder')}
-            className={field}
+            className={authFieldClass}
           />
         </label>
         <label className="flex flex-col gap-xs">
@@ -58,7 +56,7 @@ export function SignInPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className={field}
+            className={authFieldClass}
           />
         </label>
         {error ? (
