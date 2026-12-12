@@ -34,9 +34,10 @@ export async function signUp(
   { language, confirmationUrl }: SignUpOptions,
 ): Promise<{ needsConfirmation: boolean }> {
   const { data: current } = await client.auth.getSession();
-  if (isGuest(current.session)) return attachToGuest(client, email, password, confirmationUrl);
+  const address = email.trim();
+  if (isGuest(current.session)) return attachToGuest(client, address, password, confirmationUrl);
   const { data, error } = await client.auth.signUp({
-    email: email.trim(),
+    email: address,
     password,
     options: { data: { language }, emailRedirectTo: confirmationUrl },
   });
@@ -51,7 +52,7 @@ async function attachToGuest(
   confirmationUrl: string,
 ): Promise<{ needsConfirmation: boolean }> {
   const { data, error } = await client.auth.updateUser(
-    { email: email.trim(), password },
+    { email, password },
     { emailRedirectTo: confirmationUrl },
   );
   if (error) throw error;

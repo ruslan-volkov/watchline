@@ -3,16 +3,13 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { signUp, useAnalytics, useAuth, useLanguage } from '@watchline/client';
-import { isGuest } from '@watchline/domain';
+import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/domain';
 import { confirmationUrl, paths } from '../auth/guard';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
 import { client } from '../lib/supabase';
 
 const field =
   'w-full min-w-0 rounded border border-border bg-surface px-md py-sm text-textPrimary placeholder:text-textMeta';
-
-/** The minimum password length the project accepts. */
-const MIN_PASSWORD = 6;
 
 /** Creating an account with email and password. A Guest keeps their account and its list
  *  (ADR 0007), and stays a Guest until they open the confirmation link in this browser. An
@@ -79,7 +76,7 @@ export function SignUpPage() {
                 name="password"
                 autoComplete="new-password"
                 required
-                minLength={MIN_PASSWORD}
+                minLength={MIN_PASSWORD_LENGTH}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={t('signUp.passwordHint')}
@@ -103,7 +100,7 @@ export function SignUpPage() {
             ) : null}
             <button
               type="submit"
-              disabled={!email || password.length < MIN_PASSWORD || submitting}
+              disabled={!email || !isLongEnoughPassword(password) || submitting}
               className="rounded bg-accent px-md py-sm font-bold text-accentText disabled:opacity-50"
             >
               {submitting ? t('signUp.submitting') : t('signUp.submit')}
