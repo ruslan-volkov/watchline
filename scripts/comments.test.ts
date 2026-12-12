@@ -67,15 +67,16 @@ describe('findComments', () => {
 });
 
 describe('isChecked', () => {
-  it('checks code, and skips migrations, generated files, copied skills, prose and data', () => {
+  it('checks code, and skips migrations, generated files, copied skills, workflows, prose and data', () => {
     expect(isChecked('apps/mobile/app/index.tsx')).toBe(true);
     expect(isChecked('supabase/tests/database/rls.test.sql')).toBe(true);
-    expect(isChecked('.github/workflows/ci.yml')).toBe(true);
 
     expect(isChecked('supabase/migrations/0001_initial_schema.sql')).toBe(false);
     expect(isChecked('packages/domain/src/db.ts')).toBe(false);
     expect(isChecked('supabase/config.toml')).toBe(false);
     expect(isChecked('.claude/skills/tdd/a.ts')).toBe(false);
+    expect(isChecked('.github/workflows/ci.yml')).toBe(false);
+    expect(isChecked('.github/actions/setup/action.yml')).toBe(true);
     expect(isChecked('README.md')).toBe(false);
     expect(isChecked('package.json')).toBe(false);
   });

@@ -181,3 +181,19 @@ set in `scripts/comments.ts`. The pre-commit hook checks the staged files;
 CI and `npm run check` check every tracked file, and fail when a file holds
 fewer comments than its baseline, until `npm run check:comments -- --update`
 locks the lower count in. `/delete-comment` clears the comments that remain.
+
+A GitHub workflow is the exception: YAML has no names to rename and no
+functions to extract into, so a reason tied to one line can only sit on that
+line. `.github/workflows/` is outside the ratchet, and each reason goes where
+its reader will find it:
+
+| The reason…                                                      | Goes in                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------- |
+| matters only to whoever edits this line                          | a comment on that line                          |
+| spans several files, or records a choice against alternatives    | an ADR, and the file's header points to it      |
+| is a step a person does once (a secret, a label, an environment) | `docs/agent-factory.md` or `docs/deployment.md` |
+| repeats what the YAML already says                               | nowhere                                         |
+
+A guard such as "`pull_request`, never `pull_request_target`" stays on its
+line even when an ADR explains it: whoever is about to change that line will
+not open the ADR first.

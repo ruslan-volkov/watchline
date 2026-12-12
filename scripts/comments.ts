@@ -11,6 +11,7 @@ const hashExtensions = ['.sh', '.yml', '.yaml', '.toml'];
 const generatedPaths = ['packages/domain/src/db.ts', 'supabase/config.toml'];
 const shippedMigrations = 'supabase/migrations/';
 const skillsCopiedFromUpstream = '.claude/';
+const workflows = '.github/workflows/';
 
 const directive =
   /^(\/\/\/?|\/\*+|#|--)\s*(biome-ignore|@ts-expect-error|@ts-check|@ts-nocheck|<reference |Stryker (disable|restore)|yaml-language-server:|shellcheck )/;
@@ -23,7 +24,8 @@ export function isChecked(path: string): boolean {
     hasExtension(path, [...scriptExtensions, ...sqlExtensions, ...hashExtensions]) &&
     !generatedPaths.includes(path) &&
     !path.startsWith(shippedMigrations) &&
-    !path.startsWith(skillsCopiedFromUpstream)
+    !path.startsWith(skillsCopiedFromUpstream) &&
+    !path.startsWith(workflows)
   );
 }
 

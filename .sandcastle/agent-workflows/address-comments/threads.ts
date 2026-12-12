@@ -26,7 +26,7 @@ export interface PendingThread {
   comments: ThreadComment[];
 }
 
-const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+const HAS_WRITE_ACCESS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
 export const pendingThreads = (threads: RawThread[]): PendingThread[] =>
   threads
@@ -38,7 +38,7 @@ export const pendingThreads = (threads: RawThread[]): PendingThread[] =>
         comments.length >= 2 &&
         last !== undefined &&
         !hasAgentMarker(last.body) &&
-        TRUSTED.has(last.authorAssociation)
+        HAS_WRITE_ACCESS.has(last.authorAssociation)
       );
     })
     .map((thread) => ({

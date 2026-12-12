@@ -1,3 +1,6 @@
+# Ships migrations and Edge Functions to staging, then production on approval.
+# How it checks each push, and the setup: docs/deployment.md.
+
 name: Deploy Supabase
 
 on:
@@ -14,6 +17,7 @@ on:
         type: boolean
         default: false
 
+# One deploy at a time, never cancelled half-way through a push.
 concurrency:
   group: deploy-supabase
   cancel-in-progress: false
@@ -23,6 +27,7 @@ permissions:
 
 jobs:
   staging:
+    # A run by hand can pick any branch: only master ships.
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: staging
@@ -57,6 +62,9 @@ jobs:
         run: &check-cron-secret npx tsx scripts/compareCronSecret.ts hosted "$PROJECT_REF" "$GITHUB_JOB"
 
       - name: Check the pooler is linked
+        # Runners have no IPv6, and the direct database address is IPv6 only, so
+        # the CLI must go through the IPv4 pooler that `supabase link` records.
+        # Link skips it without failing when the token can't read it.
         run: |
           if [ ! -s supabase/.temp/pooler-url ]; then
             echo "::error::supabase link recorded no pooler address, so the push would try IPv6 and fail. Give the token Connection pooling: Read (a scoped token's permissions can't change: create a new one)."
@@ -74,6 +82,7 @@ jobs:
           echo "Pending on staging:"; cat /tmp/pending.txt
 
           if [ "$GITHUB_EVENT_NAME" = push ]; then
+            # The files this merge added, compared with what staging lacks.
             git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- supabase/migrations \
               | xargs -r -n1 basename | sort -u > /tmp/added.txt
             if ! diff -u /tmp/added.txt /tmp/pending.txt; then
@@ -120,6 +129,7 @@ jobs:
 
       - name: Deploy functions
         if: steps.changed.outputs.functions == 'true'
+        # Bundled by Supabase, so the runner needs no Docker.
         run: &deploy-functions supabase functions deploy --use-api
 
       - name: Summary
@@ -143,6 +153,7 @@ jobs:
     needs: staging
     if: needs.staging.outputs.pending != '' || needs.staging.outputs.functions == 'true'
     runs-on: ubuntu-latest
+    # Required reviewers: the approval is the check that staging looks right.
     environment: production
     env:
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}

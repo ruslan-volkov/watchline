@@ -29,6 +29,8 @@ Read each comment with the code around it, and give it exactly one verdict:
 - **Decision Record**: an important, non-obvious _why_ that no name can carry. It covers a constraint, a trade-off, or a rejected option that someone would otherwise "fix". Delete it, and note the decision for step 3.
 - **Keep**: a why that is real but local to the line, one no name can carry and too small for an ADR (an ADR has to be hard to reverse, surprising, and a real trade-off: see `.claude/skills/domain-modeling/ADR-FORMAT.md`). Leave it. The ratchet carries it, and the next run looks at it again.
 
+`.github/workflows/` is outside the ratchet, and its comments follow the table in `CODING_STANDARDS.md` ("The code carries no comments"): a guard on one line stays there, a header essay becomes an ADR or a setup doc plus one pointer line. Clean them only when the user asks.
+
 A test's comment follows the same rules. A test that needs one to be understood needs a better name.
 
 Each deletion leaves the file as if the comment never existed: no blank line in its place, and no `{}` left in JSX.

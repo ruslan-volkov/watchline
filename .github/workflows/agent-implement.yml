@@ -1,12 +1,23 @@
 name: Agent — Implement A Ticket
 
+# Builds an `agent:implement` issue and opens a draft pull request for review.
+# Why it is built this way: docs/adr/0026 and 0027. Setup: docs/agent-factory.md.
+
 on:
+  # Issues cannot come from a fork. Never move this onto `pull_request_target`:
+  # it runs a fork's code with the factory's secrets (ADR 0026).
   issues:
     types: [labeled]
 
+# The permissions block. It is per-workflow, and it is a ceiling on the
+# GITHUB_TOKEN — and the GITHUB_TOKEN now only checks the code out. Everything
+# that writes goes through FACTORY_PAT, whose reach is set where you created
+# it, not here.
 permissions:
-  contents: read
+  contents: read # the checkout
 
+# One run per ticket. A second label event on the same issue waits for the
+# first to finish rather than building the same ticket twice at once.
 concurrency:
   group: agent-implement-${{ github.event.issue.number }}
   cancel-in-progress: false
@@ -20,14 +31,18 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
+      # The run id makes the branch new, so a retry never pushes onto an earlier run's branch.
       BRANCH: agent/issue-${{ github.event.issue.number }}-${{ github.run_id }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
       - name: Transition labels
+        # The trigger comes off, so putting it back on is how you retry.
+        # `agent:in-progress` goes on until the run ends, however it ends.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
+          # A fresh clone of this repository does not have these labels yet.
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
           gh label create "agent:blocked" --color B60205 \
@@ -59,6 +74,10 @@ jobs:
           version: 2.109.1
 
       - name: Start local Supabase
+        # The agent gets a real database, as ci.yml's `database` job does: a
+        # fresh Postgres with every migration and supabase/seed.sql applied,
+        # so `npm run test:db` and `supabase gen types --local` work. Same
+        # services left out as in ci.yml.
         run: supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
 
       - name: Open the branch
@@ -68,7 +87,13 @@ jobs:
           git config user.name "agent-factory[bot]"
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
+          # Where the agent starts. Anything after this is a commit it made.
           echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # The agent commits through the repo's lefthook pre-commit hook
+          # (Biome, the typecheck and the file-size check, see lefthook.yml).
+          # `npm ci` installs it through the `prepare` script; install it again
+          # here so a skipped lifecycle script cannot leave it out, and fail if
+          # it is not there: the agent's commits would skip it unnoticed.
           npx lefthook install
           hook="$(git rev-parse --git-path hooks)/pre-commit"
           if [ -n "$(git config core.hooksPath)" ] || ! grep -q lefthook "$hook" 2>/dev/null; then
@@ -81,6 +106,13 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
+          # A comment reaches the agent only when the person who wrote it has
+          # write access to this repo -- the same filter agent-explore.yml
+          # uses. The factory posts with FACTORY_PAT, so its comments are
+          # yours, and they pass. Explore's findings should: they are what the
+          # implementer most needs to see. The factory's status lines should
+          # not ("Building", "run failed"), so every one of them carries a
+          # hidden `<!-- factory:status -->` and is dropped here.
           gh issue view "$ISSUE_NUMBER" --json number,title,body,labels,comments \
             | jq '.comments |= map(select(
                 (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
@@ -101,6 +133,9 @@ jobs:
         run: npx tsx .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed
+        # The agent owns the commits now, so this step owns the question of
+        # whether there are any. No commit means no pull request, and the run
+        # goes red rather than green-and-empty.
         env:
           BASE: ${{ steps.branch.outputs.base }}
         run: |
@@ -123,6 +158,8 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
+          # The token exists for this one command. Hooks are off, so nothing
+          # the agent wrote runs while it does.
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c core.hooksPath=/dev/null \
             -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
@@ -131,6 +168,13 @@ jobs:
       - name: Open the draft pull request
         id: pr
         env:
+          # The one hop that never had a choice: by default the built-in
+          # GITHUB_TOKEN is not allowed to open a pull request, so
+          # `gh pr create` with it fails. This step runs nothing the agent
+          # wrote: it reads the agent's summary as text and hands it to `gh`.
+          # `--attach` uploads the agent's screenshots and swaps each matching
+          # /tmp/evidence path in the body for its URL. It needs a PAT too:
+          # GITHUB_TOKEN is rejected.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
           set -euo pipefail
@@ -145,6 +189,7 @@ jobs:
             echo "The reviewer has been asked to read it. It stays a draft until the verdict is posted."
           } >> "$body_file"
 
+          # nullglob: no screenshots means no --attach, and the PR still opens.
           shopt -s nullglob
           attach=()
           for png in /tmp/evidence/*.png; do attach+=(--attach "$png"); done
@@ -161,6 +206,10 @@ jobs:
       - name: Hand the pull request to the reviewer
         id: handoff
         env:
+          # The other hop that needs FACTORY_PAT. agent-review.yml triggers
+          # on `pull_request: [labeled]`, and a label applied with the
+          # built-in token starts no workflow. With GITHUB_TOKEN the label
+          # lands, the run goes green, and the reviewer never wakes.
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
@@ -168,6 +217,9 @@ jobs:
           gh label create "agent:review" --color 5319E7 \
             --description "Ask the review workflow to read this pull request" || true
 
+          # No `|| true` here, on purpose. If this fails, the chain has
+          # stopped at its last hop, and a red run says so. A green run over
+          # a chain that stopped says nothing.
           gh pr edit "$PR_URL" --add-label "agent:review"
 
       - name: Mark blocked on failure
@@ -188,11 +240,14 @@ jobs:
           retry=""
           if [ "$JOB_STATUS" = "failure" ]; then
             if [ -n "$PR_URL" ]; then
+              # The pull request exists. Only the hand-off failed, so a new
+              # implement run would build a second pull request.
               retry=" The pull request was not handed to the reviewer. Add \`agent:review\` to it to have it reviewed."
             else
               retry=" Re-add \`agent:implement\` to retry."
             fi
           fi
+          # Tagged, so the next run on this ticket leaves it out of the ticket.
           gh issue comment "$ISSUE_NUMBER" --body \
             "Implementer run **${JOB_STATUS}** — [logs](${RUN_URL}).${where}${retry} <!-- factory:status -->"
 

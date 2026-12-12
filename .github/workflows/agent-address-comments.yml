@@ -1,12 +1,20 @@
 name: Agent — Address Review Comments
 
+# Carries out a person's replies to review threads. Why it is built this way:
+# docs/adr/0016, 0026 and 0027. Setup: docs/agent-factory.md.
+# The push steps are written out here, not shared as a local composite action:
+# the agent could rewrite one before it runs (ADR 0026).
+
 on:
+  # `pull_request`, never `pull_request_target`, as in agent-review.yml (ADR 0026).
   pull_request:
     types: [labeled]
 
 permissions:
-  contents: read
+  contents: read # the checkout
 
+# The review's own group, so a review and this never push to the same branch at
+# once. Never cancelled: a cancelled run would lose its commits.
 concurrency:
   group: ${{ github.event.label.name == 'agent:address-comments' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -93,6 +101,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Keep the threads a person has answered
+        # No token in this step: it runs the PR's code, before the agent.
         id: threads
         run: npx tsx .sandcastle/agent-workflows/address-comments/pending-threads.ts
 
@@ -193,6 +202,8 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Reply in the threads and resolve the done ones
+        # On a rejected push the commits are not on this PR, so nothing is
+        # resolved: the replies still go, and the summary says where they are.
         if: steps.threads.outputs.count != '0'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}

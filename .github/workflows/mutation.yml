@@ -1,8 +1,10 @@
 name: Mutation
 
+# The full Stryker run, weekly and by hand. Never on a push or a pull request: it takes
+# minutes, and the per-PR CI stays fast. Scope and threshold live in stryker.config.mjs.
 on:
   schedule:
-    - cron: "0 5 * * 1"
+    - cron: "0 5 * * 1" # Mondays, 05:00 UTC
   workflow_dispatch:
 
 jobs:
@@ -20,6 +22,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      # --force re-tests every mutant whatever the incremental cache holds, so the score
+      # is authoritative. Fails when the score is below `thresholds.break`.
       - name: Mutation tests
         run: npm run test:mutation -- --force
 

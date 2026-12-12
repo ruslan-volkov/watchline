@@ -1,3 +1,9 @@
+# The web's Playwright journey (apps/web/e2e/journey.e2e.ts), in Chromium at 1280 and 390
+# pixels, on every pull request: against the local Supabase stack, with the Edge Functions
+# answering from their fixtures, so it needs no secret and never calls TMDB. It runs only
+# when something the journey reads changes: the web, the packages, the local stack and its
+# Functions, the dependencies, or this workflow.
+
 name: E2E web
 
 on:

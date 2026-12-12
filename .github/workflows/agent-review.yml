@@ -1,12 +1,24 @@
 name: Agent — Review A Pull Request
 
+# Reviews an `agent:review` pull request from a cold checkout, fixes what it can and
+# marks it ready. Why it is built this way: docs/adr/0026 and 0027. Setup: docs/agent-factory.md.
+
 on:
+  # `pull_request`, never `pull_request_target`: a fork's pull request runs with no
+  # secrets, so the factory never reviews a stranger's code with a writable token.
   pull_request:
     types: [labeled]
 
+# A ceiling on the GITHUB_TOKEN, which only checks the code out. Reading the
+# PR and the ticket, pushing the fixes, posting the verdict and the inline
+# comments, and marking the PR ready all go through FACTORY_PAT.
 permissions:
-  contents: read
+  contents: read # the checkout
 
+# One review per PR, never cancelled: a cancelled review would lose the
+# commits it made. A fresh `agent:review` waits for the one running. Only
+# that label joins the group: every other label gets a throwaway group of its
+# own, so labelling a PR under review `bug` queues nothing.
 concurrency:
   group: ${{ github.event.label.name == 'agent:review' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -21,6 +33,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       BRANCH: ${{ github.event.pull_request.head.ref }}
+      # Where the fixes go if the push to BRANCH is rejected. New every run.
       FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -28,9 +41,12 @@ jobs:
 
     steps:
       - name: Transition labels
+        # The trigger comes off, so putting it back on is how you retry.
+        # `agent:in-progress` goes on until the run ends, however it ends.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
+          # A fresh clone of this repository does not have these labels yet.
           gh label create "agent:in-progress" --color FBCA04 \
             --description "An agent is working on this right now" || true
           gh label create "agent:blocked" --color B60205 \
@@ -42,6 +58,8 @@ jobs:
       - name: Checkout the pull request
         uses: actions/checkout@v4
         with:
+          # The PR's head, so the review's fixes are commits on top of it.
+          # Full history: the review diffs it against the base.
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -52,6 +70,14 @@ jobs:
         run: |
           set -euo pipefail
 
+          # 1. The diff: the agent takes it against `origin/$BASE_REF`, the
+          #    base as it is now, three-dot, so anything pushed to the base
+          #    since the PR opened is not blamed on the PR.
+          # 2. The standards: CODING_STANDARDS.md, in the checkout.
+          # 3. The spec. Whatever issue this PR closes — found in the PR body,
+          #    which is the one thing here we do read from the PR. If there is
+          #    no `Closes #n`, the Spec axis reports "no spec available"
+          #    rather than inventing one.
           gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
@@ -81,7 +107,11 @@ jobs:
         with:
           version: 2.109.1
 
-      - name: Start local Supabase for `npm run test:db`
+      - name: Start local Supabase
+        # A fix that touches the schema or an RLS policy needs a database to
+        # prove itself: a fresh Postgres with every migration and
+        # supabase/seed.sql applied, so `npm run test:db` works, as in
+        # ci.yml's `database` job. Same services left out as there.
         run: supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
 
       - name: Open the branch
@@ -90,6 +120,11 @@ jobs:
           git config user.name "agent-factory[bot]"
           git config user.email "agent-factory[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
+          # The agent commits through the repo's lefthook pre-commit hook
+          # (Biome and the typecheck, see lefthook.yml). `npm ci` installs it
+          # through the `prepare` script; install it again here so a skipped
+          # lifecycle script cannot leave it out, and fail if it is not there.
+          # Without it the agent's commits would skip the hook unnoticed.
           npx lefthook install
           hook="$(git rev-parse --git-path hooks)/pre-commit"
           if [ -n "$(git config core.hooksPath)" ] || ! grep -q lefthook "$hook" 2>/dev/null; then
@@ -118,15 +153,21 @@ jobs:
             exit 0
           fi
           git log --oneline "$HEAD_SHA..HEAD"
+          # The token exists for these commands. Hooks are off, so nothing
+          # the PR or the agent wrote runs while it does.
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           push_to() {
             git -c core.hooksPath=/dev/null \
               -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
               push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$1"
           }
+          # Not a force push: if someone pushed to the branch during the run,
+          # this is rejected.
           if push_to "$BRANCH"; then
             exit 0
           fi
+          # Rejected. Never force it, and never lose the fixes: push them to a
+          # branch of their own, which this run's id makes new.
           echo "::warning::The push to $BRANCH was rejected. Pushing the fixes to $FALLBACK_BRANCH instead."
           push_to "$FALLBACK_BRANCH"
           echo "fallback=true" >> "$GITHUB_OUTPUT"
@@ -182,6 +223,11 @@ jobs:
           gh pr comment "$PR_NUMBER" --body-file /tmp/review-verdict.md
 
       - name: Post the inline comments
+        # One review, event COMMENT, with a comment on each line the agent
+        # left a finding on. They go where the fixes went: the fallback PR if
+        # the push was rejected. review.ts already moved every comment
+        # outside the diff into the verdict, because GitHub rejects the whole
+        # review for one.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           TARGET: ${{ steps.fallback.outputs.number || github.event.pull_request.number }}
@@ -196,6 +242,12 @@ jobs:
             --input "$review" --silent
 
       - name: Mark the pull request ready
+        # No `always()` here. If the agent broke, nobody has read the PR, so
+        # it stays a draft. And it goes ready only when a real verdict was
+        # posted: the fallback note above is not a review. The verdict's own
+        # `## Standards:` heading is how we tell. Pass or fail does not
+        # matter. This step runs nothing the agent or the PR wrote: it reads
+        # the verdict as text and calls `gh`.
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: |
@@ -207,6 +259,8 @@ jobs:
           fi
 
       - name: Mark blocked on failure or a rejected push
+        # A rejected push is blocked too: the fixes are on another branch, and
+        # a person has to choose between the two PRs.
         if: failure() || steps.push.outputs.fallback == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}

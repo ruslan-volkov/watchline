@@ -1,3 +1,6 @@
+# Ships apps/web to Vercel: a preview per pull request, staging, then production on
+# approval. How it waits for the database, and the setup: docs/deployment.md.
+
 name: Deploy web
 
 on:
@@ -28,6 +31,7 @@ env:
 
 jobs:
   preview:
+    # Fork and Dependabot pull requests get no environment secrets.
     if: >-
       github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -92,6 +96,7 @@ jobs:
     environment:
       name: staging
       url: ${{ vars.WEB_URL }}
+    # One deploy at a time; a newer push replaces one still queued.
     concurrency:
       group: deploy-web-staging
       cancel-in-progress: false
@@ -159,6 +164,7 @@ jobs:
   production:
     needs: staging
     runs-on: ubuntu-latest
+    # Required reviewers: the approval is the check that staging looks right.
     environment:
       name: production
       url: ${{ vars.WEB_URL }}
@@ -188,6 +194,7 @@ jobs:
         run: *build-site
 
       - name: Wait for the production database
+        # Deploy Supabase's production job waits for its own approval: approve both together.
         timeout-minutes: 120
         run: npx tsx scripts/waitForDatabaseDeploy.ts production
 

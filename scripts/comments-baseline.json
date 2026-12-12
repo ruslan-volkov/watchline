@@ -1,9 +1,5 @@
 {
   ".dependency-cruiser.cjs": 1,
-  ".github/workflows/agent-explore.yml": 5,
-  ".github/workflows/agent-implement-spec.yml": 6,
-  ".github/workflows/ci.yml": 1,
-  ".github/workflows/deploy-web.yml": 4,
   ".sandcastle/agent-workflows/decompose/tickets-schema.ts": 1,
   ".sandcastle/agent-workflows/review/review-output.ts": 1,
   ".sandcastle/agent-workflows/review/review.ts": 3,
