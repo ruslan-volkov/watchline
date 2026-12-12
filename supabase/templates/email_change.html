@@ -1,0 +1,19 @@
+<!--
+  Sent when an address is attached to an account: a Guest signing up (ADR 0007) attaches
+  their e-mail to the account they already have, which GoTrue treats as an e-mail change.
+  Worded for both, so it reads right for a new account. The language is the one the
+  sign-up stored on the user (user_metadata.language, "fr" or "en").
+  The hosted projects don't read this file: paste it into each project's dashboard,
+  Authentication → Emails → Change Email Address (docs/deployment.md).
+-->
+{{ if eq .Data.language "en" }}
+<h2>Confirm your email address</h2>
+<p>Tap the button to confirm {{ .NewEmail }} for your Watchline account.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirm</a></p>
+<p>If you didn’t ask for this, ignore this email.</p>
+{{ else }}
+<h2>Confirme ton adresse e-mail</h2>
+<p>Touche le bouton pour confirmer {{ .NewEmail }} pour ton compte Watchline.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirmer</a></p>
+<p>Si tu n’as rien demandé, ignore cet e-mail.</p>
+{{ end }}

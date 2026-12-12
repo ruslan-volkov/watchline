@@ -16,6 +16,9 @@ export type WebMessages = {
     password: string;
     submit: string;
     submitting: string;
+    noAccount: string;
+    signUp: string;
+    guestDropsTrial: string;
     error: {
       wrongCredentials: string;
       emailNotConfirmed: string;
@@ -23,6 +26,27 @@ export type WebMessages = {
       unreachable: string;
       unknown: string;
     };
+  };
+  signUp: {
+    title: string;
+    guestHint: string;
+    email: string;
+    password: string;
+    passwordHint: string;
+    submit: string;
+    submitting: string;
+    checkEmail: string;
+    haveAccount: string;
+    signIn: string;
+    error: {
+      accountExists: string;
+      weakPassword: string;
+      invalidEmail: string;
+      tooManyAttempts: string;
+      unreachable: string;
+      unknown: string;
+    };
+    guestDropsTrial: string;
   };
   confirm: {
     signingIn: string;
@@ -116,6 +140,7 @@ export type WebMessages = {
     name: string;
     banner: string;
     signIn: string;
+    signUp: string;
     endTrial: string;
   };
   toast: {
@@ -141,6 +166,10 @@ const fr: WebMessages = {
     password: 'Mot de passe',
     submit: 'Se connecter',
     submitting: 'Connexion…',
+    noAccount: 'Pas encore de compte ?',
+    signUp: 'Créer un compte',
+    guestDropsTrial:
+      'Te connecter à un compte existant abandonne ta liste d’essai : elle n’est pas fusionnée. Pour la garder, crée plutôt un compte.',
     error: {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
@@ -148,6 +177,29 @@ const fr: WebMessages = {
       unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La connexion a échoué. Réessaie.',
     },
+  },
+  signUp: {
+    title: 'Créer un compte',
+    guestHint: 'Ta liste d’essai est gardée : elle devient celle de ton compte.',
+    email: 'E-mail',
+    password: 'Mot de passe',
+    passwordHint: '6 caractères minimum',
+    submit: 'Continuer',
+    submitting: 'Création…',
+    checkEmail:
+      'On t’a envoyé un e-mail de confirmation. Ouvre son lien dans ce navigateur : il te connecte directement.',
+    haveAccount: 'Déjà un compte ?',
+    signIn: 'Se connecter',
+    error: {
+      accountExists: 'Compte existant : cet e-mail a déjà un compte Watchline.',
+      weakPassword: 'Choisis un mot de passe plus solide, de 6 caractères au moins.',
+      invalidEmail: 'Cette adresse e-mail n’est pas valide.',
+      tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
+      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unknown: 'La création du compte a échoué. Réessaie.',
+    },
+    guestDropsTrial:
+      'Te connecter à ce compte abandonne ta liste d’essai : elle n’est pas fusionnée.',
   },
   confirm: {
     signingIn: 'Connexion…',
@@ -244,6 +296,7 @@ const fr: WebMessages = {
     name: 'Invité',
     banner: 'Tu essaies Watchline en invité. Crée un compte pour garder ta liste.',
     signIn: 'Se connecter',
+    signUp: 'Créer un compte',
     endTrial: 'Quitter l’essai',
   },
   toast: {
@@ -269,6 +322,10 @@ const en: WebMessages = {
     password: 'Password',
     submit: 'Sign in',
     submitting: 'Signing in…',
+    noAccount: 'No account yet?',
+    signUp: 'Create an account',
+    guestDropsTrial:
+      'Signing in to an existing account leaves your trial list behind: it isn’t merged. To keep it, create an account instead.',
     error: {
       wrongCredentials: 'Wrong email or password.',
       emailNotConfirmed: 'Confirm your email address first, with the link we sent you.',
@@ -276,6 +333,28 @@ const en: WebMessages = {
       unreachable: 'Watchline can’t be reached. Check your connection and try again.',
       unknown: 'Signing in failed. Try again.',
     },
+  },
+  signUp: {
+    title: 'Create an account',
+    guestHint: 'Your trial list is kept: it becomes your account’s.',
+    email: 'Email',
+    password: 'Password',
+    passwordHint: 'At least 6 characters',
+    submit: 'Continue',
+    submitting: 'Creating…',
+    checkEmail:
+      'We sent you a confirmation email. Open its link in this browser: it signs you in directly.',
+    haveAccount: 'Already have an account?',
+    signIn: 'Sign in',
+    error: {
+      accountExists: 'Existing account: this email already has a Watchline account.',
+      weakPassword: 'Choose a stronger password, at least 6 characters long.',
+      invalidEmail: 'This email address isn’t valid.',
+      tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
+      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unknown: 'Creating the account failed. Try again.',
+    },
+    guestDropsTrial: 'Signing in to that account leaves your trial list behind: it isn’t merged.',
   },
   confirm: {
     signingIn: 'Signing in…',
@@ -372,6 +451,7 @@ const en: WebMessages = {
     name: 'Guest',
     banner: 'You’re trying Watchline as a Guest. Create an account to keep your list.',
     signIn: 'Sign in',
+    signUp: 'Create an account',
     endTrial: 'End the trial',
   },
   toast: {

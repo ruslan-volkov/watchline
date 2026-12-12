@@ -9,6 +9,7 @@ import { Root } from './routes/Root';
 import { SearchPage } from './routes/SearchPage';
 import { SignedInLayout } from './routes/SignedInLayout';
 import { SignInPage } from './routes/SignInPage';
+import { SignUpPage } from './routes/SignUpPage';
 import { readSearch, SEARCH_PATH, searchParams, writeSearch } from './search/searchParams';
 
 const rootRoute = createRootRoute({ component: Root });
@@ -17,6 +18,12 @@ const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: paths.signIn,
   component: SignInPage,
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: paths.signUp,
+  component: SignUpPage,
 });
 
 const confirmRoute = createRoute({
@@ -59,6 +66,7 @@ const mediaRoute = createRoute({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     signInRoute,
+    signUpRoute,
     confirmRoute,
     accountSetupRoute,
     signedInRoute.addChildren([homeRoute, searchRoute, mediaRoute]),

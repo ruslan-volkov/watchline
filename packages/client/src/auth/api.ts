@@ -1,4 +1,4 @@
-import type { Enums } from '@watchline/domain';
+import { type Enums, isGuest } from '@watchline/domain';
 
 import type { Client } from '../createClient';
 
@@ -21,6 +21,11 @@ export interface SignUpOptions {
 /**
  * Creates the account. Resolves to whether the e-mail must be confirmed first: the project
  * then returns no session yet. Otherwise the auth listener routes onward.
+ *
+ * A Guest keeps their account (ADR 0007): the e-mail and password are attached to it, so
+ * their Watch Entries stay where they are, and they remain a Guest until they confirm. An
+ * e-mail that belongs to a User is refused (`email_exists`) and the Guest is left as they
+ * were; nothing is merged.
  */
 export async function signUp(
   client: Client,
@@ -28,13 +33,35 @@ export async function signUp(
   password: string,
   { language, confirmationUrl }: SignUpOptions,
 ): Promise<{ needsConfirmation: boolean }> {
+  const { data: current } = await client.auth.getSession();
+  const address = email.trim();
+  if (isGuest(current.session)) return attachToGuest(client, address, password, confirmationUrl);
   const { data, error } = await client.auth.signUp({
-    email: email.trim(),
+    email: address,
     password,
     options: { data: { language }, emailRedirectTo: confirmationUrl },
   });
   if (error) throw error;
   return { needsConfirmation: !data.session };
+}
+
+async function attachToGuest(
+  client: Client,
+  email: string,
+  password: string,
+  confirmationUrl: string,
+): Promise<{ needsConfirmation: boolean }> {
+  const { data, error } = await client.auth.updateUser(
+    { email, password },
+    { emailRedirectTo: confirmationUrl },
+  );
+  if (error) throw error;
+  if (data.user.is_anonymous) return { needsConfirmation: true };
+  // A project that confirms at once: the access token still says Guest until it is
+  // refreshed, and the database refuses a Guest what a User may do.
+  const { error: refreshError } = await client.auth.refreshSession();
+  if (refreshError) throw refreshError;
+  return { needsConfirmation: false };
 }
 
 /**
