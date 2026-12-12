@@ -1,7 +1,9 @@
+import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { signIn } from '@watchline/client';
+import { paths } from '../auth/guard';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
 import { client } from '../lib/supabase';
 
@@ -72,6 +74,12 @@ export function SignInPage() {
           {submitting ? t('signIn.submitting') : t('signIn.submit')}
         </button>
       </form>
+      <p className="mt-lg flex flex-wrap justify-center gap-x-xs text-sm text-textSecondary">
+        {t('signIn.noAccount')}
+        <Link to={paths.signUp} className="font-semibold text-accentInk">
+          {t('signIn.signUp')}
+        </Link>
+      </p>
     </main>
   );
 }

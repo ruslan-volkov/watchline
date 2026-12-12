@@ -7,6 +7,10 @@ describe('areaOf', () => {
     expect(areaOf('/sign-in')).toBe('auth');
   });
 
+  it('puts the sign-up page in the auth area', () => {
+    expect(areaOf('/sign-up')).toBe('auth');
+  });
+
   it('puts the page a confirmation link leads back to in the auth area', () => {
     expect(areaOf('/confirm')).toBe('auth');
   });
@@ -115,6 +119,18 @@ describe('the web guard', () => {
       area: areaOf('/search'),
     });
     expect(destination).toBe('stay');
+  });
+
+  it('lets a Guest open the sign-up page, to keep their list', () => {
+    expect(
+      whereTo({
+        session: { user: { id: 'guest', is_anonymous: true } },
+        profile: null,
+        profileError: null,
+        initializing: false,
+        area: areaOf('/sign-up'),
+      }),
+    ).toBe('stay');
   });
 
   it('sends a Guest who opens the account-setup page to the app', () => {
