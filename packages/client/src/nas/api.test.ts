@@ -53,6 +53,33 @@ describe('testConnection', () => {
     });
   });
 
+  it('gives up on a NAS that sends headers and then stalls, and drops the connection', async () => {
+    jest.useFakeTimers();
+    try {
+      const fetchMock = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => new Promise(() => {}),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+      const pending = testConnection('radarr', target);
+      const outcome = expect(pending).rejects.toMatchObject({ kind: 'unreachable' });
+      await jest.advanceTimersByTimeAsync(8_000);
+      await outcome;
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('treats JSON of the wrong shape as an unexpected response', async () => {
+    reply({ body: { appName: 42 } });
+    await expect(testConnection('radarr', target)).rejects.toMatchObject({
+      kind: 'http',
+      detail: 200,
+    });
+  });
+
   it('reports a server error with its status', async () => {
     reply({ ok: false, status: 502 });
     await expect(testConnection('sonarr', target)).rejects.toMatchObject({

@@ -171,11 +171,12 @@ around it stay as they are.
 
 ```ts
 // Bad
-export const fetchRootFolders = (target: Target): Effect.Effect<RootFolder[], ArrFailure> => ...
+export const fetchRootFolders = (target: Target): Effect.Effect<RootFolder[], ArrError> =>
+  arrRequest(target, '/rootfolder', RootFolders);
 
 // Good
 export const fetchRootFolders = (target: Target): Promise<RootFolder[]> =>
-  run(rootFolders(target));
+  Effect.runPromise(arrRequest(target, '/rootfolder', RootFolders));
 ```
 
 Code the mobile app bundles imports Effect by module path, because Expo's

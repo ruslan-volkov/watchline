@@ -24,12 +24,23 @@ const tsxTransform = {
   ],
 };
 
+const transformingEffectToo = (transform) => ({
+  transformIgnorePatterns: ['/node_modules/(?!effect/)'],
+  transform: {
+    ...transform,
+    'node_modules/effect/.+\\.js$': [
+      'babel-jest',
+      { plugins: ['@babel/plugin-transform-modules-commonjs'] },
+    ],
+  },
+});
+
 // Node, not jest-expo: the tests prove the package runs without any platform.
 const platformFreePackage = (name, transform = typescriptTransform) => ({
   displayName: name,
   rootDir: `<rootDir>/packages/${name}`,
   testEnvironment: 'node',
-  transform,
+  ...transformingEffectToo(transform),
   // The package's own name resolves to its source, not through the node_modules symlink:
   // in Stryker's sandbox that symlink points at the unmutated original.
   moduleNameMapper: { [`^@watchline/${name}$`]: '<rootDir>/src/index.ts' },
@@ -50,7 +61,7 @@ module.exports = {
       testEnvironment: 'node',
       // TSX too: a pure module may import @watchline/client, whose barrel holds its React
       // providers.
-      transform: tsxTransform,
+      ...transformingEffectToo(tsxTransform),
     },
     {
       // The Edge Functions' pure modules, kept free of Deno APIs so Jest can test them.

@@ -1,107 +1,43 @@
-import type { ArrConfig, ArrService } from './arrConfig';
+import * as Effect from 'effect/Effect';
+import * as Schema from 'effect/Schema';
+import type { ArrService } from './arrConfig';
+import { ArrError, arrRequest, type Target } from './arrHttp';
 
-/**
- * - `unreachable`: no answer (wrong address, NAS off, other network, timeout).
- * - `unauthorized`: the NAS answered but refused the API key.
- * - `wrong-app`: the address belongs to another service; `detail` is its name.
- * - `http`: anything else, including a reply that isn't Radarr/Sonarr JSON at
- *   all (a reverse proxy's login page, say); `detail` is the status code.
- * - `not-configured`: no quality profile or root folder picked yet.
- * - `not-ready`: Sonarr hasn't loaded the series' episodes (yet).
- */
-export type ArrErrorKind =
-  | 'unreachable'
-  | 'unauthorized'
-  | 'wrong-app'
-  | 'http'
-  | 'not-configured'
-  | 'not-ready';
+export { ArrError, type ArrErrorKind, type Target } from './arrHttp';
 
-export class ArrError extends Error {
-  constructor(
-    readonly kind: ArrErrorKind,
-    readonly detail?: string | number,
-  ) {
-    super(`Arr ${kind}${detail !== undefined ? ` ${detail}` : ''}`);
-  }
-}
-
-/** A box that doesn't answer should fail in seconds, not at the OS TCP timeout. */
-const READ_TIMEOUT_MS = 8_000;
-/** Adding a title makes Radarr/Sonarr query their metadata servers first. */
-const WRITE_TIMEOUT_MS = 30_000;
-
-export type Target = Pick<ArrConfig, 'url' | 'apiKey'>;
-
-// Radarr v5 and Sonarr v4 both serve their API under /api/v3.
-export async function arrFetch<T>(
-  { url, apiKey }: Target,
-  path: string,
-  write?: { method: 'POST' | 'PUT'; body: unknown },
-): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
-  let res: Response;
-  try {
-    res = await fetch(`${url}/api/v3${path}`, {
-      method: write?.method,
-      headers: {
-        'X-Api-Key': apiKey,
-        accept: 'application/json',
-        ...(write ? { 'Content-Type': 'application/json' } : null),
-      },
-      body: write ? JSON.stringify(write.body) : undefined,
-      signal: controller.signal,
-    });
-  } catch {
-    throw new ArrError('unreachable');
-  } finally {
-    clearTimeout(timer);
-  }
-  if (res.status === 401) throw new ArrError('unauthorized');
-  if (!res.ok) throw new ArrError('http', res.status);
-  // Some writes (monitoring episodes, say) answer with an empty body.
-  const text = await res.text();
-  if (!text) return undefined as T;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new ArrError('http', res.status);
-  }
-}
-
-/** The profile and folder a new title goes to; `profileId` overrides the default. */
-export function resolveTargets(config: ArrConfig, profileId?: number) {
-  const qualityProfileId = profileId ?? config.qualityProfileId;
-  if (qualityProfileId == null || config.rootFolderPath == null) {
-    throw new ArrError('not-configured');
-  }
-  return { qualityProfileId, rootFolderPath: config.rootFolderPath };
-}
+const SystemStatus = Schema.Struct({
+  appName: Schema.optionalKey(Schema.String),
+  version: Schema.optionalKey(Schema.String),
+});
 
 /** Checks the address and key, and that the address really is `service`. */
-export async function testConnection(service: ArrService, target: Target): Promise<string> {
-  const status = await arrFetch<{ appName?: string; version?: string }>(target, '/system/status');
-  const appName = status.appName ?? '';
-  if (appName.toLowerCase() !== service) throw new ArrError('wrong-app', appName || '?');
-  return status.version ?? '';
-}
+export const testConnection = (service: ArrService, target: Target): Promise<string> =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const { appName = '', version = '' } = yield* arrRequest(
+        target,
+        '/system/status',
+        SystemStatus,
+      );
+      if (appName.toLowerCase() !== service) {
+        return yield* Effect.fail(new ArrError('wrong-app', appName || '?'));
+      }
+      return version;
+    }),
+  );
 
-export interface QualityProfile {
-  id: number;
-  name: string;
-}
+const QualityProfile = Schema.Struct({ id: Schema.Number, name: Schema.String });
 
-export async function fetchQualityProfiles(target: Target): Promise<QualityProfile[]> {
-  const profiles = await arrFetch<QualityProfile[]>(target, '/qualityprofile');
-  return profiles.map(({ id, name }) => ({ id, name }));
-}
+export type QualityProfile = typeof QualityProfile.Type;
 
-export interface RootFolder {
-  path: string;
-}
+export const fetchQualityProfiles = (target: Target): Promise<QualityProfile[]> =>
+  Effect.runPromise(
+    arrRequest(target, '/qualityprofile', Schema.mutable(Schema.Array(QualityProfile))),
+  );
 
-export async function fetchRootFolders(target: Target): Promise<RootFolder[]> {
-  const folders = await arrFetch<RootFolder[]>(target, '/rootfolder');
-  return folders.map(({ path }) => ({ path }));
-}
+const RootFolder = Schema.Struct({ path: Schema.String });
+
+export type RootFolder = typeof RootFolder.Type;
+
+export const fetchRootFolders = (target: Target): Promise<RootFolder[]> =>
+  Effect.runPromise(arrRequest(target, '/rootfolder', Schema.mutable(Schema.Array(RootFolder))));
