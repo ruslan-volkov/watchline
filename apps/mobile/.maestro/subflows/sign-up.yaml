@@ -1,8 +1,10 @@
 appId: com.rvolkov.watchline.dev
 # Fresh account through the UI, ending on the search screen onboarding opens.
-# Expects USERNAME; leaves the new account's e-mail in ${output.email}.
+# Expects USERNAME; leaves the new account's e-mail in ${output.email} and its Username,
+# USERNAME with a per-run suffix since a Username is unique (0053), in ${output.username}.
 ---
 - evalScript: ${output.email = 'maestro+' + Date.now() + '@test.local'}
+- evalScript: ${output.username = USERNAME + (Date.now() % 1000000)}
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -26,9 +28,9 @@ appId: com.rvolkov.watchline.dev
 - assertVisible: Comment veux-tu qu’on t’appelle ?
 - tapOn:
     id: onboarding-username
-- inputText: ${USERNAME}
+- inputText: ${output.username}
 - tapOn: Continuer
-- assertVisible: Bienvenue, ${USERNAME}.*
+- assertVisible: Bienvenue, ${output.username}.*
 - tapOn: Ajouter un titre
 
 # Onboarding opens the search screen on top of the tabs.
