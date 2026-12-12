@@ -120,6 +120,12 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await expect(banner).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible();
 
+  // Signing in to an existing account drops the trial: the sign-in page says so first.
+  await page.goto('/sign-in');
+  await expect(page.getByText(/leaves your trial list behind/)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
+
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();

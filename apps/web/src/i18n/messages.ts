@@ -18,6 +18,7 @@ export type WebMessages = {
     submitting: string;
     noAccount: string;
     signUp: string;
+    guestDropsTrial: string;
     error: {
       wrongCredentials: string;
       emailNotConfirmed: string;
@@ -167,6 +168,8 @@ const fr: WebMessages = {
     submitting: 'Connexion…',
     noAccount: 'Pas encore de compte ?',
     signUp: 'Créer un compte',
+    guestDropsTrial:
+      'Te connecter à un compte existant abandonne ta liste d’essai : elle n’est pas fusionnée. Pour la garder, crée plutôt un compte.',
     error: {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
@@ -321,6 +324,8 @@ const en: WebMessages = {
     submitting: 'Signing in…',
     noAccount: 'No account yet?',
     signUp: 'Create an account',
+    guestDropsTrial:
+      'Signing in to an existing account leaves your trial list behind: it isn’t merged. To keep it, create an account instead.',
     error: {
       wrongCredentials: 'Wrong email or password.',
       emailNotConfirmed: 'Confirm your email address first, with the link we sent you.',

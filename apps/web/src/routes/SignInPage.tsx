@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { signIn } from '@watchline/client';
+import { signIn, useAuth } from '@watchline/client';
+import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
@@ -12,6 +13,7 @@ import { client } from '../lib/supabase';
  *  the User on. */
 export function SignInPage() {
   const { t } = useTranslation();
+  const { session } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -33,6 +35,11 @@ export function SignInPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
       <p className="mb-sm font-extrabold tracking-wide text-accentInk">{t('common.brand')}</p>
       <h1 className="mb-xl text-2xl font-bold">{t('signIn.tagline')}</h1>
+      {isGuest(session) ? (
+        <p role="note" className="mb-lg text-sm text-textSecondary">
+          {t('signIn.guestDropsTrial')}
+        </p>
+      ) : null}
       <form onSubmit={onSubmit} className="flex flex-col gap-md" noValidate>
         <label className="flex flex-col gap-xs">
           <span className="text-sm text-textSecondary">{t('signIn.email')}</span>
