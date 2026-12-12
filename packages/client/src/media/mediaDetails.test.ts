@@ -15,7 +15,6 @@ const severance: MediaDetails = {
   overview: '',
 };
 
-/** The offline Catalogue, except for the one Media it is asked to answer differently. */
 const catalogueWith = (details: MediaDetails): MediaProvider => ({
   ...createMockMediaProvider(),
   getDetails: async (tmdbId, mediaType) =>

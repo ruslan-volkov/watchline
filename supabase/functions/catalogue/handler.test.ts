@@ -12,7 +12,6 @@ function get(path: string, source: CatalogueSource = fixtures): Promise<Response
   });
 }
 
-/** A source whose every call fails the way `error` says. */
 function failing(error: CatalogueError): CatalogueSource {
   return {
     details: async (_: CatalogueRef) => Promise.reject(error),

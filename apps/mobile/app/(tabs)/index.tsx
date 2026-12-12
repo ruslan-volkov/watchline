@@ -43,9 +43,6 @@ import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 
-/** How far the bottom-right floating cluster (list/by-month toggle stacked
- *  above the FAB) rises past the tab-bar clearance. Content pads this much extra
- *  so the last rows' checkboxes aren't hidden behind it. */
 const BOTTOM_CONTROLS_CLEARANCE = 176;
 
 export default function Timeline() {
@@ -54,9 +51,6 @@ export default function Timeline() {
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const { data: items } = useTimelineItems();
-  // Copies the Series that have no copy yet, and keeps each copy and its Marks cached, so a
-  // Mark moves the Next Episode before the server replies. Each card says whether Marking its
-  // Next Episode completes a Season, for the row's check to throw the Season confetti.
   const { cards } = useNowWatching();
   const today = useToday();
   const rating = useRatingOffer('home');
@@ -68,18 +62,13 @@ export default function Timeline() {
   const [undatedOpen, setUndatedOpen] = useState(false);
   const [timelineView, setTimelineView] = useState<'list' | 'byMonth'>('list');
   const scrollRef = useRef<Animated.ScrollView>(null);
-  // Both views share one ScrollView, so switching kept the outgoing view's
-  // offset — which lands you at the foot of the shorter one. Remember where
-  // each view was and put it back.
-  const offsets = useRef<Record<'list' | 'byMonth', number>>({ list: 0, byMonth: 0 });
+  const offsetByView = useRef<Record<'list' | 'byMonth', number>>({ list: 0, byMonth: 0 });
   const currentOffset = useRef(0);
-  /** The by-month view jumps to the current month the first time it opens; after
-   *  that, the saved position is the better answer. */
   const byMonthSeen = useRef(false);
 
   const switchView = (next: 'list' | 'byMonth') => {
     if (next === timelineView) return;
-    offsets.current[timelineView] = currentOffset.current;
+    offsetByView.current[timelineView] = currentOffset.current;
     if (timelineView === 'byMonth') byMonthSeen.current = true;
     setTimelineView(next);
   };
@@ -90,7 +79,7 @@ export default function Timeline() {
     // One frame late: the incoming content must lay out first, or the scroll is
     // clamped to the outgoing view's height.
     const frame = requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ y: offsets.current[timelineView], animated: false });
+      scrollRef.current?.scrollTo({ y: offsetByView.current[timelineView], animated: false });
     });
     return () => cancelAnimationFrame(frame);
   }, [timelineView]);
@@ -103,7 +92,6 @@ export default function Timeline() {
     });
   };
 
-  /** The row's check: Mark its Next Episode, or set its Movie Completed. */
   const onMarkOf = (row: HomeRow) => {
     const { episode } = row;
     if (row.check === 'episode' && episode) {
@@ -113,7 +101,6 @@ export default function Timeline() {
           .catch(alertMarkFailed);
     }
     if (row.check !== 'movie') return undefined;
-    // The check fills on tap; this promise rejects on a refusal, so it un-fills.
     return () =>
       completeMovieFromCheck(
         () => setStatus({ mediaId: row.mediaId, status: 'completed' }),

@@ -2,8 +2,6 @@
 # Start Metro against one backend, chosen by name: loads apps/mobile/.env.<name> into the
 # shell, then runs `expo start`. Shell values beat every .env file Expo reads (.env,
 # .env.local), so the named file wins for the keys it sets; the others still come from .env.
-#   npm run start:staging       # .env.staging
-#   npm run start:production    # .env.production
 # --clear: EXPO_PUBLIC_* values are inlined into the bundle, so Metro's cache from another
 # backend would keep the old ones.
 set -euo pipefail

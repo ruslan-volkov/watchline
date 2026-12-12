@@ -8,40 +8,29 @@ import type {
   Tables,
 } from '@watchline/domain';
 
-/**
- * A linked user's profile. Beyond the public fields it carries their sharing
- * choice, so a screen can say "doesn't share" instead of inferring it from an
- * empty list. Only readable for friends and pending requests (profiles RLS).
- */
 export type FriendProfile = PublicProfile & Pick<Tables<'profiles'>, 'activity_visible'>;
 export type FriendshipRow = Tables<'friendships'>;
 
-/**
- * Ping a friend's devices about a friendship event. Best effort: the row is
- * already written, so a failed notification must never read as a failed action.
- */
-async function notify(client: Client, fn: string, body: Record<string, string>): Promise<void> {
+async function notifyBestEffort(
+  client: Client,
+  fn: string,
+  body: Record<string, string>,
+): Promise<void> {
   try {
     await client.functions.invoke(fn, { body });
-  } catch (_e) {
-    // A missed notification is not worth failing the action over.
-  }
+  } catch (_e) {}
 }
 
-/** Tell the addressee that a request is waiting for them. */
 export function notifyFriendRequest(client: Client, addresseeId: string): Promise<void> {
-  return notify(client, 'notify-friend-request', { addresseeId });
+  return notifyBestEffort(client, 'notify-friend-request', { addresseeId });
 }
 
-/** Tell the requester that their request was accepted. */
 export function notifyFriendAccepted(client: Client, friendshipId: string): Promise<void> {
-  return notify(client, 'notify-friend-accepted', { friendshipId });
+  return notifyBestEffort(client, 'notify-friend-accepted', { friendshipId });
 }
 
-/** A friendship row with both linked profiles resolved (requester = user_id side). */
 export type FriendshipWithProfiles = FriendshipRow & FriendshipWith<FriendProfile>;
 
-/** Discovery via SECURITY DEFINER RPC (username match, excludes self). */
 export async function searchUsers(client: Client, q: string): Promise<PublicProfile[]> {
   const { data, error } = await client.rpc('search_profiles', { q });
   if (error) throw error;
@@ -51,11 +40,6 @@ export async function searchUsers(client: Client, q: string): Promise<PublicProf
 const FRIENDSHIP_SELECT =
   '*, requester:profiles!friendships_user_id_fkey(id,username,avatar_url,activity_visible), addressee:profiles!friendships_friend_id_fkey(id,username,avatar_url,activity_visible)';
 
-/**
- * All friendships involving the current user, with both profiles embedded, oldest first.
- * Read in pages ordered by `created_at` then `id`, which no write changes, so none is cut
- * off at max_rows and none is read twice.
- */
 export async function fetchFriendships(
   client: Client,
   pageSize = READ_PAGE_SIZE,
@@ -72,7 +56,6 @@ export async function fetchFriendships(
   }, pageSize);
 }
 
-/** Whether sending made a new Friend Request, or Accepted the friend's one to you. */
 export type FriendRequestOutcome = Enums<'friend_request_outcome'>;
 
 export interface SentFriendRequest {
@@ -80,10 +63,6 @@ export interface SentFriendRequest {
   friendshipId: string;
 }
 
-/**
- * Send a Friend Request. When the friend has already sent you one, the database
- * Accepts theirs instead (see Accept in GLOSSARY.md).
- */
 export async function sendFriendRequest(
   client: Client,
   friendId: string,
@@ -95,7 +74,6 @@ export async function sendFriendRequest(
   return { outcome: row.outcome, friendshipId: row.friendship_id };
 }
 
-/** Tell the friend what sending did: a request is waiting, or theirs was Accepted. */
 export function notifySentFriendRequest(
   client: Client,
   sent: SentFriendRequest,
@@ -114,7 +92,6 @@ export async function acceptFriendRequest(client: Client, friendshipId: string):
   if (error) throw error;
 }
 
-/** Used for decline, cancel outgoing, and un-friend — all a row delete. */
 export async function removeFriendship(client: Client, friendshipId: string): Promise<void> {
   const { error } = await client.from('friendships').delete().eq('id', friendshipId);
   if (error) throw error;
@@ -127,11 +104,6 @@ function byNewestActivity(a: ActivityEntry, b: ActivityEntry): number {
   return a.last_activity_at > b.last_activity_at ? -1 : 1;
 }
 
-/**
- * A Friend's Activity for their screen, newest first by `last_activity_at` (docs/adr/0011).
- * Read in pages ordered by `id`, which no write changes: `last_activity_at` moves as the
- * Friend Marks episodes, so ordering the pages on it could skip an entry or read one twice.
- */
 export async function fetchFriendActivity(
   client: Client,
   friendId: string,
@@ -152,12 +124,6 @@ export async function fetchFriendActivity(
   return rows.sort(byNewestActivity);
 }
 
-/**
- * Each accepted Friend's latest Watching entry, at most one per Friend, for the « Regarde … »
- * line. friends_watching (0050) picks it in the database and names its columns as
- * fetchFriendActivity does (docs/adr/0011). One row per Friend still grows with the Friends
- * list, so it is read in pages on `user_id`, unique in the answer.
- */
 export async function fetchFriendsWatching(
   client: Client,
   pageSize = READ_PAGE_SIZE,

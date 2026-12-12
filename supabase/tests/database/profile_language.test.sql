@@ -1,12 +1,6 @@
--- A User's Language (GLOSSARY.md) on their profile: what a new User starts with, what
--- existing rows got, and who may change it. The Guest's side is in guests_profile.test.sql.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(10);
 
--- ============ A new User's Language, from the sign-up metadata ============
--- The app sends the Language it derived from the device as `language`. Anything else,
--- or nothing, starts the User in English.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"language":"fr"}'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', '{"language":"en"}'),
@@ -32,7 +26,6 @@ select is(
   array['en', 'en', 'en'],
   'a User whose sign-up sends a Language Watchline doesn''t speak starts in English');
 
--- ============ Who may change it ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -55,9 +48,6 @@ reset role;
 select is(pg_temp.language_of('00000000-0000-0000-0000-00000000000b'), 'en',
   'the other User''s Language is unchanged');
 
--- ============ Profiles that existed before the column ============
--- Replay the migration over a profile written without a Language: every User signed up
--- so far has read Watchline in French, whatever their metadata says.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000010', 'gina@test.local', '{"language":"en"}');
 alter table public.profiles drop column language;

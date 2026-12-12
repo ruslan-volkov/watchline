@@ -5,7 +5,7 @@ description: Running Stryker and reading its mutation report from JSON — list 
 
 # Running it
 
-`npm run test:mutation` mutates `packages/domain` and the non-React modules of `packages/client`, and writes one report for both. A mutant runs only its own package's tests (`domain` or `client`). What is left out (tests, hooks, `.tsx`, test doubles, generated code) is listed in `notMutated` in `stryker.config.mjs`. A full run takes about three minutes.
+`npm run test:mutation` mutates `packages/domain` and the non-React modules of `packages/client`, and writes one report for both. A mutant runs only its own package's tests (`domain` or `client`): a `client` test that reaches into `domain` never covers a `domain` mutant. Stryker's Jest runner takes one flat config, not `projects`, so `jest.stryker.config.js` merges the two packages' projects from the root `jest.config.js` (so `npx jest` and Stryker cannot drift), and `jest.stryker.resolver.js` resolves `@watchline/<name>` to the sandbox's mutated source only from inside `packages/<name>`; anywhere else it goes through the `node_modules` symlink to the unmutated original. What is left out (tests, hooks, `.tsx`, test doubles, generated code) is listed in `notMutated` in `stryker.config.mjs`. A full run takes about three minutes.
 
 Scope a run to the files you changed, in seconds:
 
@@ -15,9 +15,9 @@ npm run test:mutation -- --mutate 'packages/domain/src/watch/today.ts'
 
 Incremental mode is on: a run re-tests only the mutants whose code or tests changed and reuses the rest from the cache, so a scoped run's report still lists the other files with their earlier results. For a fresh full measure, delete `reports/stryker-incremental.json` first.
 
-A run fails when the score is below `thresholds.break` in `stryker.config.mjs`.
+A run fails when the score is below `thresholds.break` in `stryker.config.mjs`. That threshold is a ratchet: 46 is the combined baseline of #140, 51.92%, minus 5 points, rounded down. Raise it by hand as the score rises; never lower it.
 
-CI runs the full suite without the cache every Monday, and on demand with `gh workflow run mutation.yml`. The job summary shows the score overall and per package; the `mutation-report` artifact holds the same `reports/mutation/` files this skill reads. Fetch it with `gh run download <run-id> -n mutation-report -D reports/mutation`.
+CI runs the full suite without the cache every Monday, and on demand with `gh workflow run mutation.yml`, never on a push or a pull request ([ADR 0028](../../../docs/adr/0028-each-check-runs-at-the-cheapest-stage-that-catches-it.md)). The job summary shows the score overall and per package; the `mutation-report` artifact holds the same `reports/mutation/` files this skill reads. Fetch it with `gh run download <run-id> -n mutation-report -D reports/mutation`.
 
 # Reading a mutation report
 

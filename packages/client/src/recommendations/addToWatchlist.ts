@@ -1,7 +1,3 @@
-/**
- * Add to Watchlist went half way: the Track landed, so the Watch Entry stays, but the
- * Recommendation couldn't be marked as added, so its sender isn't told yet. `cause` is why.
- */
 export class AddedButNotMarked extends Error {
   readonly cause: unknown;
 
@@ -12,12 +8,6 @@ export class AddedButNotMarked extends Error {
   }
 }
 
-/**
- * Add to Watchlist: a Track at Plan to Watch, then the Recommendation marked as added. A failed
- * Track rejects with its own error (an EntryError when the server refused it), and nothing is
- * marked. A failed mark rejects with AddedButNotMarked, so the caller can say the title was
- * added all the same.
- */
 export async function addToWatchlist(steps: {
   track: () => Promise<unknown>;
   markAdded: () => Promise<void>;

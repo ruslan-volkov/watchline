@@ -12,8 +12,7 @@ const ep = (id: number, seasonNumber: number, episodeNumber: number, hasFile = f
 
 const episodes = [ep(1, 0, 1), ep(2, 1, 1, true), ep(3, 1, 2), ep(4, 2, 1)];
 
-/** A Sonarr that already knows series 10. */
-const known = ({ path }: Call) => {
+const knowsSeries10 = ({ path }: Call) => {
   if (path.startsWith('/series?tvdbId=')) return [{ id: 10 }];
   if (path.startsWith('/episode?')) return episodes;
   return undefined;
@@ -53,7 +52,7 @@ describe('requestSeries', () => {
   });
 
   it('monitors only the missing episodes of a season', async () => {
-    const calls = fakeArr(known);
+    const calls = fakeArr(knowsSeries10);
     await requestSeries(config, 1, { type: 'season', seasonNumber: 1 });
     expect(calls.find((c) => c.path === '/episode/monitor')?.body).toEqual({
       episodeIds: [3],
@@ -63,7 +62,7 @@ describe('requestSeries', () => {
   });
 
   it('skips specials when asking for the whole series', async () => {
-    const calls = fakeArr(known);
+    const calls = fakeArr(knowsSeries10);
     await requestSeries(config, 1, { type: 'series' });
     expect(calls.find((c) => c.path === '/episode/monitor')?.body).toEqual({
       episodeIds: [3, 4],
@@ -73,7 +72,7 @@ describe('requestSeries', () => {
   });
 
   it('does nothing for an episode already on the NAS', async () => {
-    const calls = fakeArr(known);
+    const calls = fakeArr(knowsSeries10);
     expect(
       await requestSeries(config, 1, { type: 'episode', seasonNumber: 1, episodeNumber: 1 }),
     ).toBe('already-downloaded');
@@ -81,7 +80,7 @@ describe('requestSeries', () => {
   });
 
   it('changes the series profile only when one is picked', async () => {
-    const calls = fakeArr(known);
+    const calls = fakeArr(knowsSeries10);
     await requestSeries(config, 1, { type: 'season', seasonNumber: 2 }, 9);
     expect(calls.find((c) => c.path === '/series/editor')?.body).toEqual({
       seriesIds: [10],
@@ -108,7 +107,7 @@ describe('requestSeries', () => {
   });
 
   it('says so when the episode is not in Sonarr', async () => {
-    fakeArr(known);
+    fakeArr(knowsSeries10);
     await expect(
       requestSeries(config, 1, { type: 'episode', seasonNumber: 9, episodeNumber: 9 }),
     ).rejects.toMatchObject({ kind: 'not-ready' });

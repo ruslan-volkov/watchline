@@ -7,21 +7,10 @@ import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules
 import { sendNudge, sendRecommendation } from './send.ts';
 import { json, senderOf } from './sender.ts';
 
-// Env vars the runtime always injects; refuse to boot without them.
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
-/**
- * Recommends a title to friends, or nudges a friend about one already recommended.
- * Rows are written here rather than by the app, so that the friendship check and the
- * nudge limits can't be stepped around, and so that one call can't be replayed into
- * repeated pushes. verify_jwt is on, and the sender comes from their token, never from
- * the body. A Guest is refused with 403 before anything is read or written.
- *
- * Body: `{ mediaId, recipientIds, message? }` to send, `{ recommendationId, message? }`
- * to nudge.
- */
 Deno.serve(async (req: Request) => {
   const checked = await senderOf(req, async (authorization) => {
     const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -83,8 +72,6 @@ Deno.serve(async (req: Request) => {
       console.error('recommend-media: could not mark the Nudge unseen', inboxError);
     }
 
-    // A dismissed title stays quiet. The response is the same either way: the sender
-    // must not be able to tell "Pas pour moi" from a delivered nudge.
     const inbox = rec.inbox as unknown as { dismissed_at: string | null } | null;
     const media = rec.media as unknown as { title: string };
     await sendNudge(
@@ -105,8 +92,6 @@ Deno.serve(async (req: Request) => {
   const { data: media } = await admin.from('media').select('title').eq('id', mediaId).maybeSingle();
   if (!media) return json({ error: 'not found' }, 404);
 
-  // A friend who already has this recommendation keeps it as it is, and gets no push:
-  // going back to them is what a nudge is for, with its limits.
   const { data: created, error } = await admin
     .from('recommendations')
     .upsert(

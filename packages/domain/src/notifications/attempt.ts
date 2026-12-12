@@ -1,8 +1,3 @@
-/**
- * Why a push registration attempt ended. The five ways registration can fall
- * through used to be indistinguishable — the caller got `void` either way — so
- * an account with no token looked exactly like a registered one.
- */
 export type PushRegistrationResult =
   | 'registered'
   | 'not-a-device'
@@ -11,7 +6,6 @@ export type PushRegistrationResult =
   | 'write-failed'
   | 'error';
 
-/** The platform edges an attempt leans on, passed in so the logic stays testable. */
 export interface PushRegistrationEnv {
   isDevice: boolean;
   projectId: string | undefined;
@@ -23,10 +17,6 @@ export interface PushRegistrationEnv {
   saveToken: (token: string) => Promise<{ error: unknown }>;
 }
 
-/**
- * Walk the registration steps and name the step that stopped us. Nothing here
- * is silent: every return is a reason the UI can show.
- */
 export async function attemptPushRegistration(
   env: PushRegistrationEnv,
 ): Promise<PushRegistrationResult> {
@@ -41,8 +31,6 @@ export async function attemptPushRegistration(
     await env.prepareChannel();
 
     const token = await env.getToken(env.projectId);
-    // The upsert's error was previously dropped on the floor, which made a
-    // rejected write look like a delivered token.
     const { error } = await env.saveToken(token);
     return error ? 'write-failed' : 'registered';
   } catch (_e) {

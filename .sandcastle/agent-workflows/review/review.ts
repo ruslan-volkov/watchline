@@ -3,29 +3,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Output, run } from '@ai-hero/sandcastle';
 import { noSandbox } from '@ai-hero/sandcastle/sandboxes/no-sandbox';
-import { claudeAgent, required, writeJson } from '../shared/common';
+import { AGENT_IDLE_TIMEOUT_SECONDS, claudeAgent, required, writeJson } from '../shared/common';
 import { commentableLines, renderVerdict, reviewRequest, splitComments } from './review-output';
 import { reviewSchema } from './review-schema';
 
-// The agent step of agent-review.yml. The workflow has checked the pull
-// request out at its head, on its branch, and saved the ticket it closes to
-// /tmp/review-spec.md. The agent reviews the diff against `origin/$BASE_REF`
-// with the repo's code-review skill, fixes what it can as commits on that
-// branch (through the lefthook pre-commit hook), and ends with one <review>
-// block. It holds no GitHub token: the workflow pushes and posts.
-//
-// This script then writes what the workflow's later steps read:
-//   /tmp/review-verdict.md            the verdict comment, `## Standards:` first
-//   $OUTPUT_DIR/review-comments.json  the inline review, every comment on a
-//                                     line the final diff touches
-//
-// No branch strategy is given, so `noSandbox()` uses `head`: the agent works in
-// the checkout itself, on the pull request's branch.
-
 const MAX_RETRIES = 2;
-// The code-review skill runs two sub-agents, and a fix runs Jest or pgTAP;
-// either can stay quiet for a while.
-const IDLE_TIMEOUT_SECONDS = 20 * 60;
 const VERDICT_PATH = '/tmp/review-verdict.md';
 
 const baseRef = required('BASE_REF');
@@ -41,7 +23,7 @@ const result = await run({
   logging: { type: 'stdout' },
   promptFile: path.join(import.meta.dirname, 'prompt.md'),
   promptArgs: { BASE_REF: baseRef, PR_NUMBER: prNumber },
-  idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
+  idleTimeoutSeconds: AGENT_IDLE_TIMEOUT_SECONDS,
   output: Output.object({ tag: 'review', schema: reviewSchema, maxRetries: MAX_RETRIES }),
 });
 

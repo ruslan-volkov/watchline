@@ -12,7 +12,6 @@ interface Props {
   onAction?: () => void;
 }
 
-/** icon → contextual title → value sentence → action button. */
 export function EmptyState({ icon, title, message, actionLabel, onAction }: Props) {
   const { colors } = useTheme();
   return (

@@ -9,61 +9,41 @@ import { deleteAccount } from './api';
 
 export type Profile = Tables<'profiles'>;
 
-/** Who is signed in, as the app knows it. */
 export interface AuthState {
   session: Session | null;
   profile: Profile | null;
-  /** Why the profile could not be read, after its retries; null when nothing failed. */
   profileError: Error | null;
-  /** True until the first session and profile read settles. */
   initializing: boolean;
-  /** The signed-in User as the data hooks need it, or null when signed out. */
   user: SignedInUser | null;
 }
 
-/** What the app hands the auth session: its client and query cache, and its platform pieces. */
 export interface AuthOptions {
   client: Client;
   queryClient: QueryClient;
-  /** Drops the copy of the query cache the app keeps on disk, if it keeps one. */
   dropPersistedCache?: () => unknown;
-  /** The device's or browser's IANA time zone. */
   timeZone: () => string | undefined;
   track: Track;
-  /** How long to wait before reading a failed profile again. */
   profileRetryDelayMs?: number;
 }
 
 export interface AuthSession {
-  /** Starts following the client's auth changes; returns the function that stops it. */
   start(): () => void;
   getState(): AuthState;
   subscribe(listener: () => void): () => void;
-  /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails.
-   *  A Username shows only once the database holds it (docs/adr/0016). */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
-  /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile(): Promise<void>;
   signOut(): Promise<void>;
-  /** Erases the account for good, then signs out, which empties the query cache. */
   deleteAccount(): Promise<void>;
 }
 
-/** How many times a failed profile read is tried again before the failure shows. */
 const PROFILE_READ_RETRIES = 2;
 
-/** Not yet known: the first session read decides it without counting as a change of user. */
 const UNKNOWN = Symbol('unknown user');
 
 function userOf(session: Session | null, profile: Profile | null): SignedInUser | null {
   return session ? { userId: session.user.id, timeZone: profile?.timezone ?? null } : null;
 }
 
-/**
- * The signed-in session and profile of `client`, kept outside React so both apps' providers
- * share it. A change of user empties the query cache, so one account's lists never show in
- * another's.
- */
 export function createAuthSession({
   client,
   queryClient,
@@ -91,11 +71,6 @@ export function createAuthSession({
     for (const listener of listeners) listener();
   }
 
-  /**
-   * Empties the query cache when the session belongs to someone other than before. Not when
-   * someone with no session becomes a Guest (ADR 0007): the cache holds only what anyone may
-   * read, and the Track that created the Guest is still settling in it.
-   */
   function follow(session: Session | null) {
     const userId = session?.user.id ?? null;
     const becameGuest = currentUserId === null && isGuest(session);
@@ -119,7 +94,6 @@ export function createAuthSession({
     }
   }
 
-  /** Reads `userId`'s profile into the state, joining a read of it already under way. */
   function fetchProfile(userId: string): Promise<void> {
     if (reading?.userId === userId) return reading.done;
     const done = loadProfile(userId).finally(() => {

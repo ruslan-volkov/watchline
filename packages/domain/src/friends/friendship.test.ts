@@ -5,7 +5,6 @@ const THEM = 'them-id';
 const myProfile = { id: ME, username: 'me', avatar_url: null };
 const theirProfile = { id: THEM, username: 'them', avatar_url: null };
 
-// A friendship row goes from `user_id` (who asked) to `friend_id` (who was asked).
 const iAsked = { user_id: ME, friend_id: THEM, requester: myProfile, addressee: theirProfile };
 const theyAsked = { user_id: THEM, friend_id: ME, requester: theirProfile, addressee: myProfile };
 

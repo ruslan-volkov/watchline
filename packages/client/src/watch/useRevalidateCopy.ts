@@ -11,13 +11,6 @@ import type {
 import { isFresh } from '../../../../supabase/functions/sync-media/freshness';
 import type { MediaCopy } from '@watchline/domain';
 
-/**
- * Stale-while-revalidate for one Media's copy, once per Media per mount. When the stored
- * copy (`copy`: undefined while it is being read, null when there is none) is missing or
- * more than COPY_MAX_AGE_HOURS old at `now`, it asks sync-media to refresh it in the
- * background (refreshCopy), and has the new copy read once it lands. Returns why the last refresh
- * failed, if it did; the stored copy stays on screen.
- */
 export function useRevalidateCopy(
   ref: CatalogueRef,
   copy: MediaCopy | null | undefined,
@@ -32,7 +25,6 @@ export function useRevalidateCopy(
   const loaded = copy !== undefined;
   const syncedAt = copy?.syncedAt ?? null;
   const hadCopy = copy != null;
-  // Kept in a ref, so a new clock each render doesn't run the effect again.
   const clock = useRef(now);
   clock.current = now;
 

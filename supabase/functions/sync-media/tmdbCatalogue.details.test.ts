@@ -3,7 +3,6 @@ import { tmdbCatalogue } from './tmdbCatalogue';
 
 const series = { mediaType: 'tv', tmdbId: 1 } as const;
 
-/** TMDB answering `body` to every request, keeping the URLs it was asked. */
 function answering(body: unknown, status = 200) {
   const urls: URL[] = [];
   const fetch = (async (url: string) => {
@@ -121,7 +120,6 @@ describe('Media details from TMDB', () => {
     });
   });
 
-  /** TMDB answering each path from `bodies`, and 404 to any other, keeping the URLs asked. */
   function routing(bodies: Record<string, unknown>) {
     const urls: URL[] = [];
     const fetch = (async (url: string) => {

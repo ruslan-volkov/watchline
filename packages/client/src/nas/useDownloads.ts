@@ -19,31 +19,20 @@ import {
 
 export type DownloadScope = { type: 'movie' } | SeriesScope;
 
-/** The Quality Profile the user picked for one Download Request. */
 export type ProfileChoice =
   | { kind: 'profile'; id: number }
   | { kind: 'default' }
   | { kind: 'cancel' };
 
-/** The screen's Quality Profile choice for one Download Request, among what the NAS offers. */
 export type ChooseProfile = (choice: {
   profiles: QualityProfile[];
   defaultId: number | null;
 }) => Promise<ProfileChoice>;
 
-/** What a Download Request that went through gives the screen: what the NAS did with it,
- *  or nothing when the user backed out of the Quality Profile choice. */
 export type DownloadOutcome = { kind: 'requested'; result: RequestResult } | { kind: 'cancelled' };
 
-/** How often a title still in flight is re-read, while its screen is open. */
-const POLL_MS = 10_000;
+const IN_FLIGHT_POLL_MS = 10_000;
 
-/**
- * Download requests and states for one title, against Radarr (movies) or Sonarr
- * (series), with the NAS settings the app keeps on the device. `enabled` is false
- * when that service is not configured, in which case nothing is fetched and the
- * screen offers no download.
- */
 export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasConfig) {
   const qc = useQueryClient();
   const track = useAnalytics();
@@ -55,7 +44,6 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
   const serviceConfig = config[service];
   const enabled = !!serviceConfig;
 
-  // Sonarr knows shows by TVDB id, which TMDB maps for us.
   const tvdb = useQuery({
     queryKey: mediaKeys.tvdbId(tmdbId),
     queryFn: () => catalogue.getTvdbId(tmdbId),
@@ -75,7 +63,7 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
     enabled: enabled && isMovie,
     retry: false,
     staleTime: 5_000,
-    refetchInterval: (query) => (isInFlight(query.state.data) ? POLL_MS : false),
+    refetchInterval: (query) => (isInFlight(query.state.data) ? IN_FLIGHT_POLL_MS : false),
   });
   const seriesStates = useQuery({
     queryKey: nasKeys.series(tvdbId),
@@ -88,14 +76,12 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
     retry: false,
     staleTime: 5_000,
     refetchInterval: (query) =>
-      Object.values(query.state.data ?? {}).some(isInFlight) ? POLL_MS : false,
+      Object.values(query.state.data ?? {}).some(isInFlight) ? IN_FLIGHT_POLL_MS : false,
   });
 
-  /** State of the movie, or of any group of episodes. */
   const stateOf = (episodes?: { seasonNumber: number; episodeNumber: number }[]): DownloadState =>
     isMovie ? (movieState.data ?? NONE) : stateOfEpisodes(seriesStates.data, episodes ?? []);
 
-  /** The whole series' state, for the series-level row. */
   const seriesState = (): DownloadState =>
     stateOfEpisodes(
       seriesStates.data,
@@ -107,8 +93,6 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
         }),
     );
 
-  /** The Quality Profile `chooseProfile` picks among the NAS's, `undefined` for the
-   *  default one, or null when the user backed out. */
   const profileFrom = async (
     config: NonNullable<typeof serviceConfig>,
     chooseProfile: ChooseProfile,
@@ -124,10 +108,6 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
     return choice.kind === 'profile' ? choice.id : undefined;
   };
 
-  /**
-   * Asks the NAS for the title, with the default Quality Profile unless `chooseProfile`
-   * picks another. Rejects with a DownloadError, saying why, when it did not go through.
-   */
   const request = async (
     scope: DownloadScope,
     chooseProfile?: ChooseProfile,
@@ -148,7 +128,6 @@ export function useDownloads(tmdbId: number, mediaType: MediaType, config: NasCo
       if (scope.type === 'movie') {
         result = await requestMovie(serviceConfig, tmdbId, profileId);
       } else {
-        // Usually cached by now; a show TMDB cannot map to TVDB cannot be fetched.
         const id = tvdbId ?? (await catalogue.getTvdbId(tmdbId));
         if (id === null) {
           throw new DownloadError('request', service, { kind: 'no-tvdb-id' });

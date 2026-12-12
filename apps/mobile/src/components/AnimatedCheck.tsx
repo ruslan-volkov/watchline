@@ -14,12 +14,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { successHaptic } from '@/lib/haptics';
 
 interface Props {
-  /** Called when tapped (after the yellow fill starts). When it returns a promise that
-   *  rejects, the check un-fills: the Mark was refused. */
   onMark: CheckMark;
   accessibilityLabel: string;
-  /** The Mark makes a numbered Season fully Marked: the check throws the Season confetti
-   *  instead of the spray. Read on tap. */
   completesSeason?: boolean;
 }
 
@@ -53,8 +49,6 @@ export function AnimatedCheck({ onMark, accessibilityLabel, completesSeason }: P
   };
 
   return (
-    // The bounce wraps the check, which clips only its own fill: the spray is drawn above the
-    // whole app.
     <Animated.View style={bounceStyle}>
       <Pressable
         ref={anchorRef}

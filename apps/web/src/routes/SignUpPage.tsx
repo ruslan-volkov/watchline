@@ -9,9 +9,6 @@ import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
 import { client } from '../lib/supabase';
 
-/** Creating an account with email and password. A Guest keeps their account and its list
- *  (ADR 0007), and stays a Guest until they open the confirmation link in this browser. An
- *  email that already has an account is offered sign-in, which leaves the trial behind. */
 export function SignUpPage() {
   const { t } = useTranslation();
   const { session } = useAuth();
@@ -34,7 +31,6 @@ export function SignUpPage() {
         confirmationUrl: confirmationUrl(window.location.origin),
       });
       track('signed_up', { method: 'email' });
-      // Otherwise the auth listener and the guard move the new User on.
       if (needsConfirmation) setSent(true);
     } catch (failure) {
       setError(signUpErrorKey(failure));

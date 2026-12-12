@@ -1,4 +1,3 @@
-// A project of the root jest.config.js: run tests from the repo root.
 module.exports = {
   displayName: 'mobile',
   preset: 'jest-expo',

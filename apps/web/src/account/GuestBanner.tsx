@@ -5,10 +5,6 @@ import { useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
 
-/**
- * The discreet invitation a Guest sees once their first Track has made them one: create an
- * account to keep their list. Their trial lives in this browser only (ADR 0007).
- */
 export function GuestBanner() {
   const { t } = useTranslation();
   const { session } = useAuth();

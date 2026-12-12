@@ -1,10 +1,3 @@
-// The Catalogue adapter for TMDB. Pure apart from the injected fetch, so Jest runs it
-// against recorded responses (see catalogue.contract.test.ts). A snapshot's every path is
-// asked in French and in English (docs/adr/0012); what doesn't depend on the Language
-// (images, dates, the Run, which Seasons and Episodes exist) is read from the French answer.
-// Media Search and Trending (CatalogueSearch) are read the same way. Media details
-// (CatalogueDetails) are asked in the reader's Language only, the Media's other texts read
-// from TMDB's translations.
 import {
   type Catalogue,
   CatalogueError,
@@ -48,11 +41,9 @@ interface TmdbMedia {
   release_date?: string;
   first_air_date?: string;
   status?: string;
-  /** A Series' Seasons, without their Episodes; Season 0 holds the Specials. */
   seasons?: TmdbSeasonSummary[];
   last_episode_to_air?: TmdbEpisode | null;
   next_episode_to_air?: TmdbEpisode | null;
-  /** Asked for with `append_to_response=translations`: the texts in every language. */
   translations?: { translations?: TmdbTranslation[] };
 }
 
@@ -60,7 +51,6 @@ interface TmdbSeasonSummary {
   season_number: number;
   name?: string;
   episode_count?: number;
-  /** When its first Episode airs. */
   air_date?: string | null;
 }
 
@@ -77,7 +67,6 @@ interface TmdbTranslation {
   data?: Pick<TmdbMedia, 'title' | 'name' | 'overview'>;
 }
 
-/** One result of /search/multi or /trending/all/week, where people come too. */
 type TmdbListItem = TmdbMedia & { id: number; media_type?: string };
 
 interface TmdbList {
@@ -89,7 +78,6 @@ interface TmdbSeason {
   episodes?: { episode_number: number; name?: string; air_date?: string | null }[];
 }
 
-/** What TMDB is asked in for each Language. */
 const LOCALES: Record<Language, string> = { fr: 'fr-FR', en: 'en-US' };
 
 const image = (base: string, path: string | null | undefined) => (path ? `${base}${path}` : null);
@@ -97,17 +85,12 @@ const image = (base: string, path: string | null | undefined) => (path ? `${base
 /** TMDB sends "" for a text it has no translation for. */
 const text = (value: string | undefined): string | null => value || null;
 
-/** A text read in `language` only: unknown in the other. */
 const readIn = (language: Language, value: string | undefined): InEachLanguage => ({
   fr: null,
   en: null,
   [language]: text(value),
 });
 
-/**
- * A Media's texts in both Languages from `texts`, and what doesn't depend on the Language
- * from `media`; null when TMDB gave it no title at all.
- */
 function summaryOf(
   ref: CatalogueRef,
   media: TmdbMedia,
@@ -118,7 +101,6 @@ function summaryOf(
     fr: text(movie ? texts.fr.title : texts.fr.name),
     en: text(movie ? texts.en.title : texts.en.name),
   };
-  // A Media always has a title: the original one, or failing that a translated one.
   const originalTitle =
     text(movie ? media.original_title : media.original_name) ?? inLanguage('fr', title, null);
   if (!originalTitle) return null;
@@ -129,19 +111,16 @@ function summaryOf(
     overview: { fr: text(texts.fr.overview), en: text(texts.en.overview) },
     posterPath: image(POSTER, media.poster_path),
     backdropPath: image(BACKDROP, media.backdrop_path),
-    // TMDB sends "" for a date it doesn't have yet.
     releaseDate: (movie ? media.release_date : media.first_air_date) || null,
   };
 }
 
-/** A Media's texts in `language` from its translations, in the locale asked for if any. */
 function translated(media: TmdbMedia, language: Language): TmdbMedia {
   const [code, region] = LOCALES[language].split('-');
   const ours = (media.translations?.translations ?? []).filter((t) => t.iso_639_1 === code);
   return { ...(ours.find((t) => t.iso_3166_1 === region) ?? ours[0])?.data };
 }
 
-/** An Episode TMDB names in a Series' answer, read in `language`; none for a Special. */
 function episodeRef(
   episode: TmdbEpisode | null | undefined,
   language: Language,
@@ -184,15 +163,9 @@ export function tmdbCatalogue(deps: {
     }
   }
 
-  /** The same path in French and in English. */
   const inBoth = <T>(path: string, params?: Record<string, string>) =>
     Promise.all([get<T>(path, 'fr', params), get<T>(path, 'en', params)]);
 
-  /**
-   * A list of Media (Search, Trending) in both Languages. Which Media, and in what order,
-   * comes from the French list; the English one only adds its texts. Any failure, even a
-   * 404, is `unavailable`: a list has no Media to be missing.
-   */
   async function list(path: string, params?: Record<string, string>) {
     let fr: TmdbList;
     let en: TmdbList;
@@ -216,12 +189,6 @@ export function tmdbCatalogue(deps: {
     });
   }
 
-  /**
-   * One Season with its Episodes, in both Languages. Any failure, even a 404, fails the
-   * whole fetch: the Series exists, and a partial snapshot would shrink the copy. Which
-   * Episodes there are and when they air comes from the French answer; the English one only
-   * names them.
-   */
   async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot> {
     const path = `/tv/${tmdbId}/season/${seasonNumber}`;
     let fr: TmdbSeason;
@@ -248,7 +215,6 @@ export function tmdbCatalogue(deps: {
     };
   }
 
-  /** An Episode of a Season read in `language`, the first `pick` chooses; null for none. */
   async function episodeOf(
     tmdbId: number,
     season: TmdbSeasonSummary | undefined,
@@ -319,10 +285,6 @@ export function tmdbCatalogue(deps: {
       };
     },
 
-    /**
-     * One call in `language`, the other Language's texts appended as translations, and one
-     * Season more for each of the last and next Episodes TMDB gives as a Special.
-     */
     async details(ref: CatalogueRef, language: Language): Promise<MediaDetailsSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
       const media = await get<TmdbMedia>(path, language, { append_to_response: 'translations' });

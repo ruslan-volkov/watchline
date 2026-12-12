@@ -1,16 +1,5 @@
 import { standardSchema } from '../shared/standard-schema';
 
-// The address agent's answer: one entry per thread it was given.
-//
-// address.ts turns it into the replies agent-address-comments.yml posts, the
-// threads it resolves, and the decisions it adds to the ticket.
-
-/**
- * `done`: the reply's decision is carried out, with commits or because no
- * change was needed. The workflow resolves the thread.
- * `open`: the agent needs the person again, to answer a question or to settle
- * a conflict with a documented rule or the ticket. The thread stays open.
- */
 export const OUTCOMES = ['done', 'open'] as const;
 
 export type Outcome = (typeof OUTCOMES)[number];
@@ -18,11 +7,8 @@ export type Outcome = (typeof OUTCOMES)[number];
 export interface AddressedThread {
   id: string;
   outcome: Outcome;
-  /** Markdown, posted as the agent's reply in the thread. */
   reply: string;
-  /** The SHAs of the commits that carried the decision out. */
   commits: string[];
-  /** A product decision to record on the ticket, one sentence. Only on `done`. */
   decision: string | null;
 }
 
@@ -64,10 +50,6 @@ const parseThread = (value: unknown, index: number): AddressedThread => {
   };
 };
 
-/**
- * Parses the agent's answer for the threads it was given, throwing a message
- * the agent can act on when it is wrong: every thread answered, once.
- */
 export const parseAddressed =
   (ids: string[]) =>
   (value: unknown): AddressedThread[] => {

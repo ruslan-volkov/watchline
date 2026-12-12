@@ -41,20 +41,13 @@ const SPLASH_DARK = '#17140C';
 // Otherwise it hides as soon as JS mounts and the app shows a bare white screen
 // with a spinner while the session loads. Called at module scope, not in a hook:
 // by the time a component runs, the splash may already be gone.
-SplashScreen.preventAutoHideAsync().catch(() => {
-  // Already hidden — nothing left to hold.
-});
+SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
-/** The app's one Supabase client (ADR 0006). */
 const client = createClient({ storage: AsyncStorage, ...supabaseConfig });
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-  // Screens fire mutations without their own error handling, so a failed write
-  // (rejected insert, network drop) would otherwise vanish silently. A refusal by the
-  // database's rules (EntryError), and any failure of a mutation whose caller reports it
-  // (a Track, a Status change), is explained by the screen that asked: one alert, not two.
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
       if (!raisesGlobalAlert(error, mutation.meta)) return;
@@ -64,15 +57,10 @@ const queryClient = new QueryClient({
   }),
 });
 
-/** The device's time zone, which the profile keeps in step for the Daily Digest. */
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Drops the disk copy of the query cache, or the previous account's lists would be restored
- *  on the next launch. */
 const dropPersistedCache = () => queryPersister.removeClient();
 
-/** Hands the data hooks this app's Supabase client, its Catalogue, its analytics and the
- *  signed-in user, from the auth context. */
 function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   return (
@@ -88,7 +76,6 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sends people where the navigation guard says, and returns its answer. */
 function useProtectedRoute(): Destination {
   const { session, profile, profileError, initializing } = useAuth();
   const segments = useSegments() as string[];
@@ -117,7 +104,6 @@ function RootNavigator() {
 
   useNotificationRouting(!gating && !!profile?.username);
 
-  // Reveal the app only once there's something real to show.
   useEffect(() => {
     if (!gating) SplashScreen.hide();
   }, [gating]);

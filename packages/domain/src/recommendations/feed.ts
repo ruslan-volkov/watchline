@@ -20,11 +20,8 @@ export type FeedFilter = 'all' | Direction;
 export interface RecommendationItem {
   rec: RecommendationWithDetails;
   direction: Direction;
-  /** The friend on the other end. */
   other: PublicProfile | null;
-  /** Received and not looked at yet. */
   unseen: boolean;
-  /** The title is already in the current user's list. */
   inMyList: boolean;
 }
 
@@ -32,7 +29,6 @@ function lastActivity(rec: RecommendationWithDetails): string {
   return rec.last_nudged_at ?? rec.created_at;
 }
 
-/** Sent and received in one list, latest activity first, minus "Pas pour moi". */
 export function buildFeed(
   rows: RecommendationWithDetails[],
   me: string | undefined,
@@ -57,7 +53,6 @@ export function filterFeed(items: RecommendationItem[], filter: FeedFilter): Rec
   return filter === 'all' ? items : items.filter((i) => i.direction === filter);
 }
 
-/** Friends this title was already sent to: going back to them is a nudge. */
 export function alreadyRecommendedTo(
   items: RecommendationItem[],
   summary: Pick<MediaSummary, 'tmdbId' | 'mediaType'>,

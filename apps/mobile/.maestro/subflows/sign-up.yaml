@@ -1,7 +1,4 @@
 appId: com.rvolkov.watchline.dev
-# Fresh account through the UI, ending on the search screen onboarding opens.
-# Expects USERNAME; leaves the new account's e-mail in ${output.email} and its Username,
-# USERNAME with a per-run suffix since a Username is unique (0053), in ${output.username}.
 ---
 - evalScript: ${output.email = 'maestro+' + Date.now() + '@test.local'}
 - evalScript: ${output.username = USERNAME + (Date.now() % 1000000)}
@@ -9,7 +6,6 @@ appId: com.rvolkov.watchline.dev
     clearState: true
     clearKeychain: true
 
-# Sign-in is the signed-out landing screen; the sign-up form hangs off it.
 - tapOn: Créer un compte
 - tapOn:
     id: sign-up-email
@@ -33,5 +29,4 @@ appId: com.rvolkov.watchline.dev
 - assertVisible: Bienvenue, ${output.username}.*
 - tapOn: Ajouter un titre
 
-# Onboarding opens the search screen on top of the tabs.
 - assertVisible: Tendances cette semaine

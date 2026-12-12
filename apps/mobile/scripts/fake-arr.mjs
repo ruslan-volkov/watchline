@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// A stand-in for Radarr (7878) and Sonarr (8989), just faithful enough for the
-// NAS screens: the same endpoints, in memory, with downloads that finish by
-// themselves. Used by the Maestro flow (see .maestro/nas-download.yaml) and handy
-// for trying the app without a NAS:   node scripts/fake-arr.mjs
-// API key: test-key.
 import http from 'node:http';
 
 const API_KEY = 'test-key';
@@ -11,21 +6,19 @@ const PROFILES = [
   { id: 1, name: 'HD-1080p MULTi' },
   { id: 2, name: 'UHD-4K' },
 ];
-// Season 0 is a special; Sonarr loads episodes a moment after a series is added.
 const SEASONS = [0, 1, 2, 3];
 const EPISODES_PER_SEASON = 12;
 const EPISODES_DELAY_MS = 2_000;
 const TICK_MS = 700;
 const STEP = 0.34;
 
-const movies = new Map(); // tmdbId -> movie
-const series = new Map(); // tvdbId -> series
-const episodes = []; // all episodes of all series
+const moviesByTmdbId = new Map();
+const seriesByTvdbId = new Map();
+const episodes = [];
 let nextId = 1;
 
-// Each tick moves everything queued along; at 100 % the file "arrives".
 setInterval(() => {
-  for (const item of [...movies.values(), ...episodes]) {
+  for (const item of [...moviesByTmdbId.values(), ...episodes]) {
     if (item.progress === null) continue;
     item.progress += STEP;
     if (item.progress >= 1) {
@@ -57,7 +50,7 @@ const radarr = async ({ method, path, query, body }) => {
   if (path === '/system/status') return { appName: 'Radarr', version: '5.0.0-fake' };
   if (path === '/rootfolder') return [{ id: 1, path: '/data/media/movies' }];
   if (path === '/movie' && method === 'GET') {
-    const movie = movies.get(Number(query.get('tmdbId')));
+    const movie = moviesByTmdbId.get(Number(query.get('tmdbId')));
     return movie ? [movie] : [];
   }
   if (path === '/movie/lookup') {
@@ -71,12 +64,12 @@ const radarr = async ({ method, path, query, body }) => {
       hasFile: false,
       progress: body.addOptions?.searchForMovie ? 0 : null,
     };
-    movies.set(movie.tmdbId, movie);
+    moviesByTmdbId.set(movie.tmdbId, movie);
     return movie;
   }
   if (path === '/movie/editor') {
     for (const id of body.movieIds) {
-      const movie = [...movies.values()].find((m) => m.id === id);
+      const movie = [...moviesByTmdbId.values()].find((m) => m.id === id);
       if (movie)
         Object.assign(movie, {
           monitored: body.monitored,
@@ -87,13 +80,13 @@ const radarr = async ({ method, path, query, body }) => {
   }
   if (path === '/command' && body.name === 'MoviesSearch') {
     for (const id of body.movieIds) {
-      const movie = [...movies.values()].find((m) => m.id === id);
+      const movie = [...moviesByTmdbId.values()].find((m) => m.id === id);
       if (movie && !movie.hasFile) movie.progress = 0;
     }
     return {};
   }
   if (path === '/queue/details') {
-    const movie = [...movies.values()].find((m) => m.id === Number(query.get('movieId')));
+    const movie = [...moviesByTmdbId.values()].find((m) => m.id === Number(query.get('movieId')));
     return movie && movie.progress !== null ? [queueItem(movie)] : [];
   }
   return null;
@@ -103,7 +96,7 @@ const sonarr = async ({ method, path, query, body }) => {
   if (path === '/system/status') return { appName: 'Sonarr', version: '4.0.0-fake' };
   if (path === '/rootfolder') return [{ id: 1, path: '/data/media/tv' }];
   if (path === '/series' && method === 'GET') {
-    const found = series.get(Number(query.get('tvdbId')));
+    const found = seriesByTvdbId.get(Number(query.get('tvdbId')));
     return found ? [found] : [];
   }
   if (path === '/series/lookup') {
@@ -112,7 +105,7 @@ const sonarr = async ({ method, path, query, body }) => {
   }
   if (path === '/series' && method === 'POST') {
     const created = { ...body, id: nextId++ };
-    series.set(created.tvdbId, created);
+    seriesByTvdbId.set(created.tvdbId, created);
     setTimeout(() => {
       for (const seasonNumber of SEASONS) {
         for (
@@ -185,7 +178,6 @@ function serve(name, port, handler) {
     .listen(port, () => console.log(`fake ${name} on :${port} (API key ${API_KEY})`));
 }
 
-// Both services answer /qualityprofile the same way.
 const withProfiles = (handler) => (call) =>
   call.path === '/qualityprofile' ? PROFILES : handler(call);
 

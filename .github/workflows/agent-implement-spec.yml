@@ -329,7 +329,6 @@ jobs:
 
       - name: Install dependencies
         if: steps.spec.outputs.skip == 'false'
-        # Same flag as ci.yml: the Expo dependency tree needs it.
         run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
@@ -341,8 +340,6 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
-        # tickets.json, shaped and validated by
-        # .sandcastle/agent-workflows/decompose/tickets-schema.ts.
         run: npx tsx .sandcastle/agent-workflows/decompose/decompose.ts
 
       - name: Hand the tickets to the publish job
@@ -477,7 +474,6 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # Same flag as ci.yml: the Expo dependency tree needs it.
         run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code

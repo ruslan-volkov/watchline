@@ -1,9 +1,3 @@
--- Setting a Status by hand and adding a Media: set_status and track_media move the Status
--- in one transaction (GLOSSARY.md: Status, Completed, Mark), and update_entry can no longer
--- change it. Tests act as a signed-in user, seed the copy through apply_media_snapshot as
--- production does, and set the clock through `app.now`. Completed again and Dropped are
--- tested in set_status_completed_again.test.sql and set_status_dropped.test.sql.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(39);
 
@@ -16,12 +10,6 @@ update public.profiles set timezone = 'Europe/Paris'
 update public.profiles set timezone = 'America/Los_Angeles'
   where id = '00000000-0000-0000-0000-00000000000b';
 
--- ============ The Catalogue copy ============
--- Les Veilleurs: Running. A Special, three Episodes (the third airing 2 December) and an
--- undated Season 2: never every Episode Aired.
--- Bureau 14: Ended. A Special and two Episodes, all Aired.
--- Signal: Unreleased, the copy lists no Episode yet.
--- Comète: a Movie.
 set local role service_role;
 create temporary table veilleurs on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -61,11 +49,9 @@ create temporary table comete on commit drop as
 reset role;
 grant select on veilleurs, bureau, signal, comete to authenticated;
 
--- A Series row from before the copy existed: never synced.
 insert into public.media (id, tmdb_id, media_type, title, synced_at) values
   ('00000000-0000-0000-0000-0000000000f1', 999001, 'tv', 'Ancienne série', null);
 
--- The error a statement raises, as `message: detail`, or null when it succeeds.
 create function pg_temp.error_of(sql text) returns text language plpgsql as $$
 declare v_message text; v_detail text;
 begin
@@ -77,24 +63,21 @@ exception when others then
 end;
 $$;
 
--- The Marks in a result, as 'S1E2' labels in order.
 create function pg_temp.marks_of(r jsonb) returns text[] language sql as $$
   select coalesce(array_agg(format('S%sE%s', m->>'season_number', m->>'episode_number')
            order by (m->>'season_number')::int, (m->>'episode_number')::int), '{}')
     from jsonb_array_elements(r->'marks') m;
 $$;
 
--- An entry's Status and dates, as one comparable text.
 create function pg_temp.entry_of(r jsonb) returns text language sql as $$
   select format('%s started=%s finished=%s',
     r->'entry'->>'status', r->'entry'->>'started_at', r->'entry'->>'finished_at');
 $$;
 
-select set_config('app.now', '2026-12-01 23:30:00+00', true); -- 2 Dec in Paris, 1 Dec in LA
+select set_config('app.now', '2026-12-01 23:30:00+00', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 
--- ============ set_status tracks an untracked Media ============
 create temporary table to_watching on commit drop as
   select public.set_status((select id from veilleurs), 'watching') as r;
 select is((select pg_temp.entry_of(r) || ' previous=' || coalesce(r->>'previous_status', 'null')
@@ -108,7 +91,6 @@ select is(
   'plan_to_watch started= finished= previous=null',
   'Plan to Watch on an untracked Movie tracks it with no dates');
 
--- ============ Every transition between the Statuses ============
 -- Plan to Watch → Watching: started today. The clock then moves on, so a date that is
 -- kept is told apart from one written again.
 select is(
@@ -159,8 +141,6 @@ select is(
     where media_id = (select id from comete)),
   'plan_to_watch 2026-12-02', 'the user reads the entry as set_status left it');
 
--- ============ Completed by hand Marks the rest of a Series ============
--- Alice has Marked S1E1 of Bureau 14 on 1 December.
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 select public.mark_episodes((select id from bureau), '[{"season_number": 1, "episode_number": 1}]');
 select set_config('app.now', '2026-12-05 12:00:00+00', true);
@@ -181,13 +161,11 @@ select is(
      ->'entry'->>'status'),
   'completed', 'the next Mark leaves the Series Completed');
 
--- Undone and redone: Completed → Watching keeps the Marks.
 select is(
   (select pg_temp.marks_of(r) || array[r->'entry'->>'status']
      from (select public.set_status((select id from bureau), 'watching') as r) x),
   array['S1E1', 'S1E2', 'watching'], 'leaving Completed by hand keeps the Marks');
 
--- An untracked Series straight to Completed.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 create temporary table bob_bureau on commit drop as
   select public.set_status((select id from bureau), 'completed') as r;
@@ -197,9 +175,6 @@ select is(
   'Completed on an untracked Series tracks it and Marks every numbered Episode');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
--- ============ Completed by hand needs every Episode Aired ============
--- 2 December 03:00 UTC: already 2 December in Paris (S1E3 has Aired), still 1 December in
--- Los Angeles. S2E1 has no Air Date, so it hasn't Aired anywhere.
 select set_config('app.now', '2026-12-02 03:00:00+00', true);
 select is(
   pg_temp.error_of($$ select public.set_status((select id from veilleurs), 'completed') $$),
@@ -222,7 +197,6 @@ select is(
   pg_temp.error_of($$ select public.set_status((select id from signal), 'completed') $$),
   'not_all_aired: []', 'a Series whose copy lists no Episode cannot be Completed');
 
--- ============ not_synced ============
 select is(
   pg_temp.error_of($$ select public.set_status('00000000-0000-0000-0000-0000000000f1', 'completed') $$),
   'not_synced', 'Completed on a Series that was never synced fails with not_synced');
@@ -234,8 +208,6 @@ select is(
   pg_temp.error_of($$ select public.set_status('00000000-0000-0000-0000-0000000000ff', 'watching') $$),
   'not_synced', 'a Media with no row at all fails with not_synced');
 
--- ============ Adding a Media ============
--- track_media creates the entry with the chosen Status, and leaves a tracked one alone.
 select set_config('app.now', '2026-12-05 12:00:00+00', true);
 select is(
   (select pg_temp.entry_of(r) || ' previous=' || coalesce(r->>'previous_status', 'null')
@@ -262,7 +234,6 @@ select is(
   ' plan_to_watch', 'adding a tracked Movie as Completed leaves it as it was');
 reset role;
 
--- An untracked Series added as Completed: Marks every Episode, or not_all_aired.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 select is(
@@ -271,7 +242,6 @@ select is(
   'adding an untracked Series as Completed needs every Episode Aired');
 reset role;
 
--- ============ Only signed-in users, each on their own entry ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok($$ select public.set_status((select id from comete), 'watching') $$,
@@ -286,7 +256,6 @@ select is(
   'alice@test.local=watching bob@test.local=completed',
   'each user''s set_status moved only their own entry');
 
--- ============ update_entry no longer changes a Status ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 create temporary table comete_entry on commit drop as

@@ -30,7 +30,6 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: 'az', label: 'A-Z' },
 ];
 
-/** The two lists the Library keeps: what the user finished, and what they Dropped. */
 type Shelf = Extract<WatchStatus, 'completed' | 'dropped'>;
 const SHELVES: { key: Shelf; label: string }[] = [
   { key: 'completed', label: 'Vus' },

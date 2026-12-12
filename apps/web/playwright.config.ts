@@ -5,11 +5,6 @@ import { localStack } from './e2e/localStack';
 const PORT = 4173;
 const { apiUrl, anonKey } = localStack();
 
-/**
- * The web's Playwright journeys, in Chromium at a desktop's width and a phone's, against
- * the local Supabase stack with its Edge Functions on their fixtures (scripts/e2e-web.sh).
- * It runs the built app, as Vercel serves it.
- */
 export default defineConfig({
   testDir: './e2e',
   testMatch: '*.e2e.ts',

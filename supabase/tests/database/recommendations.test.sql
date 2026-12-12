@@ -1,10 +1,6 @@
--- Who can read and change a recommendation.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(17);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- alice <-> bob: accepted friends. dave: stranger.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local'),
@@ -16,7 +12,6 @@ insert into public.friendships (user_id, friend_id, status) values
 insert into public.media (id, tmdb_id, media_type, title) values
   ('11111111-1111-1111-1111-111111111111', 1, 'tv', 'Test Show');
 
--- ============ The Edge Function's role writes the row ============
 set local role service_role;
 insert into public.recommendations (id, sender_id, recipient_id, media_id, message) values
   ('33333333-3333-3333-3333-333333333333', '00000000-0000-0000-0000-00000000000a',
@@ -38,7 +33,6 @@ select is((select recommendations_enabled from public.profiles
             where id = '00000000-0000-0000-0000-00000000000b'),
   true, 'recommendation pushes are on by default');
 
--- ============ alice, the sender ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -60,7 +54,6 @@ reset role;
 select is((select added_at from public.recommendations where id = '33333333-3333-3333-3333-333333333333'), null,
   'the sender cannot claim the recipient added the title');
 
--- ============ bob, the recipient ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -81,14 +74,12 @@ select isnt((select dismissed_at from public.recommendation_inbox
               where recommendation_id = '33333333-3333-3333-3333-333333333333'), null,
   'the recipient dismisses it');
 
--- ============ dave, a stranger ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.recommendations),
   0, 'a stranger sees no recommendation');
 reset role;
 
--- ============ unfriending ============
 delete from public.friendships where user_id = '00000000-0000-0000-0000-00000000000a';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
@@ -96,7 +87,6 @@ select is((select count(*)::int from public.recommendations),
   0, 'recommendations disappear once they are no longer friends');
 reset role;
 
--- ============ anonymous ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok($$ select * from public.recommendations $$, '42501', null,

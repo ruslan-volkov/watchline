@@ -1,13 +1,9 @@
--- A Series' Seasons and Episodes in the Catalogue copy: apply_media_snapshot replaces them
--- whole, a failed sync keeps them, and signed-in users only read them.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local');
 
--- ============ A snapshot stores every Season and Episode ============
 set local role service_role;
 
 create temporary table copains on commit drop as
@@ -47,7 +43,6 @@ select is(
     where media_id = (select id from copains) and season_number = 2 and episode_number = 2),
   null::date, 'an Episode with no Air Date is stored undated');
 
--- ============ A later snapshot replaces them whole ============
 set local role service_role;
 select is(
   (select id from public.apply_media_snapshot($json${
@@ -73,7 +68,6 @@ select is(
         row(1, 2, 'Épisode 2', date '2026-05-22')::text],
   'Episodes are replaced: changed ones updated, missing ones gone');
 
--- ============ A Movie has no Seasons ============
 set local role service_role;
 create temporary table comete on commit drop as
   select * from public.apply_media_snapshot(
@@ -83,7 +77,6 @@ reset role;
 select is((select count(*)::int from public.seasons where media_id = (select id from comete)),
   0, 'a Movie has no Seasons');
 
--- ============ A failed sync keeps them ============
 set local role service_role;
 select isnt(
   (select sync_error from public.record_media_sync_failure(200006, 'tv', 'Season 2 failed')),
@@ -93,7 +86,6 @@ select is(
   (select count(*)::int from public.episodes where media_id = (select id from copains)),
   2, 'a failed sync keeps the Episodes');
 
--- ============ A bad snapshot changes nothing ============
 set local role service_role;
 select throws_ok(
   $$ select public.apply_media_snapshot($json${
@@ -108,7 +100,6 @@ select is(
     where media_id = (select id from copains) and season_number = 1 and episode_number = 1),
   'La coloc', 'a refused snapshot leaves the previous copy whole');
 
--- ============ The sync's role writes only through the function ============
 set local role service_role;
 select throws_ok(
   $$ insert into public.seasons (media_id, season_number, name)
@@ -119,7 +110,6 @@ select throws_ok(
   '42501', null, 'the sync cannot write Episodes directly');
 reset role;
 
--- ============ Signed-in users read them and nothing more ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;

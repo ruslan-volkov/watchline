@@ -1,13 +1,6 @@
--- friends_watching (0050): the « Regarde … » line's read. At most one Watching entry per
--- accepted Friend, the latest by last_activity_at, and only what the read rules on
--- watch_entries already let the caller see. Run with `npm run test:db`.
 begin;
 select plan(11);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- bob is the caller. alice and erin are his accepted Friends; erin hides her Activity.
--- carol has a Friend Request pending with bob; dave is a stranger. gus is a Guest with an
--- accepted friendship to alice, so his refusal comes from the Guest rule alone.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false),
@@ -31,8 +24,6 @@ insert into public.media (id, tmdb_id, media_type, title) values
   ('11111111-1111-1111-1111-111111111114', 4, 'movie', 'Finished Film'),
   ('11111111-1111-1111-1111-111111111115', 5, 'tv', 'Tied Show');
 
--- alice: two Watching entries, a newer Paused one and a newer Completed one. Only
--- 'Latest Show' may come back. Everyone else Watches 'Older Show', bob included.
 insert into public.watch_entries (id, user_id, media_id, status, paused, last_activity_at) values
   ('22222222-2222-2222-2222-2222222222a1', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'watching', false, '2026-01-01'),
   ('22222222-2222-2222-2222-2222222222a2', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111112', 'watching', false, '2026-02-01'),
@@ -43,7 +34,6 @@ insert into public.watch_entries (id, user_id, media_id, status, paused, last_ac
   ('22222222-2222-2222-2222-2222222222d1', '00000000-0000-0000-0000-00000000000d', '11111111-1111-1111-1111-111111111111', 'watching', false, '2026-01-01'),
   ('22222222-2222-2222-2222-2222222222e1', '00000000-0000-0000-0000-00000000000e', '11111111-1111-1111-1111-111111111111', 'watching', false, '2026-01-01');
 
--- ============ bob reads his Friends' latest Watching titles ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -71,7 +61,6 @@ select is((select count(*)::int from public.friends_watching()
   0, 'no row for a Friend who doesn''t share her Activity');
 reset role;
 
--- ============ Pausing the latest entry brings back the one before ============
 update public.watch_entries set paused = true where id = '22222222-2222-2222-2222-2222222222a2';
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","is_anonymous":false}', true);
@@ -81,7 +70,6 @@ select is((select title from public.friends_watching()
   'Older Show', 'a Paused entry is never the latest, however recent');
 reset role;
 
--- ============ A tie on last_activity_at goes to the greatest entry id ============
 update public.watch_entries set paused = false where id = '22222222-2222-2222-2222-2222222222a2';
 insert into public.watch_entries (id, user_id, media_id, status, last_activity_at) values
   ('22222222-2222-2222-2222-2222222222a5', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111115', 'watching', '2026-02-01');
@@ -93,7 +81,6 @@ select is((select title from public.friends_watching()
   'Tied Show', 'a tie on last_activity_at goes to the greatest entry id');
 reset role;
 
--- ============ A Guest reads no one's, even with an accepted Friend ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
 set local role authenticated;
@@ -101,7 +88,6 @@ select is((select count(*)::int from public.friends_watching()),
   0, 'a Guest reads no Friend''s Watching title');
 reset role;
 
--- ============ Who may call it ============
 select ok(not has_function_privilege('anon', 'public.friends_watching()', 'EXECUTE'),
   'anon cannot call friends_watching');
 select ok(has_function_privilege('authenticated', 'public.friends_watching()', 'EXECUTE'),

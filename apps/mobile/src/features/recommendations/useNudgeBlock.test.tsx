@@ -23,7 +23,6 @@ function Probe({ rec, onBlock }: { rec: Rec; onBlock: (block: NudgeBlock | null)
   return null;
 }
 
-/** What the Recommendations list decides for `rec`, with the clock showing `now`. */
 function blockAt(rec: Rec, now: string): NudgeBlock | null | undefined {
   let seen: NudgeBlock | null | undefined;
   const root = createRoot();

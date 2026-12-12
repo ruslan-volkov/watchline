@@ -7,5 +7,4 @@ if (!url || !anonKey) {
   );
 }
 
-/** The Supabase project this build talks to, from its `EXPO_PUBLIC_*` values. */
 export const supabaseConfig: { url: string; anonKey: string } = { url, anonKey };

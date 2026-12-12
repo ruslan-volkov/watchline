@@ -5,11 +5,6 @@ import { useAuth } from '@watchline/client';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 
-/**
- * Delete Account, behind a confirmation that nothing can be recovered. Once the account is
- * gone, the NAS config is forgotten on this device and the User is signed out, which empties
- * the query cache.
- */
 export function DeleteAccountButton() {
   const { colors } = useTheme();
   const { deleteAccount } = useAuth();

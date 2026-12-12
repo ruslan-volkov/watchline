@@ -6,10 +6,8 @@ import { type AuthOptions, type AuthState, createAuthSession } from './authSessi
 
 interface AuthContextValue extends AuthState {
   updateProfile: (patch: TablesUpdate<'profiles'>) => Promise<void>;
-  /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile: () => Promise<void>;
   signOut: () => Promise<void>;
-  /** Delete Account: erases the account for good, then signs out. */
   deleteAccount: () => Promise<void>;
 }
 
@@ -50,7 +48,6 @@ export function AuthProvider({
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** The signed-in session and profile, and what can be done with them. */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');

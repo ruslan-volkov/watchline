@@ -4,7 +4,6 @@ import { deviceLanguage } from './deviceLanguage';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
 
-/** The device's languages, in the order its settings list them. */
 function deviceSpeaks(...languageTags: string[]) {
   jest
     .mocked(getLocales)

@@ -18,16 +18,6 @@ import { useWatchEntries } from './useWatchEntries';
 const notSynced = () => Promise.reject(new EntryError('not_synced', []));
 const notTracked = () => Promise.reject(new EntryError('entry_not_found', []));
 
-/**
- * Everything a screen needs about one Media: Watchline's copy of it in the User's Language
- * (a change of Language resets `watchKeys.copies()`), the user's Watch
- * Entry, for a Series its Progress against the copy, and every action on it.
- *
- * Opening it shows the stored copy straight away, and refreshes it in the background when
- * it is missing or stale (useRevalidateCopy). Marks move on screen at once and roll back if
- * the server refuses; a Status is shown once the server has returned it. Every action that
- * the database refuses rejects with an EntryError carrying the reason.
- */
 export function useMedia(ref: CatalogueRef) {
   const { mediaType, tmdbId } = ref;
   const client = useClient();
@@ -99,7 +89,6 @@ export function useMedia(ref: CatalogueRef) {
   const setStatus = useCallback(
     async (status: WatchStatus) => {
       if (mediaId) return settled(await statusActions.setStatus({ mediaId, status }));
-      // A Media with no copy yet is synced before its entry is created.
       const { media } = await syncMedia(client, { ref: { mediaType, tmdbId } });
       return settled(await statusActions.setStatus({ mediaId: media.id, status, media }));
     },
@@ -107,41 +96,25 @@ export function useMedia(ref: CatalogueRef) {
   );
 
   return {
-    /** The stored copy; null until synced once. */
     copy,
-    /** The user's Watch Entry, or null when the Media isn't tracked. */
     entry,
-    /** A Series' Progress against the copy; null for a Movie or before the copy exists. */
     progress,
-    /** The copy is being read, or synced for the first time. */
     isLoading: copyQuery.isLoading || (loaded && copy === null && syncError === null),
-    /** Why the last refresh failed; the stored copy, if any, is still shown. */
     syncError,
-    /** Whether an Episode is Marked, Specials and Episodes the copy no longer lists included. */
     isMarked: (episode: MarkRef) =>
       markedKeys.has(`${episode.seasonNumber}-${episode.episodeNumber}`),
-    /** Marks these Episodes; `mode` says whether they are a Cascade. The flow is `useMarkFlow`. */
     markEpisodes,
-    /** Takes back the Marks on these Episodes. */
     unmarkEpisodes,
-    /**
-     * Sets the Status by hand, creating the Watch Entry if needed; Completed on a Series Marks
-     * every Episode not yet Marked, and is refused (not_all_aired) until each has Aired.
-     */
     setStatus,
-    /** Saves the Rating and its notes. */
     rate: (rating: number | null, notes: string | null) => {
       const id = knownEntryId();
       return id ? update.mutateAsync({ entryId: id, patch: { rating, notes } }) : notTracked();
     },
-    /** Pauses the entry, or brings it back. */
     pause: (paused: boolean) => {
       const id = knownEntryId();
       return id ? update.mutateAsync({ entryId: id, patch: { paused } }) : notTracked();
     },
-    /** Removes the entry on a Media by its id: what Undo does to an entry a Cascade created. */
     removeEntry: (id: string) => removeEntry.mutateAsync(id),
-    /** Removes the entry: its Status, Marks, Rating and notes are erased. */
     remove: () => {
       const id = entry?.media_id ?? mediaId;
       return id ? removeEntry.mutateAsync(id) : notTracked();

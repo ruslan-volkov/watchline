@@ -148,15 +148,52 @@ const [entries, setEntries] = useState(rows);
 const count = entries.length;
 ```
 
-## A decision lives in an ADR, not a comment
+## An Edge Function's rules run without Deno
 
-Name and extract until the code needs no comment. A product or design
+An Edge Function's `index.ts` only reads the environment, builds the
+adapters (Supabase, Expo push, TMDB) and calls `Deno.serve`. Everything it
+decides lives in modules that use no Deno global and take those adapters as
+arguments, so Jest tests them like any other code. A module that needs the
+environment reads it through `globalThis`.
+
+## Query keys come from the feature's key factory
+
+A query key is written only in its feature's `*Keys.ts` factory, never
+inline, so the feature's `.all` refreshes every query it owns and a typo
+cannot silently miss one. When a cached query's key or data changes shape,
+bump `CACHE_VERSION` in `apps/mobile/src/lib/queryPersist.ts`: the mobile
+cache is persisted, and an over-the-air update does not change the app
+version that would otherwise discard it (ADR 0023).
+
+## The code carries no comments
+
+Name and extract until the code says what it does. A product or design
 decision ("a **Dropped** **Series** is never reopened automatically") goes in
-an ADR in `docs/adr/`, where it can be found and superseded. A comment
-holding one goes stale the moment someone changes the code without reading
-it.
+an ADR in `docs/adr/`, where it can be found and superseded. A hack goes in a
+GitHub issue, where it gets fixed. A comment holding either goes stale the
+moment someone changes the code without reading it.
 
-When a diff touches a comment that records a decision, delete the comment,
-write the ADR if the decision still stands, and name both in the PR. Several
-such comments in one area mean decisions are skipping the ADR step: flag
-that in the PR too.
+`scripts/checkComments.ts` enforces this as a ratchet: each file may hold no
+more comments than `scripts/comments-baseline.json` allows, and the baseline
+only goes down. Which files it counts, and which comments it skips (tool
+directives such as `biome-ignore`, shipped migrations, generated files), is
+set in `scripts/comments.ts`. The pre-commit hook checks the staged files;
+CI and `npm run check` check every tracked file, and fail when a file holds
+fewer comments than its baseline, until `npm run check:comments -- --update`
+locks the lower count in. `/delete-comment` clears the comments that remain.
+
+A GitHub workflow is the exception: YAML has no names to rename and no
+functions to extract into, so a reason tied to one line can only sit on that
+line. `.github/workflows/` is outside the ratchet, and each reason goes where
+its reader will find it:
+
+| The reason…                                                      | Goes in                                         |
+| ---------------------------------------------------------------- | ----------------------------------------------- |
+| matters only to whoever edits this line                          | a comment on that line                          |
+| spans several files, or records a choice against alternatives    | an ADR, and the file's header points to it      |
+| is a step a person does once (a secret, a label, an environment) | `docs/agent-factory.md` or `docs/deployment.md` |
+| repeats what the YAML already says                               | nowhere                                         |
+
+A guard such as "`pull_request`, never `pull_request_target`" stays on its
+line even when an ADR explains it: whoever is about to change that line will
+not open the ADR first.

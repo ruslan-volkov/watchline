@@ -28,8 +28,6 @@ const season = (n: number, episodes: CopyEpisode[]): CopySeason => ({
   episodes,
 });
 
-/** Specials: two Aired, one airing tomorrow. S1: three Aired Episodes. S2: one Aired, one
- *  airing tomorrow. */
 const series: SeriesCopy = {
   run: 'running',
   seasons: [
@@ -47,10 +45,6 @@ type Write =
   | { kind: 'setStatus'; status: WatchStatus }
   | { kind: 'remove'; mediaId: string };
 
-/**
- * A Series' Marks held in memory, with every write the flow asks for recorded. The entry
- * had `previousStatus` before the first write; after a write it has `statusAfter`.
- */
 function seriesWithMarks(
   marked: [number, number][],
   {

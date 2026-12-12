@@ -1,6 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: A Series' detail screen reads its Episodes and Progress from the copy
-# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # « Les Veilleurs » (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
 ---
 - runFlow:
@@ -11,24 +10,19 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 - tapOn:
     text: Rechercher un film ou une série
 - inputText: Les Veilleurs
-# Opening the detail screen syncs the Series into the copy, then lists its Seasons.
 - tapOn: .*, Les Veilleurs, Série.*
 - extendedWaitUntil:
     visible: .*Saison 1.*
     timeout: 20000
 - assertVisible: .*Saison 2.*
 
-# Nothing watched yet: the first Season with an Aired Episode starts open.
 - assertVisible: .*Première ronde.*
 - tapOn: .*Première ronde.*
-# Ticking an untracked Series tracks it; Progress counts the undated Season 2 too.
 - extendedWaitUntil:
     visible: "Prochain : S1E2"
     timeout: 10000
 - assertVisible: 1/8
 
-# Skipping ahead asks about the earlier Episode; marking only this one moves the Next
-# Episode past the skipped one.
 - tapOn: .*Le gardien-chef.*
 - assertVisible: Épisodes précédents non vus
 - tapOn: Seulement celui-ci

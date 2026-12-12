@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Builds the app against the local Supabase stack and runs the Maestro flows on the
-# iOS simulator. See .maestro/README.md.
-# Usage: apps/mobile/scripts/e2e-ios.sh [flow.yaml ...]  (npm run test:e2e -- .maestro/friends.yaml)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -41,7 +38,6 @@ xcodebuild -workspace ios/WatchlineDev.xcworkspace -scheme WatchlineDev \
   -derivedDataPath ios/build build -quiet
 xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/WatchlineDev.app
 
-# Stand-ins for Radarr and Sonarr, for the NAS flow.
 node scripts/fake-arr.mjs >/dev/null &
 FAKE_ARR_PID=$!
 
@@ -58,6 +54,5 @@ until [ "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/functions/v1/sync-me
   sleep 1
 done
 
-# Flow paths given as arguments run alone; with none, the whole folder runs.
 [ $# -gt 0 ] || set -- .maestro
 maestro test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" "$@"

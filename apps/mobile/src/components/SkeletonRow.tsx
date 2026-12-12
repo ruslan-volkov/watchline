@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { cardRowGap } from '@/components/CardRow';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -40,7 +41,7 @@ export function SkeletonRow() {
           borderColor: colors.border,
           borderRadius: spacing.posterRadius,
           padding: compact ? 7 : 9,
-          marginBottom: compact ? 4 : 6,
+          marginBottom: cardRowGap(density),
           shadowOpacity: scheme === 'dark' ? 0 : 0.06,
         },
       ]}
@@ -61,7 +62,6 @@ export function SkeletonRow() {
   );
 }
 
-/** A short run of placeholder rows — enough to fill the fold, never a full page. */
 export function SkeletonList({ count = 5 }: { count?: number }) {
   return (
     <View accessibilityLabel="Chargement" accessible>

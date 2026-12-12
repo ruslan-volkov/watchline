@@ -1,5 +1,3 @@
-// The launch splash, as the build actually sees it: the dynamic config (app.config.js)
-// applied to the static config (app.json), for every build variant.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,7 +13,6 @@ type DynamicConfig = ((ctx: { config: ExpoConfig }) => ExpoConfig) & {
 
 const dynamic: DynamicConfig = require('../app.config');
 
-// Production is the build without a variant; every other build is a variant key.
 const VARIANTS: [string, string | undefined][] = [
   ['production', undefined],
   ...Object.keys(dynamic.VARIANTS).map((key): [string, string] => [key, key]),
@@ -47,8 +44,6 @@ function pngSize(relativePath: string): { width: number; height: number } {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-/** The options the plugin applies on one platform in one colour mode: the top level,
- *  overridden by the platform's block, each with its dark block layered on for dark mode. */
 function effectiveSplash(
   splash: SplashOptions,
   platform: 'ios' | 'android',

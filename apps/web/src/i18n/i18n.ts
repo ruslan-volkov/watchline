@@ -22,8 +22,6 @@ const resourcesIn = (language: Language) => ({
   ...webResources[language],
 });
 
-/** The web's i18next instance: the messages it shares with the phone and its own screen
- *  copy, in French and English. It starts in the browser's Language. */
 export const i18n = i18next.createInstance();
 void i18n.init({
   lng: defaultLanguage(navigator.language),
@@ -32,13 +30,10 @@ void i18n.init({
   defaultNS: WEB_NAMESPACE,
   // Synchronous: the resources are bundled, and the first render needs them.
   initAsync: false,
-  // React escapes what it renders.
   interpolation: { escapeValue: false },
 });
 addSharedFormatters(i18n);
 
-/** Keeps the page's `lang` on the active Language, for screen readers, hyphenation and
- *  the browser's translation offer. */
 export function keepDocumentLanguage(page: Document) {
   page.documentElement.lang = i18n.language;
   i18n.on('languageChanged', (language) => {

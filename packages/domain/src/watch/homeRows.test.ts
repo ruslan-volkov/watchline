@@ -12,7 +12,6 @@ const ep = (s: number, e: number): CopyEpisode => ({
   airDate: '2026-01-01',
 });
 
-/** S1: two Aired Episodes. S2: one. */
 const copy: SeriesCopy = {
   run: 'running',
   seasons: [

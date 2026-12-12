@@ -1,6 +1,5 @@
 import { confirmationUrl } from './confirmationUrl';
 
-/** The app config the running build was made from, as expo-constants reports it. */
 const build: { expoConfig: { scheme?: string; hostUri?: string } } = { expoConfig: {} };
 
 jest.mock('expo-constants', () => ({

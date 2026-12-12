@@ -58,7 +58,6 @@ describe('notifySentFriendRequest', () => {
   });
 });
 
-/** A Friendship of u1 as PostgREST returns it, with both profiles, made at `createdAt`. */
 function friendshipRow(id: string, createdAt: string) {
   return {
     id,
@@ -77,7 +76,6 @@ describe('fetchFriendships', () => {
       friendshipRow('f1', '2026-03-01T00:00:00Z'),
       friendshipRow('f2', '2026-01-01T00:00:00Z'),
       friendshipRow('f3', '2026-02-01T00:00:00Z'),
-      // Made in the same instant as f2: the id decides between them.
       friendshipRow('f0', '2026-01-01T00:00:00Z'),
       friendshipRow('f4', '2026-04-01T00:00:00Z'),
     ];

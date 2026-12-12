@@ -15,7 +15,6 @@ function Probe({ initial, onField }: { initial?: string; onField: (f: UsernameFi
   return null;
 }
 
-/** Renders the hook starting from `initial`; `field()` reads its latest value. */
 function render(initial?: string) {
   let latest: UsernameField | undefined;
   const root = createRoot();

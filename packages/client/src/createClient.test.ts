@@ -5,7 +5,6 @@ import { answerWith, memoryStorage, replyWith } from './fakeSupabase';
 const url = 'http://127.0.0.1:54321';
 const anonKey = 'anon-key';
 
-/** The key supabase-js stored the session under before the factory, for this URL. */
 const sessionKey = 'sb-127-auth-token';
 
 function storedSession(accessToken: string) {
@@ -66,7 +65,6 @@ describe('createClient', () => {
   });
 });
 
-/** A browser page opened at `href`: just what supabase-js reads of `window` and `document`. */
 function openPage(href: string) {
   const location = new URL(href);
   Object.assign(globalThis, {
@@ -86,7 +84,6 @@ function closePage() {
   Reflect.deleteProperty(globalThis, 'document');
 }
 
-/** The address an e-mail link signs a User in at, with the session in its fragment. */
 function signInLink() {
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   return `https://watchline.example/#access_token=link-token&refresh_token=link-refresh&expires_in=3600&expires_at=${expiresAt}&token_type=bearer&type=signup`;
@@ -98,8 +95,6 @@ const projectUrl = (name: string) => `http://${name}.localhost:54321`;
 
 describe('createClient in a browser', () => {
   afterEach(async () => {
-    // In a browser supabase-js also opens a BroadcastChannel to other tabs, which would keep
-    // Jest running.
     await client?.auth.dispose();
     closePage();
   });

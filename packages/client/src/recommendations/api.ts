@@ -5,10 +5,6 @@ import type { RecommendationWithDetails } from '@watchline/domain';
 const RECOMMENDATION_SELECT =
   '*, media(*), sender:profiles!recommendations_sender_id_fkey(id,username,avatar_url), recipient:profiles!recommendations_recipient_id_fkey(id,username,avatar_url), inbox:recommendation_inbox(seen_at,dismissed_at)';
 
-/**
- * Everything the current user sent or received. Read in pages ordered by `id`, which no
- * write changes, so none is cut off at max_rows; buildFeed puts them in the feed's order.
- */
 export async function fetchRecommendations(
   client: Client,
   pageSize = READ_PAGE_SIZE,
@@ -24,7 +20,6 @@ export async function fetchRecommendations(
   }, pageSize);
 }
 
-/** Unlike the friend pings, the function writes the row: its failure is the action's. */
 async function invokeRecommend(client: Client, body: Record<string, unknown>): Promise<void> {
   const { error } = await client.functions.invoke('recommend-media', { body });
   if (error) throw error;
@@ -67,7 +62,6 @@ export async function dismissRecommendation(
   if (error) throw error;
 }
 
-/** Lets the sender know their recommendation landed. */
 export async function markAdded(client: Client, recommendationId: string): Promise<void> {
   const { error } = await client
     .from('recommendations')

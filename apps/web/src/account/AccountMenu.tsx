@@ -11,10 +11,6 @@ import type { ThemePreference } from './preferences';
 
 const themes: ThemePreference[] = ['system', 'light', 'dark'];
 
-/** The top bar's account menu: the User's Language and theme, saved to their profile, and
- *  sign-out. A Guest, who has no Profile settings to save (ADR 0007), is named « Invité »
- *  and can create an account to keep their list, sign in to one (leaving the trial
- *  behind) or end their trial. With no session it is a link to sign in. */
 export function AccountMenu() {
   const { t } = useTranslation();
   const { session, profile, updateProfile, signOut } = useAuth();

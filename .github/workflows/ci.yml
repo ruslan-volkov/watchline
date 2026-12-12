@@ -30,6 +30,9 @@ jobs:
       - name: File size
         run: npm run check:size
 
+      - name: Comment ratchet
+        run: npm run check:comments
+
       - name: Typecheck
         run: npm run typecheck
 

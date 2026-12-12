@@ -11,7 +11,6 @@ import { type DownloadScope, type useDownloads, useNow } from '@watchline/client
 
 interface Props {
   season: CopySeason;
-  /** The Season's Aired Episodes, and how many of them are Marked. */
   aired: CopyEpisode[];
   watched: number;
   open: boolean;
@@ -20,10 +19,7 @@ interface Props {
   isAired: (episode: CopyEpisode) => boolean;
   downloads: ReturnType<typeof useDownloads>;
   onDownload: (scope: DownloadScope, askForProfile?: boolean) => void;
-  /** The Season's check: Mark every Aired Episode, or take them all back. `check` is the
-   *  Season's check box, for the Season confetti to start from. */
   onToggleSeason: (check: HostInstance | null) => void;
-  /** `check` is the Episode's check box, for the Season confetti to start from. */
   onToggleEpisode: (episode: CopyEpisode, check: HostInstance | null) => void;
 }
 
@@ -38,7 +34,6 @@ const checkLabel = (special: boolean, allMarked: boolean) =>
       ? 'Décocher la saison'
       : 'Marquer la saison vue';
 
-/** One Season, or the Specials, on the detail screen: its header with Progress and check, and its Episodes. */
 export function SeasonSection({
   season,
   aired,

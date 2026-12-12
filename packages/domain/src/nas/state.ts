@@ -1,8 +1,3 @@
-/**
- * Where a title (or episode) stands on the NAS.
- * - `wanted`: monitored, nothing found yet (not released, or no source).
- * - `partial`: some of several episodes are on the NAS, the rest is not.
- */
 export type DownloadState =
   | { kind: 'none' }
   | { kind: 'wanted' }
@@ -13,7 +8,6 @@ export type DownloadState =
 
 export const NONE: DownloadState = { kind: 'none' };
 
-/** The bits of a Radarr/Sonarr queue entry that matter here. */
 export interface QueueItem {
   status?: string;
   size?: number;
@@ -29,7 +23,6 @@ export function stateFromQueueItem(item: QueueItem): DownloadState {
   return { kind: 'downloading', progress };
 }
 
-/** One state for a group of episodes (a season, a series). */
 export function aggregateState(states: DownloadState[]): DownloadState {
   if (states.length === 0) return NONE;
   const done = states.filter((s) => s.kind === 'downloaded').length;
@@ -48,11 +41,9 @@ export function aggregateState(states: DownloadState[]): DownloadState {
   return NONE;
 }
 
-/** How a series' per-episode states are keyed. */
 export const episodeStateKey = (seasonNumber: number, episodeNumber: number) =>
   `${seasonNumber}x${episodeNumber}`;
 
-/** The state of a group of episodes, read from a record keyed by `episodeStateKey`. */
 export function stateOfEpisodes(
   states: Record<string, DownloadState> | null | undefined,
   episodes: { seasonNumber: number; episodeNumber: number }[],
@@ -63,7 +54,6 @@ export function stateOfEpisodes(
   );
 }
 
-/** True while something is still moving, i.e. worth polling for. */
 export function isInFlight(state: DownloadState | undefined): boolean {
   return state?.kind === 'downloading' || state?.kind === 'queued';
 }

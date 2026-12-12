@@ -2,7 +2,6 @@ import { EntryError } from '@watchline/domain';
 
 import { AddedButNotMarked, addToWatchlist } from './addToWatchlist';
 
-/** A Track and a markAdded that record their calls, and fail with the error given. */
 function steps(fail: { track?: unknown; mark?: unknown } = {}) {
   const calls: string[] = [];
   return {

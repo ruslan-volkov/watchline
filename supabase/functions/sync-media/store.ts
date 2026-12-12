@@ -1,5 +1,3 @@
-// The copy in the database, through the service-role functions of 0023 and 0027. Needs a
-// service-role client: signed-in users can only read `media`.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import type { CatalogueRef } from './catalogue.ts';
@@ -23,7 +21,6 @@ export function supabaseMediaStore(admin: SupabaseClient): MediaStore {
         p_snapshot: snapshotJson(snapshot),
       });
       if (error) throw new Error(`apply_media_snapshot failed: ${error.message}`);
-      // Every column: the function returns the whole public.media row (0045).
       return data as MediaRow;
     },
     async recordFailure(ref: CatalogueRef, message: string) {

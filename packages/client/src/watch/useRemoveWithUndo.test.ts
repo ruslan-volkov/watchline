@@ -41,10 +41,6 @@ const storedEntry = (mediaId: string, title: string): StoredEntry => ({
   watch_entry_notes: { notes: 'Une fin parfaite' },
 });
 
-/**
- * Stands in for Supabase: the user's entries in memory, every RPC recorded. `remove_entry`
- * erases an entry as the database does; `failRemove` makes it refuse instead.
- */
 function fakeSupabase(entries: StoredEntry[]) {
   const db = { entries: [...entries], failRemove: false };
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
@@ -81,7 +77,6 @@ function fakeSupabase(entries: StoredEntry[]) {
     from: () => ({
       select: () => ({
         eq: () => ({
-          // fetchEntries reads in pages (readInPages), so the read ends with a range.
           order: () => ({
             range: async (from: number, to: number) => ({
               data: db.entries.slice(from, to + 1).map((e) => ({ ...e })),
@@ -93,7 +88,6 @@ function fakeSupabase(entries: StoredEntry[]) {
     }),
     rpc: (fn: string, args: Record<string, unknown> = {}) => {
       rpcs.push({ fn, args });
-      // fetchTimelineItems reads in pages too, so its read ends with a range.
       if (fn === 'timeline_items') {
         return {
           order: () => ({
@@ -111,7 +105,6 @@ function fakeSupabase(entries: StoredEntry[]) {
   return { client: client as unknown as Client, db, removes };
 }
 
-/** What the screen under test reads and does, the way Media Search uses them. */
 function useSearchScreen() {
   return {
     entries: useWatchEntries().data,
@@ -157,7 +150,6 @@ async function renderSearch(entries: StoredEntry[]) {
   roots.push(root);
   await act(async () => root.render(wrapper(createElement(Probe, { onRender }))));
   await settle();
-  /** Removes `mediaId` with an Undo toast; resolves to that Remove, held. */
   const remove = async (mediaId: string) => {
     let held: HeldRemove | undefined;
     await act(async () => {
@@ -177,7 +169,6 @@ async function renderSearch(entries: StoredEntry[]) {
   };
 }
 
-/** Lets every pending request and refetch finish. */
 async function settle() {
   for (let i = 0; i < 5; i += 1) {
     await act(async () => {

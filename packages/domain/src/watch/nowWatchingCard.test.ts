@@ -21,7 +21,6 @@ const season = (n: number, episodes: CopyEpisode[]): CopySeason => ({
   episodes,
 });
 
-/** S1: three aired Episodes. S2: one aired, one tomorrow, one with no Air Date. */
 const twoSeasons: SeriesCopy = {
   run: 'running',
   seasons: [

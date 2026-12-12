@@ -1,5 +1,3 @@
-# Fast checks only: the whole hook should stay under a second or two.
-# Tests run in CI, not here (see .github/workflows/ci.yml).
 pre-commit:
   parallel: true
   jobs:
@@ -13,6 +11,9 @@ pre-commit:
     # The 5000-token file limit of CODING_STANDARDS.md. No glob: scripts/fileSize.ts picks the files it checks.
     - name: file-size
       run: node_modules/.bin/tsx scripts/checkFileSize.ts {staged_files}
+
+    - name: comments
+      run: node_modules/.bin/tsx scripts/checkComments.ts {staged_files}
 
     - name: typecheck
       glob: "*.{ts,tsx}"

@@ -30,8 +30,6 @@ export default function FriendProfile() {
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const friendId = params.id;
 
-  // The friendship already carries their profile, so the avatar and their
-  // sharing choice come for free — no second round trip for either.
   const { links, isLoading: linkLoading } = useFriends();
   const link = links.get(friendId);
   const profile = link?.profile ?? null;

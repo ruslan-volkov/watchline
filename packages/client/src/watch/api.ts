@@ -14,12 +14,10 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 
-/** The reader's Language: French or English. */
 type Language = Enums<'app_language'>;
 
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 
-/** The raw PostgREST row for ENTRY_SELECT: the entry with its embedded media and notes rows. */
 type PostgrestEntryRow = WatchEntryRow & {
   media: MediaRow;
   watch_entry_notes: { notes: string | null } | null;
@@ -59,8 +57,6 @@ export async function fetchEntries(
   return rows.map(toEntry).sort(byNewestUpdate);
 }
 
-/** The entry fields update_entry (0028) edits: Rating, notes and Paused. A Status only
- *  moves through setStatus, trackMedia, markEpisodes and unmarkEpisodes. */
 export type EntryPatch = Partial<Pick<EntryWithMedia, 'rating' | 'notes' | 'paused'>>;
 
 interface UpdateParams {
@@ -68,7 +64,6 @@ interface UpdateParams {
   patch: EntryPatch;
 }
 
-/** One update_entry call (0021), so a Rating and its notes save together or not at all. */
 export async function updateEntry(
   client: Client,
   { entryId, patch }: UpdateParams,
@@ -87,11 +82,8 @@ export async function updateEntry(
   return toEntry(data as PostgrestEntryRow);
 }
 
-/** A Mark as the database stores it. */
 export type MarkRow = Tables<'episode_progress'>;
 
-/** What a Status-moving action returns (0025, 0028): the entry after it, its Marks, and the
- *  Status before it (null when the action created the entry). */
 export interface EntryChange {
   entry: WatchEntryRow;
   marks: MarkRow[];
@@ -137,11 +129,6 @@ async function changeStatus(
   return toEntryChange(data);
 }
 
-/**
- * Sets a Status by hand, in one transaction, creating its Watch Entry if needed. Completed
- * on a Series Marks every Episode not yet Marked. Throws an EntryError when the database
- * refuses (not_synced, not_all_aired), and saves nothing then.
- */
 export function setStatus(
   client: Client,
   mediaId: string,
@@ -150,8 +137,6 @@ export function setStatus(
   return changeStatus(client, 'set_status', mediaId, status);
 }
 
-/** Adds a Media at a Status, as setStatus would. A Media already tracked comes back as it
- *  is: its Status, dates and Marks are kept, and `previousStatus` is its own Status. */
 export function trackMedia(
   client: Client,
   mediaId: string,
@@ -160,11 +145,6 @@ export function trackMedia(
   return changeStatus(client, 'track_media', mediaId, status);
 }
 
-/**
- * Marks Episodes of a Series and moves its Status, in one database transaction. Tracks the
- * Series as Watching when it isn't yet. Throws a EntryError when the database refuses
- * (not_synced, not_in_catalogue, not_aired), and saves nothing then.
- */
 export function markEpisodes(
   client: Client,
   mediaId: string,
@@ -173,8 +153,6 @@ export function markEpisodes(
   return changeMarks(client, 'mark_episodes', mediaId, episodes);
 }
 
-/** Takes back Marks and moves the Status, in one transaction. EntryError entry_not_found
- *  when the Media isn't tracked. */
 export function unmarkEpisodes(
   client: Client,
   mediaId: string,
@@ -183,8 +161,6 @@ export function unmarkEpisodes(
   return changeMarks(client, 'unmark_episodes', mediaId, episodes);
 }
 
-/** Removes a Media: erases the user's Watch Entry with its Marks and notes. Nothing
- *  happens when the Media isn't tracked. */
 export async function removeEntry(client: Client, mediaId: string): Promise<void> {
   const { error } = await client.rpc('remove_entry', { p_media_id: mediaId });
   if (error) throw error;
@@ -208,11 +184,6 @@ interface PostgrestCopyRow extends MediaRow {
   }[];
 }
 
-/**
- * The copy of one Media (with its Seasons and Episodes, in order) in the reader's Language,
- * or null if never synced. A copy from before the English (docs/adr/0012) reads in French
- * until it is synced again.
- */
 export async function fetchMediaCopy(
   client: Client,
   ref: CatalogueRef,
@@ -273,11 +244,6 @@ interface TimelineItemRow {
   episode_title: string | null;
 }
 
-/**
- * The signed-in user's Timeline items (timeline_items(), 0034). Read in pages ordered by
- * `entry_id`, one row per Watch Entry, so none is cut off at max_rows; groupTimeline puts
- * them in date order.
- */
 export async function fetchTimelineItems(
   client: Client,
   pageSize = READ_PAGE_SIZE,

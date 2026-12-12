@@ -28,7 +28,6 @@ export default function SignIn() {
       setError(errorMessage(err));
     }
     setLoading(false);
-    // On success the auth listener + guard route onward.
   };
 
   return (

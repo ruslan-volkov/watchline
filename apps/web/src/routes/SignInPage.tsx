@@ -9,8 +9,6 @@ import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
 import { client } from '../lib/supabase';
 
-/** Signing in with email and password. On success the auth listener and the guard move
- *  the User on. */
 export function SignInPage() {
   const { t } = useTranslation();
   const { session } = useAuth();
