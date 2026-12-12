@@ -293,3 +293,7 @@ _Avoid_: Remove, close account, deactivate
 **Language**:
 What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue ».
 _Avoid_: Locale, lang, translation
+
+**Error Report**:
+The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off doesn't stop Error Reports; it makes them anonymous. UI: « Rapport d'erreur ».
+_Avoid_: Crash log, bug report, diagnostic
