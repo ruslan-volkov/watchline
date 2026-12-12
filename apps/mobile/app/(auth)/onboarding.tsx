@@ -8,16 +8,16 @@ import { TextField } from '@/components/TextField';
 import { useAuth } from '@watchline/client';
 import { useTheme } from '@/contexts/ThemeContext';
 import { track } from '@/lib/analytics';
-import { usernameErrorMessage } from '@/lib/i18n';
+import { useUsernameField } from '@/features/profile/useUsernameField';
 
 export default function Onboarding() {
   const { colors } = useTheme();
   const { updateProfile } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<'form' | 'done'>('form');
-  const [username, setUsername] = useState('');
+  const usernameField = useUsernameField();
+  const { username } = usernameField;
   const [saving, setSaving] = useState(false);
-  const [usernameError, setUsernameError] = useState<string>();
 
   const initial = username.trim().charAt(0).toUpperCase() || '?';
 
@@ -31,9 +31,7 @@ export default function Onboarding() {
       router.replace('/(tabs)');
       router.push('/search');
     } catch (e) {
-      const message = usernameErrorMessage(e);
-      if (!message) throw e;
-      setUsernameError(message);
+      usernameField.refuse(e);
       setStep('form');
     } finally {
       setSaving(false);
@@ -64,12 +62,9 @@ export default function Onboarding() {
                   label="Pseudo"
                   testID="onboarding-username"
                   value={username}
-                  onChangeText={(text) => {
-                    setUsername(text);
-                    setUsernameError(undefined);
-                  }}
-                  error={usernameError}
-                  autoFocus={usernameError !== undefined}
+                  onChangeText={usernameField.onChangeText}
+                  error={usernameField.error}
+                  autoFocus={usernameField.error !== undefined}
                   autoCapitalize="none"
                   placeholder="ex. marin"
                   maxLength={24}

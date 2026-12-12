@@ -18,7 +18,7 @@ import { Button } from '@/components/Button';
 import { TextField, type TextFieldHandle } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
-import { usernameErrorMessage } from '@/lib/i18n';
+import { useUsernameField } from '@/features/profile/useUsernameField';
 import { useAuth, useClient } from '@watchline/client';
 
 export default function EditProfile() {
@@ -27,12 +27,12 @@ export default function EditProfile() {
   const client = useClient();
   const router = useRouter();
 
-  const [username, setUsername] = useState(profile?.username ?? '');
+  const usernameField = useUsernameField(profile?.username ?? '');
+  const { username } = usernameField;
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [usernameError, setUsernameError] = useState<string>();
-  const usernameField = useRef<TextFieldHandle>(null);
+  const usernameInput = useRef<TextFieldHandle>(null);
 
   const changePhoto = async () => {
     if (!session) return;
@@ -66,10 +66,8 @@ export default function EditProfile() {
       await updateProfile({ username: trimmed });
       router.back();
     } catch (e) {
-      const message = usernameErrorMessage(e);
-      if (!message) throw e;
-      setUsernameError(message);
-      usernameField.current?.focus();
+      usernameField.refuse(e);
+      usernameInput.current?.focus();
     } finally {
       setSaving(false);
     }
@@ -112,14 +110,11 @@ export default function EditProfile() {
           </View>
 
           <TextField
-            ref={usernameField}
+            ref={usernameInput}
             label="Pseudo"
             value={username}
-            onChangeText={(text) => {
-              setUsername(text);
-              setUsernameError(undefined);
-            }}
-            error={usernameError}
+            onChangeText={usernameField.onChangeText}
+            error={usernameField.error}
             autoCapitalize="none"
             placeholder="ex. marin"
             maxLength={24}
