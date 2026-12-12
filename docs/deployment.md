@@ -38,6 +38,9 @@ migrations first, then its functions, which call database functions the migratio
 `apps/web` is a static site on Vercel (ADR 0005), at Vercel subdomains for now: no custom
 domain. `.github/workflows/deploy-web.yml` deploys it; Vercel's Git integration is off, so
 nothing reaches Vercel any other way.
+Vite bakes the Supabase URL and anon key into the bundle, so each job builds on the runner
+(`vercel build`) against its own environment and uploads the result (`vercel deploy --prebuilt`).
+A build on Vercel's side would not have the environment the job picked.
 
 - Each pull request that touches the web (`apps/web`, `packages`, the dependencies) gets a
   preview built against staging. Its address is on the pull request, as a deployment to

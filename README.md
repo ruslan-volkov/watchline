@@ -54,6 +54,8 @@ npm install --legacy-peer-deps
 cd apps/mobile
 npm start
 ```
+`--legacy-peer-deps` is not optional: the Expo dependency tree needs it. `.npmrc` sets it too, and
+every workflow passes it to `npm ci`.
 Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Watchline Dev_ build.
 `npm start` puts the dev build's own scheme (`watchlinedev://`) in the QR code: the default
 `exp+watchline://` is also claimed by the staging build, and iOS may open that one instead.
