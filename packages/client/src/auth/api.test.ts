@@ -1,6 +1,11 @@
 import { becomeGuest, signUp } from './api';
 import { createClient } from '../createClient';
-import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
+import {
+  answerWith,
+  memoryStorage,
+  type SupabaseReply,
+  type SupabaseRequest,
+} from '../fakeSupabase';
 
 const client = () =>
   createClient({ url: 'http://127.0.0.1:54321', anonKey: 'anon-key', storage: memoryStorage() });
@@ -82,6 +87,93 @@ const guestSession = {
   expires_at: Math.floor(Date.now() / 1000) + 3600,
   user: { ...newUser, id: 'guest', is_anonymous: true },
 };
+
+/** Answers like a project where `guestSession` is signed in, and attaching an e-mail to it
+ *  `attach` answers. */
+function serveGuestSignUp(attach: () => SupabaseReply): SupabaseRequest[] {
+  return answerWith((request) => {
+    if (request.path.startsWith('/auth/v1/signup')) return { body: guestSession };
+    if (request.path.startsWith('/auth/v1/user')) return attach();
+    if (request.path.startsWith('/auth/v1/token')) {
+      return { body: { ...guestSession, access_token: 'user-token', user: confirmedGuest } };
+    }
+    throw new Error(`Unexpected request ${request.method} ${request.path}`);
+  });
+}
+
+const guestAwaitingConfirmation = {
+  ...guestSession.user,
+  is_anonymous: true,
+  new_email: 'guest@test.local',
+};
+const confirmedGuest = { ...guestSession.user, is_anonymous: false, email: 'guest@test.local' };
+
+async function aGuest() {
+  const guest = client();
+  await becomeGuest(guest, 'fr');
+  return guest;
+}
+
+describe('signUp, for a Guest', () => {
+  it('attaches the e-mail and password to the Guest’s own account, creating none', async () => {
+    const requests = serveGuestSignUp(() => ({ body: guestAwaitingConfirmation }));
+    const guest = await aGuest();
+
+    await signUp(guest, ' guest@test.local ', 'secret', { language: 'fr', confirmationUrl });
+
+    const attach = requests.find((r) => r.path.startsWith('/auth/v1/user'));
+    expect(attach?.method).toBe('PUT');
+    expect(attach?.body).toMatchObject({ email: 'guest@test.local', password: 'secret' });
+    expect(new URL(attach?.path ?? '', 'http://x').searchParams.get('redirect_to')).toBe(
+      'watchlinedev://confirm',
+    );
+    expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
+  });
+
+  it('leaves them a Guest, with the same account, until they confirm', async () => {
+    serveGuestSignUp(() => ({ body: guestAwaitingConfirmation }));
+    const guest = await aGuest();
+
+    await expect(
+      signUp(guest, 'guest@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).resolves.toEqual({ needsConfirmation: true });
+
+    const { data } = await guest.auth.getSession();
+    expect(data.session?.user).toMatchObject({ id: 'guest', is_anonymous: true });
+  });
+
+  it('refreshes the session when the project confirms at once, so it is a User’s', async () => {
+    const requests = serveGuestSignUp(() => ({ body: confirmedGuest }));
+    const guest = await aGuest();
+
+    await expect(
+      signUp(guest, 'guest@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).resolves.toEqual({ needsConfirmation: false });
+
+    expect(requests.some((r) => r.path.includes('grant_type=refresh_token'))).toBe(true);
+    const { data } = await guest.auth.getSession();
+    expect(data.session?.access_token).toBe('user-token');
+  });
+
+  it('fails, leaving the Guest as they were, when the e-mail belongs to a User', async () => {
+    serveGuestSignUp(() => ({
+      status: 422,
+      body: {
+        code: 422,
+        error_code: 'email_exists',
+        msg: 'A user with this email address has already been registered',
+      },
+    }));
+    const guest = await aGuest();
+
+    await expect(
+      signUp(guest, 'taken@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).rejects.toMatchObject({ code: 'email_exists' });
+
+    const { data } = await guest.auth.getSession();
+    expect(data.session?.user).toMatchObject({ id: 'guest', is_anonymous: true });
+  });
+});
 
 describe('becomeGuest', () => {
   it('signs someone with no session in as a Guest, in the Language the page speaks', async () => {

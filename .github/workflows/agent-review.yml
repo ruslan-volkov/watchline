@@ -43,6 +43,11 @@ name: Agent — Review A Pull Request
 #   original PR gets the `agent:blocked` label, because a person has to pick
 #   which to keep.
 #
+#   Once you have replied to those comments, the `agent:address-comments`
+#   label has agent-address-comments.yml carry your answers out. Each inline
+#   comment ends in a hidden `<!-- factory:agent -->` marker so that workflow
+#   can tell the review's comments from your replies.
+#
 # HOW IT ENDS: THE PR GOES READY
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the last

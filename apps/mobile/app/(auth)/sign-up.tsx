@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signUp, useClient } from '@watchline/client';
+import { isLongEnoughPassword } from '@watchline/domain';
 import { confirmationUrl } from '@/features/auth/confirmationUrl';
 import { errorMessage } from '@/features/auth/errorMessage';
 import { track } from '@/lib/analytics';
@@ -90,7 +91,7 @@ export default function SignUp() {
                   label="Continuer"
                   onPress={onSignUp}
                   loading={loading}
-                  disabled={!email || password.length < 6}
+                  disabled={!email || !isLongEnoughPassword(password)}
                   style={{ marginTop: 6 }}
                 />
               </View>

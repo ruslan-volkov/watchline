@@ -5,6 +5,7 @@ import { SEARCH_PATH } from '../search/searchParams';
 /** The web's pages the navigation guard sends people to. */
 export const paths = {
   signIn: '/sign-in',
+  signUp: '/sign-up',
   accountSetup: '/account-setup',
   home: '/',
 } as const;
@@ -37,7 +38,7 @@ const OPEN_PAGES = [paths.home, SEARCH_PATH, MEDIA_PATH].map(routePattern);
  *  screen of its own: `/` is the app. */
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  if (path === paths.signIn || path === CONFIRM_PATH) return 'auth';
+  if (path === paths.signIn || path === paths.signUp || path === CONFIRM_PATH) return 'auth';
   if (path === paths.accountSetup) return 'onboarding';
   if (OPEN_PAGES.some((page) => page.test(path))) return 'open';
   return 'app';

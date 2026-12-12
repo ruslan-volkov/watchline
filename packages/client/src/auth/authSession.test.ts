@@ -49,6 +49,10 @@ interface Backend {
 /** Answers like Supabase would for the auth and `profiles` requests the session makes. */
 function serve(backend: Backend): SupabaseRequest[] {
   return answerWith((request) => {
+    if (request.path.startsWith('/auth/v1/token?grant_type=refresh_token')) {
+      // The Guest's own account, now a User's: they confirmed their e-mail.
+      return { body: sessionOf('guest') };
+    }
     if (request.path.startsWith('/auth/v1/token')) {
       const { email } = request.body as { email: string };
       return { body: sessionOf(email.split('@')[0]) };
@@ -371,6 +375,23 @@ describe('createAuthSession', () => {
 
     expect(state.user).toEqual({ userId: 'guest', timeZone: zone });
     expect(queryClient.getQueryData(['entries'])).toEqual(['cached']);
+    expect(dropPersistedCache).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Guest’s lists and profile when their confirmed e-mail makes them a User', async () => {
+    serve({ profiles: new Map([['guest', profileOf('guest', { username: null })]]) });
+    const { auth, client, queryClient, dropPersistedCache } = start();
+    await until(auth, settled);
+    await client.auth.signInAnonymously();
+    await until(auth, (s) => s.profile?.id === 'guest');
+    queryClient.setQueryData(['entries'], ['the Guest’s']);
+
+    await client.auth.refreshSession();
+    const state = await until(auth, (s) => s.session?.user.is_anonymous !== true);
+
+    expect(state.user).toEqual({ userId: 'guest', timeZone: zone });
+    expect(state.profile?.id).toBe('guest');
+    expect(queryClient.getQueryData(['entries'])).toEqual(['the Guest’s']);
     expect(dropPersistedCache).not.toHaveBeenCalled();
   });
 

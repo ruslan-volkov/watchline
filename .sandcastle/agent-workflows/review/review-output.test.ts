@@ -1,5 +1,6 @@
 import { commentableLines, renderVerdict, reviewRequest, splitComments } from './review-output';
 import type { Review } from './review-schema';
+import { AGENT_MARKER } from '../shared/agent-marker';
 
 const diff = [
   'diff --git a/src/a.ts b/src/a.ts',
@@ -111,7 +112,9 @@ describe('reviewRequest', () => {
     expect(request).toMatchObject({
       commit_id: 'abc123',
       event: 'COMMENT',
-      comments: [{ path: 'src/a.ts', line: 12, side: 'RIGHT', body: 'Name it.' }],
+      comments: [
+        { path: 'src/a.ts', line: 12, side: 'RIGHT', body: `Name it.\n\n${AGENT_MARKER}` },
+      ],
     });
     expect(request.body).not.toBe('');
   });

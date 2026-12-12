@@ -309,3 +309,10 @@ smooth personal use, turn it off:
 Without that, after signing up you open the link in the e-mail on the phone that signed up,
 which opens the app and signs you in ([Supabase URLs](#supabase-urls) lists the redirect URLs
 it needs).
+
+When "Confirm email" is on, a Guest signing up (ADR 0007) gets GoTrue's **Change Email
+Address** e-mail, not the sign-up one: their e-mail is attached to the account they already
+have. Its default text reads "Confirm Change of Email". Paste `supabase/templates/email_change.html`
+and the subject from `supabase/config.toml` (`[auth.email.template.email_change]`) into
+**Authentication → Emails → Change Email Address**, in each project. The local stack reads
+the file itself.

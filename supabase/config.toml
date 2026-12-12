@@ -250,6 +250,13 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# A Guest signing up attaches an e-mail to their account, which sends the e-mail change
+# template: worded for a new account too (ADR 0007). The hosted projects have it pasted in
+# the dashboard (docs/deployment.md).
+[auth.email.template.email_change]
+subject = "Confirme ton adresse e-mail · Confirm your email address"
+content_path = "./supabase/templates/email_change.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
