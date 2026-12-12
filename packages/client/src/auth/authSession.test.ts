@@ -38,8 +38,8 @@ interface Backend {
   profiles: Map<string, Tables<'profiles'>>;
   /** When set, a profile update is refused with this status. */
   refuseUpdates?: number;
-  /** The Postgres code of that refusal; 42501 (permission denied) unless set. */
-  refusalCode?: string;
+  /** The Postgres error of that refusal; permission denied (42501) unless set. */
+  refusal?: { code: string; message: string };
   /** When set, the delete-account function fails with this status. */
   refuseDeletion?: number;
   /** How many profile reads still to answer with a server error. */
@@ -71,7 +71,7 @@ function serve(backend: Backend): SupabaseRequest[] {
         if (backend.refuseUpdates) {
           return {
             status: backend.refuseUpdates,
-            body: { message: 'refused', code: backend.refusalCode ?? '42501' },
+            body: backend.refusal ?? { message: 'refused', code: '42501' },
           };
         }
         if (row && id) backend.profiles.set(id, { ...row, ...(request.body as object) });
@@ -294,7 +294,10 @@ describe('createAuthSession', () => {
     const { auth } = start('u1');
     await until(auth, settled);
     backend.refuseUpdates = 409;
-    backend.refusalCode = '23505';
+    backend.refusal = {
+      code: '23505',
+      message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
+    };
 
     const saving = auth.updateProfile({ username: 'Marin' });
 

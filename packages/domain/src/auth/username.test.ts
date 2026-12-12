@@ -1,14 +1,28 @@
 import { isUsernameTaken } from '@watchline/domain';
 
+/** How PostgREST reports the Username index refusing a value (0053). */
+const conflict = {
+  message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
+  code: '23505',
+};
+
 describe('isUsernameTaken', () => {
   it('recognises the refusal of a Username another User holds', () => {
-    const conflict = { message: 'duplicate key value violates unique constraint', code: '23505' };
-
     expect(isUsernameTaken(conflict)).toBe(true);
+  });
+
+  it('does not take another unique key’s refusal for a taken Username', () => {
+    const otherKey = {
+      message: 'duplicate key value violates unique constraint "profiles_pkey"',
+      code: '23505',
+    };
+
+    expect(isUsernameTaken(otherKey)).toBe(false);
   });
 
   it('does not take any other refusal for a taken Username', () => {
     expect(isUsernameTaken({ message: 'refused', code: '42501' })).toBe(false);
+    expect(isUsernameTaken({ ...conflict, code: '42501' })).toBe(false);
     expect(isUsernameTaken(new Error('offline'))).toBe(false);
     expect(isUsernameTaken(null)).toBe(false);
     expect(isUsernameTaken('23505')).toBe(false);

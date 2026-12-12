@@ -98,9 +98,12 @@ describe('the phone’s French, read through i18next', () => {
   });
 
   it('says a Username another User holds is taken, and nothing for other failures', () => {
-    expect(usernameErrorMessage({ message: 'duplicate key', code: '23505' })).toBe(
-      'Ce pseudo est déjà pris',
-    );
+    const conflict = {
+      message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
+      code: '23505',
+    };
+
+    expect(usernameErrorMessage(conflict)).toBe('Ce pseudo est déjà pris');
     expect(usernameErrorMessage(new Error('Network request failed'))).toBeUndefined();
   });
 });
