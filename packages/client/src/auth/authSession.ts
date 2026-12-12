@@ -40,8 +40,7 @@ export interface AuthSession {
   getState(): AuthState;
   subscribe(listener: () => void): () => void;
   /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails.
-   *  A Username shows only once the database holds it: another User may hold it already, and
-   *  the navigation guard leaves onboarding as soon as the profile has one. */
+   *  A Username shows only once the database holds it (docs/adr/0016). */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
   /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile(): Promise<void>;
