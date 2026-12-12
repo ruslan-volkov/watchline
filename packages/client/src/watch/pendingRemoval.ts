@@ -1,7 +1,6 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** A Remove waiting on its toast: the Media whose entry it erases, and how to send it. */
 interface Held {
   mediaId: string;
   send: () => void;
@@ -9,25 +8,14 @@ interface Held {
 
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 
-/** One held Remove: `cancel` lets go of it, `send` sends it. Once it is no longer the held
- *  Remove (cancelled, sent, or replaced by the next one), both do nothing. */
 export interface HeldRemoval {
   cancel(): void;
   send(): void;
 }
 
-/**
- * The Removes the user has asked for but the database hasn't done yet, for one QueryClient.
- * The entry of a Media in `hidden` is left out of every list. At most one Remove is held
- * back at a time; the next one sends it.
- */
 export interface PendingRemoval {
-  /** Holds back the Remove of `mediaId`, sending the one held before it. */
   hold(mediaId: string, send: () => void): HeldRemoval;
-  /** Lets go of the held Remove of `mediaId`, if any, without sending it, so its entry
-   *  shows again. */
   cancel(mediaId: string): void;
-  /** The Remove of `mediaId` has finished, done or refused: its entry is no longer hidden. */
   settled(mediaId: string): void;
   hidden(): ReadonlySet<string>;
   subscribe(listener: () => void): () => void;
@@ -82,7 +70,6 @@ function createPendingRemoval(): PendingRemoval {
 
 const byQueryClient = new WeakMap<QueryClient, PendingRemoval>();
 
-/** The pending Removes of the app whose cache is `qc`. */
 export function pendingRemoval(qc: QueryClient): PendingRemoval {
   let pending = byQueryClient.get(qc);
   if (!pending) {

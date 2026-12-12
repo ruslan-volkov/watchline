@@ -31,7 +31,6 @@ const series = (seasons: CopySeason[], run: SeriesCopy['run'] = 'running'): Seri
 const marks = (...refs: [number, number][]) =>
   refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
 
-/** S1: three aired Episodes. S2: one aired, one tomorrow, one with no Air Date. */
 const twoSeasons = series([
   season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),
   season(2, [ep(2, 1, '2026-11-24'), ep(2, 2, '2026-12-02'), ep(2, 3, null)]),
@@ -275,7 +274,6 @@ describe('seriesProgress: the Next Episode, as timeline_items() decides it', () 
 });
 
 describe('seriesProgress: completesSeason, for the Season confetti', () => {
-  /** S0: two Specials. S1: three Aired. S2: two Aired. S3: one Aired, one tomorrow. */
   const copy = series([
     season(0, [ep(0, 1), ep(0, 2)]),
     season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),

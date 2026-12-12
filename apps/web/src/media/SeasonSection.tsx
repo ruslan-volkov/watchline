@@ -5,11 +5,6 @@ import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { episodeCheck, seasonCheck } from './marks';
 import type { MediaPageState } from './useMediaPage';
 
-/**
- * One Season of a Series, or its Specials under their shared title: its header, with how
- * many of its Aired Episodes are Marked and a check that Marks or Unmarks them all, and when
- * open its Episodes with their Air Dates.
- */
 export function SeasonSection({
   season,
   open,

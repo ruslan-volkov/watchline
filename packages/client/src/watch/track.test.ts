@@ -24,7 +24,6 @@ const comete: MediaRow = {
   sync_failed_at: null,
 };
 
-/** What sync-media answered about a copy synced at `syncedAt`. */
 const sync = (syncedAt: string | null, answer: Partial<MediaSync> = {}): MediaSync => ({
   mediaId: comete.id,
   syncedAt,
@@ -79,7 +78,6 @@ describe('withEntry', () => {
   const bureau: MediaRow = { ...comete, id: 'media-2', tmdb_id: 200001, media_type: 'tv' };
   const atlas: MediaRow = { ...comete, id: 'media-3', tmdb_id: 100003 };
 
-  /** A Watch Entry as the server returns it, last updated at `updatedAt`. */
   const entry = (id: string, media: MediaRow, updatedAt: string): WatchEntryRow => ({
     id,
     user_id: 'user-1',
@@ -94,7 +92,6 @@ describe('withEntry', () => {
     last_activity_at: updatedAt,
   });
 
-  /** A Watch Entry as the entries list holds it, with its Media and notes. */
   const listed = (row: WatchEntryRow, media: MediaRow, notes: string | null = null) =>
     ({ ...row, media, notes }) satisfies EntryWithMedia;
 

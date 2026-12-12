@@ -6,10 +6,6 @@ import { RefusedChange } from './RefusedChange';
 import { StatusPicker } from './StatusPicker';
 import type { MediaPageState } from './useMediaPage';
 
-/**
- * The User's Watch Entry on a Media: its Status, which Tracks the Media when it has none,
- * Pause and unpause, Remove after a confirmation, and the Rating with its notes.
- */
 export function EntryPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
   const [confirmRemove, setConfirmRemove] = useState(false);

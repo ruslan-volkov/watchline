@@ -11,11 +11,9 @@ interface Props {
   /** Always contextualized — never a raw date ("sort demain", "S3E7 dispo"). */
   subtitle: string;
   onPress?: () => void;
-  /** Optional trailing element (badge, chevron, rating…). */
   right?: React.ReactNode;
 }
 
-/** Poster + title + contextual subtext. Shared by timeline & watchlist rows. */
 export function ListRow({ seed, title, posterPath, subtitle, onPress, right }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();

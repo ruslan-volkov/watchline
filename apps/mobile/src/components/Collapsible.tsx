@@ -12,14 +12,10 @@ interface Props {
   children: ReactNode;
 }
 
-/** Accordion container: animates its height + opacity between 0 and the natural
- *  content height. Children stay mounted (measured) so the reveal is smooth both
- *  ways. */
 export function Collapsible({ open, children }: Props) {
   // Natural content height — only ever set from a real (>0) measurement, so a
   // clipped/collapsed layout pass can't wipe it out.
   const contentH = useSharedValue(0);
-  // Animated 0→1 openness, driven by an effect (reliable across re-renders).
   const openness = useSharedValue(open ? 1 : 0);
 
   useEffect(() => {

@@ -1,20 +1,16 @@
 appId: com.rvolkov.watchline.dev
 name: Connect the NAS, then download a movie and a series, choosing a Quality Profile
-# Needs the local Supabase stack, an app build pointed at it, and the fake Radarr/Sonarr
-# (scripts/fake-arr.mjs, started by scripts/e2e-ios.sh) — see .maestro/README.md.
 ---
 - runFlow:
     file: subflows/sign-up.yaml
     env:
       USERNAME: maestro
 
-# Onboarding opens search over the tabs; close it to get at the profile.
 - tapOn: Annuler
 - tapOn: Profil, tab.*
 # Rows lead with their icon's glyph in the accessibility label, hence the wildcards.
 - tapOn: .*Téléchargements.*
 
-# Radarr, then Sonarr: the fake accepts the key "test-key".
 - tapOn:
     id: nas-radarr-url
 - inputText: 127.0.0.1:7878
@@ -42,10 +38,8 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
 - tapOn:
     id: nas-sonarr-save
 - assertVisible: Connecté · Sonarr 4.0.0-fake
-# The webhook address carries the token the app just created for this user.
 - scrollUntilVisible:
     element: .*nas-download-complete\?token=[0-9a-f-]{36}
-# A leaked address can be replaced; the screen then shows the new one.
 - scrollUntilVisible:
     element: .*Générer une nouvelle adresse.*
 - tapOn: .*Générer une nouvelle adresse.*
@@ -59,7 +53,6 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
     text: Not Now|Pas maintenant
     optional: true
 
-# A movie: the download row appears now that the NAS is configured.
 - tapOn: Watchlist, tab.*
 - tapOn: Rechercher un titre
 - tapOn:
@@ -67,8 +60,6 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
 - inputText: Comète
 # A result row reads "C, Comète, Film · 2026, Ajouter": tap the row, not the text field.
 - tapOn: .*, Comète, Film.*
-# A long press offers the NAS's Quality Profiles for this request only; backing out
-# requests nothing.
 - longPressOn: .*Télécharger sur le NAS.*
 - assertVisible: Profil de qualité
 - assertVisible: HD-1080p MULTi \(défaut\)
@@ -83,13 +74,11 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
 - takeScreenshot: movie-on-nas
 - tapOn: Retour
 
-# A series: whole-series row, after Sonarr has loaded the episodes.
 - tapOn:
     text: Comète
 - eraseText
 - inputText: Signal
 - tapOn: .*, Signal, Série.*
-# This time with a Quality Profile other than the default.
 - longPressOn: .*Télécharger la série.*
 - tapOn: UHD-4K
 - extendedWaitUntil:

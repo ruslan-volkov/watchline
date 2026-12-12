@@ -1,10 +1,6 @@
--- Row-level security end to end: who can see / change whose data.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(41);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- alice <-> bob: accepted friends. alice -> carol: request still pending. dave: stranger.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local'),
@@ -29,7 +25,6 @@ insert into public.friendships (user_id, friend_id, status) values
 insert into public.media (id, tmdb_id, media_type, title) values
   ('11111111-1111-1111-1111-111111111111', 1, 'tv', 'Test Show');
 
--- bob's entry starts out old, so a later write can be seen to bump updated_at.
 insert into public.watch_entries (id, user_id, media_id, updated_at) values
   ('22222222-2222-2222-2222-22222222222a', '00000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', default),
   ('22222222-2222-2222-2222-22222222222b', '00000000-0000-0000-0000-00000000000b', '11111111-1111-1111-1111-111111111111', '2000-01-01'),
@@ -41,7 +36,6 @@ insert into public.episode_progress (entry_id, season_number, episode_number) va
 insert into public.watch_entry_notes (entry_id, notes) values
   ('22222222-2222-2222-2222-22222222222b', 'bob private note');
 
--- ============ alice ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -49,7 +43,6 @@ select is((select count(*)::int from public.watch_entries where user_id = '00000
   1, 'alice sees her own entries');
 select is((select count(*)::int from public.watch_entries where user_id = '00000000-0000-0000-0000-00000000000b'),
   1, 'alice sees an accepted friend''s entries');
--- Rating notes are never part of Activity (GLOSSARY.md): seeing the entry is not seeing them.
 select is((select count(*)::int from public.watch_entries e where to_jsonb(e)::text like '%bob private note%'),
   0, 'alice cannot read an accepted friend''s rating notes');
 select is((select count(*)::int from public.watch_entry_notes),
@@ -108,7 +101,6 @@ select isnt((select token from public.nas_webhook_tokens), (select token from ol
 
 reset role;
 
--- ============ bob, the owner of the notes ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 select is((select notes from public.watch_entry_notes),
@@ -127,7 +119,6 @@ select is((select row(e.rating, n.notes)::text from public.watch_entries e
   '(4.5,"bob rated")', 'bob saves a rating and its notes in one update_entry call');
 reset role;
 
--- ============ carol, rating for the first time ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 set local role authenticated;
 select public.update_entry('22222222-2222-2222-2222-22222222222c',
@@ -138,7 +129,6 @@ select is((select notes from public.watch_entry_notes),
   'first notes', 'update_entry creates the notes row on an entry that had none');
 reset role;
 
--- ============ bob hides his activity ============
 update public.profiles set activity_visible = false where id = '00000000-0000-0000-0000-00000000000b';
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
@@ -149,7 +139,6 @@ select is((select count(*)::int from public.profiles where id = '00000000-0000-0
   1, 'but the friend''s profile stays visible');
 reset role;
 
--- ============ dave, a stranger ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -170,7 +159,6 @@ select is((select status::text from public.friendships
             where user_id = '00000000-0000-0000-0000-00000000000a' and friend_id = '00000000-0000-0000-0000-00000000000c'),
   'pending', 'dave cannot accept a request he is not part of');
 
--- ============ anonymous ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok($$ select * from public.profiles $$, '42501', null,
@@ -181,13 +169,6 @@ select throws_ok($$ select public.update_entry('22222222-2222-2222-2222-22222222
   '42501', null, 'anonymous callers cannot run update_entry');
 reset role;
 
--- The two assertions above only prove anon cannot SELECT. They passed long before
--- 0016 because the CLI's local image withholds DML by default -- while the cloud
--- platform grants anon everything, so the same assertions would fail there. A test
--- that only ever runs where the assumption happens to hold cannot catch that, which
--- is why this one checks the privileges themselves rather than one symptom of them.
--- Listed table by table on purpose: a new table in `public` belongs in 0010's grants
--- and in this list, or it inherits whatever the platform's default happens to be.
 select is(
   (select coalesce(string_agg(table_name || ':' || privilege_type, ' '
                               order by table_name, privilege_type), '')
@@ -201,12 +182,6 @@ select is(
   'anon holds no privilege at all on the tables this schema owns (0016)'
 );
 
--- 0016 cleans up the tables that exist; this is about the ones that do not yet. The cloud
--- platform still carries the permissive ALTER DEFAULT PRIVILEGES, so every new object in
--- `public` arrives reachable by anon -- measured on staging, where nas_webhook_tokens
--- answered an anonymous request with 200 and an empty array ten seconds after its CREATE,
--- while the revoked tables stayed at 401. Asserting on pg_default_acl rather than on a
--- symptom, and scoped to `postgres` because that is the role migrations create objects as.
 select is(
   (select coalesce(string_agg(d.defaclobjtype::text || ':' || a.privilege_type, ' '
                               order by d.defaclobjtype::text, a.privilege_type), '')
@@ -220,11 +195,6 @@ select is(
   'anon has no default privilege of its own in public (0017)'
 );
 
--- That assertion reads pg_default_acl, which only records grants naming a role. It cannot
--- see one held through PUBLIC, and on this local image a new function in `public` is still
--- EXECUTE-able by anon that way -- measured, and left open on purpose. So assert the
--- behaviour too, for the object kind 0017 does settle: the table rolls back with the rest
--- of this test.
 create table public.zzz_default_privileges_probe (id uuid primary key default gen_random_uuid());
 select is(
   (select coalesce(string_agg(privilege_type, ',' order by privilege_type), '')
@@ -235,7 +205,6 @@ select is(
   'a table created after 0017 gives anon nothing, without anyone revoking it'
 );
 
--- ============ helpers stay off the REST surface ============
 select hasnt_function('public', 'are_friends', array['uuid', 'uuid'],
   'are_friends is not exposed in public (0011)');
 select has_function('private', 'are_friends', array['uuid', 'uuid'],

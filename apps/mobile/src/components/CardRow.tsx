@@ -5,29 +5,26 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { posterColor, posterTextColor } from '@/theme/posterColors';
+import type { Density } from '@watchline/tokens';
 
 interface Props {
-  /** Stable seed for the placeholder color (tmdb id as string). */
   seed: string;
   title: string;
-  /** Vertical poster art; backdrop as a fallback when there's no poster. */
   posterPath?: string | null;
   backdropPath?: string | null;
   subtitle: string;
   onPress?: () => void;
-  /** Trailing control, vertically centered (check button, date…). */
   right?: React.ReactNode;
-  /** 0..1 — draws a progress bar across the bottom of the card. */
   progress?: number;
-  /** Extra content under the row, across the full width of the card. */
   footer?: React.ReactNode;
-  /** Extra layer clipped to the card's rounded corners (e.g. a confirmation wash). */
   overlay?: React.ReactNode;
   style?: ViewStyle;
 }
 
-/** Elevated card row: vertical poster, title + subtitle, optional trailing
- *  control and a full-width progress bar. Sizing follows the density preference. */
+export function cardRowGap(density: Density): number {
+  return density === 'compact' ? 4 : 6;
+}
+
 export function CardRow({
   seed,
   title,
@@ -44,7 +41,6 @@ export function CardRow({
   const { colors, scheme } = useTheme();
   const { spacing, density } = useDensity();
   const compact = density === 'compact';
-  // Vertical poster at its native 2:3 ratio — no letterboxing, no backing frame.
   const posterW = compact ? 38 : 46;
   const posterH = Math.round(posterW * 1.5);
   const image = posterPath ?? backdropPath ?? null;
@@ -66,7 +62,7 @@ export function CardRow({
           borderColor: colors.border,
           borderRadius: spacing.posterRadius,
           padding: compact ? 7 : 9,
-          marginBottom: compact ? 4 : 6,
+          marginBottom: cardRowGap(density),
           shadowOpacity: dark ? 0 : 0.06,
           opacity: pressed && onPress ? 0.75 : 1,
         },

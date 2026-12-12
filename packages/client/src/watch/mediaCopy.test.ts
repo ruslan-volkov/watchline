@@ -5,7 +5,6 @@ import { fetchMediaCopy } from './api';
 const client = () =>
   createClient({ url: 'http://127.0.0.1:54321', anonKey: 'anon-key', storage: memoryStorage() });
 
-/** A Series' copy as the Data API returns it, written by sync-media in both Languages. */
 const row = {
   id: 'media-1',
   tmdb_id: 200001,

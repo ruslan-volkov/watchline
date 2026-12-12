@@ -1,15 +1,9 @@
-// Times Media Search, Trending and Media details through the catalogue Edge Function and
-// directly against TMDB, the way the web and the phone each ask. The fetch, the clock and
-// the waiting come in as arguments, so Jest runs it on a fake network and the page in a
-// browser.
 import type { LatencyConfig, LatencyPlan } from './config';
 
 export type Endpoint = 'search' | 'trending' | 'details';
-/** Through the catalogue function, as the web asks, or straight to TMDB, as the phone does. */
 export type Route = 'function' | 'tmdb';
 export type Phase = 'cold' | 'warm';
 
-/** One request's time, from sending it to having read its whole body, or why it failed. */
 export interface Timing {
   endpoint: Endpoint;
   route: Route;
@@ -20,22 +14,18 @@ export interface Timing {
 
 export interface MeasureDeps {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
-  /** Milliseconds, as `performance.now()`. */
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   onTiming?: (timing: Timing) => void;
 }
 
 const TMDB = 'https://api.themoviedb.org/3';
-/** The phone reads TMDB in French; the function is asked for the same Language. */
 const FUNCTION_LANGUAGE = 'fr';
 const TMDB_LANGUAGE = 'fr-FR';
 
 type Request = (endpoint: Endpoint, search: string) => Promise<void>;
 
 function requests(config: LatencyConfig, plan: LatencyPlan, deps: MeasureDeps) {
-  // `no-store`: Trending and details carry Cache-Control, and a browser cache hit isn't the
-  // network.
   async function get(url: string, headers: Record<string, string>): Promise<string> {
     const res = await deps.fetch(url, { method: 'GET', headers, cache: 'no-store' });
     const body = await res.text();
@@ -58,7 +48,6 @@ function requests(config: LatencyConfig, plan: LatencyPlan, deps: MeasureDeps) {
     });
   };
 
-  // What packages/client/src/catalogue/tmdb.ts asks for each screen.
   const tmdb = (path: string, params: Record<string, string> = {}) => {
     const url = new URL(`${TMDB}${path}`);
     url.searchParams.set('language', TMDB_LANGUAGE);
@@ -77,24 +66,19 @@ function requests(config: LatencyConfig, plan: LatencyPlan, deps: MeasureDeps) {
     } else if (mediaType === 'movie') {
       await tmdb(`/movie/${tmdbId}`);
     } else {
-      // A Series, then each of its Seasons side by side, Specials left out.
       const show = JSON.parse(await tmdb(`/tv/${tmdbId}`)) as {
         seasons?: { season_number: number }[];
       };
-      const seasons = (show.seasons ?? []).filter((s) => s.season_number >= 1);
-      await Promise.all(seasons.map((s) => tmdb(`/tv/${tmdbId}/season/${s.season_number}`)));
+      const numberedSeasons = (show.seasons ?? []).filter((s) => s.season_number >= 1);
+      await Promise.all(
+        numberedSeasons.map((s) => tmdb(`/tv/${tmdbId}/season/${s.season_number}`)),
+      );
     }
   };
 
   return { function: throughFunction, tmdb: direct } satisfies Record<Route, Request>;
 }
 
-/**
- * Runs `plan`: first the cold starts, each a Search through both after `idleMs` with no
- * request, then the warm rounds, each Search (the round's query), Trending and details
- * through both, `gapMs` apart. Which Route goes first alternates by round. Every request
- * is timed on its own; a failed one is a failure, not a time.
- */
 export async function measureLatency(
   config: LatencyConfig,
   plan: LatencyPlan,

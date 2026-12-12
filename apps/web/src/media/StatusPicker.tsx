@@ -3,11 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Constants, type WatchStatus } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 
-/** Every Status, in the order the schema declares them. */
 const STATUSES = Constants.public.Enums.watch_status;
 
-/** The row of Statuses on a Media's details page, `selected` pressed. Picking the pressed
- *  one does nothing. */
 export function StatusPicker({
   legend,
   selected,

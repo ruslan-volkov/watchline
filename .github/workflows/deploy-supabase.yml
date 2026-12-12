@@ -1,41 +1,3 @@
-# Ships the backend to the hosted projects: staging on every merge that adds a
-# migration or changes an Edge Function, then production once a person approves
-# the `production` environment. Each job pushes the migrations first, then
-# deploys the functions, which call database functions the migrations add.
-# See docs/deployment.md.
-#
-# Migrations: each job runs `supabase db push --dry-run`, and pushes only when
-# the dry run lists exactly what it expects:
-#   - staging, on a merge: the migration files the merge added. Anything else
-#     pending means the project and the files have drifted, and a person looks.
-#   - production: exactly what staging just pushed.
-# A migration that reads Vault (as 0018 and 0027 do) needs its secret in each
-# project's Vault first, so on a merge it stops before staging. Set the secrets,
-# then run this workflow by hand with `vault_ready`.
-#
-# Functions: every one is deployed whenever any changed (they all bundle
-# _shared/), with JWT verification as supabase/config.toml sets it. A function
-# has no history to dry-run against; the check is that every secret named in
-# supabase/functions/.env.example exists in the project. The workflow never sets
-# secrets: their values aren't in the repo. A run by hand deploys every function.
-#
-# Cron secret: each job first checks that the functions' CRON_SECRET matches the
-# digest_cron_secret pg_cron sends from Vault, by SHA-256 hash only
-# (scripts/compareCronSecret.ts). A mismatch gets every scheduled daily-digest and
-# sync-media run a 401 while cron.job_run_details reports success, as staging did on
-# 2026-12-09. It runs on every run, since either side is set by hand and can drift
-# without a change here, and before anything ships, so a project in that state gets
-# fixed first. No deploy creates the Vault secret: a migration that reads Vault already
-# waits for a person to set it (vault_ready).
-#
-# Set up once, in Settings → Environments, `staging` and `production`: the
-# variable SUPABASE_PROJECT_REF in each (docs/deployment.md keeps the refs out
-# of the repo); required reviewers on `production`. SUPABASE_ACCESS_TOKEN is
-# an environment secret, a token scoped to that project (permissions in
-# docs/deployment.md). No database password: given none, the CLI logs in to
-# Postgres with a temporary role it creates through the access token, as it
-# does on a laptop after `supabase login`.
-
 name: Deploy Supabase
 
 on:
@@ -52,7 +14,6 @@ on:
         type: boolean
         default: false
 
-# One deploy at a time, never cancelled half-way through a push.
 concurrency:
   group: deploy-supabase
   cancel-in-progress: false
@@ -62,7 +23,6 @@ permissions:
 
 jobs:
   staging:
-    # A run by hand can pick any branch: only master ships.
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: staging
@@ -97,9 +57,6 @@ jobs:
         run: &check-cron-secret npx tsx scripts/compareCronSecret.ts hosted "$PROJECT_REF" "$GITHUB_JOB"
 
       - name: Check the pooler is linked
-        # Runners have no IPv6, and the direct database address is IPv6 only, so
-        # the CLI must go through the IPv4 pooler that `supabase link` records.
-        # Link skips it without failing when the token can't read it.
         run: |
           if [ ! -s supabase/.temp/pooler-url ]; then
             echo "::error::supabase link recorded no pooler address, so the push would try IPv6 and fail. Give the token Connection pooling: Read (a scoped token's permissions can't change: create a new one)."
@@ -117,7 +74,6 @@ jobs:
           echo "Pending on staging:"; cat /tmp/pending.txt
 
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            # The files this merge added, compared with what staging lacks.
             git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- supabase/migrations \
               | xargs -r -n1 basename | sort -u > /tmp/added.txt
             if ! diff -u /tmp/added.txt /tmp/pending.txt; then
@@ -164,7 +120,6 @@ jobs:
 
       - name: Deploy functions
         if: steps.changed.outputs.functions == 'true'
-        # Bundled by Supabase, so the runner needs no Docker.
         run: &deploy-functions supabase functions deploy --use-api
 
       - name: Summary
@@ -188,7 +143,6 @@ jobs:
     needs: staging
     if: needs.staging.outputs.pending != '' || needs.staging.outputs.functions == 'true'
     runs-on: ubuntu-latest
-    # Required reviewers: the approval is the check that staging looks right.
     environment: production
     env:
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}

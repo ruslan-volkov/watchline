@@ -1,67 +1,12 @@
 name: Agent — Address Review Comments
 
-# The third workflow in the software factory. The review fixes what it can and
-# leaves, as inline comments, only what needs a person: a product decision, a
-# trade-off between two documented rules. This workflow carries out the
-# person's answers.
-#
-# WHAT TRIGGERS IT
-#   Someone puts the `agent:address-comments` label on a pull request, after
-#   replying in its review threads (the comments pinned to a file and line,
-#   each with a Reply box and a Resolve button). Answer as many threads as you
-#   like, then label once.
-#
-# WHICH THREADS IT ACTS ON
-#   An open thread with a reply after its first comment, whose last comment is
-#   from someone with write access and is not the agent's own. Everything the
-#   factory posts carries a hidden `<!-- factory:agent -->` marker
-#   (.sandcastle/agent-workflows/shared/agent-marker.ts): it posts with
-#   FACTORY_PAT, a person's token, so GitHub shows its comments under that
-#   person's name, and the marker is the only way to tell them apart. A thread
-#   nobody has answered, or one where the agent asked back and is waiting, is
-#   skipped. Top-level PR comments are not read: they point at no line, and
-#   cannot be resolved.
-#
-# WHAT IT DOES
-#   The agent is a Sandcastle script,
-#   .sandcastle/agent-workflows/address-comments/address.ts, with its prompt
-#   next to it. For each thread it either carries the decision out, as commits
-#   on the PR's branch, and the workflow resolves the thread; or it replies
-#   asking again (unclear answer, or a conflict with the ticket or a standard)
-#   and the thread stays open. Every thread gets a reply.
-#
-#   A product decision is also added to the ticket the PR closes, under
-#   `## Decisions from review`. agent-review.yml reads the ticket as its spec
-#   and nothing else from the PR's conversation, so that is how a later review
-#   learns the question is settled (ADR 0016).
-#
-#   It does not label the PR `agent:review` again. Add it by hand if you want
-#   the new commits reviewed.
-#
-# THE PUSH, AND WHY IT IS INLINE
-#   Same as agent-review.yml: never forced, and a rejected push goes to
-#   `<pr branch>-<run id>` as a draft PR, with `agent:blocked` on the original.
-#   The steps are copied, not shared through a local composite action, on
-#   purpose: a local action is read from the checkout when its step runs,
-#   after the agent has committed to it, so the agent could rewrite a step that
-#   holds FACTORY_PAT. Steps written here are fixed when the run starts. For
-#   the same reason no step after the agent runs code from the repository.
-#
-# WHAT IT NEEDS
-#   The same secrets as agent-review.yml, and the label, once:
-#     gh label create "agent:address-comments" --color 5319E7 \
-#       --description "Ask an agent to carry out the replies to review comments"
-#   Same-repo PRs only, as agent-review.yml explains.
-
 on:
   pull_request:
     types: [labeled]
 
 permissions:
-  contents: read # the checkout
+  contents: read
 
-# The review's own group, so a review and this never push to the same branch at
-# once. Never cancelled: a cancelled run would lose its commits.
 concurrency:
   group: ${{ github.event.label.name == 'agent:address-comments' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -124,8 +69,6 @@ jobs:
                 }
               }' > /tmp/address-threads-raw.json
 
-          # The ticket, found as agent-review.yml finds it: the `Closes #n` in
-          # the PR body. Its raw body too, for the decisions.
           gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
           issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
             | head -n1 | grep -oE '[0-9]+' || true)
@@ -150,7 +93,6 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Keep the threads a person has answered
-        # No token in this step: it runs the PR's code, before the agent.
         id: threads
         run: npx tsx .sandcastle/agent-workflows/address-comments/pending-threads.ts
 
@@ -193,8 +135,6 @@ jobs:
           fi
 
       - name: Address the threads
-        # Writes $OUTPUT_DIR/address-replies.json, and
-        # $OUTPUT_DIR/address-ticket-body.md when there are decisions.
         if: steps.threads.outputs.count != '0'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -253,8 +193,6 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Reply in the threads and resolve the done ones
-        # On a rejected push the commits are not on this PR, so nothing is
-        # resolved: the replies still go, and the summary says where they are.
         if: steps.threads.outputs.count != '0'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}

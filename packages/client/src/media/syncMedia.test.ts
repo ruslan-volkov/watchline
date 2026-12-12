@@ -52,7 +52,6 @@ describe('syncMedia', () => {
     media,
   };
 
-  /** A client whose sync-media answers `answer`, keeping each request it was sent. */
   function fakeClient() {
     const invoke = jest.fn(async (_name: string, _options: { body: unknown }) => ({
       data: answer,

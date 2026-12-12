@@ -7,18 +7,15 @@ import type {
   CatalogueRef,
 } from '../../../../supabase/functions/sync-media/catalogue';
 
-/** What sync-media answers: the copy to use, and whether it was just refreshed. */
 export interface MediaSync {
   mediaId: string;
   syncedAt: string | null;
   refreshed: boolean;
   /** Set when a refresh failed but an older copy was returned. */
   error: CatalogueErrorKind | null;
-  /** The stored copy after this sync, whole: ready to be a Watch Entry's `media`. */
   media: MediaRow;
 }
 
-/** sync-media found no copy to fall back on: the Media can't be tracked right now. */
 export class MediaSyncError extends Error {
   constructor(readonly kind: CatalogueErrorKind | 'failed') {
     super(`sync-media: ${kind}`);
@@ -35,18 +32,10 @@ export function mustRereadCopy(hadCopy: boolean, result: MediaSync): boolean {
   return result.refreshed || !hadCopy;
 }
 
-/** A copy younger than this is used as it is. */
 export const COPY_MAX_AGE_HOURS = 24;
 
-/** How old a copy will do: one younger than `maxAgeHours`, or any copy that exists. */
 export type CopyFreshness = { maxAgeHours: number } | { anyCopy: true };
 
-/**
- * Makes sure the server-side copy of a Media exists and is as fresh as asked: by default no
- * older than COPY_MAX_AGE_HOURS. With `{ anyCopy: true }`, sync-media answers from any copy
- * however old, and only asks the Catalogue when there is none.
- * The app never writes `media` itself (0023): this is the only way a Media gets there.
- */
 export async function syncMedia(
   client: Client,
   target: { ref: CatalogueRef } | { mediaId: string },

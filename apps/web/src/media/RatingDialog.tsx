@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { Dialog, DialogActions, DialogButton } from './Dialog';
 
-/** The Ratings a Watch Entry takes: half stars from ½ to 5. */
 const RATINGS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
 
 /**

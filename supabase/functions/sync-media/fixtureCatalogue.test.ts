@@ -10,7 +10,6 @@ describe('the fixtures Catalogue', () => {
     });
   });
 
-  // The Maestro flows add « Comète » and « Signal » from the app's offline Media Search.
   it('answers for the Series Maestro adds, as Unreleased', async () => {
     await expect(catalogue.fetch({ mediaType: 'tv', tmdbId: 200003 })).resolves.toMatchObject({
       title: { fr: 'Signal', en: 'Signal' },

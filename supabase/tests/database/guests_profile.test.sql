@@ -1,11 +1,6 @@
--- Guests (GLOSSARY.md, ADR 0007), their Profile, NAS and push: guests.test.sql explains
--- the Guest and the JWT these tests run as. A Guest has no Profile settings, no NAS and no
--- push, and is never a push recipient.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(16);
 
--- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
   ('00000000-0000-0000-0000-0000000000a9', null, true);
@@ -13,9 +8,6 @@ update public.profiles set timezone = 'Europe/Paris'
   where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9');
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
--- ============ Profile, NAS and push ============
--- A Guest has no Profile settings, no NAS and no push. The sign-up trigger still gave
--- them a profile row, so a refused update below is one that had a row to reach.
 select is(
   (select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-0000000000a9'),
   1, 'the sign-up trigger still creates a Guest''s profile row');
@@ -59,7 +51,6 @@ select throws_ok(
   '42501', null, 'a Guest cannot register a push token');
 reset role;
 
--- The same upload from a User still goes through: the refusal is the Guest's alone.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -76,10 +67,6 @@ select is(
      from public.profiles where id = '00000000-0000-0000-0000-0000000000a9'),
   'username=- avatar=- digest=t tz=Europe/Paris language=en', 'the Guest''s profile is unchanged');
 
--- ============ A Guest is never a push recipient ============
--- Rows written as the owner, as if registered before the refusal: the Guest has a device
--- and every switch on, and their Digest hour is now. alice is due too, so an empty answer
--- can't come from the clock or the switches.
 insert into public.push_tokens (user_id, token) values
   ('00000000-0000-0000-0000-00000000000a', 'alice-phone'),
   ('00000000-0000-0000-0000-0000000000a9', 'gaspard-tablet');
@@ -103,7 +90,6 @@ select is(
   'digest_due_users never returns a Guest');
 reset role;
 
--- ============ Each refusal holds on its own ============
 -- The trigger has already written the Guest's profile, so an insert collides before the
 -- policy is reached: with their row gone, the refusal is tested alone. Avatars already
 -- uploaded, as if before the refusal, test the update and delete policies.

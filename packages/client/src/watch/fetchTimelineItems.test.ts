@@ -2,7 +2,6 @@ import { type Client, createClient } from '../createClient';
 import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
 import { fetchTimelineItems } from './api';
 
-/** A timeline_items() row for the Watch Entry `entryId`: a Plan to Watch Movie. */
 function itemRow(entryId: string, date: string | null) {
   return {
     entry_id: entryId,

@@ -1,7 +1,6 @@
 import type { Client } from '../createClient';
 import type { ArrService, ArrSettings, NasSettings } from './arrConfig';
 
-/** The User's NAS settings, keyed by service. API keys are never stored with them. */
 export async function fetchNasSettings(client: Client, userId: string): Promise<NasSettings> {
   const { data, error } = await client
     .from('nas_settings')
@@ -40,7 +39,6 @@ export async function saveArrSettings(
   if (error) throw error;
 }
 
-/** Forgets one service's settings for the User, on every device. */
 export async function deleteArrSettings(
   client: Client,
   userId: string,

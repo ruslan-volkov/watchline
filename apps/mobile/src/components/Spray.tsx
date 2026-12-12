@@ -21,19 +21,13 @@ import {
 } from '@/components/sprayMotion';
 import { useTheme } from '@/contexts/ThemeContext';
 
-/** Starts the spray at a point on screen (window coordinates). */
 type SprayAt = (x: number, y: number) => void;
 
-// Without a provider (a screen rendered on its own), a Mark just doesn't spray.
 const SprayContext = createContext<SprayAt>(() => {});
 
 const DOTS = Array.from({ length: SPRAY_DOTS }, (_, index) => index);
 
-/** Mounts the spray's dots once, above the whole app and passing touches through, so the dots
- *  fly past the edges of the card or carousel holding the button instead of being clipped by
- *  it. A tap only writes shared values: nothing renders or mounts while the Mark is sent. */
 export function SprayProvider({ children }: { children: React.ReactNode }) {
-  // Rests at 1, where every dot is faded out.
   const progress = useSharedValue(1);
   const originX = useSharedValue(0);
   const originY = useSharedValue(0);
@@ -126,7 +120,6 @@ export function useMarkCelebration() {
 const DOT = 7;
 
 const styles = StyleSheet.create({
-  // Centred on the origin, so the transform moves its centre.
   dot: {
     position: 'absolute',
     left: -DOT / 2,

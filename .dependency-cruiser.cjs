@@ -1,13 +1,9 @@
-// The workspace boundaries of docs/adr/0006: apps → client → domain, tokens and i18n free-standing,
-// no platform module in domain or client, no cycles. Runs in `npm run check`.
-// Deno imports in supabase/functions (`npm:`, `jsr:`, URLs) don't resolve under Node and are left alone.
-
-// A module path, resolved under node_modules or left as written when it doesn't resolve.
 const modules = (names) => `(^(node_modules/)?|/node_modules/)(${names.join('|')})(/|$)`;
 
 const reactNative = ['react-native', 'react-native-[^/]+', '@react-native[^/]*/[^/]+'];
 const expo = ['expo', 'expo-[^/]+', '@expo/[^/]+'];
 const analytics = ['posthog-react-native', 'posthog-js'];
+const denoOnlySpecifiers = '^(npm|jsr|https?):';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -151,7 +147,7 @@ module.exports = {
       comment: 'An import that does not resolve slips past every path rule above.',
       severity: 'error',
       from: {},
-      to: { couldNotResolve: true, pathNot: '^(npm|jsr|https?):' },
+      to: { couldNotResolve: true, pathNot: denoOnlySpecifiers },
     },
     {
       name: 'no-circular',

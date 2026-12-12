@@ -4,7 +4,6 @@ import {
   nudgeBlock,
 } from '../../../../../supabase/functions/recommend-media/rules';
 
-/** Why the sender can't Nudge this Recommendation right now, or `null` if they can. */
 export function useNudgeBlock(rec: Parameters<typeof nudgeBlock>[0]): NudgeBlock | null {
   return nudgeBlock(rec, useNow().getTime());
 }

@@ -1,9 +1,7 @@
 import type { Language } from '@watchline/i18n';
 
-/** The namespace of the web's screen copy, beside the `shared` one of @watchline/i18n. */
 export const WEB_NAMESPACE = 'web' as const;
 
-/** The web's screen copy. A key missing from one Language is a type error. */
 export type WebMessages = {
   common: {
     brand: string;

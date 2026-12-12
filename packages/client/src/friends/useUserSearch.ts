@@ -5,7 +5,6 @@ import { searchUsers } from './api';
 import { friendKeys } from './friendKeys';
 import type { PublicProfile } from '@watchline/domain';
 
-/** Username search for adding friends (empty query returns nothing). */
 export function useUserSearch(query: string) {
   const client = useClient();
   const trimmed = query.trim();

@@ -1,6 +1,5 @@
 import type { SessionStorage } from './createClient';
 
-/** Session storage held in memory, optionally seeded with stored items. */
 export function memoryStorage(seed: Record<string, string> = {}): SessionStorage {
   const items = new Map(Object.entries(seed));
   return {
@@ -14,10 +13,6 @@ export function memoryStorage(seed: Record<string, string> = {}): SessionStorage
   };
 }
 
-/**
- * Stands in for `fetch` against Supabase: every request is answered with `body` as JSON.
- * Returns the mock, so a test can read the requests it got.
- */
 export function replyWith(body: unknown): jest.Mock {
   const fetchMock = jest.fn().mockImplementation(
     async () =>
@@ -30,25 +25,17 @@ export function replyWith(body: unknown): jest.Mock {
   return fetchMock;
 }
 
-/** One request the Supabase fake received. */
 export interface SupabaseRequest {
   method: string;
-  /** Path and query under the project URL, such as `/rest/v1/profiles?select=*`. */
   path: string;
-  /** The parsed JSON body, when there is one. */
   body?: unknown;
 }
 
-/** What the fake answers a request with: a JSON body, and its status (200 when left out). */
 export interface SupabaseReply {
   status?: number;
   body?: unknown;
 }
 
-/**
- * Stands in for `fetch` against Supabase: `handler` answers each request, and every request
- * is recorded in the returned array.
- */
 export function answerWith(
   handler: (request: SupabaseRequest) => SupabaseReply,
 ): SupabaseRequest[] {

@@ -1,6 +1,5 @@
 import { authErrorKey } from './authErrorKey';
 
-/** The web message that explains why signing in failed. */
 export type SignInErrorKey =
   | 'signIn.error.wrongCredentials'
   | 'signIn.error.emailNotConfirmed'
@@ -8,7 +7,6 @@ export type SignInErrorKey =
   | 'signIn.error.unreachable'
   | 'signIn.error.unknown';
 
-/** Reads a failed sign-in as one of the web's messages. */
 export function signInErrorKey(error: unknown): SignInErrorKey {
   return authErrorKey<SignInErrorKey>(error, {
     byCode: {

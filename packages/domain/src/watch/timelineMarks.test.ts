@@ -53,7 +53,6 @@ const comete: TimelineItem = {
   episode: null,
 };
 
-/** The Series' item after the Marks, as `S1E2 2026-12-08`, `à jour`, or `none`. */
 const after = (run: SeriesCopy['run'], given: MarkRef[]) => {
   const item = withMarks([comete, veilleurs], 'veilleurs', copy(run), given, TODAY).find(
     (i) => i.entryId === 'veilleurs',

@@ -16,7 +16,6 @@ const plan: LatencyPlan = {
   details: { mediaType: 'tv', tmdbId: 95396 },
 };
 
-/** A network where each request takes `latency(url)` ms on a fake clock. */
 function fakeNetwork(latency: (url: string) => number | Error = () => 100) {
   let clock = 0;
   const requests: { url: string; headers: Record<string, string>; cache?: string }[] = [];
@@ -114,7 +113,6 @@ describe('measuring the Catalogue function against direct TMDB', () => {
       accept: 'application/json',
     });
     expect(calls.every((r) => r.cache === 'no-store')).toBe(true);
-    // The show, then both Seasons side by side on the fake clock: 100 + 100 + 100.
     const details = timings.find((t) => t.endpoint === 'details' && t.route === 'tmdb');
     expect(details?.ms).toBe(300);
   });

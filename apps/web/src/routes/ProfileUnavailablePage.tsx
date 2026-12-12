@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
 
-/** Where the guard holds a signed-in User whose profile could not be read, so a failed
- *  read never passes for a missing Username. */
 export function ProfileUnavailablePage() {
   const { t } = useTranslation();
   const { retryProfile } = useAuth();

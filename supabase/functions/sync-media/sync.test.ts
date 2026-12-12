@@ -16,7 +16,6 @@ const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600_000).toISOStri
 
 const comete: CatalogueRef = { mediaType: 'movie', tmdbId: 100002 };
 
-/** A copy as the test sets it up; the store turns it into a whole `media` row. */
 interface Seed {
   id: string;
   ref: CatalogueRef;
@@ -27,7 +26,6 @@ interface Seed {
 
 const CREATED_AT = '2026-01-01T00:00:00Z';
 
-/** The row apply_media_snapshot writes for a snapshot (0045), synced at `syncedAt`. */
 function rowFor(id: string, snapshot: MediaSnapshot, syncedAt: string | null): MediaRow {
   const json = snapshotJson(snapshot);
   return {
@@ -50,7 +48,6 @@ function rowFor(id: string, snapshot: MediaSnapshot, syncedAt: string | null): M
   };
 }
 
-/** A copy written before anything about it is known but its ref. */
 const bareRow = ({ id, ref, syncedAt, syncError }: Seed): MediaRow => ({
   id,
   tmdb_id: ref.tmdbId,
@@ -70,7 +67,6 @@ const bareRow = ({ id, ref, syncedAt, syncError }: Seed): MediaRow => ({
   sync_failed_at: null,
 });
 
-/** The copy as the database keeps it (0023): apply stamps and clears, a failure keeps. */
 function memoryStore(
   seeds: Seed[] = [],
   due: Partial<Record<'nightly' | 'weekly', string[]>> = {},
@@ -115,7 +111,6 @@ function memoryStore(
   return { store, copy: read };
 }
 
-/** A Catalogue that must not be asked. */
 const untouchable: Catalogue = {
   fetch: async () => {
     throw new Error('the Catalogue was called');
@@ -227,7 +222,6 @@ describe('sync', () => {
 });
 
 describe('sync answers with the copy', () => {
-  /** Comète as the fixtures Catalogue describes it on 2026-12-01. */
   const cometeCopy = {
     tmdb_id: 100002,
     media_type: 'movie',
@@ -364,7 +358,6 @@ describe('scheduled sync', () => {
     syncError: null,
   });
 
-  /** Fails for one Media only, answers from the fixtures for the rest. */
   const failingFor = (bad: CatalogueRef, how: () => never): Catalogue => ({
     fetch: async (ref) => (ref.tmdbId === bad.tmdbId ? how() : fixtures.fetch(ref)),
   });

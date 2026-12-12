@@ -1,10 +1,6 @@
 import { releaseSubtitle } from '../time/timeGrouping';
 import type { MediaRow } from './entry';
 
-/**
- * The À voir row's subtitle on the Watchlist, on `today` (YYYY-MM-DD): « Date non annoncée » when
- * Unannounced, a countdown to a future Release Date, else « Disponible ».
- */
 export function watchlistSubtitle(
   media: Pick<MediaRow, 'release_date' | 'media_type'>,
   today: string,

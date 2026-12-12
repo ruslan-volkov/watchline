@@ -1,7 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Rate a title with a note, see it on the title, and check a Friend can't read it
-# Needs `-e API_URL=... -e ANON_KEY=...` (scripts/e2e-ios.sh passes them): the friend is a
-# second user created and driven through the API, see scripts/*.js.
 env:
   NOTE: Note privee maestro
 ---
@@ -11,7 +9,6 @@ env:
     env:
       USERNAME: maestro
 
-# Add a title as watched: search then offers the Rating sheet.
 - tapOn:
     text: Rechercher un film ou une série
 - inputText: Comète
@@ -31,13 +28,11 @@ env:
 - inputText: ${NOTE}
 - tapOn: Enregistrer
 
-# The title screen reads the entry back from the server, note included.
 # "Comète" alone also matches the search field; the row's subtitle only matches the row.
 - tapOn: .*Film · 2026.*
 - assertVisible: ${NOTE}
 - takeScreenshot: rating-note-on-title
 
-# Become friends: send the request, and the seeded friend accepts it.
 - tapOn: Retour
 - tapOn: Annuler
 - tapOn: Profil, tab.*
@@ -49,7 +44,6 @@ env:
 - assertVisible: Envoyée
 - runScript: scripts/accept-request.js
 
-# The friend sees the Activity but not the note, whichever route they try.
 - runScript:
     file: scripts/friend-reads-notes.js
     env:

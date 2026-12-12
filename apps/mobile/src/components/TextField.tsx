@@ -3,12 +3,10 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 
 import { useTheme } from '@/contexts/ThemeContext';
 
-/** What a ref to a TextField holds: its input, to focus it. */
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
 
 interface Props extends TextInputProps {
   label?: string;
-  /** Why the value was refused, shown under the field. */
   error?: string;
   ref?: Ref<TextFieldHandle>;
 }

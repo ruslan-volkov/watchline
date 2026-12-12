@@ -20,18 +20,12 @@ import {
   saveArrConfig,
 } from './config';
 
-// Read once per signed-in User at the root so every screen sees the same config. Deliberately
-// not React Query: its cache is persisted in clear, and this holds the API keys.
 interface NasConfigValue {
-  /** What the User has set up, synced across their devices. */
   settings: NasSettings;
-  /** The services this device can call: their settings with this device's API key. */
   config: NasConfig;
-  /** False until the User's setup has been read. */
   loaded: boolean;
   save: (service: ArrService, config: ArrConfig) => Promise<void>;
   clear: (service: ArrService) => Promise<void>;
-  /** Forgets the User's API keys on this device, as after a Delete Account. */
   forget: () => Promise<void>;
 }
 
@@ -99,7 +93,6 @@ export function NasConfigProvider({ children }: { children: React.ReactNode }) {
         settings: { ...s.settings, [service]: settings },
         apiKeys: { ...s.apiKeys, [service]: next.apiKey },
       }));
-      // States read from the old address no longer apply.
       qc.removeQueries({ queryKey: nasKeys.all });
     },
     [qc, store],

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { toasts } from './appToasts';
 
-/** Shows the page's toasts at the bottom of the window, over everything else. */
 export function Toaster() {
   const { t } = useTranslation();
   const shown = useSyncExternalStore(toasts.subscribe, toasts.getState);

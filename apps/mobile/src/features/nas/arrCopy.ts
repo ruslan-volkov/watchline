@@ -2,11 +2,10 @@ import { ArrError, type ArrService, DownloadError, type RequestResult } from '@w
 
 export const serviceLabels: Record<ArrService, string> = { radarr: 'Radarr', sonarr: 'Sonarr' };
 
-/** What to tell the user when talking to the NAS failed. */
 export function describeArrError(error: unknown, service: ArrService): string {
   const label = serviceLabels[service];
-  // Not ours, so the keychain or storage refused the write.
-  if (!(error instanceof ArrError))
+  const keychainOrStorageRefused = !(error instanceof ArrError);
+  if (keychainOrStorageRefused)
     return 'Impossible d’enregistrer la configuration sur cet appareil.';
   switch (error.kind) {
     case 'unreachable':
@@ -24,7 +23,6 @@ export function describeArrError(error: unknown, service: ArrService): string {
   }
 }
 
-/** What to tell the user when a Download Request failed: an alert's title and message. */
 export function describeDownloadError(error: unknown): { title: string; message: string } {
   if (!(error instanceof DownloadError)) {
     return {
@@ -46,7 +44,6 @@ export function describeDownloadError(error: unknown): { title: string; message:
   }
 }
 
-/** The toast after a Download Request went through. */
 export function downloadOutcomeMessage(result: RequestResult): string {
   return result === 'requested' ? 'Demandé au NAS' : 'Déjà sur le NAS';
 }

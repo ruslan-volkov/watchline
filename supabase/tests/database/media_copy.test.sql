@@ -1,13 +1,9 @@
--- The server-side Catalogue copy: only the sync (service role) writes Media, through
--- apply_media_snapshot and record_media_sync_failure; signed-in users only read it.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local');
 
--- ============ The sync's role writes the copy ============
 set local role service_role;
 
 create temporary table applied on commit drop as
@@ -50,7 +46,6 @@ select throws_ok(
   '22P02', null, 'a Run outside the enum is refused');
 reset role;
 
--- An old copy, to see what a failure keeps.
 update public.media set synced_at = '2026-01-01 00:00+00' where tmdb_id = 100002;
 
 set local role service_role;
@@ -79,7 +74,6 @@ select throws_ok($$ insert into public.media (tmdb_id, media_type, title) values
   '42501', null, 'the sync writes only through the snapshot functions, not the table');
 reset role;
 
--- ============ Signed-in users read the copy and nothing more ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
@@ -103,7 +97,6 @@ reset role;
 select is((select title from public.media where tmdb_id = 100002), 'Comète',
   'the copy is unchanged after the refused writes');
 
--- ============ Anonymous callers get nothing ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok(

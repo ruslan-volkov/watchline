@@ -4,7 +4,6 @@ import { type MediaDetails, releaseLine } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { type DetailsFacts, detailsFacts } from './detailsFacts';
 
-/** The facts under the title, in the User's Language: « Film · 2026 · 2 h 15 ». */
 function useFactsLine(facts: DetailsFacts): string {
   const { t } = useTranslation();
   const parts = [facts.kind === 'series' ? t('search.series') : t('search.movie')];
@@ -19,11 +18,6 @@ function useFactsLine(facts: DetailsFacts): string {
   return parts.join(' · ');
 }
 
-/**
- * The top of a Media's details page, in the User's Language: its poster, title, the facts
- * line, where it stands in its release life (`releaseLine`), its genres and its overview.
- * `seasonCount` is the Series' numbered Seasons in the copy.
- */
 export function MediaHeader({
   details,
   seasonCount,

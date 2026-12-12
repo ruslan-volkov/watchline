@@ -7,7 +7,6 @@ import { fetchRecommendations } from './api';
 import { recommendationKeys } from './recommendationKeys';
 import { buildFeed } from '@watchline/domain';
 
-/** The feed of sent and received recommendations, and how many are still unseen. */
 export function useRecommendations() {
   const client = useClient();
   const me = useSession()?.userId;

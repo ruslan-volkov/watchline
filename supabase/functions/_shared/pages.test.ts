@@ -1,6 +1,5 @@
 import { readInPages } from './pages';
 
-/** A table of `count` rows, read a range at a time; records each range asked for. */
 function rows(count: number) {
   const all = Array.from({ length: count }, (_, i) => i);
   const asked: [number, number][] = [];

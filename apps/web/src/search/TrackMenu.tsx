@@ -4,10 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { WatchStatus } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 
-/** The Statuses a Media can be Tracked at from a result, as on the phone. */
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
 
-/** A result's Track button: it opens the Statuses, and Tracks the Media at the one picked. */
 export function TrackMenu({
   title,
   busy,

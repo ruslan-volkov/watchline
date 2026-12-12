@@ -115,13 +115,6 @@ function listFrom(value: unknown): MediaSummary[] {
   return value.map(summaryFrom);
 }
 
-/**
- * The Catalogue read through the catalogue Edge Function, in `language`: the web's, so the
- * TMDB token never ships in a browser (docs/adr/0005). It sends only the anon key; no
- * session is needed. The phone keeps its direct TMDB provider until #55 says otherwise.
- *
- * The function has no TVDB ids, which only the phone's NAS needs, so `getTvdbId` fails.
- */
 export function createCatalogueFunctionProvider({
   supabaseUrl,
   anonKey,
@@ -131,7 +124,6 @@ export function createCatalogueFunctionProvider({
   anonKey: string;
   language: Language;
 }): MediaProvider {
-  /** The function's answer at `path`, or null on a 404; any other failure throws. */
   async function get(path: string, params: Record<string, string> = {}): Promise<unknown> {
     const query = new URLSearchParams({ language, ...params });
     const res = await fetch(`${supabaseUrl}/functions/v1/catalogue${path}?${query}`, {

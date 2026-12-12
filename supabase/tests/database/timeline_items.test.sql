@@ -1,8 +1,3 @@
--- timeline_items(): what's coming up for the signed-in user (GLOSSARY.md: Timeline, Catch-up,
--- Next Episode, Paused, Returning, Special). Every case is one Media tracked by Alice, so
--- each assertion reads the rows of one title. The copy is seeded through
--- apply_media_snapshot as production does, and the clock is pinned through `app.now`.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(28);
 
@@ -12,11 +7,8 @@ insert into auth.users (id, email) values
 update public.profiles set timezone = 'Europe/Paris'
   where id in ('00000000-0000-0000-0000-00000000007a', '00000000-0000-0000-0000-00000000007b');
 
--- 1 December in Paris.
 select set_config('app.now', '2026-12-01 10:00:00+00', true);
 
--- ============ The Catalogue copy ============
--- A Movie, through apply_media_snapshot.
 create function pg_temp.movie(p_tmdb_id integer, p_title text, p_release date)
 returns uuid language sql as $$
   select (public.apply_media_snapshot(jsonb_build_object(
@@ -24,8 +16,6 @@ returns uuid language sql as $$
     'poster_path', null, 'backdrop_path', null, 'release_date', p_release, 'run', null))).id;
 $$;
 
--- A Series. Unless given its Seasons: a Special airing today, three Episodes in Season 1
--- (two Aired, one tomorrow), and Season 2 with one dated Episode and one undated.
 create function pg_temp.series(
   p_tmdb_id integer, p_title text, p_run text default 'running',
   p_release date default '2026-11-01', p_seasons jsonb default null)
@@ -46,7 +36,6 @@ returns uuid language sql as $$
     ]$json$::jsonb)))).id;
 $$;
 
--- Alice's (or Bob's) entry on a Media, with its Marks as [[season, episode], ...].
 create function pg_temp.track(
   p_media uuid, p_status public.watch_status, p_marks jsonb default '[]',
   p_paused boolean default false,
@@ -65,14 +54,12 @@ begin
 end;
 $$;
 
--- Plan to Watch.
 select pg_temp.track(pg_temp.movie(300001, 'Comète', '2026-12-10'), 'plan_to_watch');
 select pg_temp.track(pg_temp.movie(300002, 'Sans sortie', null), 'plan_to_watch');
 select pg_temp.track(pg_temp.series(300003, 'Première', 'unreleased', '2026-12-05', '[]'),
   'plan_to_watch');
 select pg_temp.track(pg_temp.series(300004, 'Première non datée', 'unreleased', null, '[]'),
   'plan_to_watch');
--- Watching.
 select pg_temp.track(pg_temp.series(300010, 'Rien de vu'), 'watching');
 select pg_temp.track(pg_temp.series(300011, 'En retard'), 'watching', '[[1,1]]');
 select pg_temp.track(pg_temp.series(300012, 'À jour'), 'watching', '[[1,1],[1,2]]');
@@ -86,7 +73,6 @@ select pg_temp.track(pg_temp.series(300017, 'Tout vu en cours'), 'watching',
 select pg_temp.track(pg_temp.series(300018, 'Tout vu terminée', 'ended'), 'watching',
   '[[1,1],[1,2],[1,3],[2,1],[2,2]]');
 select pg_temp.track(pg_temp.movie(300019, 'Film en cours', '2026-11-20'), 'watching');
--- Left out.
 select pg_temp.track(pg_temp.movie(300020, 'Film en pause', '2026-12-03'), 'plan_to_watch',
   p_paused => true);
 select pg_temp.track(pg_temp.series(300021, 'Série en pause'), 'watching', '[[1,1]]',
@@ -95,11 +81,9 @@ select pg_temp.track(pg_temp.movie(300022, 'Film vu', '2026-11-20'), 'completed'
 select pg_temp.track(pg_temp.series(300023, 'Série abandonnée'), 'dropped', '[[1,1]]');
 select pg_temp.track(pg_temp.series(300024, 'Série terminée'), 'completed',
   '[[1,1],[1,2],[1,3],[2,1],[2,2]]', p_finished => '2026-11-20');
--- Bob's.
 select pg_temp.track(pg_temp.movie(300030, 'Le film de Bob', '2026-12-10'), 'plan_to_watch',
   p_user => '00000000-0000-0000-0000-00000000007b');
 
--- Returning: Completed on 15 November with Season 1 done; the copy then dates Season 2.
 select pg_temp.track(
   pg_temp.series(300040, 'De retour', 'running', '2026-10-01', $json$[
     {"season_number": 1, "name": "Saison 1", "episodes": [
@@ -107,7 +91,6 @@ select pg_temp.track(
       {"episode_number": 2, "title": "Deux", "air_date": "2026-10-08"}]}]$json$),
   'completed', '[[1,1],[1,2]]', p_finished => '2026-11-15');
 
--- One title's rows, as `kind date SxEy`, in order; null when it has none.
 create function pg_temp.items_of(p_title text) returns text language sql as $$
   select string_agg(
            concat_ws(' ', t.kind, coalesce(t.date::text, 'undated'),
@@ -121,14 +104,12 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000007a","role":"authenticated"}', true);
 set local role authenticated;
 
--- ============ Plan to Watch: the Release Date or the Premiere ============
 select is(pg_temp.items_of('Comète'), 'release 2026-12-10', 'a Movie at its Release Date');
 select is(pg_temp.items_of('Sans sortie'), 'release undated', 'a Movie with no Release Date is undated');
 select is(pg_temp.items_of('Première'), 'premiere 2026-12-05', 'a Watchlist Series at its Premiere');
 select is(pg_temp.items_of('Première non datée'), 'premiere undated',
   'a Watchlist Series with no Premiere is undated');
 
--- ============ Watching: the Next Episode only ============
 select is(pg_temp.items_of('Rien de vu'), 'episode 2026-11-01 S1E1',
   'nothing Marked: the first Episode');
 select is(pg_temp.items_of('En retard'), 'episode 2026-11-08 S1E2',
@@ -160,7 +141,6 @@ select ok(
      join public.media m on m.id = e.media_id),
   'each item names its entry and its Media');
 
--- ============ Left out ============
 select is(pg_temp.items_of('Film en pause'), null, 'a Paused Movie is left out');
 select is(pg_temp.items_of('Série en pause'), null, 'a Paused Series is left out');
 select is(pg_temp.items_of('Film vu'), null, 'a Completed Movie is left out');
@@ -172,7 +152,6 @@ select is((select count(*)::integer from public.timeline_items() t where t.seaso
 select is(pg_temp.items_of('De retour'), null, 'Completed, before its Return is in the copy');
 reset role;
 
--- ============ Returning: the new Season's first Episode, on its Return day ============
 select pg_temp.series(300040, 'De retour', 'running', '2026-10-01', $json$[
   {"season_number": 1, "name": "Saison 1", "episodes": [
     {"episode_number": 1, "title": "Un", "air_date": "2026-10-01"},
@@ -186,14 +165,11 @@ select is(pg_temp.items_of('De retour'), 'episode 2026-12-01 S2E1',
   'a Returning Series shows its new Season''s first Episode on its Return day');
 reset role;
 
--- ============ Who can call it ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok('select * from public.timeline_items()', '42501', null, 'anon cannot call it');
 reset role;
 
--- Alice and Bob are friends, and Alice's activity is visible: the policies let Bob read her
--- Watch Entries and Marks, but her items are still not his.
 insert into public.friendships (user_id, friend_id, status) values
   ('00000000-0000-0000-0000-00000000007a', '00000000-0000-0000-0000-00000000007b', 'accepted');
 

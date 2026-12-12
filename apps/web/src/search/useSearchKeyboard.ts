@@ -2,10 +2,8 @@ import { useEffect } from 'react';
 
 import { isSearchShortcut, type ResultFocus, resultAfterKey } from './keyboard';
 
-/** The search field's id, which `/` and the arrow keys move focus to. */
 export const SEARCH_FIELD_ID = 'media-search';
 
-/** The attribute every result's link carries, for the arrow keys. */
 export const RESULT_ATTRIBUTE = 'data-search-result';
 
 const results = () => [...document.querySelectorAll<HTMLElement>(`[${RESULT_ATTRIBUTE}]`)];
@@ -18,8 +16,6 @@ function focusNow(list: HTMLElement[]): ResultFocus {
   return index === -1 ? null : index;
 }
 
-/** The signed-in pages' keyboard: `/` focuses the search field, and the arrow keys move
- *  from the field through the results. Enter opens the focused result, as any link. */
 export function useSearchKeyboard() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

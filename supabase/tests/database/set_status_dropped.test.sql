@@ -1,8 +1,3 @@
--- Dropped by hand (GLOSSARY.md: Status, Dropped, Mark): set_status to and from Dropped,
--- and how Mark and Unmark move a Dropped Series. Split from set_status.test.sql. Tests act
--- as a signed-in user, seed the copy through apply_media_snapshot as production does, and
--- set the clock through `app.now`.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(12);
 
@@ -11,11 +6,6 @@ insert into auth.users (id, email) values
 update public.profiles set timezone = 'Europe/Paris'
   where id = '00000000-0000-0000-0000-00000000000c';
 
--- ============ The Catalogue copy ============
--- Les Veilleurs: Running. A Special, three Episodes (the third airing 2 December) and an
--- undated Season 2: never every Episode Aired.
--- Bureau 14: Ended. A Special and two Episodes, all Aired.
--- Comète: a Movie.
 set local role service_role;
 create temporary table veilleurs on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -50,14 +40,12 @@ create temporary table comete on commit drop as
 reset role;
 grant select on veilleurs, bureau, comete to authenticated;
 
--- The Marks in a result, as 'S1E2' labels in order.
 create function pg_temp.marks_of(r jsonb) returns text[] language sql as $$
   select coalesce(array_agg(format('S%sE%s', m->>'season_number', m->>'episode_number')
            order by (m->>'season_number')::int, (m->>'episode_number')::int), '{}')
     from jsonb_array_elements(r->'marks') m;
 $$;
 
--- An entry's Status and dates, as one comparable text.
 create function pg_temp.entry_of(r jsonb) returns text language sql as $$
   select format('%s started=%s finished=%s',
     r->'entry'->>'status', r->'entry'->>'started_at', r->'entry'->>'finished_at');
@@ -65,12 +53,8 @@ $$;
 
 set local role authenticated;
 
--- ============ Dropped ============
--- Carol's entries. Dropping touches neither date; leaving Dropped follows the rules of the
--- Status it goes to. Unmark leaves a Dropped Series Dropped, and Mark resumes it.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 
--- A Movie through every transition to and from Dropped.
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 select public.set_status((select id from comete), 'watching');
 select set_config('app.now', '2026-12-02 12:00:00+00', true);
@@ -103,7 +87,6 @@ select is(
   'completed started=2026-12-01 finished=2026-12-05 previous=dropped',
   'Dropped → Completed sets finished_at today');
 
--- Bureau 14: Completed on 1 December, then Dropped.
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 select public.set_status((select id from bureau), 'completed');
 select set_config('app.now', '2026-12-03 12:00:00+00', true);
@@ -140,7 +123,6 @@ select is(
   'completed started=2026-12-01 finished=2026-12-06 previous=dropped',
   'a Mark that leaves no numbered Episode unmarked takes a Dropped Series to Completed');
 
--- Les Veilleurs: Dropped before ever starting it.
 select set_config('app.now', '2026-12-10 12:00:00+00', true);
 select is(
   (select pg_temp.entry_of(r) || ' previous=' || coalesce(r->>'previous_status', 'null')

@@ -15,11 +15,6 @@ async function findMovie(config: ArrConfig, tmdbId: number): Promise<RadarrMovie
   return movie;
 }
 
-/**
- * Ask Radarr to get a movie: add it if it is new, then search. A movie already
- * on the NAS is left alone. `profileId` overrides the default quality profile,
- * for this movie from now on.
- */
 export async function requestMovie(
   config: ArrConfig,
   tmdbId: number,

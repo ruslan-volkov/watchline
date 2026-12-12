@@ -17,13 +17,11 @@ import type { RecommendationItem } from '@watchline/domain';
 import { useRecommendationMutations } from '@watchline/client';
 
 interface Props {
-  /** The recommendation to nudge about; the sheet is open while there is one. */
   item: RecommendationItem | null;
   onClose: () => void;
   onSent: () => void;
 }
 
-/** Bottom sheet to send a friend a reminder, with a word of your own. */
 export function NudgeSheet({ item, onClose, onSent }: Props) {
   const { colors } = useTheme();
   const { nudge } = useRecommendationMutations();

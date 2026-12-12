@@ -4,10 +4,6 @@ import type { Tables } from '@watchline/domain';
 
 export type EpisodeProgressRow = Tables<'episode_progress'>;
 
-/**
- * The Marks of one Watch Entry: one row per Marked Episode, so a long Series can pass
- * max_rows. Read in pages ordered by `id`, which no write changes.
- */
 export async function fetchProgress(
   client: Client,
   entryId: string,
@@ -25,8 +21,6 @@ export async function fetchProgress(
   }, pageSize);
 }
 
-/** The Marks of several Watch Entries (home carousel / library), read in pages as
- *  fetchProgress reads them; nothing is read for no entries. */
 export async function fetchProgressForEntries(
   client: Client,
   entryIds: string[],

@@ -7,12 +7,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signInFromLink, useClient } from '@watchline/client';
 
-/**
- * Where an e-mail confirmation link leads back to (`confirmationUrl`), from a cold start or
- * into the running app: signs the User in from the link, after which the guard moves them
- * on, a new User to Username onboarding. A link that can't sign in says the address may be
- * confirmed all the same, and offers to sign in.
- */
 export default function Confirm() {
   const { colors } = useTheme();
   const router = useRouter();

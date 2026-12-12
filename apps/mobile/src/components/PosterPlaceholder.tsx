@@ -5,18 +5,15 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { posterColor, posterTextColor } from '@/theme/posterColors';
 
 interface Props {
-  /** Stable seed for the placeholder color (media id or tmdb id as string). */
   seed: string;
   title: string;
   posterPath?: string | null;
   width: number;
-  /** Defaults to a 2:3 poster ratio. */
   height?: number;
   radius?: number;
   style?: ViewStyle;
 }
 
-/** Real poster when available, otherwise a deterministic pastel tile with the initial. */
 export function PosterPlaceholder({
   seed,
   title,

@@ -7,14 +7,8 @@ import { addressAfterTyping, fieldAfterAddress } from './searchSync';
 import { useDebounced } from './useDebounced';
 import { SEARCH_FIELD_ID } from './useSearchKeyboard';
 
-/** How long the typing must pause before the results follow it. */
 const SETTLE_MS = 250;
 
-/**
- * The top bar's Media Search field. What is typed reaches the results page's address
- * (`/search?q=…`) once the typing pauses, and Enter sends it at once; Back and a reload put
- * the address's query back in the field.
- */
 export function SearchField() {
   const { t } = useTranslation();
   const navigate = useNavigate();

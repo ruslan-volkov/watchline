@@ -1,16 +1,11 @@
-// Shared by the Edge Function, which enforces these rules, and the app, which uses them
-// to show why "Relancer" is unavailable. Type imports only, so that both runtimes can load it.
-
 import type { PushText } from '../_shared/notify.ts';
 
-/** Same limit as the `recommendations.message` check constraint. */
 export const MESSAGE_MAX_LENGTH = 140;
 export const MAX_NUDGES = 3;
 export const NUDGE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export type NudgeBlock = 'cooldown' | 'limit';
 
-/** Why this recommendation can't be nudged right now, or `null` if it can. */
 export function nudgeBlock(
   rec: { nudge_count: number; last_nudged_at: string | null },
   now: number,
@@ -22,7 +17,6 @@ export function nudgeBlock(
   return null;
 }
 
-/** A message from the request body: trimmed, capped, and `null` when there is none. */
 export function cleanMessage(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   return raw.trim().slice(0, MESSAGE_MAX_LENGTH).trim() || null;

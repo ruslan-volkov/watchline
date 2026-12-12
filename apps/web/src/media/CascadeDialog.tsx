@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogActions, DialogButton } from './Dialog';
 import type { MediaPageState } from './useMediaPage';
 
-/** The Cascade question: Mark only this Episode, or this one and the earlier unwatched ones
- *  (« Celui-ci + les précédents »). */
 export function CascadeDialog({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
   const { question } = page;

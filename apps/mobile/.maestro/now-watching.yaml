@@ -1,6 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Now Watching and Catch-up read a Series' Episodes and Progress from the copy
-# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # « Les Veilleurs » (fixture 200005) is Running: Season 1 Aired months ago, Season 2 is
 # undated, so every Aired Episode is long overdue.
 ---
@@ -9,7 +8,6 @@ name: Now Watching and Catch-up read a Series' Episodes and Progress from the co
     env:
       USERNAME: maestro
 
-# Tracking it as Watching syncs the Series into the copy.
 - tapOn:
     text: Rechercher un film ou une série
 - inputText: Les Veilleurs
@@ -20,7 +18,6 @@ name: Now Watching and Catch-up read a Series' Episodes and Progress from the co
 - assertVisible: .*Retirer de mon suivi.*
 - tapOn: Annuler
 
-# The Watchlist card counts the undated Season 2 too, and offers the Aired Next Episode.
 - tapOn: Watchlist, tab.*
 - extendedWaitUntil:
     visible: .*S1E1 · 0/8.*
@@ -34,7 +31,6 @@ name: Now Watching and Catch-up read a Series' Episodes and Progress from the co
     visible: .*S1E2 · 1/8.*
     timeout: 10000
 
-# Home's Catch-up shows the same Next Episode, and marks it from there.
 - tapOn: Accueil, tab.*
 - tapOn: À rattraper · 1.*
 - assertVisible: .*S1E2 · Salle 12.*

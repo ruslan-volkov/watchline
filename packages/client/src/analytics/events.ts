@@ -1,11 +1,5 @@
 import type { MediaType, WatchStatus } from '@watchline/domain';
 
-/**
- * The analytics vocabulary: every event the app records, with its typed
- * properties. Types only; each app sends the events itself (ADR 0006).
- */
-
-/** Where an action was taken from, so the same event can be compared by surface. */
 export type Surface =
   | 'home'
   | 'watchlist'
@@ -18,14 +12,8 @@ export type Surface =
   | 'calendar'
   | 'recommendations';
 
-/** How an episode got marked watched. */
 export type MarkMode = 'next' | 'manual' | 'cascade';
 
-/**
- * The full event vocabulary. `undefined` means the event carries no properties of
- * its own (the autocaptured person/device/app properties still ride along), so it
- * is tracked with its name alone.
- */
 export interface EventProps {
   signed_up: { method: 'email' };
   signed_in: { method: 'email' };
@@ -38,7 +26,6 @@ export interface EventProps {
   entry_pause_toggled: { paused: boolean; source: Surface };
   entry_removed: { source: Surface };
 
-  /** `completed_entry`: this mark was the one that finished the title. */
   episode_marked: { mode: MarkMode; count: number; completed_entry: boolean };
   episode_unmarked: { count: number };
 
@@ -57,7 +44,6 @@ export interface EventProps {
   recommendation_nudged: { has_message: boolean };
   recommendation_dismissed: undefined;
 
-  /** `scope`: what was asked for. `custom_profile`: a quality profile picked by hand. */
   download_requested: {
     media_type: MediaType;
     scope: 'movie' | 'series' | 'season' | 'episode';
@@ -65,7 +51,6 @@ export interface EventProps {
     result: 'requested' | 'already_downloaded';
     custom_profile: boolean;
   };
-  /** `reason`: why the NAS request failed (unreachable, unauthorized, …). */
   download_failed: {
     media_type: MediaType;
     scope: 'movie' | 'series' | 'season' | 'episode';
@@ -78,7 +63,6 @@ export interface EventProps {
 
 export type AnalyticsEvent = keyof EventProps;
 
-/** Records one event. The app supplies it; it does nothing when analytics is off. */
 export type Track = <E extends AnalyticsEvent>(
   ...args: EventProps[E] extends undefined ? [event: E] : [event: E, props: EventProps[E]]
 ) => void;

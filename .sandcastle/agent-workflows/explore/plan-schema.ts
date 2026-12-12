@@ -1,27 +1,17 @@
 import { standardSchema } from '../shared/standard-schema';
 
-// The plan the explore run hands back. explore.ts writes it to plan.json, and
-// the apply job in agent-explore.yml checks the whole plan against the batch,
-// then does what it says, branching on `tag`.
-
-/** The calls the apply job branches on. Anything else is refused there too. */
 export const TAGS = ['easy-call', 'needs-a-human', 'blocked'] as const;
 
 export type Tag = (typeof TAGS)[number];
 
 export interface PlanEntry {
-  /** The issue this entry is for. */
   number: number;
-  /** The call. A duplicate takes the tag of the issue it duplicates. */
   tag: Tag;
-  /** Only on a duplicate: the oldest issue in the batch it duplicates, which survives. */
   duplicate_of?: number;
-  /** The Markdown comment to post on the issue, as-is. */
   comment: string;
 }
 
 export interface Plan {
-  /** One entry per issue in the batch, every issue exactly once. */
   issues: PlanEntry[];
 }
 
@@ -55,7 +45,6 @@ const parseEntry = (value: unknown, index: number): PlanEntry => {
   };
 };
 
-/** Parses the explore plan, throwing a message the agent can act on when it is wrong. */
 export const parsePlan = (value: unknown): Plan => {
   if (!isRecord(value) || !Array.isArray(value.issues)) {
     throw new Error('"issues" must be an array, with one entry per issue in the batch.');

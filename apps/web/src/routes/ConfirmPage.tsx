@@ -6,9 +6,6 @@ import { signInFromLink } from '@watchline/client';
 import { paths } from '../auth/guard';
 import { client } from '../lib/supabase';
 
-/** Where an e-mail confirmation link leads back to: signs the User in from the link, after
- *  which the guard moves them on. A link that can't sign in says the address may be
- *  confirmed all the same, and offers to sign in. */
 export function ConfirmPage() {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);

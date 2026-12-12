@@ -1,9 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
 
-/**
- * A modal dialog on the browser's own `<dialog>`: it traps the focus, closes on Escape and
- * hands the focus back when it closes. `onClose` runs however it was closed.
- */
 export function Dialog({
   open,
   title,
@@ -44,7 +40,6 @@ export function Dialog({
   );
 }
 
-/** The row of buttons at the bottom of a dialog. */
 export function DialogActions({ children }: { children: React.ReactNode }) {
   return <div className="mt-lg flex flex-wrap justify-end gap-sm">{children}</div>;
 }
@@ -55,7 +50,6 @@ const buttonClasses = {
   danger: 'border border-danger text-danger',
 } as const;
 
-/** A dialog's button. */
 export function DialogButton({
   variant = 'secondary',
   ...props

@@ -1,7 +1,6 @@
 import type { Client } from '../createClient';
 import { nasWebhookUrl } from './webhook';
 
-/** Gives the user a webhook token if they have none yet; an existing one is kept. */
 export async function createNasWebhookToken(client: Client, userId: string): Promise<void> {
   const { error } = await client
     .from('nas_webhook_tokens')
@@ -9,14 +8,11 @@ export async function createNasWebhookToken(client: Client, userId: string): Pro
   if (error) throw error;
 }
 
-/** Deletes the user's webhook token, so its address stops working. */
 export async function deleteNasWebhookToken(client: Client, userId: string): Promise<void> {
   const { error } = await client.from('nas_webhook_tokens').delete().eq('user_id', userId);
   if (error) throw error;
 }
 
-/** The user's webhook address on the Supabase project at `supabaseUrl`, or null when they
- *  have no token. */
 export async function fetchNasWebhookUrl(
   client: Client,
   supabaseUrl: string,

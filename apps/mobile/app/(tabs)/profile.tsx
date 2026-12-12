@@ -60,15 +60,10 @@ function Segmented<T extends string>({
   );
 }
 
-/**
- * What to tell the user when the device never got a push token. Without this the
- * digest row claimed to be on while nothing could be delivered.
- */
 function digestNotice(
   status: PushRegistrationResult | null,
 ): { hint: string; openSettings?: boolean } | null {
   switch (status) {
-    // Still trying, or the token is in: nothing to warn about.
     case null:
     case 'registered':
       return null;
@@ -273,8 +268,6 @@ export default function Profile() {
             onValueChange={(v) =>
               changeSetting('digest', String(v), () => void updateProfile({ digest_enabled: v }))
             }
-            // Off-brand track while no token exists: the preference is still on,
-            // but nothing can be delivered, so it mustn't read as armed.
             trackColor={{ true: notice ? colors.border : colors.accent }}
           />
         </Row>

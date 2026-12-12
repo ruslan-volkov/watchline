@@ -6,6 +6,10 @@ Both are stored, rather than the English fetched when a reader needs it, because
 
 A missing translation falls back to the other Language, then to the original title (for a Season or an Episode, which has none, to its generic name in that Language, « Saison 2 » or "Season 2"). One pure rule, `inLanguage` in `supabase/functions/sync-media/catalogue.ts`, applies it. `sync-media` applies it before writing, so a synced copy has every title and name in both Languages; only an overview neither Language has is empty. The Catalogue Edge Function (ADR 0009) reuses the same module and calls the rule with the Language it is asked for.
 
+Everything that doesn't depend on the Language comes from the French answer: which Media a list holds and in what order, the Seasons and Episodes, dates, images and the Run. The English answer adds only texts, so the two can't disagree about what exists. A Search or Trending list that fails in either Language is `unavailable`, even on a 404, never `not_found`. Media details are read in one call in the reader's Language, with the other Language's texts from TMDB's `append_to_response=translations`, which halves the calls on the path a reader waits for.
+
+The apps' query keys for Catalogue text (`watchKeys.copies()`, and on the web `searchKeys.all` and `mediaKeys.all`) leave out the Language. When the User's Language changes, the app resets those queries instead, so a key doesn't fork the cache for a value that changes once in an account's life. Only the web resets them today. The mobile app shows French only until the "Mobile in English" spec, and gets the reset with it.
+
 Copies written before `0045` have no English, and the English exists only in TMDB, so they are back-filled by a re-sync, not by SQL: `0045` marks them never synced, and the scheduled sync and the details screens refresh them (`docs/deployment.md`).
 
 ## Considered Options

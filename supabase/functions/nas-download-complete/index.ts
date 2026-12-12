@@ -13,16 +13,9 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
-// Env vars the runtime always injects; refuse to boot without them.
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
-/**
- * Receives Radarr / Sonarr webhooks and sends the Download Notification to
- * the user who owns the token in the URL, if their Download switch is on (`?token=<uuid>`, shown in the app's NAS
- * screen). verify_jwt is off, because the NAS has no Supabase session: the token
- * is the credential.
- */
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
 

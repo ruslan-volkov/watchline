@@ -4,7 +4,6 @@ import { useCatalogue } from '../clientContext';
 import type { MediaSummary } from '@watchline/domain';
 import { searchKeys } from './searchKeys';
 
-/** Search the Catalogue the app provided (TMDB, or the offline fixtures). */
 export function useMediaSearch(query: string) {
   const catalogue = useCatalogue();
   const trimmed = query.trim();
@@ -15,7 +14,6 @@ export function useMediaSearch(query: string) {
   });
 }
 
-/** Trending titles this week — shown when the search box is empty. */
 export function useTrending() {
   const catalogue = useCatalogue();
   return useQuery<MediaSummary[]>({

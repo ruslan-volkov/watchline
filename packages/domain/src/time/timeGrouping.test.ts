@@ -11,7 +11,6 @@ import {
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);
 
-/** Local ISO date `offset` days from NOW. */
 function iso(offset: number): string {
   const d = new Date(NOW);
   d.setDate(d.getDate() + offset);
@@ -38,7 +37,6 @@ describe('timeGrouping', () => {
     expect(airDateLabel(iso(0), NOW)).toBe('Disponible');
     expect(airDateLabel(iso(1), NOW)).toBe('Demain');
     expect(airDateLabel(iso(4), NOW)).toBe('Dans 4 jours');
-    // Far dates fall back to "day month" — assert the day number is present.
     expect(airDateLabel(iso(40), NOW)).toMatch(/^\d{1,2}\s/);
   });
 
@@ -46,7 +44,6 @@ describe('timeGrouping', () => {
     expect(proximityBucket(iso(-1), NOW)).toBe(RECENT);
     expect(proximityBucket(iso(-7), NOW)).toBe(RECENT);
     expect(proximityBucket(iso(-14), NOW)).toBe(RECENT);
-    // Past the window: no longer a timeline bucket, it belongs to Catch-up.
     expect(proximityBucket(iso(-15), NOW)).toBe('Plus ancien');
   });
 
@@ -55,7 +52,6 @@ describe('timeGrouping', () => {
     expect(isOverdue(iso(-14), NOW)).toBe(false);
     expect(isOverdue(iso(0), NOW)).toBe(false);
     expect(isOverdue(iso(30), NOW)).toBe(false);
-    // Unannounced: not late, just undated.
     expect(isOverdue(null, NOW)).toBe(false);
     expect(isOverdue(undefined, NOW)).toBe(false);
     expect(isOverdue('', NOW)).toBe(false);

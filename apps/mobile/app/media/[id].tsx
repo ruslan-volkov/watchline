@@ -60,8 +60,6 @@ export default function MediaDetail() {
   const media = useMedia({ mediaType, tmdbId });
   const entry = media.entry ?? undefined;
   const seasons = useMemo(() => numberedSeasons(media.copy), [media.copy]);
-  // The Specials keep the name the Catalogue gives Season 0 (« Épisodes spéciaux »), as each
-  // Season keeps its own.
   const sections = useMemo(() => seasonSections(media.copy), [media.copy]);
   const series = media.progress;
   const progressLine = series ? seriesProgressLine(series) : null;
@@ -77,7 +75,6 @@ export default function MediaDetail() {
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
-  // Per-Season taps override which Season is open by default.
   const [seasonOverrides, setSeasonOverrides] = useState<Record<number, boolean>>({});
   const defaultOpenSeason = series?.defaultSeason ?? null;
   const isSeasonOpen = (n: number) => seasonOverrides[n] ?? n === defaultOpenSeason;
@@ -87,8 +84,6 @@ export default function MediaDetail() {
   const seed = `${tmdbId}`;
   const title = details?.title ?? '';
 
-  // The segment moves once the server has confirmed the Status; Episodes, Rating and Pause
-  // stay usable meanwhile.
   const changeStatus = (status: WatchStatus) =>
     void statusChange.run({
       status,
@@ -105,7 +100,6 @@ export default function MediaDetail() {
     rating.close();
   };
 
-  // A refused Mark or Unmark has already been rolled back on screen; say why.
   const saveMarks = async (save: Promise<EntryChange>) => {
     try {
       rating.offer(await save, title);
@@ -114,7 +108,6 @@ export default function MediaDetail() {
     }
   };
 
-  // The confetti starts on tap, from the check box tapped, before the Mark is sent.
   const seasonConfetti = useSeasonConfetti();
 
   const markWithEarlier = async (ref: CopyEpisode, check: HostInstance | null) => {
@@ -152,8 +145,6 @@ export default function MediaDetail() {
       return;
     }
     const { earlier } = tap;
-    // Earlier Episodes aren't Marked (skipping ahead, or an anthology where Seasons stand
-    // alone): ask before a Cascade.
     Alert.alert(
       'Épisodes précédents non vus',
       `${earlier} épisode${earlier > 1 ? 's' : ''} avant S${ref.seasonNumber}E${ref.episodeNumber} ${
@@ -181,15 +172,12 @@ export default function MediaDetail() {
     await saveMarks(marking.markSeason(seasonNumber));
   };
 
-  // The haptic marks the request going out: on the tap, or once a Quality Profile is picked.
   const chooseProfile: ChooseProfile = async (choice) => {
     const picked = await askQualityProfile(choice);
     if (picked.kind !== 'cancel') tapHaptic();
     return picked;
   };
 
-  // Tap asks the NAS for the title with its default quality profile; a long
-  // press lets the user pick another one first.
   const startDownload = async (scope: DownloadScope, askForProfile = false) => {
     if (downloads.pending) return;
     if (!askForProfile) tapHaptic();
@@ -227,8 +215,6 @@ export default function MediaDetail() {
     );
   }
 
-  // Details couldn't be loaded (e.g. a stale/mock id not on TMDB). Don't hang —
-  // let the user go back or remove the broken entry from their list.
   if (!details) {
     return (
       <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
@@ -311,7 +297,6 @@ export default function MediaDetail() {
 
         <StatusSegments stateOf={statusChange.stateOf} onChoose={changeStatus} />
 
-        {/* Series Progress, from the copy */}
         {mediaType === 'tv' && entry && series && progressLine && series.total > 0 ? (
           <View style={styles.progressBlock}>
             <View style={styles.progressLine}>
@@ -332,7 +317,6 @@ export default function MediaDetail() {
           </View>
         ) : null}
 
-        {/* NAS download */}
         {downloads.enabled ? (
           <DownloadRow
             idleLabel={mediaType === 'tv' ? 'Télécharger la série' : 'Télécharger sur le NAS'}
@@ -347,7 +331,6 @@ export default function MediaDetail() {
           />
         ) : null}
 
-        {/* Rating */}
         {entry ? (
           <Pressable
             onPress={() => rating.open({ entryId: entry.id, title })}
@@ -378,7 +361,6 @@ export default function MediaDetail() {
           </Text>
         ) : null}
 
-        {/* Seasons & episodes */}
         {mediaType === 'tv' && !media.copy ? (
           <Text style={[styles.copyMissing, { color: colors.textMeta }]}>
             Épisodes indisponibles pour le moment.

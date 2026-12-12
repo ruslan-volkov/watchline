@@ -1,8 +1,3 @@
--- Only the transition functions write a Watch Entry and its Marks (user story 43). A
--- signed-in user can read entries (their own and a visible Friend's) but cannot insert,
--- update or delete watch_entries or episode_progress through the Data API, and the
--- functions act on the caller's own rows only.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(35);
 
@@ -15,7 +10,6 @@ insert into public.friendships (user_id, friend_id, status) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', 'accepted');
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
--- Bureau 14: Ended, two Episodes, all Aired. Comète: a Movie.
 set local role service_role;
 create temporary table bureau on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -34,14 +28,12 @@ create temporary table comete on commit drop as
 reset role;
 grant select on bureau, comete to authenticated;
 
--- Bob's entry on Bureau 14 (Watching, S1E1 Marked, rated 4), set up as the owner.
 insert into public.watch_entries (id, user_id, media_id, status, started_at, rating) values
   ('22222222-2222-2222-2222-22222222222b', '00000000-0000-0000-0000-00000000000b',
    (select id from bureau), 'watching', '2026-11-01', 4);
 insert into public.episode_progress (entry_id, season_number, episode_number, watched_at) values
   ('22222222-2222-2222-2222-22222222222b', 1, 1, '2026-11-01');
 
--- Bob's entry, Marks and notes, as one comparable text.
 create function pg_temp.bob_state() returns text language sql security definer as $$
   select format('%s rating=%s marks=%s notes=%s', e.status, e.rating,
     (select count(*) from public.episode_progress p where p.entry_id = e.id),
@@ -49,7 +41,6 @@ create function pg_temp.bob_state() returns text language sql security definer a
     from public.watch_entries e where e.id = '22222222-2222-2222-2222-22222222222b';
 $$;
 
--- The error code a statement raises, or null when it succeeds.
 create function pg_temp.sqlstate_of(sql text) returns text language plpgsql as $$
 begin
   execute sql;
@@ -59,7 +50,6 @@ exception when others then
 end;
 $$;
 
--- ============ Grants ============
 select is(
   (select coalesce(string_agg(table_name || ':' || privilege_type, ' '
                               order by table_name, privilege_type), '')
@@ -81,7 +71,6 @@ select is(
   'unmark_episodes:true:search_path=public update_entry:true:search_path=public',
   'every function that writes entries runs as its owner with a fixed search_path');
 
--- ============ alice: no direct writes ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -122,14 +111,12 @@ select is(
     where e.user_id = '00000000-0000-0000-0000-00000000000a' group by e.status),
   'watching marks=1', 'alice''s entry is as mark_episodes left it');
 
--- ============ alice: still reads a Friend's entry ============
 select is(
   (select e.status::text || ' marks=' || count(p.*)
      from public.watch_entries e left join public.episode_progress p on p.entry_id = e.id
     where e.user_id = '00000000-0000-0000-0000-00000000000b' group by e.status),
   'watching marks=1', 'alice still reads her Friend bob''s entry and Marks');
 
--- ============ alice: the functions act on her own rows only ============
 select is(pg_temp.sqlstate_of($$
   select public.update_entry('22222222-2222-2222-2222-22222222222b',
     '{"rating": 1, "paused": true, "notes": "alice was here"}') $$),
@@ -178,7 +165,6 @@ select is(
     where e.user_id = '00000000-0000-0000-0000-00000000000a'),
   0, 'the notes go with the removed entry');
 
--- ============ A token with no user ============
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 set local role authenticated;
 select is(pg_temp.sqlstate_of($$ select public.mark_episodes((select id from bureau),
@@ -195,7 +181,6 @@ select is(pg_temp.sqlstate_of($$ select public.remove_entry((select id from bure
   '42501', 'remove_entry needs a signed-in user');
 reset role;
 
--- ============ anonymous ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select is(pg_temp.sqlstate_of($$ select public.remove_entry('00000000-0000-0000-0000-000000000000') $$),

@@ -1,6 +1,3 @@
-// Production adapters for the shared sender: devices and switches from Supabase, sending
-// through Expo. An edge function sends with `notifier(admin)(userIds, kind, message)`.
-
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import {
@@ -15,11 +12,6 @@ import { readInPages } from './pages.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
-/**
- * Reads recipients through push_recipients and forgets devices through forget_push_tokens
- * (0022). Needs a service-role client. A page of users can own more devices than the Data
- * API answers at once, so the devices are read a range at a time.
- */
 export function supabaseStore(admin: SupabaseClient): PushStore {
   return {
     recipients: (userIds, kind) =>
@@ -40,7 +32,6 @@ export function supabaseStore(admin: SupabaseClient): PushStore {
   };
 }
 
-/** Expo's push API. A request Expo refuses as a whole throws; otherwise one ticket per message. */
 export const expoPush: PushService = {
   async send(messages: PushMessage[]): Promise<PushTicket[]> {
     const response = await fetch(EXPO_PUSH_URL, {
@@ -63,7 +54,6 @@ export const expoPush: PushService = {
   },
 };
 
-/** notify() wired to Supabase and Expo. */
 export function notifier(admin: SupabaseClient) {
   return createNotify({ store: supabaseStore(admin), push: expoPush });
 }
