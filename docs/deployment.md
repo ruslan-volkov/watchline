@@ -122,10 +122,10 @@ web app's `/confirm` page, which sign the User in from the link. Supabase sends 
 Site URL instead when that address isn't in the project's redirect URLs, so list every one.
 The agent can't set these: a person sets them in the dashboard, once per project.
 
-| Project    | Site URL                                   | Redirect URLs                                                                                                                                                                              |
-| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Staging    | `https://watchline-app-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-app-staging.vercel.app/confirm`, `https://watchline-app-staging-*-<team-slug>.vercel.app/**` (the web previews) |
-| Production | `https://watchline-app.vercel.app`         | `watchline://confirm`, `https://watchline-app.vercel.app/confirm`                                                                                                                          |
+| Project    | Site URL                                   | Redirect URLs                                                                                                                                                                                     |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Staging    | `https://watchline-app-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-app-staging.vercel.app/confirm`, `https://watchline-staging-*-ruslanvolkovs-projects.vercel.app/**` (the web previews) |
+| Production | `https://watchline-app.vercel.app`         | `watchline://confirm`, `https://watchline-app.vercel.app/confirm`                                                                                                                                 |
 
 `watchlinedev://confirm` is on staging for a dev build pointed at it. The local stack lists its own in
 `supabase/config.toml` (`additional_redirect_urls`).
