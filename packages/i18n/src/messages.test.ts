@@ -164,6 +164,8 @@ const cases: [key: string, values: object, french: string, english: string][] = 
     'Impossible d’enregistrer pour le moment. Réessaie dans un instant.',
     'Couldn’t save right now. Try again in a moment.',
   ],
+
+  ['username.taken', {}, 'Ce pseudo est déjà pris', 'This username is already taken'],
 ];
 
 describe('the shared messages, in French: word for word what the phone shows today', () => {

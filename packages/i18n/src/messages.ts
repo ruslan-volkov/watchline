@@ -5,6 +5,7 @@ import type { Language } from './language';
 //   release.<ReleaseLine kind>           t(`release.${line.kind}`, line)
 //   progress.<SeriesProgressLine kind>   t(`progress.${line.kind}`, line)
 //   season.specials                      the title of a Series' Specials (Season 0)
+//   username.taken                       a Username another User holds (isUsernameTaken)
 //   entryError.<EntryErrorCode kind>     t(`entryError.${code.kind}`, code)
 // Plurals follow i18next's suffixes (`_zero`, `_one`, `_other`) on `count`. Dates and Episode
 // lists go through the formatters in ./formatters.
@@ -60,6 +61,10 @@ export const fr = {
     andMore_one: '{{episodes}} et {{count}} autre',
     andMore_other: '{{episodes}} et {{count}} autres',
   },
+  username: {
+    /** The database refused the Username: another User holds it, in any case. */
+    taken: 'Ce pseudo est déjà pris',
+  },
 };
 
 /** The shape every Language's messages share: a key missing from one is a type error. */
@@ -113,6 +118,9 @@ export const en: SharedMessages = {
     unknown: 'Couldn’t save right now. Try again in a moment.',
     andMore_one: '{{episodes}} and {{count}} more',
     andMore_other: '{{episodes}} and {{count}} more',
+  },
+  username: {
+    taken: 'This username is already taken',
   },
 };
 

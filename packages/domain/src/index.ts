@@ -1,4 +1,5 @@
 export * from './auth/password';
+export * from './auth/username';
 export * from './auth/whereTo';
 export * from './db';
 export * from './friends/friendship';

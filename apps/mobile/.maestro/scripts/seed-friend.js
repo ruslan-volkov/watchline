@@ -17,8 +17,8 @@ function call(method, path, token, body) {
   return json(response.body);
 }
 
-// Usernames are not unique, and search returns the first 20 matches: a per-run suffix
-// keeps earlier runs' friends out of the results.
+// A Username is unique (0053), and search returns the first 20 matches: a per-run suffix
+// keeps the name free and earlier runs' friends out of the results.
 const name = `lucie${Date.now() % 1000000}`;
 // A Series the sync's fixtures know: the app can't write `media` itself (0023), so the
 // friend tracks it the way the app does, by syncing it through sync-media first.

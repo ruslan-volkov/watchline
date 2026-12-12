@@ -8,26 +8,31 @@ import { TextField } from '@/components/TextField';
 import { useAuth } from '@watchline/client';
 import { useTheme } from '@/contexts/ThemeContext';
 import { track } from '@/lib/analytics';
+import { useUsernameField } from '@/features/profile/useUsernameField';
 
 export default function Onboarding() {
   const { colors } = useTheme();
   const { updateProfile } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<'form' | 'done'>('form');
-  const [username, setUsername] = useState('');
+  const usernameField = useUsernameField();
+  const { username } = usernameField;
   const [saving, setSaving] = useState(false);
 
-  const initial = username.trim().charAt(0).toUpperCase() || '?';
+  const initial = username.charAt(0).toUpperCase() || '?';
 
   const finish = async () => {
     setSaving(true);
     try {
       // Persist only at the end so the session guard doesn't bounce us off
       // the confirmation step early.
-      await updateProfile({ username: username.trim() });
+      await updateProfile({ username });
       track('onboarding_completed');
       router.replace('/(tabs)');
       router.push('/search');
+    } catch (e) {
+      usernameField.refuse(e);
+      setStep('form');
     } finally {
       setSaving(false);
     }
@@ -56,8 +61,10 @@ export default function Onboarding() {
                 <TextField
                   label="Pseudo"
                   testID="onboarding-username"
-                  value={username}
-                  onChangeText={setUsername}
+                  value={usernameField.typed}
+                  onChangeText={usernameField.onChangeText}
+                  error={usernameField.error}
+                  autoFocus={usernameField.error !== undefined}
                   autoCapitalize="none"
                   placeholder="ex. marin"
                   maxLength={24}
@@ -66,7 +73,7 @@ export default function Onboarding() {
                 <Button
                   label="Continuer"
                   onPress={() => setStep('done')}
-                  disabled={username.trim().length < 2}
+                  disabled={username.length < 2}
                   style={{ marginTop: 6 }}
                 />
               </View>
@@ -74,7 +81,7 @@ export default function Onboarding() {
           ) : (
             <>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
-                Bienvenue, {username.trim()} 👋
+                Bienvenue, {username} 👋
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                 Ajoute un premier titre : une série que tu suis ou un film que tu veux voir.

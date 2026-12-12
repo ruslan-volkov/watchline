@@ -2,6 +2,7 @@ import i18next from 'i18next';
 
 import {
   entryErrorCode,
+  isUsernameTaken,
   type ReleaseLine,
   type SeriesProgressLine,
   type WatchStatus,
@@ -56,4 +57,10 @@ export const progressCounts = (line: SeriesProgressLine): string => i18n.t('prog
 export function entryErrorMessage(error: unknown): string {
   const code = entryErrorCode(error);
   return i18n.t(`entryError.${code.kind}`, code);
+}
+
+/** What to show under the Username field when the database refused it, or nothing when it
+ *  refused for another reason. */
+export function usernameErrorMessage(error: unknown): string | undefined {
+  return isUsernameTaken(error) ? i18n.t('username.taken') : undefined;
 }

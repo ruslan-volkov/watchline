@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,9 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { TextField } from '@/components/TextField';
+import { TextField, type TextFieldHandle } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
+import { useUsernameField } from '@/features/profile/useUsernameField';
 import { useAuth, useClient } from '@watchline/client';
 
 export default function EditProfile() {
@@ -26,10 +27,12 @@ export default function EditProfile() {
   const client = useClient();
   const router = useRouter();
 
-  const [username, setUsername] = useState(profile?.username ?? '');
+  const usernameField = useUsernameField(profile?.username ?? '');
+  const { username } = usernameField;
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const usernameInput = useRef<TextFieldHandle>(null);
 
   const changePhoto = async () => {
     if (!session) return;
@@ -49,9 +52,8 @@ export default function EditProfile() {
     }
   };
 
-  const trimmed = username.trim();
-  const dirty = trimmed !== (profile?.username ?? '');
-  const valid = trimmed.length >= 2;
+  const dirty = username !== (profile?.username ?? '');
+  const valid = username.length >= 2;
 
   const save = async () => {
     if (!valid || !dirty) {
@@ -60,8 +62,11 @@ export default function EditProfile() {
     }
     setSaving(true);
     try {
-      await updateProfile({ username: trimmed });
+      await updateProfile({ username });
       router.back();
+    } catch (e) {
+      usernameField.refuse(e);
+      usernameInput.current?.focus();
     } finally {
       setSaving(false);
     }
@@ -85,7 +90,7 @@ export default function EditProfile() {
           <View style={styles.avatar}>
             <Pressable onPress={changePhoto} disabled={uploading} accessibilityRole="button">
               <Avatar
-                name={trimmed || profile?.username}
+                name={username || profile?.username}
                 avatarUrl={avatarUrl}
                 seed={profile?.id}
                 size={84}
@@ -104,9 +109,11 @@ export default function EditProfile() {
           </View>
 
           <TextField
+            ref={usernameInput}
             label="Pseudo"
-            value={username}
-            onChangeText={setUsername}
+            value={usernameField.typed}
+            onChangeText={usernameField.onChangeText}
+            error={usernameField.error}
             autoCapitalize="none"
             placeholder="ex. marin"
             maxLength={24}

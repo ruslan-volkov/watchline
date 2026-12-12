@@ -39,7 +39,8 @@ export interface AuthSession {
   start(): () => void;
   getState(): AuthState;
   subscribe(listener: () => void): () => void;
-  /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails. */
+  /** Writes `patch` to the profile, showing it at once and re-reading the profile if it fails.
+   *  A Username shows only once the database holds it (docs/adr/0016). */
   updateProfile(patch: TablesUpdate<'profiles'>): Promise<void>;
   /** Reads the profile again after its read failed; the failure stands until the read settles. */
   retryProfile(): Promise<void>;
@@ -188,12 +189,16 @@ export function createAuthSession({
       const userId = state.session?.user.id;
       if (!userId) return;
       const saved = state.profile;
-      if (saved) set({ profile: { ...saved, ...patch } });
+      const { username, ...shownAtOnce } = patch;
+      if (saved) set({ profile: { ...saved, ...shownAtOnce } });
       const { error } = await client.from('profiles').update(patch).eq('id', userId);
       if (error) {
         if (state.session?.user.id === userId) set({ profile: saved });
         await fetchProfile(userId);
         throw error;
+      }
+      if (username !== undefined && state.session?.user.id === userId && state.profile) {
+        set({ profile: { ...state.profile, username } });
       }
     },
 
