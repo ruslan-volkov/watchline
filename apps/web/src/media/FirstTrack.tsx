@@ -12,11 +12,6 @@ import {
 import { RefusedChange } from './RefusedChange';
 import { StatusPicker } from './StatusPicker';
 
-/**
- * The Statuses of a Media's details page for someone with no session. Picking one Tracks
- * the Media, which first makes them a Guest (ADR 0007): the page then shows their Watch
- * Entry as it does for anyone signed in. `onTracking` says when a Track starts and settles.
- */
 export function FirstTrack({
   details,
   onTracking,

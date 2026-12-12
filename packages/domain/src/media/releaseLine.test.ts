@@ -8,7 +8,6 @@ import {
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);
 
-/** Local ISO date `offset` days from NOW. */
 function iso(offset: number): string {
   const d = new Date(NOW);
   d.setDate(d.getDate() + offset);

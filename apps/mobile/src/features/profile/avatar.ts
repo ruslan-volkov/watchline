@@ -8,11 +8,6 @@ export interface AvatarPickResult {
   avatarUrl?: string;
 }
 
-/**
- * Let the user pick a square photo, upload it to the `avatars` bucket under
- * their id, and return the new public URL (cache-busted). No-throw: returns a
- * status the caller can react to.
- */
 export async function pickAndUploadAvatar(
   client: Client,
   userId: string,
@@ -41,6 +36,5 @@ export async function pickAndUploadAvatar(
   if (error) throw error;
 
   const { data } = client.storage.from('avatars').getPublicUrl(path);
-  // Cache-bust so expo-image reloads the new file at the same path.
   return { status: 'uploaded', avatarUrl: `${data.publicUrl}?t=${Date.now()}` };
 }

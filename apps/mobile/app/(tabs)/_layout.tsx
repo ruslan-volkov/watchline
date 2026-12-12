@@ -15,15 +15,10 @@ import { useRecommendations } from '@watchline/client';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/**
- * The tab bar hands back the tint colors set below, which are theme hex strings. Ionicons
- * doesn't take RN's wider ColorValue (null and number since RN 0.88).
- */
 function iconColor(color: ColorValue): string | undefined {
   return typeof color === 'string' ? color : undefined;
 }
 
-/** Filled icon when the tab is active, outline when not. */
 function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
     <Ionicons name={focused ? active : inactive} size={24} color={iconColor(color)} />
@@ -43,7 +38,6 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accentInk,
         tabBarInactiveTintColor: colors.textMeta,
         tabBarShowLabel: false,
-        // Detached, floating pill with a frosted-glass background (Instagram-style).
         tabBarBackground: () => (
           <View style={[styles.blurWrap, { borderRadius: radius }]}>
             <BlurView
@@ -51,7 +45,6 @@ export default function TabsLayout() {
               tint={dark ? 'dark' : 'light'}
               style={StyleSheet.absoluteFill}
             />
-            {/* Light opaque veil over the blur so icons stay legible. */}
             <View
               style={[
                 StyleSheet.absoluteFill,

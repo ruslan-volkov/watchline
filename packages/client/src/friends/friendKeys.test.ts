@@ -6,8 +6,6 @@ let qc: QueryClient;
 beforeEach(() => {
   qc = new QueryClient();
 });
-// Drops the cached queries and their garbage-collection timers, which would
-// otherwise keep Jest running.
 afterEach(() => qc.clear());
 
 describe('friendKeys', () => {

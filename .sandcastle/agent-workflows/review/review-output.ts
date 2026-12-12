@@ -1,10 +1,6 @@
 import { withAgentMarker } from '../shared/agent-marker';
 import type { InlineComment, Review } from './review-schema';
 
-// Pure functions that turn the agent's review into what agent-review.yml posts.
-// No Sandcastle and no git here, so Jest can load them.
-
-/** File path → the lines a pull request review may comment on (the diff's new side). */
 export type CommentableLines = Map<string, Set<number>>;
 
 const HUNK_HEADER = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -46,12 +42,10 @@ export const commentableLines = (diff: string): CommentableLines => {
       current.add(next);
       next += 1;
     }
-    // '-' lines are old-side only, and '\ No newline at end of file' is neither.
   }
   return lines;
 };
 
-/** Splits the agent's comments into those GitHub will take inline and the rest. */
 export const splitComments = (
   comments: InlineComment[],
   lines: CommentableLines,
@@ -64,11 +58,6 @@ export const splitComments = (
   return { inline, outside };
 };
 
-/**
- * The verdict comment. Starts with `## Standards: <verdict>`: the workflow marks
- * the pull request ready only when that heading is there. Comments that could
- * not go inline are listed here, so no finding is lost.
- */
 export const renderVerdict = (review: Review, outside: InlineComment[]): string => {
   const section = (heading: string, findings: string) =>
     `${heading}\n\n${findings === '' ? 'No findings.' : findings}\n`;
@@ -96,7 +85,6 @@ export const renderVerdict = (review: Review, outside: InlineComment[]): string 
   return parts.join('\n');
 };
 
-/** The body for `POST /repos/{owner}/{repo}/pulls/{number}/reviews`. */
 export const reviewRequest = (inline: InlineComment[], commitId: string) => ({
   commit_id: commitId,
   event: 'COMMENT' as const,
@@ -105,7 +93,6 @@ export const reviewRequest = (inline: InlineComment[], commitId: string) => ({
     path,
     line,
     side: 'RIGHT' as const,
-    // So agent-address-comments.yml can tell the finding from the replies to it.
     body: withAgentMarker(body),
   })),
 });

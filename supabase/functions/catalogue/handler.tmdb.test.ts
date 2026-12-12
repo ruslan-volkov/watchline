@@ -1,6 +1,3 @@
-// The details route against the TMDB adapter, answering from the recorded Catalogue
-// (sync-media/recordings/, see catalogue.contract.test.ts): what a cold request costs in
-// TMDB calls, and what it answers.
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import movie693134 from '../sync-media/recordings/movie-693134.json';
 import tv1396 from '../sync-media/recordings/tv-1396.json';
@@ -8,7 +5,6 @@ import { handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
 
-/** The recorded TMDB, in French only, counting the calls made to it. */
 function recordedTmdb() {
   const recorded: Record<string, unknown> = { '/tv/1396': tv1396, '/movie/693134': movie693134 };
   const calls: URL[] = [];
@@ -76,7 +72,6 @@ describe('a cold Media details request to TMDB', () => {
 });
 
 describe('the missing-translation fallback on a details request to TMDB', () => {
-  /** TMDB answering `body` to the one details call. */
   function tmdbAnswering(body: unknown) {
     const fetch = (async () =>
       ({ ok: true, status: 200, json: async () => body }) as Response) as typeof globalThis.fetch;

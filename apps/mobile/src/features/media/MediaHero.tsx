@@ -10,7 +10,6 @@ import { useNow } from '@watchline/client';
 interface Props {
   details: MediaDetails;
   mediaType: MediaType;
-  /** How many numbered Seasons the Series has; ignored for a Movie. */
   seasonCount: number;
   seed: string;
 }
@@ -21,8 +20,6 @@ const formatRuntime = (m: number) => {
   return h > 0 ? `${h}h${min ? ` ${min}` : ''}` : `${min} min`;
 };
 
-/** The top of a Media's detail screen: poster, title, meta line, release line, genres
- *  and the overview, which expands on tap. */
 export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
   const { colors } = useTheme();
   const [overviewExpanded, setOverviewExpanded] = useState(false);
@@ -37,8 +34,6 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
     metaParts.push(`${seasonCount} saison${seasonCount > 1 ? 's' : ''}`);
   }
   const genres = (details.genres ?? []).slice(0, 3);
-  // Where the title stands: a movie's release date, a series' return date, or
-  // whether it is over for good.
   const release = releaseLine(details, now);
 
   return (

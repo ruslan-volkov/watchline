@@ -2,19 +2,12 @@ import type { APIRequestContext } from '@playwright/test';
 
 import { localStack } from './localStack';
 
-/** A User who can sign in: their email, password and Username. */
 export interface SeededUser {
   email: string;
   password: string;
   username: string;
 }
 
-/**
- * Creates a signed-up User with a Username straight through the API, as the Maestro flows'
- * seed scripts do (apps/mobile/.maestro/scripts/seed-friend.js). The local stack confirms
- * no email, and a fresh account per run needs no reset of the database. With no Language
- * sent, the account starts in English.
- */
 export async function seedUser(request: APIRequestContext, label: string): Promise<SeededUser> {
   const { apiUrl, anonKey } = localStack();
   const username = `${label}${Date.now() % 1_000_000}`;

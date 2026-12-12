@@ -25,11 +25,6 @@ const duneRow = {
   synced_at: null,
 } as MediaRow;
 
-/**
- * Stands in for Supabase, recording each call in order: the auth session (none until an
- * anonymous sign-in, or `signedIn` from the start), sync-media and track_media. A refused
- * sign-in fails as GoTrue's rate limit does.
- */
 function fakeSupabase({ signedIn = false, refuseGuests = false } = {}) {
   const calls: string[] = [];
   let session: object | null = signedIn ? { user: { id: 'u1' } } : null;
@@ -77,7 +72,6 @@ function Probe() {
   return null;
 }
 
-/** Renders useTrack under an app that welcomes Guests or not, with nobody signed in. */
 async function renderTrack(client: Client, welcomesGuests: boolean) {
   const children = createElement(Probe);
   const root = createRoot(document.createElement('div'));

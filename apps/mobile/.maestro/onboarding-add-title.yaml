@@ -1,6 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Sign up, pick a username, add a title to the watchlist
-# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # TMDB is absent from that build, so search answers from packages/client/src/catalogue/mock.ts.
 ---
 - runFlow:
@@ -23,7 +22,6 @@ name: Sign up, pick a username, add a title to the watchlist
     visible: .*Retirer de mon suivi.*
     timeout: 15000
 
-# The title now shows up in the watchlist tab.
 - tapOn: Annuler
 - tapOn: Watchlist, tab.*
 - assertVisible: .*Comète.*

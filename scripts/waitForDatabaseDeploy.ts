@@ -1,10 +1,3 @@
-// Waits until the web may deploy to <staging|production>: until the Deploy Supabase run of the
-// same push has shipped that project's database, or at once when the push starts no such run.
-// Exits 1 when the database deploy failed. The deploy-web workflow runs it before each deploy:
-//   npx tsx scripts/waitForDatabaseDeploy.ts staging
-// It reads GITHUB_REPOSITORY, GITHUB_SHA, BEFORE (the push's `before`) and GH_TOKEN (actions: read).
-// The step's `timeout-minutes` bounds the wait.
-
 import { execFileSync } from 'node:child_process';
 import { type DatabaseRun, databaseVerdict, type Stage, shipsDatabase } from './databaseDeploy';
 
@@ -42,8 +35,8 @@ async function databaseRun(): Promise<DatabaseRun | undefined> {
 }
 
 async function wait(stage: Stage): Promise<void> {
-  // A run by hand has no `before`: it deploys what master is, with no push to wait on.
-  if (!before || /^0+$/.test(before)) {
+  const isManualRun = !before || /^0+$/.test(before);
+  if (isManualRun) {
     console.log('Not a push: nothing to wait for.');
     return;
   }

@@ -16,16 +16,13 @@ export interface AcceptedFriend {
   profile: FriendProfile | null;
 }
 
-/** Where someone already stands with the signed-in user. */
 export type FriendRelation = 'friend' | 'incoming' | 'outgoing';
 
-/** Everything known about one other user, keyed by their id in `links`. */
 export interface FriendLink {
   relation: FriendRelation;
   profile: FriendProfile | null;
 }
 
-/** Derives accepted friends, incoming/outgoing requests, and passive activity. */
 export function useFriends() {
   const client = useClient();
   const me = useSession()?.userId;
@@ -56,7 +53,6 @@ export function useFriends() {
     [friendships, me],
   );
 
-  /** Answers "who is this person to me?" for any user id. */
   const links = useMemo(() => {
     const map = new Map<string, FriendLink>();
     for (const f of friendships) {
@@ -78,7 +74,6 @@ export function useFriends() {
     enabled: friendIds.length > 0,
   });
 
-  /** Each Friend's latest Watching entry: friends_watching answers one row per Friend at most. */
   const activityByUser = useMemo(
     () => new Map<string, ActivityEntry>((activityQuery.data ?? []).map((a) => [a.user_id, a])),
     [activityQuery.data],

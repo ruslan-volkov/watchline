@@ -1,9 +1,6 @@
-// Media Search and Trending through the TMDB adapter, against canned TMDB answers written
-// by hand in the shape of /search/multi and /trending/all/week (only the fields read).
 import { CatalogueError } from './catalogue';
 import { tmdbCatalogue } from './tmdbCatalogue';
 
-/** Answers each request with the list for its path and language; records every URL. */
 function listing(lists: Record<string, { 'fr-FR': unknown[]; 'en-US': unknown[] }>) {
   const urls: URL[] = [];
   const fetch = (async (input: string) => {

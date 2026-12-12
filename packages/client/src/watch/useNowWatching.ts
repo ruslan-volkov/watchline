@@ -6,23 +6,11 @@ import { useMarkEpisodes } from './useMarkEpisodes';
 import { useToday } from './useToday';
 import { useWatchingSeries } from './useWatchingSeries';
 
-/**
- * The Series the user is Watching, each as a card worked out from Watchline's copy of
- * the Series and the user's Marks: Progress, the Next Episode, and a `markNext` action
- * for the Next Episode once it has Aired.
- *
- * The copies and Marks come from useWatchingSeries, under the same keys as the detail
- * screen's, so a Mark made on one shows on the other. `onMarked` gets what each
- * `markNext` changed, so the screen can offer the Rating sheet when it Completed the
- * Series (useRatingOffer). A Mark that fails rejects what `markNext` returns, for the
- * screen to show.
- */
 export function useNowWatching(onMarked?: (change: EntryChange, entry: EntryWithMedia) => void): {
   cards: NowWatchingCardData[];
   isLoading: boolean;
 } {
   const { watching, copies, marks } = useWatchingSeries();
-  // Kept in a ref, so a new callback each render doesn't rebuild every card.
   const marked = useRef(onMarked);
   marked.current = onMarked;
   const { mark } = useMarkEpisodes();

@@ -1,9 +1,3 @@
-// Tells whether a project's CRON_SECRET matches its digest_cron_secret, by SHA-256 hash only
-// (docs/deployment.md, Scheduled digest). Exits 1 with an `::error::` line when they don't.
-//   npx tsx scripts/compareCronSecret.ts hosted <project-ref> <label>   (reads SUPABASE_ACCESS_TOKEN)
-//   npx tsx scripts/compareCronSecret.ts local
-// It never prints a secret, nor any raw output of the CLI or the API, which could hold one.
-
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -17,8 +11,7 @@ import {
   type Project,
 } from './cronSecret';
 
-/** A failure whose message is ours alone, so it is safe to print. */
-class CheckError extends Error {}
+class SafeToPrintError extends Error {}
 
 function supabaseJson(args: string[], what: string): unknown {
   let stdout: string;
@@ -29,12 +22,12 @@ function supabaseJson(args: string[], what: string): unknown {
     });
   } catch (error) {
     const status = (error as { status?: number | null }).status;
-    throw new CheckError(`${what} failed (exit code ${status ?? 'unknown'}).`);
+    throw new SafeToPrintError(`${what} failed (exit code ${status ?? 'unknown'}).`);
   }
   try {
     return JSON.parse(stdout);
   } catch {
-    throw new CheckError(`${what} printed something that isn't JSON.`);
+    throw new SafeToPrintError(`${what} printed something that isn't JSON.`);
   }
 }
 
@@ -47,16 +40,16 @@ async function hostedDatabaseHash(ref: string, token: string): Promise<string | 
       body: JSON.stringify({ query: databaseHashQuery }),
     });
   } catch {
-    throw new CheckError('The Management API query endpoint could not be reached.');
+    throw new SafeToPrintError('The Management API query endpoint could not be reached.');
   }
   if (!response.ok) {
-    throw new CheckError(`The Management API query endpoint answered ${response.status}.`);
+    throw new SafeToPrintError(`The Management API query endpoint answered ${response.status}.`);
   }
   let rows: unknown;
   try {
     rows = await response.json();
   } catch {
-    throw new CheckError(
+    throw new SafeToPrintError(
       "The Management API query endpoint answered with something that isn't JSON.",
     );
   }
@@ -65,7 +58,7 @@ async function hostedDatabaseHash(ref: string, token: string): Promise<string | 
 
 async function hostedHashes(ref: string): Promise<CronSecretHashes> {
   const token = process.env.SUPABASE_ACCESS_TOKEN;
-  if (!token) throw new CheckError('SUPABASE_ACCESS_TOKEN is not set.');
+  if (!token) throw new SafeToPrintError('SUPABASE_ACCESS_TOKEN is not set.');
   const secrets = supabaseJson(['secrets', 'list', '--project-ref', ref], 'supabase secrets list');
   return {
     functionHash: functionHashFrom(secrets),
@@ -123,7 +116,7 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   const message =
-    error instanceof CheckError || error instanceof NotAListError
+    error instanceof SafeToPrintError || error instanceof NotAListError
       ? error.message
       : 'The check failed unexpectedly.';
   console.log(`::error::Comparing CRON_SECRET with digest_cron_secret: ${message}`);

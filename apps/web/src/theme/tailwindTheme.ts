@@ -19,8 +19,6 @@ const variable = (name: string) => `--color-${name}`;
 const statusVariable = (status: StatusKey, part: 'bg' | 'fg') =>
   variable(`status-${status}-${part}`);
 
-/** The theme Tailwind extends its own with. Colours point at CSS variables, so one class
- *  reads right in both colour schemes. */
 export const tailwindTheme = {
   colors: {
     ...Object.fromEntries(colorNames.map((name) => [name, `var(${variable(name)})`])),
@@ -50,7 +48,6 @@ export const tailwindTheme = {
   },
 };
 
-/** The value of every colour variable in one colour scheme. */
 export function colorSchemeVariables(scheme: ColorScheme): Record<string, string> {
   return {
     ...Object.fromEntries(colorNames.map((name) => [variable(name), colorTokens[scheme][name]])),
@@ -63,8 +60,6 @@ export function colorSchemeVariables(scheme: ColorScheme): Record<string, string
   };
 }
 
-/** The page's colours: light, dark when the system is dark, and a choice the User made
- *  (`light` or `dark` on the root element) over the system's. */
 export const colorSchemeStyles = {
   ':root': { colorScheme: 'light', ...colorSchemeVariables('light') },
   '@media (prefers-color-scheme: dark)': {

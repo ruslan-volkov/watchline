@@ -9,7 +9,6 @@ import {
   stateFromQueueItem,
 } from '@watchline/domain';
 
-/** What to download: the whole series, one season, or one episode. */
 export type SeriesScope =
   | { type: 'series' }
   | { type: 'season'; seasonNumber: number }
@@ -98,11 +97,6 @@ function inScope(episode: SonarrEpisode, scope: SeriesScope): boolean {
   }
 }
 
-/**
- * Ask Sonarr for a series, a season or an episode: make sure the series exists,
- * monitor what is asked for and search for it. Specials (season 0) are only
- * downloaded when asked for by episode.
- */
 export async function requestSeries(
   config: ArrConfig,
   tvdbId: number,
@@ -130,7 +124,6 @@ export async function requestSeries(
   return 'requested';
 }
 
-/** Per-episode state, keyed by `episodeStateKey`; null when Sonarr does not know the series. */
 export async function getSeriesStates(
   config: ArrConfig,
   tvdbId: number,

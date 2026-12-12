@@ -1,9 +1,3 @@
--- The scheduled sync: which Media due_media picks for each cadence, and Reopen, which
--- apply_media_snapshot performs when a new copy dates a Return after a user finished
--- (GLOSSARY.md: Returning, Return, Run, Completed, Special).
--- The copy is seeded and refreshed through apply_media_snapshot as service_role, as
--- sync-media does; entries and Marks are inserted as the owner.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(28);
 
@@ -13,8 +7,6 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000c', 'carol@test.local'),
   ('00000000-0000-0000-0000-00000000000d', 'dave@test.local');
 
--- ============ Reopen ============
--- Les Veilleurs, as first copied: two Seasons, the last Episode aired 2026-03-08.
 set local role service_role;
 create temporary table veilleurs on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -30,11 +22,6 @@ create temporary table veilleurs on commit drop as
     ]}$json$::jsonb);
 reset role;
 
--- Alice finished it on 2026-03-10 with Marks in both Seasons.
--- Bob Marked Season 1 only and called it Completed on 2026-03-20, after Season 2 had
--- aired: a "drop" from before Dropped existed.
--- Carol Marked Season 1, finished it on 2026-01-05, then Dropped it.
--- Dave is Watching it.
 insert into public.watch_entries (id, user_id, media_id, status, started_at, finished_at) values
   ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-00000000000c',
    (select id from veilleurs), 'dropped', '2025-11-04', '2026-01-05'),
@@ -55,7 +42,6 @@ create function pg_temp.entry(p_id uuid) returns public.watch_entries language s
   select * from public.watch_entries where id = p_id;
 $$;
 
--- A refresh that announces a Season 3 with no date yet.
 set local role service_role;
 select public.apply_media_snapshot($json${
   "tmdb_id": 200005, "media_type": "tv", "title": "Les Veilleurs",
@@ -77,7 +63,6 @@ select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e1')).status::text, 
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e2')).status::text, 'completed',
   'a later Season that aired before the user finished does not reopen');
 
--- A refresh that adds an Episode to Season 2, dated after both finished.
 set local role service_role;
 select public.apply_media_snapshot($json${
   "tmdb_id": 200005, "media_type": "tv", "title": "Les Veilleurs",
@@ -100,7 +85,6 @@ select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e1')).status::text, 
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e2')).status::text, 'watching',
   'a new Episode dated after the finish, in a Season above any the user Marked, reopens');
 
--- The Return: Season 3 is dated 2027-01-15.
 set local role service_role;
 select public.apply_media_snapshot($json${
   "tmdb_id": 200005, "media_type": "tv", "title": "Les Veilleurs",
@@ -139,8 +123,6 @@ select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e4')).status::text, 
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e4')).started_at, date '2025-11-05',
   'a Watching entry keeps its dates');
 
--- Bureau 14: Alice Marked all of Season 1 and finished on 2026-06-01. A Special dated
--- later is not a Return, and neither is a Season 2 that aired before she finished.
 set local role service_role;
 create temporary table bureau on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -174,7 +156,6 @@ reset role;
 select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e5')).status::text, 'completed',
   'neither a Special nor a Season aired on or before the finish day reopens');
 
--- A Completed entry from before finished_at was recorded: the Return must be after today.
 update public.watch_entries set finished_at = null
   where id = '00000000-0000-0000-0000-0000000000e5';
 select set_config('app.now', '2026-06-02 12:00:00+00', true);
@@ -204,8 +185,6 @@ select is((pg_temp.entry('00000000-0000-0000-0000-0000000000e5')).status::text, 
   'without finished_at, a later Season airing after today reopens');
 select set_config('app.now', '', true);
 
--- ============ Due: what the schedule refreshes ============
--- Tracked: every Media above (Les Veilleurs running, Bureau 14 ended) and the ones below.
 set local role service_role;
 create temporary table due_fixtures on commit drop as
   select (public.apply_media_snapshot(x)).id from (values
@@ -219,7 +198,6 @@ create temporary table due_fixtures on commit drop as
     ('{"tmdb_id": 100003, "media_type": "movie", "title": "Aujourd''hui", "release_date": "2026-12-01"}')
   ) as s(x);
 reset role;
--- A Series and a Movie copied before the copy kept a Run or synced_at.
 insert into public.media (tmdb_id, media_type, title, synced_at, run) values
   (200010, 'tv', 'Ancienne série', null, 'ended'),
   (100010, 'movie', 'Ancien film', null, null);
@@ -281,7 +259,6 @@ select throws_ok($$ select public.due_media('hourly') $$, 'P0001', 'bad_cadence'
   'an unknown cadence is refused');
 reset role;
 
--- ============ Only the server picks or applies ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 select throws_ok($$ select public.due_media('nightly') $$, '42501', null,
@@ -294,7 +271,6 @@ select throws_ok($$ select public.due_media('nightly') $$, '42501', null,
   'anon cannot list due Media');
 reset role;
 
--- ============ The schedule ============
 select is(
   (select schedule from cron.job where jobname = 'watchline-sync-nightly'), '0 2 * * *',
   'the nightly sync runs at 02:00 UTC, before the first Daily Digest hour in Europe');

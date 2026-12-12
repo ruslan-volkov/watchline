@@ -23,23 +23,14 @@ import {
 
 interface Props {
   items: ByMonthItem[];
-  /** Today, YYYY-MM-DD (useToday): decides which months are grouped by month and where the
-   *  Timeline opens. */
   today: string;
   onOpen: (tmdbId: number, type: MediaType) => void;
-  /** Horizontal padding of the parent, to compute poster widths. */
   screenPadding: number;
-  /** Parent scroll view — used to jump to the current month on open. */
   scrollRef?: RefObject<ScrollLike | null>;
-  /** Called right before the programmatic jump, so the parent can ignore the
-   *  resulting scroll event (e.g. keep a floating header visible). */
   onBeforeJump?: () => void;
-  /** Jump to the current month on open. Off when the parent is restoring a
-   *  previously saved scroll position instead. */
   autoJump?: boolean;
 }
 
-/** Minimal scroll surface TimelineByMonth needs — works for RN and Animated ScrollView. */
 interface ScrollLike {
   scrollTo: (opts: { x?: number; y?: number; animated?: boolean }) => void;
 }
@@ -48,9 +39,6 @@ const MIN_COLS = 1;
 const MAX_COLS = 5;
 const GAP = 10;
 
-/** Vertical "photo library" style timeline: releases grouped by month (by year
- *  before this one), with a
- *  pinch gesture to change grid density (1 = one row per title, up to 5). */
 export function TimelineByMonth({
   items,
   today,
@@ -63,8 +51,6 @@ export function TimelineByMonth({
   const { colors } = useTheme();
   const [columns, setColumns] = useState(3);
 
-  // Jump the parent scroll to the current month (or the nearest upcoming one)
-  // once both this view's offset and the target month's offset are known.
   const rootY = useRef<number | null>(null);
   const monthY = useRef<number | null>(null);
   const jumped = useRef(false);
@@ -86,8 +72,6 @@ export function TimelineByMonth({
     jumped.current = true;
   };
 
-  // Stable: it only uses a functional update of the columns, so the pinch
-  // gesture below is still built once.
   const step = useCallback(
     (zoomIn: boolean) =>
       setColumns((c) => (zoomIn ? Math.max(MIN_COLS, c - 1) : Math.min(MAX_COLS, c + 1))),

@@ -5,14 +5,11 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { tapHaptic } from '@/lib/haptics';
 
 interface Props {
-  /** 0.5..5 (half-star steps), or 0/undefined for none. Never pre-filled unless rated. */
   value?: number | null;
   size?: number;
-  /** When provided, stars are tappable — left half sets .5, right half sets full. */
   onChange?: (value: number) => void;
 }
 
-/** 5-star rating with half-star support. Tap-to-rate when `onChange` is set. */
 export function RatingStars({ value, size = 22, onChange }: Props) {
   const { colors } = useTheme();
   const filled = value ?? 0;

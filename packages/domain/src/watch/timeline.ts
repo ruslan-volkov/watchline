@@ -9,7 +9,6 @@ import {
 } from '../time/timeGrouping';
 import type { MarkRef } from './seriesProgress';
 
-/** What a Timeline item is: a Movie's Release Date, a Series' Premiere or its Next Episode. */
 export type TimelineItemKind = Enums<'timeline_item_kind'>;
 
 /**
@@ -31,7 +30,6 @@ export interface TimelineItem {
   episode: (MarkRef & { title: string }) | null;
 }
 
-/** One row on Home, drawn from a Timeline item. */
 export interface HomeRow {
   key: string;
   seed: string;
@@ -43,33 +41,21 @@ export interface HomeRow {
   mediaType: MediaType;
   entryId: string;
   mediaId: string;
-  /** An `episode` row's Next Episode. */
   episode?: MarkRef;
-  /**
-   * What the row's check does: Mark the Next Episode once it has Aired, or set a released
-   * Movie Completed. null: the row has no check.
-   */
   check: 'episode' | 'movie' | null;
 }
 
-/** A Timeline row: dated, and grouped by how soon. */
 export interface TimelineRow extends HomeRow {
   date: string;
 }
 
-/** What Home shows of the Timeline items. */
 export interface GroupedTimeline {
-  /** Out within RECENT_WINDOW_DAYS or still to come, by proximity group, soonest first. */
   timeline: [string, TimelineRow[]][];
-  /** Out more than RECENT_WINDOW_DAYS ago, oldest first. */
   catchUp: HomeRow[];
-  /** Not dated yet: « Pas encore daté ». */
   undated: HomeRow[];
-  /** Every dated item at its date, past and future, by date. */
   byMonth: ByMonthItem[];
 }
 
-/** A title in the Timeline by month, at its date. */
 export interface ByMonthItem {
   key: string;
   date: string;
@@ -108,7 +94,6 @@ const row = (item: TimelineItem, key: string, subtitle: string, today: string): 
   };
 };
 
-/** A row's subtitle in each place that doesn't show its date (the Timeline does). */
 interface Subtitles {
   undated: string;
   catchUp: string;
@@ -141,11 +126,6 @@ const subtitles = (item: TimelineItem) => SUBTITLES[item.kind](item.episode);
 const byDateThenTitle = (a: { date: string | null; title: string }, b: typeof a) =>
   (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title);
 
-/**
- * Splits the Timeline items (timeline_items()) on `today` (YYYY-MM-DD): the Timeline's
- * proximity groups, Catch-up for what came out more than RECENT_WINDOW_DAYS ago, the
- * undated shelf, and the Timeline by month (every dated item, past and future).
- */
 export function groupTimeline(items: readonly TimelineItem[], today: string): GroupedTimeline {
   const now = new Date(`${today}T00:00:00`);
   const groups = new Map<string, TimelineRow[]>();

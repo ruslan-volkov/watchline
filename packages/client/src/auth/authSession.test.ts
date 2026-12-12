@@ -36,22 +36,17 @@ function profileOf(id: string, patch: Partial<Tables<'profiles'>> = {}): Tables<
 
 interface Backend {
   profiles: Map<string, Tables<'profiles'>>;
-  /** When set, a profile update is refused with this status. */
   refuseUpdates?: number;
-  /** The Postgres error of that refusal; permission denied (42501) unless set. */
   refusal?: { code: string; message: string };
-  /** When set, the delete-account function fails with this status. */
   refuseDeletion?: number;
-  /** How many profile reads still to answer with a server error. */
   failReads?: number;
 }
 
-/** Answers like Supabase would for the auth and `profiles` requests the session makes. */
 function serve(backend: Backend): SupabaseRequest[] {
   return answerWith((request) => {
     if (request.path.startsWith('/auth/v1/token?grant_type=refresh_token')) {
-      // The Guest's own account, now a User's: they confirmed their e-mail.
-      return { body: sessionOf('guest') };
+      const guestWhoConfirmedTheirEmail = sessionOf('guest');
+      return { body: guestWhoConfirmedTheirEmail };
     }
     if (request.path.startsWith('/auth/v1/token')) {
       const { email } = request.body as { email: string };
@@ -128,7 +123,6 @@ function start(storedUserId?: string) {
   return { auth, client, queryClient, dropPersistedCache, track };
 }
 
-/** Resolves once the session's state satisfies `ready`. */
 function until(auth: AuthSession, ready: (state: AuthState) => boolean): Promise<AuthState> {
   return new Promise((resolve) => {
     const check = () => {
@@ -143,7 +137,6 @@ function until(auth: AuthSession, ready: (state: AuthState) => boolean): Promise
   });
 }
 
-/** Resolves once `check` holds, looking again after each turn of the event loop. */
 async function eventually(check: () => boolean): Promise<void> {
   for (let turn = 0; turn < 50; turn++) {
     if (check()) return;
@@ -192,7 +185,7 @@ describe('createAuthSession', () => {
     expect(requests.filter(isProfileRead)).toHaveLength(3);
   });
 
-  it('reads the profile again on a retry, and forgets the failure once it arrives', async () => {
+  it('keeps the failure while a retry reads the profile, and forgets it once the profile arrives', async () => {
     const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]), failReads: 3 };
     serve(backend);
     const { auth } = start('u1');
@@ -200,8 +193,6 @@ describe('createAuthSession', () => {
 
     const retrying = auth.retryProfile();
 
-    // Still failed while the read is under way, so the guard keeps the error screen up
-    // rather than dropping to an empty wait.
     expect(auth.getState().profileError).toMatchObject({ message: 'server down' });
     await retrying;
     expect(auth.getState()).toMatchObject({

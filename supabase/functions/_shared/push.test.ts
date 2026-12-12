@@ -4,10 +4,6 @@ import type { Recipient } from './notify';
 import { READ_PAGE_SIZE } from './pages';
 import { supabaseStore } from './push';
 
-/**
- * A client whose push_recipients holds `rows` and answers at most `maxRows` of them per
- * request, as the Data API does; records each call's function, arguments, order and range.
- */
 function stubClient(rows: Recipient[], maxRows = 1000, error: { message: string } | null = null) {
   const calls: { fn: string; args: unknown; order: string[]; range?: [number, number] }[] = [];
   const client = {

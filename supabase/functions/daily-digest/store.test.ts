@@ -10,10 +10,6 @@ interface Call {
   range?: [number, number];
 }
 
-/**
- * A client whose every rpc answers `rows`, or `error`, at most `maxRows` per request as
- * the Data API does; records each call's function, arguments, order and range.
- */
 function stubClient(rows: unknown[], error: { message: string } | null = null, maxRows = 1000) {
   const calls: Call[] = [];
   const client = {

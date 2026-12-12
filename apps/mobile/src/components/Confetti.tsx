@@ -19,17 +19,11 @@ import {
 } from '@/components/confettiMotion';
 import { useTheme } from '@/contexts/ThemeContext';
 
-/** Throws the confetti from a point on screen (window coordinates). */
 type ConfettiAt = (x: number, y: number) => void;
 
-// Without a provider (a screen rendered on its own), a completed Season just throws nothing.
 const ConfettiContext = createContext<ConfettiAt>(() => {});
 
-/** Mounts the confetti's pieces once, above the whole app and passing touches through. One
- *  clock drives every piece, so a tap only writes shared values (the origin and the clock):
- *  nothing renders or mounts while the Mark is sent. */
 export function ConfettiProvider({ children }: { children: React.ReactNode }) {
-  // Rests at 0, where every piece is hidden.
   const clock = useSharedValue(0);
   const originX = useSharedValue(0);
   const originY = useSharedValue(0);
@@ -96,7 +90,6 @@ function ConfettiPiece({
   );
 }
 
-/** Throws the confetti from the centre of `anchor` (the control tapped), measured now. */
 export function useConfettiFrom() {
   const confettiAt = useContext(ConfettiContext);
   return (anchor: HostInstance | null) =>
@@ -118,7 +111,6 @@ const PIECE_W = 6;
 const PIECE_H = 10;
 
 const styles = StyleSheet.create({
-  // Centred on the origin, so the transform moves (and spins) round its centre.
   piece: {
     position: 'absolute',
     left: -PIECE_W / 2,

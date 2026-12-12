@@ -8,17 +8,11 @@ import { RefusedChange } from './RefusedChange';
 import { SeasonSection } from './SeasonSection';
 import type { MediaPageState } from './useMediaPage';
 
-/**
- * A Series' Progress, with its Next Episode or up to date, and its Seasons and Episodes
- * from the Catalogue copy, then its Specials. The Season holding the Next Episode opens first.
- */
 export function SeriesPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   const { copy, progress, entry, isLoading } = page.media;
   const sections = seasonSections(copy);
-  // A click on a Season's header overrides whether it opens at first. The Specials never
-  // hold the Next Episode, so they start closed.
   const [opened, setOpened] = useState<Record<number, boolean>>({});
 
   const line = progress && progress.total > 0 ? seriesProgressLine(progress) : null;

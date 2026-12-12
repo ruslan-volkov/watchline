@@ -7,21 +7,14 @@ import { AppState } from 'react-native';
 import { recommendationKeys } from '@watchline/client';
 import { createTapRoutes } from './tapRoutes';
 
-/**
- * Opens the right screen when a push is tapped, and keeps the recommendations badge
- * current, since a recommendation lands without the app doing anything.
- *
- * `ready`: the user is signed in and onboarded. Before that, a push tapped from a cold
- * start would race the redirects of useProtectedRoute.
- */
-export function useNotificationRouting(ready: boolean) {
+export function useNotificationRouting(signedInAndOnboarded: boolean) {
   const router = useRouter();
   const qc = useQueryClient();
-  // Outlives the effect: a tap stays the last response when `ready` comes back.
+  // Outlives the effect: a tap stays the last response across a sign-out and back in.
   const [routeOf] = useState(createTapRoutes);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!signedInAndOnboarded) return;
 
     const open = (response: Notifications.NotificationResponse) => {
       const route = routeOf(response);
@@ -42,5 +35,5 @@ export function useNotificationRouting(ready: boolean) {
       received.remove();
       foreground.remove();
     };
-  }, [ready, router, qc, routeOf]);
+  }, [signedInAndOnboarded, router, qc, routeOf]);
 }

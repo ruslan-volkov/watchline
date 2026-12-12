@@ -27,11 +27,9 @@ interface Handlers {
   state: DownloadState;
   disabled?: boolean;
   onPress: () => void;
-  /** Same request, with a quality profile picked by hand. */
   onLongPress: () => void;
 }
 
-/** Compact icon for a season or an episode: tap to request, long-press to choose a profile. */
 export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers) {
   const { icon, color } = useStateLook(state);
   return (
@@ -48,7 +46,6 @@ export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers
   );
 }
 
-/** Full-width row for a movie or a series: icon, state, tap to request. */
 export function DownloadRow({ idleLabel, ...handlers }: Handlers & { idleLabel: string }) {
   const { colors } = useTheme();
   const { icon, color } = useStateLook(handlers.state);

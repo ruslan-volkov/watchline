@@ -1,12 +1,6 @@
--- Paused entries are never part of Activity (GLOSSARY.md): a Friend can't read a Paused
--- Watch Entry or its Marks through any select, and the owner still can. Unpausing brings
--- the entry back as it is now. Run with `npm run test:db` (needs `supabase start`).
 begin;
 select plan(22);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- alice <-> bob and erin <-> bob: accepted friends. dave: a stranger to alice.
--- alice has a Paused entry with a Mark and a Watching one; erin hides her Activity.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local'),
@@ -33,7 +27,6 @@ insert into public.episode_progress (entry_id, season_number, episode_number) va
   ('22222222-2222-2222-2222-22222222222b', 1, 1),
   ('22222222-2222-2222-2222-22222222222e', 1, 1);
 
--- ============ bob, alice's Friend, while the entry is Paused ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -56,7 +49,6 @@ select is((select count(*)::int from public.episode_progress where entry_id = '2
   0, 'a Friend with Hidden Activity shows no Marks');
 reset role;
 
--- ============ dave, a stranger to alice ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.watch_entries),
@@ -65,8 +57,6 @@ select is((select count(*)::int from public.episode_progress),
   0, 'a non-Friend reads no Marks, Paused or not');
 reset role;
 
--- ============ alice, the owner, Marks while Paused and still reads it all ============
--- The Mark made while Paused, written as the table owner like the fixtures.
 insert into public.episode_progress (entry_id, season_number, episode_number) values
   ('22222222-2222-2222-2222-22222222222a', 1, 2);
 
@@ -80,7 +70,6 @@ select is((select count(*)::int from public.episode_progress where entry_id = '2
   2, 'the owner reads the Marks on her Paused entry, including one made while Paused');
 reset role;
 
--- ============ bob, still while Paused, then once alice unpauses ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.episode_progress where entry_id = '22222222-2222-2222-2222-22222222222a'),
@@ -103,7 +92,6 @@ select is((select count(*)::int from public.watch_entries where user_id = '00000
   2, 'once unpaused, a Friend reads all the owner''s entries');
 reset role;
 
--- ============ alice pauses again ============
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 select public.update_entry('22222222-2222-2222-2222-22222222222a', '{"paused": true}');

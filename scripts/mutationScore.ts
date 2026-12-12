@@ -1,9 +1,5 @@
-// The mutation score of a Stryker report, overall and per package, as Markdown for the
-// weekly mutation workflow's job summary. Run it with `npx tsx scripts/writeMutationSummary.ts`.
-
 export type MutationReport = { files: Record<string, { mutants: { status: string }[] }> };
 
-// The statuses the summary counts, in column order, with their column headings.
 const columns = [
   { status: 'Killed', heading: 'Killed' },
   { status: 'Timeout', heading: 'Timeout' },
@@ -22,8 +18,7 @@ function isCounted(status: string): status is Status {
 
 const tableRow = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`;
 
-// Stryker's score: detected mutants over valid ones. Errors and ignored mutants don't count.
-function score(counts: Counts): string {
+function strykerScore(counts: Counts): string {
   const detected = counts.Killed + counts.Timeout;
   const valid = detected + counts.Survived + counts.NoCoverage;
   return valid === 0 ? 'n/a' : `${((100 * detected) / valid).toFixed(2)}%`;
@@ -51,12 +46,12 @@ export function mutationSummary(report: MutationReport): string {
   const rows = [...byPackage.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, counts]) =>
-      tableRow([name, score(counts), ...columns.map((column) => counts[column.status])]),
+      tableRow([name, strykerScore(counts), ...columns.map((column) => counts[column.status])]),
     );
   const headings = ['Package', 'Score', ...columns.map((column) => column.heading)];
 
   return [
-    `## Mutation score: ${score(overall)}`,
+    `## Mutation score: ${strykerScore(overall)}`,
     '',
     tableRow(headings),
     tableRow(headings.map(() => '---')),

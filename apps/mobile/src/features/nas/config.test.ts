@@ -11,7 +11,6 @@ import {
   saveArrConfig,
 } from './config';
 
-// The keychain is native; this stands in for it.
 const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
@@ -23,7 +22,6 @@ jest.mock('expo-secure-store', () => ({
   },
 }));
 
-/** A User's settings on Supabase, held in memory. Every value it is sent is recorded. */
 function syncedStore(initial: NasSettings = {}, userId = 'alice') {
   const settings: NasSettings = { ...initial };
   const sent: unknown[] = [];
@@ -49,14 +47,11 @@ const radarr = {
 };
 const { apiKey: _radarrKey, ...radarrSettings } = radarr;
 
-/** What a device set up before settings synced holds: settings in AsyncStorage, key in the
- *  keychain. */
 async function setUpBeforeSync() {
   await AsyncStorage.setItem('watchline-nas-radarr', JSON.stringify(radarrSettings));
   mockKeychain.set('watchline-nas-radarr-key', radarr.apiKey);
 }
 
-/** What the app sees once a User's setup is loaded on this device. */
 async function load(store: NasSettingsStore) {
   const setup = await loadNasSetup(store);
   return { settings: setup.settings, config: nasConfig(setup) };
@@ -170,7 +165,6 @@ describe('NAS setup synced with the User', () => {
   });
 });
 
-/** The same User's store with Supabase out of reach: every call fails. */
 const offline = (store: NasSettingsStore): NasSettingsStore => {
   const fail = async () => {
     throw new Error('network_unreachable');
@@ -232,7 +226,6 @@ describe('a device set up before settings synced', () => {
     });
     expect(settings).toEqual({ radarr: radarrSettings });
 
-    // Deleted on another device since: this device doesn't bring it back.
     await store.remove('radarr');
     expect(await load(store)).toEqual({ settings: {}, config: {} });
   });

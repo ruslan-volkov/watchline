@@ -18,8 +18,6 @@ const isKind = (message: string): message is EntryErrorKind =>
 export class EntryError extends Error {
   constructor(
     readonly kind: EntryErrorKind,
-    /** The refused Episodes for not_in_catalogue and not_aired; for not_all_aired, the
-     *  Episodes that haven't Aired. */
     readonly episodes: MarkRef[],
   ) {
     super(kind);
@@ -42,25 +40,19 @@ function refusedEpisodes(details: string | null | undefined): MarkRef[] {
   }
 }
 
-/** The typed error for a code the database raised; any other error is returned unchanged. */
 export function toEntryError<E extends DatabaseError>(error: E): EntryError | E {
   if (!isKind(error.message)) return error;
   return new EntryError(error.message, refusedEpisodes(error.details));
 }
 
-/** Why a change was refused, as a code and its values: each app words it in the User's
- *  Language (`entryError.<kind>` in @watchline/i18n). `unknown` is any other failure. */
 export type EntryErrorCode =
   | { kind: 'not_synced' | 'not_in_catalogue' | 'entry_not_found' | 'unknown' }
   | {
       kind: 'not_aired' | 'not_all_aired';
-      /** The refused Episodes (not_aired), or those that haven't Aired (not_all_aired). */
       episodes: MarkRef[];
-      /** How many there are, for the plural. */
       count: number;
     };
 
-/** What to tell the user when the database refused a change (and a Mark was rolled back). */
 export function entryErrorCode(error: unknown): EntryErrorCode {
   if (!(error instanceof EntryError)) return { kind: 'unknown' };
   if (error.kind === 'not_aired' || error.kind === 'not_all_aired') {

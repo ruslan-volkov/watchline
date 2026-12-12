@@ -12,8 +12,6 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('query keys', () => {
-  // A key written out by hand can't be refreshed by its feature's `.all`, and
-  // one typo makes a refresh silently miss. Keys live in a feature's *Keys.ts.
   it('are only written out in a feature key factory', () => {
     const offenders = [
       ...sourceFiles(join(root, 'src')),

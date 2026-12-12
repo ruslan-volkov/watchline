@@ -1,6 +1,3 @@
-// What a Radarr / Sonarr webhook means for the user, as a push message. Kept free
-// of Deno APIs so Jest can test it.
-
 import type { PushText } from '../_shared/notify.ts';
 
 interface WebhookEvent {
@@ -13,11 +10,6 @@ interface WebhookEvent {
 
 const pad = (n: number | undefined) => String(n ?? 0).padStart(2, '0');
 
-/**
- * `Test` (the button in Radarr/Sonarr) confirms the wiring; `Download` is a
- * finished import. Anything else, and upgrades of a file already imported, say
- * nothing — returns null.
- */
 export function describeEvent(event: WebhookEvent): PushText | null {
   if (event.eventType === 'Test') {
     return {

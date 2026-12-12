@@ -69,7 +69,6 @@ function toEpisode(e: TmdbEpisode | null | undefined): EpisodeInfo | null {
   };
 }
 
-/** Real TMDB implementation of the app's MediaProvider seam, reading with `token`. */
 export function createTmdbMediaProvider(token: string): MediaProvider {
   async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const url = new URL(`${BASE}${path}`);
@@ -149,7 +148,6 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
       const summary = toSummary(show, 'tv');
       if (!summary) return null;
 
-      // Fetch episodes for real seasons (skip specials, season 0) in parallel.
       const seasonSummaries = (show.seasons ?? []).filter((s) => s.season_number >= 1);
       const seasons: SeasonInfo[] = await Promise.all(
         seasonSummaries.map(async (s) => {

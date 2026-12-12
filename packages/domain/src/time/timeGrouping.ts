@@ -28,19 +28,16 @@ const MONTHS_FULL = [
   'Décembre',
 ];
 
-/** "Juillet 2026" from an ISO date, for the Timeline by month's month headers. */
 export function monthYearLabel(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00`);
   return `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-/** "12 juil." — compact day + month, for the Timeline by month's date pills. */
 export function dayMonthLabel(isoDate: string): string {
   const d = new Date(`${isoDate}T00:00:00`);
   return `${d.getDate()} ${MONTHS_FR[d.getMonth()]}`;
 }
 
-/** Short French label for a future air date ("Demain", "Dans 4 jours", "12 août"). */
 export function airDateLabel(isoDate: string, now: Date): string {
   const d = daysUntil(isoDate, now);
   if (d <= 0) return 'Disponible';
@@ -50,7 +47,6 @@ export function airDateLabel(isoDate: string, now: Date): string {
   return `${dt.getDate()} ${MONTHS_FR[dt.getMonth()]}`;
 }
 
-/** Whole days from the day of `now` until an ISO date (YYYY-MM-DD); negative once past. */
 export function daysUntil(isoDate: string, now: Date): number {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
@@ -59,15 +55,10 @@ export function daysUntil(isoDate: string, now: Date): number {
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
-/** How far back a release still counts as "just out" and stays in the timeline
- *  instead of dropping into "À rattraper". */
 export const RECENT_WINDOW_DAYS = 14;
 
 export const RECENT = 'Sortis récemment';
 
-/** Proximity bucket label — never a raw calendar date. Releases up to
- *  RECENT_WINDOW_DAYS old share one bucket, ahead of "Aujourd'hui"; each row's
- *  subtitle carries the precise "il y a X jours". */
 export function proximityBucket(isoDate: string, now: Date): string {
   const d = daysUntil(isoDate, now);
   if (d < -RECENT_WINDOW_DAYS) return 'Plus ancien';
@@ -80,15 +71,10 @@ export function proximityBucket(isoDate: string, now: Date): string {
   return 'Plus tard';
 }
 
-/**
- * Out long enough to count as a real Catch-up item. An undated title is not
- * late — it is unannounced, and belongs nowhere until TMDB schedules it.
- */
 export function isOverdue(isoDate: string | null | undefined, now: Date): boolean {
   return !!isoDate && daysUntil(isoDate, now) < -RECENT_WINDOW_DAYS;
 }
 
-/** Contextual one-liner for a title's upcoming release. */
 export function releaseSubtitle(
   isoDate: string,
   kind: 'movie' | 'episode',
@@ -127,7 +113,6 @@ const BUCKET_ORDER = [
   'La semaine prochaine',
 ];
 
-/** Sort helper so buckets render in chronological order. */
 export function bucketRank(bucket: string): number {
   const idx = BUCKET_ORDER.indexOf(bucket);
   if (idx >= 0) return idx;

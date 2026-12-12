@@ -1,12 +1,6 @@
 import * as fs from 'node:fs';
 import { type RawThread, pendingThreads } from './threads';
 
-// The step of agent-address-comments.yml before any setup: from the pull
-// request's review threads, as the workflow's GraphQL query saved them to
-// /tmp/address-threads-raw.json, it keeps the ones a person has answered and
-// writes them to /tmp/address-threads.json, the agent's input. It sets the
-// step output `count`, so the workflow can stop when there are none.
-
 const RAW_PATH = '/tmp/address-threads-raw.json';
 const PENDING_PATH = '/tmp/address-threads.json';
 

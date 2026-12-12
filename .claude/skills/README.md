@@ -33,6 +33,7 @@ When you change a copied skill, set "Changed here" to what changed and why.
 
 ## Our own
 
+- **delete-comment**: triaging the comments the ratchet still allows, then deleting them, writing ADRs and filing issues.
 - **database-migrations**: writing, testing and shipping Supabase migrations in this repo.
 - **mutation-testing**: reading a Stryker JSON report and acting on surviving mutants. Assumes `npm run test:mutation` and a `reports/` folder ignored by git; neither exists until Stryker is set up.
 

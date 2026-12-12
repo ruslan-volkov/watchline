@@ -1,16 +1,9 @@
--- The Catalogue copy in French and English (ADR 0012, 0045): apply_media_snapshot stores
--- the English beside the French for a Movie and for a Series with its Seasons and
--- Episodes, the French columns every reader has always read still hold the French, and a
--- copy written before 0045 is marked never synced so the next sync fills its English.
--- The snapshots are shaped as sync-media's snapshotJson writes them.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local');
 
--- ============ A Movie ============
 set local role service_role;
 create temporary table dune on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -46,7 +39,6 @@ select is(
   row(null::text, null::text)::text,
   'a later snapshot replaces the overview in both Languages, including one that went away');
 
--- ============ A Series with its Seasons and Episodes ============
 set local role service_role;
 create temporary table bb on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -87,7 +79,6 @@ select is(
         row(1, 2, 'Le Choix', 'Cat''s in the Bag...')::text],
   'each Episode keeps its title in French and in English, Specials included');
 
--- ============ Existing readers still read French ============
 insert into public.watch_entries (user_id, media_id, status, started_at)
   values ('00000000-0000-0000-0000-00000000000a', (select id from bb), 'watching',
           '2008-01-20');
@@ -112,8 +103,6 @@ select is(
   'the Timeline still reads the French titles');
 reset role;
 
--- ============ A snapshot without English ============
--- An English text the snapshot doesn't carry is stored as missing, never as the French.
 set local role service_role;
 select public.apply_media_snapshot($json${
   "tmdb_id": 100002, "media_type": "movie", "title": "Comète",
@@ -125,8 +114,6 @@ select is(
   row('Comète', null::text, null::text)::text,
   'a snapshot with no English stores none');
 
--- ============ Copies written before 0045 ============
--- A copy synced before 0045, then 0045 replayed over it.
 set local role service_role;
 select public.apply_media_snapshot($json${
   "tmdb_id": 200001, "media_type": "tv", "title": "Marée haute", "run": "running",
@@ -167,7 +154,6 @@ select is(
     where media_id = (select id from public.media where tmdb_id = 200001)),
   'Saison 1', 'its Seasons and Episodes stay as they were until the sync');
 
--- ============ Who writes ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;

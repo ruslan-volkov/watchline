@@ -1,6 +1,3 @@
-// The seeded friend switches "activity visible" off. Needs the output of seed-friend.js
-// and `-e API_URL / ANON_KEY`.
-
 const response = http.request(`${API_URL}/rest/v1/profiles?id=eq.${output.friendId}`, {
   method: 'PATCH',
   headers: {

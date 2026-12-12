@@ -53,7 +53,6 @@ export default function Recommendations() {
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const visible = useMemo(() => filterFeed(items, filter), [items, filter]);
-  // Keyed by Recommendation: an add stays pending until its pill shows « Dans ta liste ».
   const added = useMemo(
     () => new Set(items.filter((i) => i.inMyList).map((i) => i.rec.id)),
     [items],

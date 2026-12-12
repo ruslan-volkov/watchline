@@ -24,12 +24,9 @@ interface Props {
   visible: boolean;
   summary: MediaSummary;
   onClose: () => void;
-  /** Called once the recommendation is out, with how many friends it went to. */
   onSent: (count: number) => void;
 }
 
-/** Bottom sheet to pick friends and add a word. Friends who already got this title are
- *  shown but can't be picked: going back to them is what "Relancer" is for. */
 export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
   const { colors } = useTheme();
   const router = useRouter();

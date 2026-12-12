@@ -1,6 +1,5 @@
 import { requiredEnv } from './env';
 
-/** A runtime environment holding only `vars`, read the way Deno.env.get reads. */
 function environment(vars: Record<string, string>) {
   return (name: string): string | undefined => vars[name];
 }

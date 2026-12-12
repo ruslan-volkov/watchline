@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Point the Expo app at the local Supabase stack.
-#
 # Expo loads .env.local ahead of .env, so this leaves the cloud-pointing .env
 # untouched: delete .env.local to switch back. Both files are gitignored.
 #

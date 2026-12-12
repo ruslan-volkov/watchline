@@ -18,9 +18,7 @@ export function todayIn(timeZone: string | null | undefined, now: Date): string 
   if (timeZone) {
     try {
       return dateIn(timeZone, now);
-    } catch {
-      // An unknown zone: RangeError.
-    }
+    } catch {}
   }
   return dateIn(undefined, now);
 }

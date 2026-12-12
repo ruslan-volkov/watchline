@@ -7,7 +7,6 @@ import { useNudgeBlock } from './useNudgeBlock';
 
 interface Props {
   item: RecommendationItem;
-  /** Add to Watchlist is pending: « Ajouter à ma liste » spins and ignores taps. */
   adding: boolean;
   onOpen: () => void;
   onAdd: () => void;
@@ -24,7 +23,6 @@ function Pill({
   label: string;
   onPress: () => void;
   primary?: boolean;
-  /** Shows a spinner over the label, which keeps the pill's width, and ignores taps. */
   pending?: boolean;
 }) {
   const { colors } = useTheme();

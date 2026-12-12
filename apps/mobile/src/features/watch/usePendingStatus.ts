@@ -12,17 +12,10 @@ import {
 interface StatusChange<T> {
   status: WatchStatus;
   send: () => Promise<T>;
-  /** Runs only while the screen is still mounted: leaving it makes success silent. */
   onSuccess: (result: T) => void;
-  /** Runs even after the screen has unmounted, so a failure always reaches the user. */
   onFailure: (error: unknown) => void;
 }
 
-/**
- * The Status change by hand a screen has sent, shown on the segment that was tapped
- * (`stateOf`). One at a time: while it is sent, a second change is ignored. `listStatus` is
- * the Status the entries list holds for the Media, or null when it isn't Tracked.
- */
 export function usePendingStatus(listStatus: WatchStatus | null) {
   const [pending, setPending] = useState(noPendingStatus);
   const sending = useRef(false);

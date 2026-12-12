@@ -7,14 +7,6 @@ import { watchKeys } from './watchKeys';
 import type { EntryWithMedia, MediaRow } from '@watchline/domain';
 import { withEntry } from './track';
 
-/**
- * Writes what a Status-moving action returned into the cache (the entry's Marks, and the
- * entry in the user's list, inserted if new: withEntry), then refreshes the lists built from
- * them in the background, the Timeline items included, so the server's version replaces it.
- * `media` is the Media row the caller holds (sync-media's answer): without it, an entry the
- * list doesn't hold yet waits for that refresh. A Remove of the same Media still waiting on
- * its Undo toast is cancelled (ADR 0014).
- */
 export function useSettleEntryChange() {
   const qc = useQueryClient();
   return useCallback(
@@ -26,7 +18,6 @@ export function useSettleEntryChange() {
       );
       void qc.invalidateQueries({ queryKey: watchKeys.entries() });
       void qc.invalidateQueries({ queryKey: watchKeys.progressAllAny() });
-      // A Mark moves the Next Episode on; a Status moves the entry in or out.
       void qc.invalidateQueries({ queryKey: watchKeys.timeline() });
     },
     [qc],

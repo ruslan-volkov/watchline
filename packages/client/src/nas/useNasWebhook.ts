@@ -3,10 +3,6 @@ import { useMemo } from 'react';
 import { useClient, useSupabaseUrl } from '../clientContext';
 import { createNasWebhookToken, deleteNasWebhookToken, fetchNasWebhookUrl } from './webhookApi';
 
-/**
- * The webhook token actions for the NAS screen, bound to the app's client and its project.
- * Plain calls, not queries (ADR 0008).
- */
 export function useNasWebhook() {
   const client = useClient();
   const supabaseUrl = useSupabaseUrl();

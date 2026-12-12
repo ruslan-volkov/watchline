@@ -1,11 +1,6 @@
--- Who a Notification reaches, and who may forget a device.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(16);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- alice: every switch on, two devices. dave: every switch on, no device.
--- bob, carol, erin, fred: one device each, and one switch off each.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local'),
@@ -38,7 +33,6 @@ insert into everyone values (array[
   '00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000f']::uuid[]);
 grant select on everyone to service_role;
 
--- ============ The Edge Functions' role reads recipients ============
 set local role service_role;
 
 select is(
@@ -78,7 +72,6 @@ select throws_ok(
   $$ select * from public.push_recipients(array['00000000-0000-0000-0000-00000000000a']::uuid[], 'nudge') $$,
   '22P02', null, 'an unknown kind is an error');
 
--- ============ The Edge Functions' role forgets devices Expo says are gone ============
 select is(public.forget_push_tokens(array['alice-tablet', 'no-such-token']), 1,
   'forgetting reports how many devices were removed');
 select is(
@@ -87,7 +80,6 @@ select is(
   array['alice-phone'], 'only the given tokens are forgotten');
 reset role;
 
--- ============ Clients can do neither ============
 set local role anon;
 select throws_ok(
   $$ select * from public.push_recipients(array['00000000-0000-0000-0000-00000000000a']::uuid[], 'download') $$,

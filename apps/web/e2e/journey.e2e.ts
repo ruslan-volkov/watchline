@@ -2,7 +2,6 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { seedUser } from './seedUser';
 
-/** No page of the slice scrolls sideways, at a desktop's width or a phone's. */
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -10,12 +9,6 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/**
- * The critical web path: sign in, search, open a Series, Track it, Mark with a Cascade, Mark
- * a Special, reload, and the Marks and the Status are still there. The Series is « Marée
- * haute » of the Catalogue's fixtures (supabase/functions/sync-media/fixtures.ts), read in
- * English.
- */
 test('sign in, search, Track a Series, Mark with a Cascade and a Special, then reload', async ({
   page,
   request,
@@ -53,7 +46,6 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expect(page.getByText('Next: S1E4')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // The Specials come after the numbered Seasons, closed, and the Season count leaves them out.
   await expect(page.getByText(/2 seasons/)).toBeVisible();
   const specials = page.getByRole('button', { name: 'Specials', exact: true });
   await expect(specials).toHaveAttribute('aria-expanded', 'false');
@@ -80,11 +72,6 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expect(page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ })).toBeChecked();
 });
 
-/**
- * A Guest (ADR 0007): someone with no session searches and opens a Media with no account
- * created; their first Track makes them a Guest and Tracks it; the invitation shows and the
- * trial survives a reload; clearing the browser's storage ends it.
- */
 test('search with no session, Track as a Guest, then clear the storage', async ({ page }) => {
   const guests: string[] = [];
   page.on('request', (request) => {
@@ -120,7 +107,6 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await expect(banner).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible();
 
-  // Signing in to an existing account drops the trial: the sign-in page says so first.
   await page.goto('/sign-in');
   await expect(page.getByText(/leaves your trial list behind/)).toBeVisible();
   await page.goBack();

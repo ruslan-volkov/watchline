@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs the web's Playwright journey against the local Supabase stack, with the Edge
-# Functions served on their fixtures. .github/workflows/e2e-web.yml runs it on every pull request.
-# Usage: apps/web/scripts/e2e-web.sh [playwright test args...]
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

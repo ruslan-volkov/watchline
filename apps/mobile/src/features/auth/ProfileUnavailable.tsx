@@ -5,8 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { useTheme } from '@/contexts/ThemeContext';
 
-/** Where the guard holds a signed-in User whose profile could not be read, so a failed
- *  read never passes for a missing Username. */
 export function ProfileUnavailable() {
   const { colors } = useTheme();
   const { retryProfile } = useAuth();

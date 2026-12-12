@@ -19,8 +19,6 @@ export function usePushRegistration(): PushRegistrationResult | null {
   const userId = useSession()?.userId;
   const track = useAnalytics();
   const [result, setResult] = useState<PushRegistrationResult | null>(null);
-  // Read by the AppState listener, which would otherwise close over the state
-  // it was registered with.
   const settled = useRef<PushRegistrationResult | null>(null);
   const running = useRef(false);
 
@@ -31,8 +29,6 @@ export function usePushRegistration(): PushRegistrationResult | null {
     if (!userId) return;
 
     const attempt = async () => {
-      // One attempt at a time, and none at all once the token is in: a
-      // foreground event must not become a registration loop.
       if (running.current || settled.current === 'registered') return;
       running.current = true;
       try {

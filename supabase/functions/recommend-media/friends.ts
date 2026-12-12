@@ -1,5 +1,3 @@
-// Who the caller may send to: their Accepted Friends. Kept free of Deno APIs so Jest can
-// test it.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { readInPages } from '../_shared/pages.ts';
@@ -9,11 +7,6 @@ interface FriendshipEnds {
   friend_id: string;
 }
 
-/**
- * The caller's Accepted Friends, from either side of the Friendship; none when they can't
- * be read, so a failed read refuses every recipient rather than letting one through. Read
- * in pages ordered by `id`, so a Friend past max_rows is not refused.
- */
 export async function acceptedFriendIds(
   admin: SupabaseClient,
   userId: string,

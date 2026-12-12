@@ -4,13 +4,11 @@ import { SHARED_NAMESPACE } from './messages';
 // `{{episodes, episodeList}}`. Each app registers them on its i18next instance with
 // addSharedFormatters, which is typed by shape so this package imports nothing.
 
-/** An Episode, by its numbers. */
 interface EpisodeRef {
   seasonNumber: number;
   episodeNumber: number;
 }
 
-/** What addSharedFormatters needs from an i18next instance. */
 export interface FormattingInstance {
   t(
     key: 'entryError.andMore',
@@ -40,7 +38,6 @@ export function longDate(isoDate: string, lng: string): string {
     month: 'long',
     year: 'numeric',
   }).format(new Date(`${isoDate}T00:00:00`));
-  // French writes the first of the month as an ordinal.
   return lng === 'fr' ? text.replace(/^1 /, '1er ') : text;
 }
 
@@ -48,10 +45,6 @@ const episodeLabel = (e: EpisodeRef) => `S${e.seasonNumber}E${e.episodeNumber}`;
 
 const isEpisodeList = (value: unknown): value is EpisodeRef[] => Array.isArray(value);
 
-/**
- * Registers longDate and episodeList on an i18next instance. episodeList writes Episodes as
- * « S1E3, S1E4 »; with `episodeList(max: 3)`, it shows three and then how many more.
- */
 export function addSharedFormatters(instance: FormattingInstance): void {
   const formatter = instance.services.formatter;
   if (!formatter) throw new Error('i18next has no formatter: call init() first.');

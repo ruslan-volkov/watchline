@@ -1,6 +1,3 @@
-// Fakes for testing through notify(): a database of devices and an Expo that records what
-// it receives. Jest only; no edge function imports it.
-
 import {
   createNotify,
   type NotificationKind,
@@ -14,7 +11,6 @@ import {
 
 export const ok: PushTicket = { status: 'ok' };
 
-/** A store holding `recipients`; records what it was asked and which tokens it forgot. */
 export function fakeStore(recipients: Recipient[]) {
   const forgotten: string[] = [];
   const asked: { userIds: string[]; kind: NotificationKind }[] = [];
@@ -31,7 +27,6 @@ export function fakeStore(recipients: Recipient[]) {
   return { store, forgotten, asked };
 }
 
-/** Answers every message `ok`, unless `answer` says otherwise for it; records each batch. */
 export function fakePush(answer: (message: PushMessage) => PushTicket | 'reject' = () => ok) {
   const batches: PushMessage[][] = [];
   const push: PushService = {
@@ -45,7 +40,6 @@ export function fakePush(answer: (message: PushMessage) => PushTicket | 'reject'
   return { push, batches };
 }
 
-/** Sends `message` as `kind` to Alice's phone through notify() and returns what Expo receives. */
 export async function sentToAlice(
   message: NotifyMessage,
   kind: NotificationKind,

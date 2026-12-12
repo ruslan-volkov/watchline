@@ -1,35 +1,23 @@
-// The Media the offline Catalogue knows. Data only, with no value imports, so the app's
-// offline media provider (packages/client/src/catalogue/mock.ts) can read the same list: whatever Media Search
-// shows without a TMDB token is then also what sync-media can copy. Dates are offsets from
-// today, which keeps the Timeline populated whatever day it is.
-//
 // The Series cover each case the app shows differently: Running mid-Season with one Special
 // (200001), Ended (200002), Unreleased (200003), Running with a Return dated later (200004),
 // Running with an undated Return (200005) and Ended with Specials (200006).
 import type { Run } from './catalogue.ts';
 
 export interface FixtureSeason {
-  /** 0 holds the Specials. */
   seasonNumber: number;
   episodeCount: number;
-  /** Episode titles in order; missing ones are « Épisode N ». */
   episodeTitles: string[];
-  /** The same in English; missing ones are "Episode N". */
   episodeTitlesEn: string[];
-  /** Days from today to the first Episode, one a week after it; null when none is dated. */
   firstAirOffset: number | null;
 }
 
 export interface FixtureMedia {
   tmdbId: number;
   mediaType: 'movie' | 'tv';
-  /** In French, the Media's own language. */
   title: string;
   overview: string;
-  /** In English (docs/adr/0012); null where the Catalogue has no English text. */
   titleEn: string;
   overviewEn: string | null;
-  /** Days from today to the Release Date or Premiere; null when Unannounced. */
   releaseOffset: number | null;
   run: Run | null;
   seasons?: FixtureSeason[];
@@ -308,7 +296,6 @@ export const FIXTURES: FixtureMedia[] = [
         episodeTitlesEn: ['First Round', 'Room 12', 'The Head Guard', 'Alarm', 'Inventory', 'Dawn'],
         firstAirOffset: -150,
       },
-      // The Return is announced, but nothing is dated yet.
       {
         seasonNumber: 2,
         episodeCount: 2,

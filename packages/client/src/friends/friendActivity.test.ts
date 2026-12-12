@@ -81,7 +81,6 @@ describe('fetchFriendsWatching', () => {
   });
 });
 
-/** One of the Friend's Watch Entries as PostgREST returns it, last active at `at`. */
 function activityRow(id: string, at: string) {
   return {
     id,
@@ -124,7 +123,6 @@ describe('fetchFriendActivity', () => {
     answerWith(({ path }) => {
       const body = readRows(rows, path);
       pagesRead += 1;
-      // After the first page, the Friend Marks an episode of e4: it becomes the latest.
       if (pagesRead === 1) rows[3] = activityRow('e4', '2026-06-01T00:00:00Z');
       return { body };
     });

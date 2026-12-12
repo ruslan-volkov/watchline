@@ -14,17 +14,13 @@ import { router } from './router';
 
 keepDocumentLanguage(document);
 
-/** The browser's time zone, which the profile keeps in step for the Daily Digest. */
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** The web records no analytics yet (posthog-js and its consent banner come later). */
 const track: Track = () => undefined;
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');
 
-// No persisted-cache hook: the web's query cache lives in memory only, and the auth
-// context empties it on a change of user.
 createRoot(root).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>

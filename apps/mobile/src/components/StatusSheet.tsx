@@ -10,22 +10,15 @@ const STATUS_OPTIONS: WatchStatus[] = ['plan_to_watch', 'watching', 'completed']
 const DURATION_MS = 280;
 
 interface Props {
-  /** The title the sheet is open for; null closes it. */
   title: string | null;
   onChoose: (status: WatchStatus) => void;
   onClose: () => void;
 }
 
-/**
- * The "Ajouter comme…" sheet of search. It slides up over a fading backdrop and slides
- * down when it closes, like the Rating sheet. Choosing a Status hands it to `onChoose`;
- * the caller closes the sheet at once.
- */
 export function StatusSheet({ title, onChoose, onClose }: Props) {
   const { colors } = useTheme();
   const progress = useRef(new Animated.Value(0)).current;
   const [sheetHeight, setSheetHeight] = useState(400);
-  // The title stays on screen while the sheet slides down, after the caller has let go of it.
   const [shownTitle, setShownTitle] = useState(title);
 
   useEffect(() => {

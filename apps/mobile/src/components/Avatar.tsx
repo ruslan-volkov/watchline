@@ -8,11 +8,9 @@ interface Props {
   name?: string | null;
   avatarUrl?: string | null;
   size?: number;
-  /** Stable seed for the placeholder color; defaults to the name. */
   seed?: string;
 }
 
-/** Circular avatar: real image if available, else a colored initial. */
 export function Avatar({ name, avatarUrl, size = 44, seed }: Props) {
   const { scheme } = useTheme();
   const initial = (name ?? '?').trim().charAt(0).toUpperCase() || '?';

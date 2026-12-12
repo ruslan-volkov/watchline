@@ -6,16 +6,12 @@ import { useTheme } from '@/contexts/ThemeContext';
 
 interface Props {
   children: React.ReactNode;
-  /** Screen title rendered at the top when provided. */
   title?: string;
-  /** Element aligned to the right of the title (e.g. an add button). */
   headerRight?: React.ReactNode;
   edges?: Edge[];
-  /** Set false to let a child (e.g. FlatList) own horizontal padding. */
   padded?: boolean;
 }
 
-/** Themed safe-area container with the standard screen-title header. */
 export function Screen({ children, title, headerRight, edges = ['top'], padded = true }: Props) {
   const { colors, typography } = useTheme();
   const { spacing } = useDensity();

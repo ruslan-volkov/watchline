@@ -1,15 +1,9 @@
 export interface Call {
   method: string;
-  /** Path and query, without the host and `/api/v3`. */
   path: string;
-  /** The parsed JSON body, for assertions to compare against. */
   body?: unknown;
 }
 
-/**
- * Stands in for `fetch` against Radarr/Sonarr: `handler` answers each call with
- * a JSON-able value, and every call is recorded in the returned array.
- */
 export function fakeArr(handler: (call: Call) => unknown): Call[] {
   const calls: Call[] = [];
   global.fetch = jest.fn(async (url: string, init?: RequestInit) => {

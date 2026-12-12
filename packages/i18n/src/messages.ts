@@ -1,16 +1,5 @@
 import type { Language } from './language';
 
-// The messages both apps share, keyed by the codes @watchline/domain returns:
-//   status.<watch_status>                t(`status.${status}`)
-//   release.<ReleaseLine kind>           t(`release.${line.kind}`, line)
-//   progress.<SeriesProgressLine kind>   t(`progress.${line.kind}`, line)
-//   season.specials                      the title of a Series' Specials (Season 0)
-//   username.taken                       a Username another User holds (isUsernameTaken)
-//   entryError.<EntryErrorCode kind>     t(`entryError.${code.kind}`, code)
-// Plurals follow i18next's suffixes (`_zero`, `_one`, `_other`) on `count`. Dates and Episode
-// lists go through the formatters in ./formatters.
-
-/** The French messages, word for word what the phone showed before they moved here. */
 export const fr = {
   status: {
     plan_to_watch: 'À voir',
@@ -57,17 +46,14 @@ export const fr = {
       'Les épisodes de ce titre ne sont pas encore disponibles. Réessaie dans un instant.',
     entry_not_found: 'Ce titre n’est plus dans ton suivi.',
     unknown: 'Impossible d’enregistrer pour le moment. Réessaie dans un instant.',
-    /** The tail of a shortened Episode list: `{{episodes}}` are the ones shown. */
     andMore_one: '{{episodes}} et {{count}} autre',
     andMore_other: '{{episodes}} et {{count}} autres',
   },
   username: {
-    /** The database refused the Username: another User holds it, in any case. */
     taken: 'Ce pseudo est déjà pris',
   },
 };
 
-/** The shape every Language's messages share: a key missing from one is a type error. */
 export type SharedMessages = {
   [Group in keyof typeof fr]: Record<keyof (typeof fr)[Group], string>;
 };
@@ -124,10 +110,8 @@ export const en: SharedMessages = {
   },
 };
 
-/** The namespace the shared messages are registered under, in both apps. */
 export const SHARED_NAMESPACE = 'shared' as const;
 
-/** The shared messages of every Language, as i18next resources. */
 export const sharedResources = {
   fr: { [SHARED_NAMESPACE]: fr },
   en: { [SHARED_NAMESPACE]: en },

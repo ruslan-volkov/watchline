@@ -74,9 +74,6 @@ export default function Search() {
   const { data: trending, isLoading: trendingLoading } = useTrending();
   const showTrending = debounced.trim().length === 0;
 
-  // One event per distinct query, once its results have landed. The text
-  // itself is never sent — only how long it was and how many titles came back,
-  // which is what tells us whether search is finding things.
   const lastTracked = useRef<string | null>(null);
   useEffect(() => {
     const q = debounced.trim();
@@ -87,7 +84,6 @@ export default function Search() {
 
   const [selected, setSelected] = useState<MediaSummary | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
-  // The Remove the toast offers to Undo, sent when the screen goes with its toast (ADR 0014).
   const heldRemove = useRef<HeldRemove | null>(null);
   useEffect(() => () => heldRemove.current?.toastClosed(), []);
 
@@ -107,7 +103,6 @@ export default function Search() {
     startTrack(summary, status, true);
   };
 
-  // Tapping a result row opens its detail sheet; adding is reserved for the "+".
   const openMedia = (item: MediaSummary) => {
     Keyboard.dismiss();
     track('media_opened', {
@@ -121,7 +116,6 @@ export default function Search() {
     });
   };
 
-  // Re-tapping the status tag Removes the entry, with an "Annuler" toast (ADR 0014).
   const removeEntry = (mediaId: string) => {
     tapHaptic();
     const held = removeWithUndo(mediaId);
@@ -181,8 +175,6 @@ export default function Search() {
         <FlatList
           data={listData}
           keyExtractor={(item) => `${item.mediaType}-${item.tmdbId}`}
-          // Taps on rows still go through; scrolling the results puts the
-          // keyboard away, as everywhere else on iOS.
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={
@@ -225,8 +217,6 @@ export default function Search() {
                   ) : (
                     <Pressable
                       onPress={() => {
-                        // The status sheet slides up from the bottom — the
-                        // keyboard would otherwise cover it.
                         Keyboard.dismiss();
                         tapHaptic();
                         setSelected(item);

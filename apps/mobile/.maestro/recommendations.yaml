@@ -1,7 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Receive a recommendation and add it, send one, then nudge about it
-# Needs `-e API_URL=... -e ANON_KEY=...` and the recommend-media Edge Function, both of
-# which scripts/e2e-ios.sh provides. The friend is driven through the API, see scripts/*.js.
 ---
 - runScript: scripts/seed-friend.js
 - runFlow:
@@ -23,7 +21,6 @@ name: Receive a recommendation and add it, send one, then nudge about it
 - runFlow: subflows/open-friends.yaml
 - assertVisible: .*${output.friendName}.*Regarde.*
 
-# The friend recommends their series. It lands in the list, flagged as received.
 - runScript: scripts/recommend-from-friend.js
 - launchApp
 - tapOn: Profil, tab.*
@@ -43,7 +40,6 @@ name: Receive a recommendation and add it, send one, then nudge about it
     timeout: 15000
 - assertNotVisible: Ajouter à ma liste
 
-# Recommend a title in return.
 - launchApp
 - tapOn: Rechercher un titre
 - tapOn:
@@ -61,7 +57,6 @@ name: Receive a recommendation and add it, send one, then nudge about it
 - tapOn: Envoyer
 - assertVisible: Recommandation envoyée
 
-# It sits next to the received one, and can be nudged once.
 - launchApp
 - tapOn: Profil, tab.*
 - tapOn: .*vous conseillez.*

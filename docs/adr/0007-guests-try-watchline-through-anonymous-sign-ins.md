@@ -9,6 +9,7 @@ A **Guest** can try Watchline on the web without signing up: they track Media an
 ## Consequences
 
 - Every new table or `security definer` function outside the Guest's scope needs a Guest refusal and a pgTAP test. With no restrictive policy, a Guest gets everything an authenticated User gets.
+- An Edge Function that writes as `service_role` bypasses those policies, so it refuses a Guest itself (ADR 0020).
 - A Guest stays a Guest until their email is confirmed. The confirmation link must lead back to the web, in the browser that holds the trial (#93).
 - Signing up with the email of an existing User is refused: the Guest is offered sign-in, and the trial is dropped. Merging is not supported.
 - Guests inactive for 30 days are deleted with their data, silently, by a daily pg_cron job (`0043`). Catalogue rows they caused remain. Activity is the latest of the sign-in, the account's creation, a session refresh and a write to a Watch Entry, so a Guest who only comes back to read their list is kept: the access token lasts an hour, and opening the app with an expired one refreshes the session. A visible tab that stays open keeps a Guest too. The refresh is read from GoTrue's `auth.sessions`, which is not a public API, so a Supabase upgrade that renames its columns breaks the cleanup's pgTAP test. `watch_entries.last_activity_at` is not the measure: it ignores Ratings, notes and Paused.

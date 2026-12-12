@@ -1,8 +1,3 @@
--- Setting Completed again on a Completed Series (GLOSSARY.md: Status, Completed, Mark):
--- set_status Marks the Episodes the Catalogue has listed since. Split from
--- set_status.test.sql. Tests act as a signed-in user, seed the copy through
--- apply_media_snapshot as production does, and set the clock through `app.now`.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(4);
 
@@ -11,7 +6,6 @@ insert into auth.users (id, email) values
 update public.profiles set timezone = 'Europe/Paris'
   where id = '00000000-0000-0000-0000-00000000000a';
 
--- The error a statement raises, as `message: detail`, or null when it succeeds.
 create function pg_temp.error_of(sql text) returns text language plpgsql as $$
 declare v_message text; v_detail text;
 begin
@@ -23,14 +17,12 @@ exception when others then
 end;
 $$;
 
--- The Marks in a result, as 'S1E2' labels in order.
 create function pg_temp.marks_of(r jsonb) returns text[] language sql as $$
   select coalesce(array_agg(format('S%sE%s', m->>'season_number', m->>'episode_number')
            order by (m->>'season_number')::int, (m->>'episode_number')::int), '{}')
     from jsonb_array_elements(r->'marks') m;
 $$;
 
--- An entry's Status and dates, as one comparable text.
 create function pg_temp.entry_of(r jsonb) returns text language sql as $$
   select format('%s started=%s finished=%s',
     r->'entry'->>'status', r->'entry'->>'started_at', r->'entry'->>'finished_at');
@@ -39,10 +31,6 @@ $$;
 select set_config('app.now', '2026-12-02 03:00:00+00', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
--- ============ Completed again on a Completed Series ============
--- Les Copains d'abord: Alice completes it on 2 December, then the Catalogue lists a new
--- Episode in the same Season (no Reopen). Setting Completed again Marks it, as Completed
--- from any other Status would.
 reset role;
 create function pg_temp.copains(p_episodes text) returns void language plpgsql as $$
 begin

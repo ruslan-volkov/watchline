@@ -6,7 +6,6 @@ const onboarded = { username: 'ruslan' };
 const noUsername = { username: null };
 const offline = new Error('offline');
 
-/** The guard's answer for a settled read with nothing failed, unless `input` says otherwise. */
 function guard(input: Partial<Parameters<typeof whereTo>[0]> & { area: Area }) {
   return whereTo({
     session: null,

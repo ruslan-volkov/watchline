@@ -65,7 +65,6 @@ function Chips<T>({
   );
 }
 
-/** Tests the address and key, then reads the lists the pickers offer. */
 async function connect(service: ArrService, target: { url: string; apiKey: string }) {
   const version = await testConnection(service, target);
   const [profileList, folderList] = await Promise.all([
@@ -75,12 +74,6 @@ async function connect(service: ArrService, target: { url: string; apiKey: strin
   return { version, profileList, folderList };
 }
 
-/**
- * Address, key and defaults for one NAS service. Saving tests the connection
- * first, so what is stored has been seen to work; the profile and root-folder
- * choices come from what the NAS itself reports. Clearing it waits for the screen's
- * `confirmClear` to resolve true.
- */
 export function ArrServiceForm(props: {
   service: ArrService;
   confirmClear: (service: ArrService) => Promise<boolean>;
@@ -104,34 +97,34 @@ function ServiceFields({
   const saved = config[service];
   const label = serviceLabels[service];
 
-  // The setup as this mount found it; it never changes for the mount's lifetime. Settings
-  // synced from another device without this device's API key fill the address and ask for
-  // the key only.
-  const [stored] = useState(() => (loaded ? saved : undefined));
+  const [storedAtMount] = useState(() => (loaded ? saved : undefined));
   const [url, setUrl] = useState(() => (loaded ? synced?.url : undefined) ?? '');
-  const [apiKey, setApiKey] = useState(stored?.apiKey ?? '');
+  const [apiKey, setApiKey] = useState(storedAtMount?.apiKey ?? '');
   const [status, setStatus] = useState<Status>(() =>
-    stored ? { kind: 'testing' } : loaded && synced ? { kind: 'needsKey' } : { kind: 'idle' },
+    storedAtMount
+      ? { kind: 'testing' }
+      : loaded && synced
+        ? { kind: 'needsKey' }
+        : { kind: 'idle' },
   );
   const [profiles, setProfiles] = useState<QualityProfile[]>([]);
   const [folders, setFolders] = useState<RootFolder[]>([]);
 
   // Reopening the screen with a saved config: re-read the NAS's lists, so the
   // pickers are there and a NAS that went away is noticed. Once per mount, since
-  // `stored` is fixed and `service` is the parent's key; later edits go through onSave.
+  // `storedAtMount` is fixed and `service` is the parent's key; later edits go through onSave.
   useEffect(() => {
-    if (!stored) return;
-    connect(service, stored)
+    if (!storedAtMount) return;
+    connect(service, storedAtMount)
       .then(({ version, profileList, folderList }) => {
         setProfiles(profileList);
         setFolders(folderList);
         setStatus({ kind: 'ok', version });
       })
       .catch((e) => setStatus({ kind: 'error', message: describeArrError(e, service) }));
-  }, [stored, service]);
+  }, [storedAtMount, service]);
 
   const onSave = async () => {
-    // The status and pickers appear below the fields, behind the keyboard.
     Keyboard.dismiss();
     const normalized = normalizeUrl(url);
     if (!normalized) {
@@ -148,8 +141,6 @@ function ServiceFields({
         url: normalized,
         apiKey: key,
       });
-      // Keep earlier choices while the NAS still has them; otherwise start from
-      // the first it lists, visibly selected, so a download always has a target.
       const profileId = profileList.some((p) => p.id === synced?.qualityProfileId)
         ? (synced?.qualityProfileId ?? null)
         : (profileList[0]?.id ?? null);

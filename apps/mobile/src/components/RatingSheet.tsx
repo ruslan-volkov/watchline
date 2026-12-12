@@ -20,11 +20,9 @@ interface Props {
   initialRating?: number | null;
   initialNotes?: string | null;
   onSubmit: (rating: number | null, notes: string | null) => void;
-  /** "Passer" — always available, rating is never mandatory. */
   onSkip: () => void;
 }
 
-/** Bottom sheet for tap-to-rate + free note. Never pre-fills unless editing. */
 export function RatingSheet({
   visible,
   title,

@@ -12,7 +12,6 @@ function answering(status: number, body: unknown = {}) {
   return { fetch, calls };
 }
 
-/** Answers `fr` to a French request and `en` to an English one. */
 function byLanguage(fr: unknown, en: unknown) {
   return (async (url: string) => {
     const body = new URL(url).searchParams.get('language') === 'en-US' ? en : fr;
@@ -106,7 +105,6 @@ describe('the TMDB Catalogue', () => {
   });
 
   describe('a Series and its Seasons', () => {
-    /** Answers by path, in French unless `english` has the path; no answer is a 500. */
     function routes(answers: Record<string, unknown>, english: Record<string, unknown> = {}) {
       return (async (url: string) => {
         const { pathname, searchParams } = new URL(url);

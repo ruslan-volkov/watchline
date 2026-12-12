@@ -15,7 +15,6 @@ describe('activityLine', () => {
 
   it('only says "masquée" when the friend actually hid their activity', () => {
     expect(activityLine(null, profile(false))).toBe('Activité masquée');
-    // Sharing, but nothing in progress — the old copy accused them of hiding.
     expect(activityLine(null, profile(true))).toBe('Rien en cours');
     expect(activityLine(null, null)).toBe('Rien en cours');
   });

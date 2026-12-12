@@ -2,7 +2,6 @@ import { type Client, createClient } from '../createClient';
 import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
 import { fetchProgress, fetchProgressForEntries } from './api';
 
-/** A Mark on Episode `episode` of Season 1, in the Watch Entry `entryId`. */
 function markRow(id: string, entryId: string, episode: number) {
   return {
     id,

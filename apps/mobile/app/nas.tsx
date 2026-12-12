@@ -86,7 +86,6 @@ export default function Nas() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        // Lifts the focused field above the keyboard; a shrunk view would leave it hidden.
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >

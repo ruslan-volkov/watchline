@@ -8,7 +8,6 @@ const warm = (endpoint: Timing['endpoint'], route: Timing['route'], ms: number):
   ms,
 });
 
-/** 1 to 20 ms: p50 is the 10th, p95 the 19th (nearest rank). */
 const oneToTwenty = Array.from({ length: 20 }, (_, i) => warm('search', 'function', i + 1));
 
 describe('summarizing the timings', () => {
@@ -19,7 +18,7 @@ describe('summarizing the timings', () => {
       endpoint: 'search',
       route: 'function',
       phase: 'warm',
-      count: 20,
+      answered: 20,
       failed: 0,
       p50: 10,
       p95: 19,
@@ -55,7 +54,7 @@ describe('summarizing the timings', () => {
       endpoint: 'trending',
       route: 'function',
       phase: 'warm',
-      count: 0,
+      answered: 0,
       failed: 1,
       p50: null,
       p95: null,

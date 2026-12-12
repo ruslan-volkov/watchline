@@ -1,9 +1,5 @@
 import type { OutputObjectDefinition } from '@ai-hero/sandcastle';
 
-// Type-only import on purpose: Jest loads this file through the schemas'
-// tests, and Sandcastle itself is an ES module Jest does not transform.
-
-/** The validator type `Output.object({ schema })` accepts: a Standard Schema. */
 export type Schema<T> = OutputObjectDefinition<T>['schema'];
 
 /**

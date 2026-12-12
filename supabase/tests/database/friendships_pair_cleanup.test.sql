@@ -1,8 +1,3 @@
--- 0048 makes a pair of users share one friendships row, whichever way. Before it, the
--- recipient's send made a second row in the other direction, so a database may already
--- hold both: 0048 resolves them by the Accept rule (GLOSSARY.md) before its unique index.
--- Replays 0048's cleanup over rows written before it.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(7);
 
@@ -17,22 +12,18 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a6', 'a6@test.local');
 
 insert into public.friendships (id, user_id, friend_id, status, created_at) values
-  -- a1 and a2 each sent the other a request: a1 first.
   ('55555555-5555-5555-5555-555555555512',
    '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', 'pending', '2026-01-01'),
   ('55555555-5555-5555-5555-555555555521',
    '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000a1', 'pending', '2026-01-02'),
-  -- a3 and a4 are Friends, and a4 later sent a3 a request too.
   ('55555555-5555-5555-5555-555555555534',
    '00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000a4', 'accepted', '2026-01-01'),
   ('55555555-5555-5555-5555-555555555543',
    '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a3', 'pending', '2026-01-02'),
-  -- a5's request to a6 is older than a6's accepted one to a5.
   ('55555555-5555-5555-5555-555555555556',
    '00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000a6', 'pending', '2026-01-01'),
   ('55555555-5555-5555-5555-555555555565',
    '00000000-0000-0000-0000-0000000000a6', '00000000-0000-0000-0000-0000000000a5', 'accepted', '2026-01-02'),
-  -- a1 sent a3 a request, unanswered, with nothing the other way.
   ('55555555-5555-5555-5555-555555555513',
    '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a3', 'pending', '2026-01-03');
 

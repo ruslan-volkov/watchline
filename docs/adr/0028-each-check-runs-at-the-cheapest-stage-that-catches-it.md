@@ -1,0 +1,10 @@
+# Each check runs at the cheapest stage that catches it
+
+Checks are tiered by what they cost. The pre-commit hook (`lefthook.yml`) runs only what finishes in a second or two on the staged files: Biome, the file-size and comment checks, the typecheck. No tests: they run in CI on every pull request (`ci.yml`, `e2e-web.yml`), which also re-runs the hook's checks on every tracked file, so a commit made with `--no-verify` cannot slip past them. The full Stryker run (`mutation.yml`) runs weekly and by hand, never on a push or a pull request: it takes minutes, and the per-PR CI stays fast. The Maestro suite runs on a developer's machine only (`AGENTS.md`).
+
+The factory's agents commit through the same hook many times a run, so a slow hook costs every agent run as well as every person. The price is that a broken test is found at the pull request rather than the commit, and a drop in the mutation score up to a week late.
+
+## Considered Options
+
+- **Run the unit tests in the hook**: a failure found a step earlier, at the price of a hook people learn to skip.
+- **Run mutation testing on every pull request**: a score per change, at the price of minutes on every pull request.

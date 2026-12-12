@@ -16,8 +16,6 @@ import {
   usernameErrorMessage,
 } from '@/lib/i18n';
 
-// The i18n package declares its own status keys because it imports nothing;
-// this keeps them in step with the database's `watch_status` enum.
 describe('the shared Status labels from @watchline/i18n', () => {
   const statuses = [...Constants.public.Enums.watch_status].sort();
 
@@ -29,7 +27,6 @@ describe('the shared Status labels from @watchline/i18n', () => {
   });
 });
 
-// What the phone showed before its text moved into @watchline/i18n, word for word.
 describe('the phone’s French, read through i18next', () => {
   it('labels each Status', () => {
     expect(Constants.public.Enums.watch_status.map(statusLabel)).toEqual([

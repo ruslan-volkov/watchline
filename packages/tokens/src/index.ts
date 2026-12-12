@@ -1,10 +1,6 @@
 export type ColorScheme = 'light' | 'dark';
 export type Density = 'comfortable' | 'compact';
 
-/**
- * Semantic color tokens. A single source of truth resolved per color scheme —
- * no separate dark palette to maintain. `useTheme()` picks the active set.
- */
 export interface ColorTokens {
   bg: string;
   surface: string;
@@ -12,9 +8,7 @@ export interface ColorTokens {
   textPrimary: string;
   textSecondary: string;
   textMeta: string;
-  /** Brand fill: buttons, FAB, active chips, progress. Pair with accentText. */
   accent: string;
-  /** Ink laid on top of an accent fill. */
   accentText: string;
   /** Brand colour for text and icons on normal surfaces, where the fill would be
    *  unreadable. Same hue, darkened in light mode. */
@@ -65,16 +59,11 @@ const dark: ColorTokens = {
 
 export const colorTokens: Record<ColorScheme, ColorTokens> = { light, dark };
 
-/**
- * Status badge palette — light background + same-hue text (never black-on-color).
- * One entry per scheme so badges read correctly in both.
- */
 export interface StatusColor {
   bg: string;
   fg: string;
 }
 
-/** The database's `watch_status` values, declared here: tokens import nothing (docs/adr/0006). */
 export type StatusKey = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';
 
 export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> = {
@@ -92,7 +81,6 @@ export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> =
   },
 };
 
-/** Spacing scale that shifts with density — same components, two rhythms. */
 export interface Spacing {
   xs: number;
   sm: number;
@@ -134,7 +122,6 @@ const compact: Spacing = {
 
 export const spacingByDensity: Record<Density, Spacing> = { comfortable, compact };
 
-/** Type scale (sentence case everywhere; simple hierarchy). */
 export const typography = {
   screenTitle: { fontSize: 26, fontWeight: '700' as const, letterSpacing: -0.4 },
   sectionTitle: { fontSize: 13, fontWeight: '600' as const, letterSpacing: 0.3 },

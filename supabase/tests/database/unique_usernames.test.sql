@@ -1,5 +1,3 @@
--- A Username (GLOSSARY.md) is unique regardless of case, and stored without spaces at
--- either end (0053). Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(8);
 
@@ -10,7 +8,6 @@ insert into auth.users (id, email) values
 
 update public.profiles set username = 'marin' where id = '00000000-0000-0000-0000-00000000000a';
 
--- ============ Taking a Username ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -46,9 +43,6 @@ select lives_ok(
   'a User changes the case of their own Username');
 reset role;
 
--- ============ Usernames written before the rule ============
--- Replay the migration over a Username saved with spaces around it: it is trimmed, and
--- the other columns hold what they held.
 update public.profiles set avatar_url = 'https://example.test/c.png'
   where id = '00000000-0000-0000-0000-00000000000c';
 drop index public.profiles_username_lower_key;

@@ -1,6 +1,5 @@
 import { type Accounts, handleDeleteAccount } from './handler';
 
-/** Accounts held in memory: who each token belongs to, each User's avatar files. */
 function memoryAccounts(seed: {
   tokens: Record<string, string>;
   avatars: Record<string, string[]>;

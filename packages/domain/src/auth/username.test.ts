@@ -1,6 +1,5 @@
 import { isUsernameTaken, storedUsername } from '@watchline/domain';
 
-/** How PostgREST reports the Username index refusing a value (0053). */
 const conflict = {
   message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
   code: '23505',

@@ -1,16 +1,10 @@
--- NAS settings (GLOSSARY.md: NAS, docs/adr/0001): each service's address, Quality Profile
--- and default folder follow the User to every device. A User reads and writes only their own;
--- the API key is never stored here. That a Guest has no NAS is in guests_profile.test.sql.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(14);
 
--- alice and bob are Users.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false);
 
--- ============ alice ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -52,11 +46,9 @@ select is_empty(
   'the table has no column for an API key');
 reset role;
 
--- bob's settings, written as the owner.
 insert into public.nas_settings (user_id, service, url) values
   ('00000000-0000-0000-0000-00000000000b', 'sonarr', 'http://bob.example:8989');
 
--- ============ alice, looking at bob ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -82,12 +74,10 @@ select is(
   (select count(*)::int from public.nas_settings),
   1, 'only alice''s own row was deleted');
 
--- ============ anon ============
 select ok(
   not has_table_privilege('anon', 'public.nas_settings', 'select'),
   'anon cannot read NAS settings');
 
--- ============ Delete Account ============
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 select is(
   (select count(*)::int from public.nas_settings),

@@ -1,21 +1,15 @@
-// Keeps the copy of one Media fresh. Kept free of Deno APIs so Jest can test it; index.ts
-// wires it to the database (store.ts) and to a Catalogue adapter.
 import {
   type Catalogue,
   CatalogueError,
   type CatalogueErrorKind,
   type CatalogueRef,
+  type IsoDate,
   type MediaSnapshot,
   type MediaType,
   type Run,
 } from './catalogue.ts';
 import { isFresh } from './freshness.ts';
 
-/**
- * A Media's copy: one `media` row, every column, under the names the generated database
- * types give it (packages/domain/src/db.ts, which this Deno code can't import). The app
- * puts it straight into a Watch Entry's `media`.
- */
 export interface MediaRow {
   id: string;
   tmdb_id: number;
@@ -27,32 +21,23 @@ export interface MediaRow {
   overview_en: string | null;
   poster_path: string | null;
   backdrop_path: string | null;
-  /** YYYY-MM-DD. */
-  release_date: string | null;
+  release_date: IsoDate | null;
   run: Run | null;
   created_at: string;
-  /** null for a row written before the copy existed: infinitely old. */
   synced_at: string | null;
   sync_error: string | null;
   sync_failed_at: string | null;
 }
 
-/** Where the copy lives: the database, through the service-role functions of 0023. */
 export interface MediaStore {
   find(target: { ref: CatalogueRef } | { mediaId: string }): Promise<MediaRow | null>;
-  /** Replaces the whole copy and stamps synced_at; creates it when absent. */
   apply(snapshot: MediaSnapshot): Promise<MediaRow>;
-  /** Keeps the copy and stores the error; null when there is no copy. */
   recordFailure(ref: CatalogueRef, error: string): Promise<MediaRow | null>;
-  /** The ids of the Media the schedule refreshes at this cadence (due_media, 0026). */
   due(cadence: Cadence): Promise<string[]>;
 }
 
-/** How often the schedule refreshes a Media: nightly while it can still change, weekly
- * once its Run is over (due_media, 0026). */
 export type Cadence = 'nightly' | 'weekly';
 
-/** How old a copy the caller takes: one younger than `maxAgeHours`, or any that exists. */
 export type Freshness = { maxAgeHours: number } | { anyCopy: true };
 
 export type SyncRequest = ({ ref: CatalogueRef } | { mediaId: string }) & Freshness;
@@ -60,11 +45,8 @@ export type SyncRequest = ({ ref: CatalogueRef } | { mediaId: string }) & Freshn
 export interface SyncResult {
   mediaId: string;
   syncedAt: string | null;
-  /** Whether the Catalogue was asked and the copy rewritten. */
   refreshed: boolean;
-  /** Why a refresh failed; the older copy above is still good to show. */
   error: CatalogueErrorKind | null;
-  /** The stored copy as it stands after this sync. */
   media: MediaRow;
 }
 
@@ -107,7 +89,6 @@ export function createSync(deps: { store: MediaStore; catalogue: Catalogue; now:
   };
 }
 
-/** Whether the stored copy will do as it is, without asking the Catalogue. */
 const usable = (copy: MediaRow, freshness: Freshness, now: Date) =>
   'anyCopy' in freshness || isFresh(copy.synced_at, freshness.maxAgeHours, now);
 
@@ -119,11 +100,8 @@ const answer = (
 
 export interface ScheduledRunResult {
   cadence: Cadence;
-  /** How many Media were due. */
   due: number;
-  /** How many were fetched and rewritten. */
   refreshed: number;
-  /** The Media that weren't, and why; each keeps its older copy. */
   failed: { mediaId: string; error: CatalogueErrorKind | 'internal' }[];
 }
 
@@ -135,11 +113,6 @@ const SCHEDULED_MAX_AGE_HOURS = 6;
  * stay well under TMDB's rate limit (a Series is one call per Season). */
 const SCHEDULED_CONCURRENCY = 4;
 
-/**
- * The scheduled entry point: refreshes every Media due at this cadence through the same
- * per-Media sync as a user's request. Each Media is synced on its own, so one that fails
- * (Catalogue or database) is reported and the rest still run.
- */
 export function createScheduledSync(deps: {
   store: MediaStore;
   catalogue: Catalogue;
@@ -172,7 +145,6 @@ export function createScheduledSync(deps: {
   };
 }
 
-/** The cadence of a scheduled request's body, or null when it isn't one. */
 export function readCadence(body: unknown): Cadence | null {
   if (typeof body !== 'object' || body === null) return null;
   const { cadence } = body as Record<string, unknown>;
@@ -181,7 +153,6 @@ export function readCadence(body: unknown): Cadence | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The request body as a SyncRequest, or null when it isn't one. */
 export function readSyncRequest(body: unknown): SyncRequest | null {
   if (typeof body !== 'object' || body === null) return null;
   const { ref, mediaId, maxAgeHours, anyCopy } = body as Record<string, unknown>;
@@ -196,7 +167,6 @@ export function readSyncRequest(body: unknown): SyncRequest | null {
   return { ref: { mediaType, tmdbId }, ...freshness };
 }
 
-/** Exactly one of `maxAgeHours` (a number, 0 or more) and `anyCopy: true`. */
 function readFreshness(maxAgeHours: unknown, anyCopy: unknown): Freshness | null {
   if (anyCopy !== undefined) {
     if (anyCopy !== true || maxAgeHours !== undefined) return null;

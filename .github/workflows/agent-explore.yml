@@ -1,86 +1,7 @@
 name: Agent — Explore The Tickets
 
-# The third workflow in the software factory, and the one that runs first.
-#
-# WHAT TRIGGERS IT
-#   Someone puts the `agent:explore` label on an issue. The run then ignores
-#   which issue that was. It explores EVERY open issue labelled
-#   `agent:explore`, together, as one batch.
-#
-# WHY A BATCH
-#   Tickets arrive in clumps, and a clump has duplicates in it: the same bug
-#   reported twice, three symptoms of one root cause. One run per ticket reads
-#   the same code three times and never notices. One run over the batch reads
-#   every ticket first, groups the ones that look related, explores each group
-#   once with a subagent, and closes the duplicates onto the oldest ticket.
-#
-# WHAT IT DOES — AND, MORE IMPORTANTLY, WHAT IT DOES NOT
-#   It reads. It reads the tickets and the code they would touch, and it hands
-#   back a plan: one entry per ticket, with the comment to post on it. It does
-#   not edit a file, open a branch or open a pull request.
-#
-#   It does not even post its own comments. There are two jobs:
-#
-#     explore   runs the agent. The agent holds no GitHub token at all.
-#     apply     runs no agent. It checks the plan, and only then writes.
-#
-#   Read where FACTORY_PAT goes before you read anything else. It is the
-#   enforcement, not the description. The prompt asks the agent to stay
-#   read-only. In the explore job the PAT goes to one step, the one that
-#   lists the batch, and that step runs before the agent exists and runs
-#   nothing but `gh` and `jq`. The job's own GITHUB_TOKEN can read the code
-#   and nothing else. So the agent has nothing to write with.
-#
-# WHY EXPLORE BEFORE YOU COMMIT
-#   A ticket that looks like twenty minutes and is actually a schema change
-#   costs the same to explore as one that really is twenty minutes. The cheap
-#   run in front tells you which one you have, and it tells you in prose a
-#   human can read in thirty seconds instead of a diff they have to review.
-#
-# AND THEN IT BRANCHES ON ITS OWN ANSWER
-#   Every entry in the plan carries a `tag`, a closed enum in
-#   .sandcastle/agent-workflows/explore/plan-schema.ts, and the apply job
-#   branches on it:
-#
-#     easy-call       →  swap `agent:explore` for `agent:implement`, which is
-#                        the trigger for agent-implement.yml. The factory
-#                        keeps going without being asked.
-#     anything else   →  swap it for `needs-a-human` and stop. Somebody has
-#                        to come and look.
-#     a duplicate     →  closed, whatever its tag.
-#
-#   That is a real if/else in the apply job, on a value the agent chose. Not a
-#   sentence in a prompt asking it to be careful. And a plan with a tag the
-#   workflow does not recognise is refused whole: nothing is written, the run
-#   goes red, and every issue in the batch is marked `agent:blocked`.
-#
-# THE LABELS WHILE IT RUNS
-#   When the batch is listed, each issue swaps `agent:explore` for
-#   `agent:in-progress`. Apply swaps `agent:in-progress` for the issue's next
-#   label. If the run fails, the `finish` job marks every issue still in
-#   progress `agent:blocked`; re-add `agent:explore` to retry.
-#
-# THE AGENT
-#   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
-#   its prompt next to it in prompt.md.
-#
-# WHAT IT NEEDS
-#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
-#   secrets.FACTORY_PAT — a fine-grained personal access token on this
-#     repository. Every call this workflow makes to GitHub uses it: listing
-#     the batch, posting the findings, moving the labels, closing duplicates.
-#     One hop is why it exists at all. A label applied with the built-in
-#     GITHUB_TOKEN does NOT start another workflow. GitHub suppresses that on
-#     purpose, so a workflow cannot trigger itself into a loop. The chain from
-#     explore to implement is exactly the loop we do want, so `agent:implement`
-#     has to go on with a token that is not the built-in one — and once that
-#     token is in the room, the factory uses it for everything.
-#   secrets.GITHUB_TOKEN — supplied by Actions, and used only to check the
-#     code out. Scoped per job below.
-#   The `agent:explore` label. A fresh clone of this repository does not have
-#     it, and no workflow can create the label that starts it. Create it once:
-#       gh label create "agent:explore" --color 5319E7 \
-#         --description "The factory explores this ticket"
+# Explores every `agent:explore` issue as one batch and hands the easy ones to
+# implement. Why it is built this way: docs/adr/0026 and 0027. Setup: docs/agent-factory.md.
 
 on:
   issues:
@@ -104,8 +25,6 @@ jobs:
     permissions:
       contents: read # the checkout. The tickets are read with FACTORY_PAT.
 
-    # The batch it was given, and the plan it came back with. The apply job
-    # reads both.
     outputs:
       batch: ${{ steps.batch.outputs.numbers }}
       plan: ${{ steps.plan.outputs.json }}
@@ -171,7 +90,6 @@ jobs:
 
       - name: Install dependencies
         if: steps.batch.outputs.numbers != '[]'
-        # Same flag as ci.yml: the Expo dependency tree needs it.
         run: npm ci --legacy-peer-deps
 
       - name: Install Claude Code
@@ -183,8 +101,6 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
-        # The plan comes back as plan.json, shaped and validated by
-        # .sandcastle/agent-workflows/explore/plan-schema.ts.
         run: npx tsx .sandcastle/agent-workflows/explore/explore.ts
 
       - name: Hand the plan to the apply job
@@ -329,8 +245,6 @@ jobs:
             fi
           done
 
-  # The two jobs above are one run, so the run's end is here: the same two
-  # label steps that close every other agent workflow, over the whole batch.
   finish:
     needs: [explore, apply]
     if: always() && needs.explore.outputs.batch != '' && needs.explore.outputs.batch != '[]'

@@ -1,5 +1,3 @@
-// The measurement page: reads the plan, runs it in this browser and shows the report to
-// post on #55. The logic is in measure.ts and report.ts.
 import { type LatencyConfig, readLatencyPlan } from './config';
 import { measureLatency } from './measure';
 import { latencyReport } from './report';
@@ -58,8 +56,6 @@ start.addEventListener('click', async () => {
   }
 });
 
-// A phone opening the page at the laptop's address isn't a secure context, so it has no
-// clipboard API: the report is selected for the person to copy instead.
 copy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(report.value);

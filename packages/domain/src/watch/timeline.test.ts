@@ -39,7 +39,6 @@ const episode = (
   });
 const upToDate = (title: string) => item({ title, kind: 'episode', mediaType: 'tv' });
 
-/** The Timeline as `bucket: title, title`. */
 const timelineOf = (items: TimelineItem[]) =>
   groupTimeline(items, TODAY).timeline.map(
     ([bucket, rows]) => `${bucket}: ${rows.map((r) => r.title).join(', ')}`,

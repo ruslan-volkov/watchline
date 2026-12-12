@@ -24,11 +24,6 @@ const statusClasses: Record<WatchStatus, string> = {
   dropped: 'bg-status-dropped-bg text-status-dropped-fg',
 };
 
-/**
- * One Media Search result: its poster, its title in the User's Language, Movie or Series and
- * its year, opening its details page. The User Tracks it from here at the Status they pick;
- * once tracked it shows their Status, and Removing it offers an Undo (ADR 0014).
- */
 export function ResultRow({
   item,
   tracked,

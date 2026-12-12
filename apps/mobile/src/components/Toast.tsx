@@ -5,18 +5,15 @@ import { useTheme } from '@/contexts/ThemeContext';
 
 export interface ToastState {
   message: string;
-  /** Optional undo action; shows an "Annuler" button when present. */
   onUndo?: () => void;
 }
 
 interface Props {
   toast: ToastState | null;
   onDismiss: () => void;
-  /** Auto-dismiss delay in ms. */
   duration?: number;
 }
 
-/** Non-blocking bottom toast with an optional Undo action. */
 export function Toast({ toast, onDismiss, duration = 4000 }: Props) {
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;

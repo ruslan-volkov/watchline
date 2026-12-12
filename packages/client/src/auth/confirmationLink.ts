@@ -1,6 +1,5 @@
 import type { Client } from '../createClient';
 
-/** What a confirmation link carries, read from its query and its fragment. */
 type ConfirmationLink =
   | { kind: 'tokens'; accessToken: string; refreshToken: string }
   | { kind: 'code'; code: string }
@@ -17,7 +16,6 @@ function linkParams(url: string): URLSearchParams {
   ]);
 }
 
-/** Reads what the project put in the address it redirected to. */
 function readConfirmationLink(url: string): ConfirmationLink {
   const params = linkParams(url);
   const error = params.get('error_description') ?? params.get('error_code') ?? params.get('error');
@@ -31,11 +29,6 @@ function readConfirmationLink(url: string): ConfirmationLink {
   return { kind: 'tokens', accessToken, refreshToken };
 }
 
-/**
- * Signs the User in from the address an e-mail confirmation link led back to (the client
- * never reads the page address itself: `detectSessionInUrl` is off). The auth listener then
- * routes onward, to Username onboarding for a new User.
- */
 export async function signInFromLink(client: Client, url: string): Promise<void> {
   const link = readConfirmationLink(url);
   if (link.kind === 'refused') throw new Error(link.reason);

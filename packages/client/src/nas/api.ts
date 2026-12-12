@@ -1,14 +1,5 @@
 import type { ArrConfig, ArrService } from './arrConfig';
 
-/**
- * - `unreachable`: no answer (wrong address, NAS off, other network, timeout).
- * - `unauthorized`: the NAS answered but refused the API key.
- * - `wrong-app`: the address belongs to another service; `detail` is its name.
- * - `http`: anything else, including a reply that isn't Radarr/Sonarr JSON at
- *   all (a reverse proxy's login page, say); `detail` is the status code.
- * - `not-configured`: no quality profile or root folder picked yet.
- * - `not-ready`: Sonarr hasn't loaded the series' episodes (yet).
- */
 export type ArrErrorKind =
   | 'unreachable'
   | 'unauthorized'
@@ -26,7 +17,6 @@ export class ArrError extends Error {
   }
 }
 
-/** A box that doesn't answer should fail in seconds, not at the OS TCP timeout. */
 const READ_TIMEOUT_MS = 8_000;
 /** Adding a title makes Radarr/Sonarr query their metadata servers first. */
 const WRITE_TIMEOUT_MS = 30_000;
@@ -60,7 +50,6 @@ export async function arrFetch<T>(
   }
   if (res.status === 401) throw new ArrError('unauthorized');
   if (!res.ok) throw new ArrError('http', res.status);
-  // Some writes (monitoring episodes, say) answer with an empty body.
   const text = await res.text();
   if (!text) return undefined as T;
   try {
@@ -70,7 +59,6 @@ export async function arrFetch<T>(
   }
 }
 
-/** The profile and folder a new title goes to; `profileId` overrides the default. */
 export function resolveTargets(config: ArrConfig, profileId?: number) {
   const qualityProfileId = profileId ?? config.qualityProfileId;
   if (qualityProfileId == null || config.rootFolderPath == null) {
@@ -79,7 +67,6 @@ export function resolveTargets(config: ArrConfig, profileId?: number) {
   return { qualityProfileId, rootFolderPath: config.rootFolderPath };
 }
 
-/** Checks the address and key, and that the address really is `service`. */
 export async function testConnection(service: ArrService, target: Target): Promise<string> {
   const status = await arrFetch<{ appName?: string; version?: string }>(target, '/system/status');
   const appName = status.appName ?? '';

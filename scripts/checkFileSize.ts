@@ -1,7 +1,3 @@
-// Refuses files over the 5000-token limit of CODING_STANDARDS.md.
-//   npx tsx scripts/checkFileSize.ts <files>   the given files (the pre-commit hook's staged files)
-//   npx tsx scripts/checkFileSize.ts           every file tracked by git (CI, `npm run check`)
-
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { isChecked, oversizedFiles } from './fileSize';
@@ -12,7 +8,6 @@ const paths =
     ? given
     : execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 
-// Read only the files the check measures; a tracked file deleted from the working tree is skipped.
 const files = paths
   .filter((path) => isChecked(path) && existsSync(path))
   .map((path) => ({ path, content: readFileSync(path, 'utf8') }));

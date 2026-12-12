@@ -11,7 +11,6 @@ import type { MediaProvider } from './mediaProvider';
 
 import { FIXTURES } from '../../../../supabase/functions/sync-media/fixtures';
 
-/** `days` after `today`, both YYYY-MM-DD. Offsets from today keep the demo Timeline alive. */
 function offsetDate(today: string, days: number): string {
   const [year, month, day] = today.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
@@ -26,7 +25,6 @@ function makeSeason(
 ): SeasonInfo {
   const episodes: EpisodeInfo[] = [];
   for (let i = 0; i < count; i += 1) {
-    // One episode a week; some land in the future to populate the timeline.
     episodes.push({
       seasonNumber,
       episodeNumber: i + 1,
@@ -39,7 +37,6 @@ function makeSeason(
 
 type MockEntry = MediaDetails;
 
-/** The same Media sync-media copies when it has no TMDB token, so a title found here can be tracked. */
 const mockEntries = (today: string): MockEntry[] =>
   FIXTURES.map((f) => ({
     tmdbId: f.tmdbId,
@@ -50,7 +47,6 @@ const mockEntries = (today: string): MockEntry[] =>
     overview: f.overview,
     ...(f.seasons
       ? {
-          // Like the TMDB provider, the app's own Season lists leave the Specials out.
           seasons: f.seasons
             .filter((season) => season.seasonNumber > 0)
             .map((season) =>
@@ -75,10 +71,6 @@ async function delay<T>(value: T, ms = 250): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
-/**
- * A Series' show status on `today` (YYYY-MM-DD), from its own Episode lists, in the shape
- * TMDB answers with. An Episode airing today has Aired.
- */
 export function showStatusOn(details: MediaDetails | null, today: string): ShowStatus {
   const dated = (details?.seasons ?? [])
     .flatMap((s) => s.episodes)
@@ -92,11 +84,6 @@ export function showStatusOn(details: MediaDetails | null, today: string): ShowS
   };
 }
 
-/**
- * The offline Catalogue, dated from `today` (YYYY-MM-DD): its Episodes and releases sit at
- * fixed offsets from it, and it decides what has Aired on it. Without one, it reads the
- * device's clock once, here.
- */
 export function createMockMediaProvider({
   today = todayIn(undefined, new Date()),
 }: {

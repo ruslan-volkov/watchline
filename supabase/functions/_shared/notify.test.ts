@@ -7,7 +7,6 @@ const gone: PushTicket = {
   details: { error: 'DeviceNotRegistered' },
 };
 
-/** Devices registered in the fake database: `count` devices, one per user. */
 function devices(count: number): Recipient[] {
   return Array.from({ length: count }, (_, i) => ({ user_id: `user-${i}`, token: `token-${i}` }));
 }
@@ -127,8 +126,8 @@ describe('notify', () => {
   it('logs a batch whose request fails, and still sends the other batches', async () => {
     const all = devices(250);
     const { store } = fakeStore(all);
-    // The second batch holds token-100 .. token-199.
-    const { push, batches } = fakePush((m) => (m.to === 'token-150' ? 'reject' : ok));
+    const inSecondBatch = 'token-150';
+    const { push, batches } = fakePush((m) => (m.to === inSecondBatch ? 'reject' : ok));
 
     const result = await createNotify({ store, push })(
       all.map((d) => d.user_id),

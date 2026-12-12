@@ -1,8 +1,6 @@
 import { Constants } from '@watchline/domain';
 import { statusColors } from '@watchline/tokens';
 
-// The tokens package declares its own status keys because it imports nothing;
-// this keeps them in step with the database's `watch_status` enum.
 describe('statusColors from @watchline/tokens', () => {
   const statuses = [...Constants.public.Enums.watch_status].sort();
 

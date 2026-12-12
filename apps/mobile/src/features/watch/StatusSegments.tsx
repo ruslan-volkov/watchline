@@ -12,11 +12,6 @@ interface Props {
   onChoose: (status: WatchStatus) => void;
 }
 
-/**
- * The media detail screen's Status selector. The selected segment is the server-confirmed
- * Status; the tapped one shows a spinner while its change is sent, and the others are
- * disabled until it settles.
- */
 export function StatusSegments({ stateOf, onChoose }: Props) {
   const { colors } = useTheme();
   return (

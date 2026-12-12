@@ -13,14 +13,12 @@ const confirmedUser = {
   email: 'new@test.local',
 };
 
-/** An access token as the project signs one, unexpired; its signature is never checked here. */
 function accessToken(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const exp = Math.floor(Date.now() / 1000) + 3600;
   return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: 'confirmed', exp })}.c2lnbmF0dXJl`;
 }
 
-/** Answers the auth endpoints a link sign-in calls, as a project that accepts the link. */
 function serveProject(reply: SupabaseReply = { body: confirmedUser }) {
   return answerWith((request) => {
     if (request.path.startsWith('/auth/v1/user')) return reply;

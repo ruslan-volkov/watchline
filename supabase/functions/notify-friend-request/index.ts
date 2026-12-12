@@ -11,16 +11,10 @@ function json(obj: unknown, status = 200): Response {
   });
 }
 
-// Env vars the runtime always injects; refuse to boot without them.
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
-/**
- * Notifies the addressee of a friend request. Called by the app right after the
- * request row is inserted — verify_jwt is on, and the caller's identity comes
- * from their own token, never from the body.
- */
 Deno.serve(async (req: Request) => {
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
@@ -45,9 +39,6 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-  // The push is only legitimate if that pending request really exists and was
-  // sent by the caller. Without this check the endpoint would be a way to ping
-  // any user at will.
   const { data: friendship, error: friendshipError } = await admin
     .from('friendships')
     .select('id')

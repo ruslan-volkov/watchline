@@ -14,22 +14,12 @@ import {
 } from '@/lib/analytics';
 
 interface AnalyticsContextValue {
-  /** Whether usage statistics are being shared (the Profil switch). */
   enabled: boolean;
   setEnabled: (next: boolean) => void;
 }
 
 const AnalyticsContext = createContext<AnalyticsContextValue | undefined>(undefined);
 
-/**
- * Wires the analytics module into the app's lifecycle: reads stored consent,
- * follows the signed-in account, and turns router navigation into `$screen`
- * events. Expo Router has no screen-tracking integration of its own — the
- * documented approach is to watch `usePathname()` from the root layout, which
- * is what the effect below does.
- *
- * Mounts under AuthProvider (it needs the session) and inside the router.
- */
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const { session, profile } = useAuth();
   const pathname = usePathname();

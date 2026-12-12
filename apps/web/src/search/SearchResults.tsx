@@ -4,7 +4,6 @@ import { useMediaSearch, useTrending, useWatchEntries } from '@watchline/client'
 import { ResultRow } from './ResultRow';
 import { trackedByMedia } from './resultLine';
 
-/** The results of a Media Search for `query`, or Trending when it is empty. */
 export function SearchResults({ query }: { query: string }) {
   const { t } = useTranslation();
   const showTrending = query.trim() === '';

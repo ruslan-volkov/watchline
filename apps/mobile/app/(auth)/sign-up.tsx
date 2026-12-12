@@ -33,7 +33,6 @@ export default function SignUp() {
       });
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
-      // Otherwise the auth listener + guard route to onboarding.
     } catch (err) {
       setError(errorMessage(err));
     } finally {

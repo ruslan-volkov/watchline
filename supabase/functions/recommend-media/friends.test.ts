@@ -10,13 +10,12 @@ interface Read {
   range?: [number, number];
 }
 
-/** An Accepted Friendship row between `a` and `b`, `a` having sent the Friend Request. */
-const friendship = (id: string, a: string, b: string) => ({ id, user_id: a, friend_id: b });
+const friendship = (id: string, requester: string, addressee: string) => ({
+  id,
+  user_id: requester,
+  friend_id: addressee,
+});
 
-/**
- * A client whose every read answers `rows` (sorted and filtered by the caller), or
- * `error`, at most `maxRows` per request as the Data API does; records each read.
- */
 function stubClient(rows: unknown[], error: { message: string } | null = null, maxRows = 1000) {
   const reads: Read[] = [];
   const client = {

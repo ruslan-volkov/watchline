@@ -41,10 +41,6 @@ describe('digestMessage', () => {
   });
 });
 
-/**
- * The database as the Digest reads it. `due` is who digest_due_users() answers, in id
- * order; `items` is what digest_items() answers for each user of a page.
- */
 function fakeStore({
   due = ['alice'],
   items = {},

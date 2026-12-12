@@ -1,13 +1,6 @@
--- Guests (GLOSSARY.md, ADR 0007): a Guest is a Supabase anonymous user. They hold the
--- `authenticated` role and their JWT carries "is_anonymous": true. They keep their own
--- list through the same functions as a User, and are refused everything else.
--- private.is_guest() tells them apart. Each area that refuses Guests adds its refusals
--- here, run as the Guest below.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(49);
 
--- Gaspard is a Guest, alice a User.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
   ('00000000-0000-0000-0000-0000000000a9', null, true);
@@ -15,7 +8,6 @@ update public.profiles set timezone = 'Europe/Paris'
   where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a9');
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
--- Bureau 14: Ended, two Episodes, all Aired. Comète: a Movie.
 set local role service_role;
 create temporary table bureau on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -34,7 +26,6 @@ create temporary table comete on commit drop as
 reset role;
 grant select on bureau, comete to authenticated;
 
--- ============ is_guest() ============
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000a9","role":"authenticated","is_anonymous":true}', true);
 set local role authenticated;
@@ -58,8 +49,6 @@ set local role anon;
 select throws_ok('select private.is_guest()', '42501', null, 'anon cannot call is_guest()');
 reset role;
 
--- ============ The Guest keeps their own list ============
--- alice keeps a list too, so "their own" below is something RLS has to prove.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -145,7 +134,6 @@ select is(
   0, 'the removed entry is gone');
 reset role;
 
--- ============ Recommendations and Nudges ============
 -- A Guest has no Friends, so a Recommendation can only reach them through a row written
 -- before they were refused (or by a bug elsewhere). The fixtures below give the Guest an
 -- accepted friendship with alice and a Recommendation each way, so that every refusal
@@ -179,7 +167,6 @@ select ok(
     and not has_column_privilege('authenticated', 'public.recommendations', 'message', 'UPDATE'),
   'Nudging is not a table write: authenticated cannot update a Recommendation''s Nudge or message');
 
--- The recipient's own columns, which a User may update: a Guest's updates reach no row.
 select is_empty(
   $$ update public.recommendations set added_at = now()
       where recipient_id = '00000000-0000-0000-0000-0000000000a9' returning id $$,
@@ -197,9 +184,6 @@ select ok(
     where r.recipient_id = '00000000-0000-0000-0000-0000000000a9'),
   'the Guest''s received Recommendation is unchanged');
 
--- ============ Friends and Friend Requests ============
--- A Guest has no Friends. bob has a Friend Request pending to the Guest, and alice's
--- accepted friendship from above still stands, so every refusal below had a row to reach.
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false),
   ('00000000-0000-0000-0000-00000000000c', 'carol@test.local', false);
@@ -229,7 +213,6 @@ select is_empty(
 select throws_ok(
   $$ select * from public.send_friend_request('00000000-0000-0000-0000-00000000000c') $$,
   '42501', null, 'a Guest cannot send a Friend Request through send_friend_request');
--- bob's request to the Guest is pending: sending back would Accept it for a User.
 select throws_ok(
   $$ select * from public.send_friend_request('00000000-0000-0000-0000-00000000000b') $$,
   '42501', null, 'a Guest cannot Accept a Friend Request by sending one back');
@@ -241,10 +224,6 @@ select is(
   '00000000-0000-0000-0000-00000000000a:accepted 00000000-0000-0000-0000-00000000000b:pending',
   'the Guest''s friendships are unchanged');
 
--- ============ Activity ============
--- alice is the Guest's accepted Friend, with her Activity visible: were the Guest a User,
--- they would read her Watch Entries and Marks. Her Comète goes back to the Watchlist, so
--- her Timeline has an item a Guest could otherwise reach.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
 set local role authenticated;
@@ -288,9 +267,6 @@ select is(
   'a Guest reads their own profile and no one else''s');
 reset role;
 
--- ============ User Search ============
--- Usernames written as the owner: the Guest's as if set before the refusal, and carol's
--- close enough to it that a search for the Guest's finds someone.
 update public.profiles set username = 'alice' where id = '00000000-0000-0000-0000-00000000000a';
 update public.profiles set username = 'bob' where id = '00000000-0000-0000-0000-00000000000b';
 update public.profiles set username = 'gaspard_c' where id = '00000000-0000-0000-0000-00000000000c';
@@ -312,7 +288,6 @@ select is(
   'a User''s search never returns a Guest');
 reset role;
 
--- ============ Each refusal holds on its own ============
 -- Activity's refusals sit behind another one, so the tests above stay green without them:
 -- the Friend read policy on watch_entries looks up the owner's profile, which a Guest
 -- can't read, and the one on episode_progress looks up watch_entries. Here the layer in

@@ -1,22 +1,8 @@
--- Who the Daily Digest is due for this hour, a page at a time.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(8);
 
--- ============ Fixtures (as the table owner, RLS bypassed) ============
--- The clock: 08:30 UTC is 09:30 in Paris, 17:30 in Tokyo and 00:30 in Los Angeles.
 select set_config('app.now', '2026-12-01 08:30:00+00', true);
 
--- Everyone has a device unless said otherwise.
---   a paris:    09:00 in Europe/Paris                       -> due
---   b la:       09:00 in America/Los_Angeles                -> not due (00:30 there)
---   c tokyo:    17:00 in Asia/Tokyo                         -> due
---   d midnight: 00:15 in America/Los_Angeles                -> due (hour 0)
---   e invalid:  09:00 in a zone that doesn't exist          -> due (Paris)
---   f missing:  09:00 with no zone                          -> due (Paris)
---   7 off:      09:00 in Paris, Digest switched off          -> not due
---   8 nodevice: 09:00 in Paris, no device                    -> not due
---   9 later:    10:00 in Paris                               -> not due
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'paris@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'la@test.local'),
@@ -49,7 +35,6 @@ insert into public.push_tokens (user_id, token)
   select id, 'phone-' || id from auth.users
    where id <> '00000000-0000-0000-0000-000000000008';
 
--- ============ The Edge Functions' role reads who is due ============
 set local role service_role;
 
 select is(
@@ -68,7 +53,6 @@ select is(
   (select count(*)::int from public.digest_due_users('00000000-0000-0000-0000-00000000000f', 100)),
   0, 'past the last due user there is nothing left');
 
--- An hour later it's 10:30 in Paris: only `later` is due, and the clock is app.now's.
 select set_config('app.now', '2026-12-01 09:30:00+00', true);
 select is(
   array(select user_id from public.digest_due_users(null, 100)),
@@ -77,7 +61,6 @@ select is(
 select set_config('app.now', '2026-12-01 08:30:00+00', true);
 reset role;
 
--- ============ More than 1000 due users, paged through ============
 insert into auth.users (id, email)
   select gen_random_uuid(), 'crowd' || n || '@test.local' from generate_series(1, 1200) as n;
 update public.profiles set timezone = 'Europe/Paris', digest_time = '09:00'
@@ -115,7 +98,6 @@ select is(
   1000, 'a page never holds more than its size');
 reset role;
 
--- ============ Clients can't call it ============
 set local role anon;
 select throws_ok($$ select * from public.digest_due_users(null, 100) $$,
   '42501', null, 'anon cannot read who is due');

@@ -1,12 +1,10 @@
-// The Catalogue without TMDB: what sync-media answers from when TMDB_ACCESS_TOKEN is unset
-// (local development, Maestro, an empty local backend). Pure, so Jest can test it. The
-// Media themselves are in fixtures.ts.
 import {
   type Catalogue,
   CatalogueError,
   type CatalogueDetails,
   type CatalogueRef,
   type CatalogueSearch,
+  type IsoDate,
   type EpisodeRefSnapshot,
   type MediaDetailsSnapshot,
   type MediaSnapshot,
@@ -15,8 +13,7 @@ import {
 } from './catalogue.ts';
 import { FIXTURES, type FixtureMedia, type FixtureSeason } from './fixtures.ts';
 
-/** `iso` (YYYY-MM-DD) moved by `days`, in calendar days. */
-export function addDays(iso: string, days: number): string {
+export function addDays(iso: IsoDate, days: number): IsoDate {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
@@ -24,10 +21,6 @@ export function addDays(iso: string, days: number): string {
 
 const utcToday = () => new Date().toISOString().slice(0, 10);
 
-/**
- * A fixture Season with its Episodes dated from `today`, one a week. An untitled Episode or
- * Season gets the generic name in each Language, as TMDB gives it.
- */
 export function fixtureSeason(season: FixtureSeason, today: string): SeasonSnapshot {
   const { seasonNumber, episodeCount, episodeTitles, episodeTitlesEn, firstAirOffset } = season;
   const specials = seasonNumber === 0;
@@ -49,7 +42,6 @@ export function fixtureSeason(season: FixtureSeason, today: string): SeasonSnaps
   };
 }
 
-/** A fixture as a list of results shows it, dated from `today`. */
 function summary(found: FixtureMedia, today: string): MediaSummarySnapshot {
   return {
     ref: { mediaType: found.mediaType, tmdbId: found.tmdbId },
@@ -63,10 +55,6 @@ function summary(found: FixtureMedia, today: string): MediaSummarySnapshot {
   };
 }
 
-/**
- * A snapshot's details on `today`: its Seasons without their Episodes, and the last aired
- * and next dated Episodes outside the Specials, as TMDB reports them.
- */
 function detailsOf(snapshot: MediaSnapshot, today: string): MediaDetailsSnapshot {
   const dated = snapshot.seasons
     .filter((s) => !s.isSpecial)

@@ -43,7 +43,6 @@ const tracked: EntryWithMedia = {
 
 const ref = { mediaType: 'movie', tmdbId: 100002 } as const;
 
-/** A client whose sync-media answers `answer`, or fails when there is none. */
 function fakeClient(answer: Partial<MediaSync> | null) {
   const invoke = jest.fn(async (_name: string, _options: { body: unknown }) =>
     answer
@@ -56,7 +55,6 @@ function fakeClient(answer: Partial<MediaSync> | null) {
   return { client: { functions: { invoke } } as unknown as Client, invoke };
 }
 
-/** A query cache holding the entries list, the copy and the Timeline, all fresh. */
 function cache() {
   const qc = new QueryClient();
   qc.setQueryData(watchKeys.entries(), [tracked]);

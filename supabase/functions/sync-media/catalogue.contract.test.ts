@@ -1,9 +1,3 @@
-// The same cases against both Catalogue adapters: the fixtures sync-media uses without a
-// TMDB token, and the TMDB adapter answering from responses recorded from the real API
-// (recordings/, fetched with language=fr-FR on 2026-12-01; the Season recordings had their
-// unused `crew` and `guest_stars` removed to keep them small). The `-en` recordings are their
-// language=en-US counterparts (ADR 0012): the French ones with TMDB's English texts put in,
-// written by hand on 2026-12-08 because no TMDB token was at hand. Re-record them when one is.
 import {
   type Catalogue,
   type CatalogueRef,
@@ -32,7 +26,6 @@ import tv1396s3en from './recordings/tv-1396-season-3-en.json';
 import tv1396s4en from './recordings/tv-1396-season-4-en.json';
 import tv1396s5en from './recordings/tv-1396-season-5-en.json';
 
-/** By path, then by the `language` TMDB was asked in. */
 const recorded: Record<string, { status: number; body: Record<string, unknown> }> = {
   '/movie/693134': { status: 200, body: { 'fr-FR': movie693134, 'en-US': movie693134en } },
   '/movie/1184696': { status: 200, body: { 'fr-FR': movie1184696, 'en-US': movie1184696en } },
@@ -43,14 +36,12 @@ const recorded: Record<string, { status: number; body: Record<string, unknown> }
   '/tv/1396/season/3': { status: 200, body: { 'fr-FR': tv1396s3, 'en-US': tv1396s3en } },
   '/tv/1396/season/4': { status: 200, body: { 'fr-FR': tv1396s4, 'en-US': tv1396s4en } },
   '/tv/1396/season/5': { status: 200, body: { 'fr-FR': tv1396s5, 'en-US': tv1396s5en } },
-  // TMDB's 404 body is the same in every language.
   '/movie/999999999': {
     status: 404,
     body: { 'fr-FR': movie999999999, 'en-US': movie999999999 },
   },
 };
 
-/** Serves the recordings; any request it has no recording for is a test failure. */
 const recordedFetch: typeof fetch = async (input) => {
   const url = new URL(String(input));
   const path = url.pathname.replace(/^\/3/, '');
@@ -75,16 +66,14 @@ interface Case {
   run: string | null;
 }
 
-/** A Season as [number, Specials?, Episode count]. */
-type SeasonShape = [number, boolean, number];
+type SeasonShape = [seasonNumber: number, isSpecial: boolean, episodeCount: number];
 
 interface Adapter {
   name: string;
   catalogue: Catalogue;
   releasedMovie: Case;
   undatedMovie: Case;
-  /** An Ended Series with Specials. */
-  series: Case & {
+  endedSeriesWithSpecials: Case & {
     seasons: SeasonShape[];
     firstSeasonName: InEachLanguage;
     firstEpisode: { episodeNumber: number; title: InEachLanguage; airDate: string | null };
@@ -110,7 +99,7 @@ const adapters: Adapter[] = [
       releaseDate: null,
       run: null,
     },
-    series: {
+    endedSeriesWithSpecials: {
       ref: { mediaType: 'tv', tmdbId: 200006 },
       title: { fr: 'Les Copains d’abord', en: 'Friends First' },
       originalTitle: 'Les Copains d’abord',
@@ -147,7 +136,7 @@ const adapters: Adapter[] = [
       releaseDate: null,
       run: null,
     },
-    series: {
+    endedSeriesWithSpecials: {
       ref: { mediaType: 'tv', tmdbId: 1396 },
       title: { fr: 'Breaking Bad', en: 'Breaking Bad' },
       originalTitle: 'Breaking Bad',
@@ -191,23 +180,23 @@ describe.each(adapters)('the $name Catalogue', (adapter) => {
   });
 
   it('returns a Series with its Premiere and its Run in the domain words', async () => {
-    const { ref, title, originalTitle, releaseDate, run } = adapter.series;
+    const { ref, title, originalTitle, releaseDate, run } = adapter.endedSeriesWithSpecials;
     const snapshot = await adapter.catalogue.fetch(ref);
     expect(snapshot).toMatchObject({ ref, title, originalTitle, releaseDate, run });
   });
 
   it('returns every Season of a Series, Specials included and flagged', async () => {
-    const snapshot = await adapter.catalogue.fetch(adapter.series.ref);
+    const snapshot = await adapter.catalogue.fetch(adapter.endedSeriesWithSpecials.ref);
     expect(snapshot.seasons.map((s) => [s.seasonNumber, s.isSpecial, s.episodes.length])).toEqual(
-      adapter.series.seasons,
+      adapter.endedSeriesWithSpecials.seasons,
     );
   });
 
   it('names Seasons and Episodes in both Languages', async () => {
-    const snapshot = await adapter.catalogue.fetch(adapter.series.ref);
+    const snapshot = await adapter.catalogue.fetch(adapter.endedSeriesWithSpecials.ref);
     const first = snapshot.seasons.find((s) => s.seasonNumber === 1);
-    expect(first?.name).toEqual(adapter.series.firstSeasonName);
-    expect(first?.episodes[0]).toEqual(adapter.series.firstEpisode);
+    expect(first?.name).toEqual(adapter.endedSeriesWithSpecials.firstSeasonName);
+    expect(first?.episodes[0]).toEqual(adapter.endedSeriesWithSpecials.firstEpisode);
   });
 
   it('raises "not found" for a Media the Catalogue does not know', async () => {

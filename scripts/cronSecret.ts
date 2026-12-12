@@ -1,11 +1,5 @@
-// Whether a Supabase project's CRON_SECRET (which the Edge Functions check the x-cron-secret
-// header against) matches the digest_cron_secret Vault secret the pg_cron jobs send. It sees
-// SHA-256 hashes only, never a secret. `scripts/compareCronSecret.ts` collects the two hashes.
-
-/** The project the hashes come from. A local stack has no ref. */
 export type Project = { label: string; ref?: string };
 
-/** Each side's SHA-256, in hex, or undefined when that side has no secret. */
 export type CronSecretHashes = { functionHash?: string; databaseHash?: string };
 
 export type CronSecretVerdict =
@@ -54,7 +48,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** Output that is not a list. Its message holds none of that output, so it is safe to print. */
 export class NotAListError extends Error {}
 
 function asList(value: unknown, what: string): unknown[] {
@@ -62,7 +55,6 @@ function asList(value: unknown, what: string): unknown[] {
   return value;
 }
 
-/** The CRON_SECRET entry of `supabase secrets list -o json`, whose value is already a SHA-256. */
 export function functionHashFrom(secretsList: unknown): string | undefined {
   const entry = asList(secretsList, 'The output of supabase secrets list').find(
     (secret) => isRecord(secret) && secret.name === 'CRON_SECRET',
@@ -70,11 +62,9 @@ export function functionHashFrom(secretsList: unknown): string | undefined {
   return isRecord(entry) && typeof entry.value === 'string' ? entry.value : undefined;
 }
 
-/** The query that hashes digest_cron_secret inside the database, so the secret never leaves it. */
 export const databaseHashQuery =
   "select encode(sha256(convert_to(decrypted_secret, 'UTF8')), 'hex') as hash from vault.decrypted_secrets where name = 'digest_cron_secret'";
 
-/** The hash from the rows `databaseHashQuery` returns. */
 export function databaseHashFrom(rows: unknown): string | undefined {
   const [row] = asList(rows, 'The answer to the Vault query');
   return isRecord(row) && typeof row.hash === 'string' ? row.hash : undefined;

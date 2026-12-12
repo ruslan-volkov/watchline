@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import { AccountMenu } from '../account/AccountMenu';
 
-/** Where the guard sends a User with no Username: onboarding comes to the web with
- *  sign-up, so they finish it on the phone. The account menu stays, to sign out. */
 export function AccountSetupPage() {
   const { t } = useTranslation();
   return (

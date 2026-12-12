@@ -7,7 +7,6 @@ import {
   sharedResources,
 } from '@watchline/i18n';
 
-/** An i18next instance set up as both apps set theirs up, in one Language. */
 function translator(lng: Language) {
   const instance = i18next.createInstance();
   void instance.init({
@@ -28,8 +27,6 @@ const en = translator('en');
 const episodes = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ seasonNumber: 1, episodeNumber: i + 3 }));
 
-/** Every code @watchline/domain returns, with the French the phone shows for it today and
- *  the English. */
 const cases: [key: string, values: object, french: string, english: string][] = [
   ['status.plan_to_watch', {}, 'À voir', 'Plan to watch'],
   ['status.watching', {}, 'En cours', 'Watching'],

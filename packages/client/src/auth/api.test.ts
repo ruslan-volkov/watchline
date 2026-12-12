@@ -12,7 +12,6 @@ const client = () =>
 
 const newUser = { id: 'new', aud: 'authenticated', app_metadata: {}, user_metadata: {} };
 
-/** Answers a sign-up like a project that does, or doesn't, ask for e-mail confirmation. */
 function serveSignUp({ confirmation }: { confirmation: boolean }): SupabaseRequest[] {
   return answerWith(() => ({
     body: confirmation
@@ -88,8 +87,6 @@ const guestSession = {
   user: { ...newUser, id: 'guest', is_anonymous: true },
 };
 
-/** Answers like a project where `guestSession` is signed in, and attaching an e-mail to it
- *  `attach` answers. */
 function serveGuestSignUp(attach: () => SupabaseReply): SupabaseRequest[] {
   return answerWith((request) => {
     if (request.path.startsWith('/auth/v1/signup')) return { body: guestSession };

@@ -1,7 +1,5 @@
 import type { Track } from './events';
 
-/** A Track that records what it was given. The type checks are the real assertions here:
- *  `npm run typecheck` fails if a call below stops compiling or an expected error goes away. */
 function recorder() {
   const sent: unknown[][] = [];
   const track: Track = (...args) => {

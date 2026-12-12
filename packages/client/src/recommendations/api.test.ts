@@ -2,7 +2,6 @@ import { type Client, createClient } from '../createClient';
 import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
 import { fetchRecommendations } from './api';
 
-/** A Recommendation as PostgREST returns it with its embeds. */
 function recommendationRow(id: string) {
   return {
     id,

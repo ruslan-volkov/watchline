@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
-import { CardRow } from '@/components/CardRow';
+import { CardRow, cardRowGap } from '@/components/CardRow';
 import type { CheckMark } from '@/components/checkMark';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -28,42 +28,28 @@ export interface CatchUpRowItem {
   posterPath: string | null;
   backdropPath?: string | null;
   subtitle: string;
-  /** Present for series rows — enables the inline animated check. */
   episode?: { seasonNumber: number; episodeNumber: number };
 }
 
 interface Props {
   item: CatchUpRowItem;
   onOpen: () => void;
-  /** Called when the check is tapped (mark the shown episode watched). A promise it returns
-   *  un-fills the check if it rejects. */
   onMark?: CheckMark;
-  /** Marking the row's Episode makes its Season fully Marked: the check throws the Season
-   *  confetti instead of the spray. */
   completesSeason?: boolean;
-  /** Called when swiped left to "Pause" (set the title aside). */
   onPause?: () => void;
 }
 
-/**
- * Animated "À rattraper" banner row: tapping the check marks the shown episode
- * and washes the artwork yellow; swiping left sets the title aside. Rows fade out
- * and the list reflows smoothly when a title leaves Catch-up.
- */
 export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const swipeRef = useRef<SwipeableMethods>(null);
 
-  // Keyed so the check resets when the row advances to the next episode.
   const epKey = item.episode
     ? `${item.episode.seasonNumber}-${item.episode.episodeNumber}`
     : 'movie';
 
-  // Green confirmation wash over the card, receding after it swells. Capped low
-  // so the row stays readable through it.
   const flash = useSharedValue(0);
-  const washStyle = useAnimatedStyle(() => ({ opacity: flash.value * 0.18 }));
+  const washStyle = useAnimatedStyle(() => ({ opacity: flash.value * READABLE_WASH_OPACITY }));
 
   const handleMark = () => {
     flash.value = withSequence(
@@ -84,8 +70,7 @@ export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: P
         {
           backgroundColor: colors.surfaceAlt,
           borderRadius: spacing.posterRadius,
-          // Match CardRow's gap so the action stays flush with the card.
-          marginBottom: density === 'compact' ? 4 : 6,
+          marginBottom: cardRowGap(density),
         },
       ]}
       accessibilityRole="button"
@@ -145,6 +130,8 @@ export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: P
     </Animated.View>
   );
 }
+
+const READABLE_WASH_OPACITY = 0.18;
 
 const styles = StyleSheet.create({
   pauseAction: {

@@ -23,6 +23,7 @@ A table is reachable only when the role holds a **grant** and a **policy** lets 
 - `anon` gets nothing unless a feature is explicitly public.
 - `service_role` bypasses RLS but still needs grants: give each Edge Function only what it touches, and say which function in a comment.
 - Enable RLS on every new table in the same migration that creates it.
+- Add every new table in `public` to the grant list in `supabase/tests/database/rls.test.sql`. It checks the privileges themselves (`information_schema.role_table_grants`), not one symptom of them, because the local image withholds what the cloud platform grants by default, so a behaviour test passes locally either way.
 
 ### Guests
 

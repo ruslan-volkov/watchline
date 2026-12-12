@@ -13,25 +13,14 @@ import { toasts } from '../toast/appToasts';
 import { shownStatus } from './entryStatus';
 import type { MediaRef } from './mediaParams';
 
-/** The Cascade question, while it waits for the User's answer. */
 export interface CascadeQuestion {
   episode: CopyEpisode;
-  /** The earlier Aired Episodes not yet Marked. */
   earlier: number;
 }
 
-/** Why the database refused a change, to show where it happened. Any other failure shows in
- *  the query cache's toast. */
 const refusal = (error: unknown): EntryErrorCode | null =>
   error instanceof EntryError ? entryErrorCode(error) : null;
 
-/**
- * What the details page does with one Media, on top of `useMedia` and the Mark flow: the
- * Status shows the moment it is picked and rolls back if the change fails; Marks move at
- * once and roll back (`useMarkEpisodes`); a tap on an Episode with earlier unwatched ones
- * asks the Cascade question; a Cascade offers an Undo; a change that Completes the entry
- * offers the Rating.
- */
 export function useMediaPage(ref: MediaRef) {
   const media = useMedia(ref);
   const marking = useMarkFlow(media);
@@ -42,7 +31,6 @@ export function useMediaPage(ref: MediaRef) {
   const [question, setQuestion] = useState<CascadeQuestion | null>(null);
 
   const saved = media.entry?.status ?? null;
-  // The picked Status shows until the saved one has caught up with it.
   useEffect(() => {
     if (pending !== null && saved === pending) setPending(null);
   }, [saved, pending]);
@@ -78,14 +66,11 @@ export function useMediaPage(ref: MediaRef) {
 
   return {
     media,
-    /** The Status shown: the one just picked while it is saved, then the saved one. */
     status: shownStatus(saved, pending),
     statusRefused,
     marksRefused,
-    /** The entry the Rating dialog is open for. */
     rating,
     closeRating: () => setRating(null),
-    /** Opens the Rating dialog on the entry, whatever its Status. */
     openRating: () => {
       if (media.entry) setRating({ entryId: media.entry.id });
     },
@@ -97,7 +82,6 @@ export function useMediaPage(ref: MediaRef) {
         // The query cache's toast says it failed; the dialog stays open to try again.
       }
     },
-    /** Tracks the Media at a Status, or moves its Status. */
     pickStatus: async (status: WatchStatus) => {
       setStatusRefused(null);
       setPending(status);
@@ -118,7 +102,6 @@ export function useMediaPage(ref: MediaRef) {
     remove: () => {
       media.remove().catch(() => undefined);
     },
-    /** A click on an Episode: Unmark it, Mark it, or ask the Cascade question first. */
     tapEpisode: (episode: CopyEpisode) => {
       const tap = marking.tap(episode);
       if (tap.kind === 'unaired') return;
@@ -126,7 +109,6 @@ export function useMediaPage(ref: MediaRef) {
       else if (tap.kind === 'mark') void markOne(episode);
       else setQuestion({ episode, earlier: tap.earlier });
     },
-    /** The Cascade question, while it is open. */
     question,
     answer: (choice: 'cancel' | 'onlyThis' | 'withEarlier') => {
       const asked = question;
@@ -135,7 +117,6 @@ export function useMediaPage(ref: MediaRef) {
       if (choice === 'onlyThis') void markOne(asked.episode);
       else void markWithEarlier(asked.episode);
     },
-    /** Marks a whole Season without asking, or takes its Marks back. */
     tapSeason: (seasonNumber: number, action: 'mark' | 'unmark') => {
       void saveMarks(
         action === 'mark' ? marking.markSeason(seasonNumber) : marking.unmarkSeason(seasonNumber),

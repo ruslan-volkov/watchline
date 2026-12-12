@@ -2,7 +2,6 @@ import { markCelebration, SPRAY_DOTS, sprayDot, sprayDotColor } from '@/componen
 
 describe('sprayDot', () => {
   it('starts 18 px out from the check’s centre, at full size and opacity', () => {
-    // Dot 0 points right, dot 2 straight down (a quarter turn of 8).
     expect(sprayDot(0, 0)).toEqual({ x: 18, y: 0, scale: 1, opacity: 1 });
     const down = sprayDot(2, 0);
     expect(down.x).toBeCloseTo(0);

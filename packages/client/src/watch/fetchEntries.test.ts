@@ -4,7 +4,6 @@ import { fetchEntries } from './api';
 
 const media = { id: 'm1', title: 'Severance', media_type: 'tv' };
 
-/** A Watch Entry of user u1 as PostgREST returns it, last written at `updatedAt`. */
 function entryRow(id: string, updatedAt: string) {
   return {
     id,
@@ -64,7 +63,6 @@ describe('fetchEntries', () => {
     answerWith(({ path }) => {
       const body = readRows(rows, path);
       pagesRead += 1;
-      // After the first page, the user rates e4, so it becomes the newest entry.
       if (pagesRead === 1) rows[3] = entryRow('e4', '2026-06-01T00:00:00Z');
       return { body };
     });

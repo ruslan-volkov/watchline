@@ -1,6 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Drop a Series, find it in the Library, and resume it with a Mark
-# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # « Les Veilleurs » (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
 ---
 - runFlow:
@@ -8,7 +7,6 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
     env:
       USERNAME: maestro
 
-# Start it: ticking S1E1 tracks it as Watching, and it shows in Now Watching.
 - tapOn:
     text: Rechercher un film ou une série
 - inputText: Les Veilleurs
@@ -27,7 +25,6 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
     visible: .*S1E2 · 1/8.*
     timeout: 20000
 
-# Drop it from its detail screen: it keeps its Progress and leaves the active views.
 - tapOn: .*S1E2 · 1/8.*
 - extendedWaitUntil:
     visible: .*Saison 1.*
@@ -46,7 +43,6 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
 - tapOn: Accueil, tab.*
 - assertNotVisible: À rattraper.*
 
-# The Library counts it and lists it under « Abandonné ».
 - tapOn: Bibliothèque, tab.*
 - tapOn: Abandonné
 # A poster cell is one accessibility element (« L, Les Veilleurs, Non notée »).
@@ -55,7 +51,6 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
     timeout: 10000
 - takeScreenshot: dropped-library
 
-# Marking the Next Episode resumes it: Watching again.
 - tapOn: .*Les Veilleurs, Non notée.*
 - extendedWaitUntil:
     visible: .*Salle 12.*

@@ -11,6 +11,7 @@ import { queryPersistOptions } from './queryPersist';
 type PersistedClient = Parameters<typeof persistQueryClientSave>[0]['queryClient'];
 
 const key = ['some', 'query'];
+const TANSTACK_DEFAULT_BUSTER = '';
 const clients: QueryClient[] = [];
 
 function newClient() {
@@ -50,11 +51,10 @@ describe('the saved query cache', () => {
   });
 
   it('is dropped, not restored, when it was saved before cache versions existed', async () => {
-    // TanStack's default buster: what every build before CACHE_VERSION saved under.
     await persistQueryClientSave({
       queryClient: clientWithSavedQuery(),
       ...queryPersistOptions,
-      buster: '',
+      buster: TANSTACK_DEFAULT_BUSTER,
     });
 
     const next = await nextLaunch();

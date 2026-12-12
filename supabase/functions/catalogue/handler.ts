@@ -1,6 +1,3 @@
-// What the catalogue Edge Function answers, as a function of the request: Media Search,
-// Trending and Media details in the Language the caller asks for. Kept free of Deno APIs
-// so Jest can test it; index.ts only picks the Catalogue adapter and serves it.
 import {
   type CatalogueDetails,
   CatalogueError,
@@ -14,13 +11,8 @@ import {
   type Run,
 } from '../sync-media/catalogue.ts';
 
-/** Where the function reads the Catalogue: TMDB, or the fixtures without a token. */
 export type CatalogueSource = CatalogueSearch & CatalogueDetails;
 
-// The answers below are the app's MediaSummary and MediaDetails (packages/domain
-// media/types.ts), copied here as docs/adr/0009 asks. The app's adapter parses them.
-
-/** One Media in a list of results. */
 export interface MediaResult {
   tmdbId: number;
   mediaType: MediaType;
@@ -38,12 +30,7 @@ export interface EpisodeResult {
   airDate: string | null;
 }
 
-/**
- * One Media's details. A Series also has its Seasons, Specials left out, as the app shows,
- * each with no Episodes: the web reads them from the copy.
- */
 export interface MediaDetailsResult extends MediaResult {
-  /** TMDB's own status word, which the app's release line reads. */
   status: string | null;
   seasons?: { seasonNumber: number; name: string; episodes: EpisodeResult[] }[];
   seasonCount?: number;
@@ -52,11 +39,9 @@ export interface MediaDetailsResult extends MediaResult {
   nextEpisodeToAir?: EpisodeResult | null;
 }
 
-/** How long a browser may keep each answer. Search changes as people type: not cached. */
 const TRENDING_CACHE = 'public, max-age=3600';
 const DETAILS_CACHE = 'public, max-age=86400';
 
-/** The web calls from its own origin; nothing here depends on who calls. */
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -69,16 +54,14 @@ function json(body: unknown, status = 200, cacheControl?: string): Response {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-/** A Series' Run as TMDB's status word. */
-const STATUS_OF_RUN: Record<Run, string> = {
+const TMDB_STATUS_OF_RUN: Record<Run, string> = {
   running: 'Returning Series',
   ended: 'Ended',
   canceled: 'Canceled',
   unreleased: 'Planned',
 };
 
-/** The generic names TMDB gives an untitled Season or Episode. */
-const GENERIC = {
+const TMDB_GENERIC_NAME = {
   season: { fr: (n: number) => `Saison ${n}`, en: (n: number) => `Season ${n}` },
   episode: { fr: (n: number) => `Épisode ${n}`, en: (n: number) => `Episode ${n}` },
 };
@@ -96,10 +79,6 @@ function result(media: MediaSummarySnapshot, language: Language): MediaResult {
   };
 }
 
-/**
- * A Movie's status, which the snapshot doesn't keep: Released once its Release Date has
- * passed, otherwise still to come.
- */
 function movieStatus(releaseDate: string | null, today: string): string {
   return releaseDate !== null && releaseDate <= today ? 'Released' : 'Planned';
 }
@@ -109,7 +88,7 @@ function episode(e: EpisodeRefSnapshot | null, language: Language): EpisodeResul
   return {
     seasonNumber: e.seasonNumber,
     episodeNumber: e.episodeNumber,
-    title: inLanguage(language, e.title, GENERIC.episode[language](e.episodeNumber)),
+    title: inLanguage(language, e.title, TMDB_GENERIC_NAME.episode[language](e.episodeNumber)),
     airDate: e.airDate,
   };
 }
@@ -127,14 +106,13 @@ function details(
     .filter((s) => !s.isSpecial && s.episodeCount > 0)
     .map((s) => ({
       seasonNumber: s.seasonNumber,
-      name: inLanguage(language, s.name, GENERIC.season[language](s.seasonNumber)),
-      // The app's parser (packages/client catalogueFunction.ts) still asks for the list.
+      name: inLanguage(language, s.name, TMDB_GENERIC_NAME.season[language](s.seasonNumber)),
       episodes: [],
     }));
   const last = episode(media.lastEpisode, language);
   return {
     ...base,
-    status: media.run === null ? null : STATUS_OF_RUN[media.run],
+    status: media.run === null ? null : TMDB_STATUS_OF_RUN[media.run],
     seasons,
     seasonCount: seasons.length,
     lastAirDate: last?.airDate ?? null,
@@ -148,7 +126,6 @@ type Route =
   | { endpoint: 'trending'; language: Language }
   | { endpoint: 'details'; language: Language; mediaType: MediaType; tmdbId: number };
 
-/** The request as a Route; 'bad_request' when it names an endpoint wrongly, null when none. */
 function readRoute(url: URL): Route | 'bad_request' | null {
   const segments = url.pathname.split('/');
   const path = segments.slice(segments.indexOf('catalogue') + 1);
@@ -195,13 +172,6 @@ async function answer(route: Route, catalogue: CatalogueSource, today: string) {
   }
 }
 
-/**
- * Answers one request. GET `/catalogue/search?language=&q=`, `/catalogue/trending?language=`
- * or `/catalogue/media/<movie|tv>/<tmdbId>?language=`, with `language` `fr` or `en`. Needs no
- * session. Errors are `{ error }`: 400 `bad_request`, 404 `not_found` (an unknown path or
- * Media), 405 `method_not_allowed`, 502 `unavailable` when the Catalogue couldn't answer.
- * No error is cached.
- */
 export async function handleCatalogueRequest(
   req: Request,
   deps: { catalogue: CatalogueSource; today: () => string },

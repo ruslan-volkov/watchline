@@ -29,7 +29,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'tv', label: 'Séries' },
 ];
 
-/** Collapsible section with a tappable header (title · count + chevron). */
 function Section({
   title,
   count,
@@ -55,8 +54,6 @@ function Section({
   );
 }
 
-/** In-progress series banner: artwork, next episode, progress bar, and a quick
- *  check to mark the next episode watched without opening the detail. */
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
   const ep = card.nextEpisode;
   const { markNext } = card;
@@ -70,7 +67,6 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       progress={card.progress}
       onPress={onPress}
       right={
-        // Only once the Next Episode has Aired: you can't have watched one that isn't out.
         markNext && ep ? (
           <AnimatedCheck
             key={`${ep.seasonNumber}-${ep.episodeNumber}`}
@@ -98,15 +94,13 @@ export default function Watchlist() {
   const { refreshing, onRefresh } = usePullRefresh([watchKeys.all]);
   const tabBarClearance = useTabBarClearance();
 
-  // "À voir" — not-yet-started titles.
-  const items = useMemo(
+  const planToWatch = useMemo(
     () =>
       (entries ?? [])
         .filter((e) => e.status === 'plan_to_watch' && !e.paused)
         .filter((e) => filter === 'all' || e.media.media_type === filter),
     [entries, filter],
   );
-  // "En cours" — series being watched (always TV; hidden under the Films filter).
   const watching = useMemo(() => (filter === 'movie' ? [] : cards), [cards, filter]);
 
   const openMedia = (tmdbId: number, type: MediaType) => {
@@ -140,7 +134,7 @@ export default function Watchlist() {
         })}
       </View>
 
-      {items.length === 0 && watching.length === 0 ? (
+      {planToWatch.length === 0 && watching.length === 0 ? (
         isLoading ? (
           <View style={{ paddingHorizontal: spacing.screenPadding }}>
             <SkeletonList />
@@ -186,14 +180,14 @@ export default function Watchlist() {
             </Section>
           ) : null}
 
-          {items.length > 0 ? (
+          {planToWatch.length > 0 ? (
             <Section
               title="À voir"
-              count={items.length}
+              count={planToWatch.length}
               open={aVoirOpen}
               onToggle={() => setAVoirOpen((v) => !v)}
             >
-              {items.map((item) => (
+              {planToWatch.map((item) => (
                 <CardRow
                   key={item.id}
                   seed={`${item.media.tmdb_id}`}

@@ -1,6 +1,5 @@
 appId: com.rvolkov.watchline.dev
 name: Set a Status by hand, and undo a Cascade
-# Needs the local Supabase stack and an app build pointed at it — see .maestro/README.md.
 # « Bureau 14 » (fixture 200002) is Ended, its 6 Episodes have all Aired. « Les Veilleurs »
 # (200005) is Running with an undated Season 2, so it can't be Completed yet.
 ---
@@ -17,7 +16,6 @@ name: Set a Status by hand, and undo a Cascade
     visible: .*Saison 1.*
     timeout: 20000
 
-# Completed by hand Marks every Episode and offers the Rating sheet.
 - tapOn: Vu
 - tapOn:
     text: Not Now|Pas maintenant
@@ -30,14 +28,12 @@ name: Set a Status by hand, and undo a Cascade
     visible: À jour
     timeout: 10000
 - assertVisible: 6/6
-# The segment moved once the server confirmed Completed, and stayed there.
 - extendedWaitUntil:
     visible:
       text: Vu
       selected: true
     timeout: 10000
 
-# Les Veilleurs has Episodes that haven't Aired: Completed is refused, and says why.
 - tapOn: Retour
 - tapOn: Bureau 14
 - eraseText
@@ -51,7 +47,6 @@ name: Set a Status by hand, and undo a Cascade
     visible: Statut non enregistré
     timeout: 10000
 - tapOn: OK
-# The segments are as they were: none selected, and none disabled any more.
 - assertNotVisible:
     text: Vu
     selected: true
@@ -59,8 +54,6 @@ name: Set a Status by hand, and undo a Cascade
     text: À voir
     enabled: true
 
-# Track it as Plan to Watch: the segment moves once the server confirms, and stays.
-# Then Mark S1E3 with the Episodes before it.
 - tapOn: À voir
 - extendedWaitUntil:
     visible:
@@ -79,7 +72,6 @@ name: Set a Status by hand, and undo a Cascade
     text: En cours
     selected: true
 
-# Undo takes the Marks back and puts the Series back to Plan to Watch.
 - tapOn: Annuler
 - extendedWaitUntil:
     visible: "Prochain : S1E1"

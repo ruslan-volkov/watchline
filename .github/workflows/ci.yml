@@ -18,6 +18,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # The Expo dependency tree needs the flag; every workflow's `npm ci` passes it (README).
         run: npm ci --legacy-peer-deps
 
       - name: Format and lint
@@ -29,6 +30,9 @@ jobs:
       # Every tracked file, so one committed with --no-verify can't slip past the hook.
       - name: File size
         run: npm run check:size
+
+      - name: Comment ratchet
+        run: npm run check:comments
 
       - name: Typecheck
         run: npm run typecheck

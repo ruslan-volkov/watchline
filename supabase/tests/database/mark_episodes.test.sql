@@ -1,8 +1,3 @@
--- Mark and Unmark: mark_episodes / unmark_episodes save the Marks and move the Status in
--- one transaction (GLOSSARY.md: Mark, Unmark, Completed, Aired, Special, Progress).
--- Tests act as a signed-in user, seed the copy through apply_media_snapshot as production
--- does, and set the clock through `app.now`.
--- Run with `supabase test db` (needs `supabase start`).
 begin;
 select plan(43);
 
@@ -14,8 +9,6 @@ update public.profiles set timezone = 'Europe/Paris'
 update public.profiles set timezone = 'America/Los_Angeles'
   where id = '00000000-0000-0000-0000-00000000000b';
 
--- ============ Today is the day in the user's timezone ============
--- 2026-12-01 23:30 UTC is already 2 December in Paris, still 1 December in Los Angeles.
 select set_config('app.now', '2026-12-01 23:30:00+00', true);
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
@@ -40,10 +33,6 @@ set local role anon;
 select throws_ok('select private.today()', '42501', null, 'anon cannot call it');
 reset role;
 
--- ============ The Catalogue copy ============
--- Les Veilleurs: Running. A Special, three Aired Episodes, the third airing 2 December,
--- and an undated Season 2.
--- Bureau 14: Ended. A Special and two Episodes, all Aired.
 set local role service_role;
 create temporary table veilleurs on commit drop as
   select * from public.apply_media_snapshot($json${
@@ -78,11 +67,9 @@ create temporary table comete on commit drop as
 reset role;
 grant select on veilleurs, bureau, comete to authenticated;
 
--- A Media row from before the copy existed: never synced.
 insert into public.media (id, tmdb_id, media_type, title, synced_at) values
   ('00000000-0000-0000-0000-0000000000f1', 999001, 'tv', 'Ancienne série', null);
 
--- The error a statement raises, as `message: detail`, or null when it succeeds.
 create function pg_temp.error_of(sql text) returns text language plpgsql as $$
 declare v_message text; v_detail text;
 begin
@@ -94,15 +81,13 @@ exception when others then
 end;
 $$;
 
--- The Marks in a result, as 'S1E2' labels in order.
 create function pg_temp.marks_of(r jsonb) returns text[] language sql as $$
   select coalesce(array_agg(format('S%sE%s', m->>'season_number', m->>'episode_number')
            order by (m->>'season_number')::int, (m->>'episode_number')::int), '{}')
     from jsonb_array_elements(r->'marks') m;
 $$;
 
--- ============ Mark: an untracked Series becomes Watching ============
-select set_config('app.now', '2026-12-01 23:30:00+00', true); -- 2 Dec in Paris, 1 Dec in LA
+select set_config('app.now', '2026-12-01 23:30:00+00', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 
@@ -122,7 +107,6 @@ select is(
   (select status::text from public.watch_entries where media_id = (select id from veilleurs)),
   'watching', 'the user reads the new entry');
 
--- ============ Aired, in the user's timezone, around midnight ============
 select is(
   (select pg_temp.marks_of(public.mark_episodes((select id from veilleurs),
     '[{"season_number": 1, "episode_number": 3}]'))),
@@ -133,14 +117,12 @@ select is(
   'not_aired: [{"season_number": 2, "episode_number": 1}]',
   'an Episode with no Air Date has not Aired');
 
--- ============ Specials can be Marked and never count ============
 select is(
   (select public.mark_episodes((select id from veilleurs),
     '[{"season_number": 0, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]')
     ->'entry'->>'status'),
   'watching', 'every Aired Episode and a Special Marked, an undated one left: still Watching');
 
--- A later day: started_at isn't overwritten.
 select set_config('app.now', '2026-12-05 12:00:00+00', true);
 create temporary table later on commit drop as
   select public.mark_episodes((select id from veilleurs),
@@ -152,7 +134,6 @@ select is((select r->'entry'->>'started_at' from later), '2026-12-02',
 select is((select r->'marks'->1->>'watched_at' from later), '2026-12-02',
   'Marking an Episode again keeps its Mark and its date');
 
--- ============ Completed when every numbered Episode is Marked ============
 create temporary table done on commit drop as
   select public.mark_episodes((select id from bureau),
     '[{"season_number": 1, "episode_number": 1}, {"season_number": 1, "episode_number": 2}]') as r;
@@ -165,7 +146,6 @@ select is(
     '[{"season_number": 0, "episode_number": 1}]')->'entry'->>'status'),
   'completed', 'Marking a Special of a Completed Series keeps it Completed');
 
--- ============ Refusals ============
 select is(
   pg_temp.error_of($$ select public.mark_episodes((select id from veilleurs),
     '[{"season_number": 1, "episode_number": 2}, {"season_number": 1, "episode_number": 9}]') $$),
@@ -186,7 +166,6 @@ select is(
   'not_synced', 'an unknown Media is refused');
 reset role;
 
--- Carol finished Bureau 14 before Marks were checked: Completed, with no Marks.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000c', 'carol@test.local');
 insert into public.watch_entries (user_id, media_id, status, started_at, finished_at) values
@@ -202,7 +181,6 @@ select is(
   'Marking never takes a Series out of Completed, nor moves finished_at');
 reset role;
 
--- ============ Plan to Watch becomes Watching; Aired is per timezone ============
 insert into public.watch_entries (user_id, media_id, status) values
   ('00000000-0000-0000-0000-00000000000b', (select id from bureau), 'plan_to_watch');
 
@@ -227,7 +205,6 @@ select is((select row(r->>'previous_status', r->'entry'->>'status')::text from b
 select is((select r->'entry'->>'started_at' from bob), '2026-12-01',
   'started_at is set the first time it becomes Watching, in the user''s timezone');
 
--- ============ Unmark ============
 select is(
   (select public.mark_episodes((select id from bureau),
     '[{"season_number": 1, "episode_number": 2}]')->'entry'->>'finished_at'),
@@ -251,8 +228,6 @@ select is(
   'entry_not_found', 'Unmarking on an untracked Media is refused');
 reset role;
 
--- Alice's Bureau 14 is Completed with its Special Marked: the Special never counted, so
--- taking it back leaves it Completed.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
 select is(
@@ -261,9 +236,6 @@ select is(
   'completed', 'Unmarking a Special keeps a Series Completed');
 reset role;
 
--- ============ Marking a Special makes a Series Watching ============
--- Dave has no entry for Bureau 14, Erin plans to watch it, Frank Dropped it. Each Marks
--- only its Special.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000d', 'dave@test.local'),
   ('00000000-0000-0000-0000-00000000000e', 'erin@test.local'),
@@ -294,8 +266,6 @@ select is(pg_temp.mark_special_as('00000000-0000-0000-0000-0000000000a1'),
   row('dropped', 'watching', '{S0E1}')::text,
   'Marking a Special of a Dropped Series makes it Watching');
 
--- ============ Marks on Episodes the copy no longer lists ============
--- Bob Marks all of Bureau 14; then the Catalogue drops S1E2 and adds S1E3.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 set local role authenticated;
 select public.mark_episodes((select id from bureau),
@@ -325,7 +295,6 @@ select is(
   'completed', 'Marking every Episode the copy now lists makes it Completed');
 reset role;
 
--- ============ Who can call them ============
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok(

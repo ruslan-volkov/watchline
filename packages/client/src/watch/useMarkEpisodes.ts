@@ -17,7 +17,6 @@ import { useToday } from './useToday';
 
 export interface MarkVars {
   mediaId: string;
-  /** The entry when the Media is tracked; a Mark on an untracked Series creates it. */
   entryId: string | null;
   episodes: MarkRef[];
   mode: MarkMode;
@@ -25,7 +24,6 @@ export interface MarkVars {
 
 export interface UnmarkVars {
   mediaId: string;
-  /** Only for the on-screen change: the server finds the entry by Media. */
   entryId: string | null;
   episodes: MarkRef[];
 }
@@ -33,26 +31,12 @@ export interface UnmarkVars {
 const sameEpisode = (row: MarkRow, ref: MarkRef) =>
   row.season_number === ref.seasonNumber && row.episode_number === ref.episodeNumber;
 
-/**
- * Mark and Unmark, through the database functions that also move the Status (0025).
- *
- * Only the Marks change on screen before the server replies: they are written into the
- * entry's Marks straight away (so the Marks and Progress move at once), and the entry's
- * Next Episode on the Timeline is worked out again from them against the cached copy of the
- * Series (withMarks), so Home moves at once too, offline included. Both are rolled back if
- * the server refuses. The Status is shown once the server has returned it. Both reject with an
- * EntryError, carrying the reason, when the database refused.
- */
 export function useMarkEpisodes() {
   const qc = useQueryClient();
   const client = useClient();
   const track = useAnalytics();
   const today = useToday();
 
-  /**
-   * Applies a change to the entry's Marks now, and moves its Next Episode on the Timeline to
-   * match when the Marks and the Series' copy are both cached; returns how to put them back.
-   */
   const optimistic = useCallback(
     async (entryId: string | null, change: (rows: MarkRow[]) => MarkRow[]) => {
       if (!entryId) return undefined;
