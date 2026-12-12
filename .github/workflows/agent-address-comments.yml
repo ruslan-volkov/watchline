@@ -1,0 +1,338 @@
+name: Agent — Address Review Comments
+
+# The third workflow in the software factory. The review fixes what it can and
+# leaves, as inline comments, only what needs a person: a product decision, a
+# trade-off between two documented rules. This workflow carries out the
+# person's answers.
+#
+# WHAT TRIGGERS IT
+#   Someone puts the `agent:address-comments` label on a pull request, after
+#   replying in its review threads (the comments pinned to a file and line,
+#   each with a Reply box and a Resolve button). Answer as many threads as you
+#   like, then label once.
+#
+# WHICH THREADS IT ACTS ON
+#   An open thread with a reply after its first comment, whose last comment is
+#   from someone with write access and is not the agent's own. Everything the
+#   factory posts carries a hidden `<!-- factory:agent -->` marker
+#   (.sandcastle/agent-workflows/shared/agent-marker.ts): it posts with
+#   FACTORY_PAT, a person's token, so GitHub shows its comments under that
+#   person's name, and the marker is the only way to tell them apart. A thread
+#   nobody has answered, or one where the agent asked back and is waiting, is
+#   skipped. Top-level PR comments are not read: they point at no line, and
+#   cannot be resolved.
+#
+# WHAT IT DOES
+#   The agent is a Sandcastle script,
+#   .sandcastle/agent-workflows/address-comments/address.ts, with its prompt
+#   next to it. For each thread it either carries the decision out, as commits
+#   on the PR's branch, and the workflow resolves the thread; or it replies
+#   asking again (unclear answer, or a conflict with the ticket or a standard)
+#   and the thread stays open. Every thread gets a reply.
+#
+#   A product decision is also added to the ticket the PR closes, under
+#   `## Decisions from review`. agent-review.yml reads the ticket as its spec
+#   and nothing else from the PR's conversation, so that is how a later review
+#   learns the question is settled (ADR 0016).
+#
+#   It does not label the PR `agent:review` again. Add it by hand if you want
+#   the new commits reviewed.
+#
+# THE PUSH, AND WHY IT IS INLINE
+#   Same as agent-review.yml: never forced, and a rejected push goes to
+#   `<pr branch>-<run id>` as a draft PR, with `agent:blocked` on the original.
+#   The steps are copied, not shared through a local composite action, on
+#   purpose: a local action is read from the checkout when its step runs,
+#   after the agent has committed to it, so the agent could rewrite a step that
+#   holds FACTORY_PAT. Steps written here are fixed when the run starts. For
+#   the same reason no step after the agent runs code from the repository.
+#
+# WHAT IT NEEDS
+#   The same secrets as agent-review.yml, and the label, once:
+#     gh label create "agent:address-comments" --color 5319E7 \
+#       --description "Ask an agent to carry out the replies to review comments"
+#   Same-repo PRs only, as agent-review.yml explains.
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read # the checkout
+
+# The review's own group, so a review and this never push to the same branch at
+# once. Never cancelled: a cancelled run would lose its commits.
+concurrency:
+  group: ${{ github.event.label.name == 'agent:address-comments' && format('agent-review-{0}', github.event.pull_request.number) || format('ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  address:
+    if: github.event.label.name == 'agent:address-comments'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      FALLBACK_BRANCH: ${{ github.event.pull_request.head.ref }}-${{ github.run_id }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Transition labels
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          gh label create "agent:in-progress" --color FBCA04 \
+            --description "An agent is working on this right now" || true
+          gh label create "agent:blocked" --color B60205 \
+            --description "An agent run failed here. Its comment says how to retry" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:address-comments" || true
+          gh pr edit "$PR_NUMBER" --remove-label "agent:blocked" || true
+          gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+
+      - name: Checkout the pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the review threads and the ticket
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh api graphql \
+            -F owner="${GH_REPO%%/*}" -F repo="${GH_REPO##*/}" -F pr="$PR_NUMBER" \
+            -f query='
+              query($owner: String!, $repo: String!, $pr: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $pr) {
+                    reviewThreads(first: 100) {
+                      nodes {
+                        id isResolved isOutdated path line originalLine
+                        comments(first: 50) {
+                          nodes { body authorAssociation author { login } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }' > /tmp/address-threads-raw.json
+
+          # The ticket, found as agent-review.yml finds it: the `Closes #n` in
+          # the PR body. Its raw body too, for the decisions.
+          gh pr view "$PR_NUMBER" --json body --jq .body > /tmp/pr-body.md
+          issue=$(grep -oiE '(closes|fixes|resolves) #[0-9]+' /tmp/pr-body.md \
+            | head -n1 | grep -oE '[0-9]+' || true)
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json number,title,body \
+              --jq '"# Ticket #" + (.number|tostring) + ": " + .title + "\n\n" + .body' \
+              > /tmp/address-spec.md
+            gh issue view "$issue" --json body --jq .body > /tmp/address-ticket-body.md
+            echo "ISSUE=$issue" >> "$GITHUB_ENV"
+          else
+            echo "No spec available: this PR does not say which ticket it closes." \
+              > /tmp/address-spec.md
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Keep the threads a person has answered
+        # No token in this step: it runs the PR's code, before the agent.
+        id: threads
+        run: npx tsx .sandcastle/agent-workflows/address-comments/pending-threads.ts
+
+      - name: Nothing to address
+        if: steps.threads.outputs.count == '0'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          {
+            echo "\`agent:address-comments\` found no review thread waiting for it: none has a reply from you after the agent's last comment."
+            echo "Reply in a thread, under the comment, then add the label again. [Logs](${RUN_URL})."
+          } > /tmp/address-summary.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/address-summary.md
+
+      - name: Install Claude Code
+        if: steps.threads.outputs.count != '0'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - uses: supabase/setup-cli@v1
+        if: steps.threads.outputs.count != '0'
+        with:
+          version: 2.109.1
+
+      - name: Start local Supabase
+        if: steps.threads.outputs.count != '0'
+        run: supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
+
+      - name: Open the branch
+        if: steps.threads.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          git config user.name "agent-factory[bot]"
+          git config user.email "agent-factory[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          npx lefthook install
+          hook="$(git rev-parse --git-path hooks)/pre-commit"
+          if [ -n "$(git config core.hooksPath)" ] || ! grep -q lefthook "$hook" 2>/dev/null; then
+            echo "::error::The lefthook pre-commit hook is not installed (core.hooksPath is '$(git config core.hooksPath)', hook file $hook)."
+            exit 1
+          fi
+
+      - name: Address the threads
+        # Writes $OUTPUT_DIR/address-replies.json, and
+        # $OUTPUT_DIR/address-ticket-body.md when there are decisions.
+        if: steps.threads.outputs.count != '0'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: npx tsx .sandcastle/agent-workflows/address-comments/address.ts
+
+      - name: Push the commits
+        id: push
+        if: steps.threads.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::warning::The agent left uncommitted changes. Only its commits are pushed."
+            git status --short
+          fi
+          if [ "$(git rev-parse HEAD)" = "$HEAD_SHA" ]; then
+            echo "The agent made no commits. Nothing to push."
+            exit 0
+          fi
+          git log --oneline "$HEAD_SHA..HEAD"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          push_to() {
+            git -c core.hooksPath=/dev/null \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+              push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$1"
+          }
+          if push_to "$BRANCH"; then
+            exit 0
+          fi
+          echo "::warning::The push to $BRANCH was rejected. Pushing the commits to $FALLBACK_BRANCH instead."
+          push_to "$FALLBACK_BRANCH"
+          echo "fallback=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request for the rejected push
+        id: fallback
+        if: steps.push.outputs.fallback == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          {
+            echo "The \`agent:address-comments\` run on #${PR_NUMBER} committed on top of \`${BRANCH}\`,"
+            echo "but \`${BRANCH}\` moved during the run and the push was rejected. These are those commits,"
+            echo "so they are not lost. Keep this PR or #${PR_NUMBER}, and close the other."
+            echo ""
+            echo "Built unattended by [this run](${RUN_URL})."
+          } > /tmp/address-fallback.md
+          url="$(gh pr create \
+            --draft \
+            --base "$BASE_REF" \
+            --head "$FALLBACK_BRANCH" \
+            --title "$(gh pr view "$PR_NUMBER" --json title --jq .title) (address run ${{ github.run_id }})" \
+            --body-file /tmp/address-fallback.md)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Reply in the threads and resolve the done ones
+        # On a rejected push the commits are not on this PR, so nothing is
+        # resolved: the replies still go, and the summary says where they are.
+        if: steps.threads.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          FALLBACK: ${{ steps.push.outputs.fallback }}
+        run: |
+          set -euo pipefail
+          replies="$RUNNER_TEMP/address-replies.json"
+          jq -c '.[]' "$replies" | while read -r reply; do
+            thread=$(jq -r .threadId <<<"$reply")
+            gh api graphql -F thread="$thread" -f body="$(jq -r .body <<<"$reply")" -f query='
+              mutation($thread: ID!, $body: String!) {
+                addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $thread, body: $body }) {
+                  comment { id }
+                }
+              }' --silent
+            if [ "$(jq -r .resolve <<<"$reply")" = "true" ] && [ "$FALLBACK" != "true" ]; then
+              gh api graphql -F thread="$thread" -f query='
+                mutation($thread: ID!) {
+                  resolveReviewThread(input: { threadId: $thread }) { thread { id } }
+                }' --silent
+            fi
+          done
+
+      - name: Record the decisions on the ticket
+        if: steps.threads.outputs.count != '0' && env.ISSUE != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/address-ticket-body.md"
+          if [ ! -s "$body" ]; then
+            echo "No product decisions to record."
+            exit 0
+          fi
+          gh issue edit "$ISSUE" --body-file "$body"
+
+      - name: Post the summary
+        if: steps.threads.outputs.count != '0' && always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          FALLBACK: ${{ steps.push.outputs.fallback }}
+          FALLBACK_URL: ${{ steps.fallback.outputs.url }}
+        run: |
+          set -euo pipefail
+          replies="$RUNNER_TEMP/address-replies.json"
+          if [ -s "$replies" ]; then
+            done=$(jq '[.[] | select(.resolve)] | length' "$replies")
+            open=$(jq '[.[] | select(.resolve | not)] | length' "$replies")
+            echo "Addressed the answered review threads: ${done} carried out and resolved, ${open} left open with a question for you." \
+              > /tmp/address-summary.md
+          else
+            echo "The run addressed nothing. See the logs. Add \`agent:address-comments\` again to retry." \
+              > /tmp/address-summary.md
+          fi
+          if [ -n "${ISSUE:-}" ] && [ -s "$RUNNER_TEMP/address-ticket-body.md" ]; then
+            echo "The product decisions are recorded on #${ISSUE}, under \`## Decisions from review\`." >> /tmp/address-summary.md
+          fi
+          if [ "$FALLBACK" = "true" ]; then
+            {
+              echo ""
+              echo "The push to \`$BRANCH\` was **rejected**: the branch moved during this run. Nothing was force-pushed, and no thread was resolved."
+              echo "The commits are on \`$FALLBACK_BRANCH\`${FALLBACK_URL:+, opened as ${FALLBACK_URL}}. Labelled \`agent:blocked\`: keep one of the two PRs."
+            } >> /tmp/address-summary.md
+          fi
+          {
+            echo ""
+            echo "Add \`agent:review\` to have the new commits reviewed. [Logs](${RUN_URL})."
+          } >> /tmp/address-summary.md
+          gh pr comment "$PR_NUMBER" --body-file /tmp/address-summary.md
+
+      - name: Mark blocked on failure or a rejected push
+        if: failure() || steps.push.outputs.fallback == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --add-label "agent:blocked" || true
+
+      - name: Always remove in-progress
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true

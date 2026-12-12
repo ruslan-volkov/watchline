@@ -1,3 +1,4 @@
+import { withAgentMarker } from '../shared/agent-marker';
 import type { InlineComment, Review } from './review-schema';
 
 // Pure functions that turn the agent's review into what agent-review.yml posts.
@@ -100,5 +101,11 @@ export const reviewRequest = (inline: InlineComment[], commitId: string) => ({
   commit_id: commitId,
   event: 'COMMENT' as const,
   body: 'Findings the review could not fix. The verdict is in the conversation.',
-  comments: inline.map(({ path, line, body }) => ({ path, line, side: 'RIGHT' as const, body })),
+  comments: inline.map(({ path, line, body }) => ({
+    path,
+    line,
+    side: 'RIGHT' as const,
+    // So agent-address-comments.yml can tell the finding from the replies to it.
+    body: withAgentMarker(body),
+  })),
 });
