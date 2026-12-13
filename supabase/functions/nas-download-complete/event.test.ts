@@ -42,4 +42,46 @@ describe('describeEvent', () => {
     expect(describeEvent({ eventType: 'Grab', movie: { title: 'Dune' } })).toBeNull();
     expect(describeEvent({})).toBeNull();
   });
+
+  it('ignores a movie whose title is not a string', () => {
+    expect(describeEvent({ eventType: 'Download', movie: { title: {} } })).toBeNull();
+  });
+
+  it('ignores a series whose title is not a string', () => {
+    expect(describeEvent({ eventType: 'Download', series: { title: ['Severance'] } })).toBeNull();
+  });
+
+  it('leaves out a year that is not a number', () => {
+    expect(
+      describeEvent({ eventType: 'Download', movie: { title: 'Dune', year: { y: 2021 } } })?.body,
+    ).toBe('Dune est sur le NAS.');
+  });
+
+  it('ignores episodes that are not a list', () => {
+    expect(
+      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: 'abc' }),
+    ).toBeNull();
+    expect(
+      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: { 0: 1 } }),
+    ).toBeNull();
+  });
+
+  it('ignores episodes that are not numbered', () => {
+    expect(
+      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: [null] }),
+    ).toBeNull();
+    expect(
+      describeEvent({
+        eventType: 'Download',
+        series: { title: 'Severance' },
+        episodes: [{ seasonNumber: '2', episodeNumber: 3 }],
+      }),
+    ).toBeNull();
+  });
+
+  it('ignores a body that is not an event', () => {
+    expect(describeEvent([{ eventType: 'Test' }])).toBeNull();
+    expect(describeEvent(null)).toBeNull();
+    expect(describeEvent('Download')).toBeNull();
+  });
 });
