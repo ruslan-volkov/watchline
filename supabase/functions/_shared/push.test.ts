@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Recipient } from './notify';
+import type { PushMessage, Recipient } from './notify';
 import { READ_PAGE_SIZE } from './pages';
-import { supabaseStore } from './push';
+import { expoPush, supabaseStore } from './push';
 
 function stubClient(rows: Recipient[], maxRows = 1000, error: { message: string } | null = null) {
   const calls: { fn: string; args: unknown; order: string[]; range?: [number, number] }[] = [];
@@ -73,5 +73,37 @@ describe('supabaseStore: recipients', () => {
     await expect(supabaseStore(client).recipients(['user-000'], 'digest')).rejects.toThrow(
       'push_recipients failed: timeout',
     );
+  });
+});
+
+describe('expoPush: send', () => {
+  const messages: PushMessage[] = [
+    {
+      to: 'ExponentPushToken[a]',
+      sound: 'default',
+      title: 'Hi',
+      body: 'There',
+      data: { type: 'digest' },
+    },
+  ];
+
+  const hangingFetch: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+
+  it('gives up on Expo when it does not answer within the timeout', async () => {
+    const push = expoPush({ fetch: hangingFetch, timeoutMs: 20 });
+
+    await expect(push.send(messages)).rejects.toThrow(/timeout|abort/i);
+  });
+
+  it('returns the tickets Expo answers with', async () => {
+    const answer: typeof fetch = async () =>
+      new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] }), { status: 200 });
+
+    await expect(expoPush({ fetch: answer }).send(messages)).resolves.toEqual([
+      { status: 'ok', id: 'ticket-1' },
+    ]);
   });
 });

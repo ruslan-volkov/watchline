@@ -11,6 +11,7 @@ import {
 import { readInPages } from './pages.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const EXPO_PUSH_TIMEOUT_MS = 10_000;
 
 export function supabaseStore(admin: SupabaseClient): PushStore {
   return {
@@ -32,28 +33,33 @@ export function supabaseStore(admin: SupabaseClient): PushStore {
   };
 }
 
-export const expoPush: PushService = {
-  async send(messages: PushMessage[]): Promise<PushTicket[]> {
-    const response = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(messages),
-    });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok || !Array.isArray(payload?.data)) {
-      throw new Error(
-        `Expo answered ${response.status}: ${JSON.stringify(payload?.errors ?? payload)}`,
-      );
-    }
-    if (payload.data.length !== messages.length) {
-      throw new Error(
-        `Expo answered ${payload.data.length} tickets for ${messages.length} messages`,
-      );
-    }
-    return payload.data as PushTicket[];
-  },
-};
+export function expoPush(deps: { fetch?: typeof fetch; timeoutMs?: number } = {}): PushService {
+  const doFetch = deps.fetch ?? fetch;
+  const timeoutMs = deps.timeoutMs ?? EXPO_PUSH_TIMEOUT_MS;
+  return {
+    async send(messages: PushMessage[]): Promise<PushTicket[]> {
+      const response = await doFetch(EXPO_PUSH_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(messages),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !Array.isArray(payload?.data)) {
+        throw new Error(
+          `Expo answered ${response.status}: ${JSON.stringify(payload?.errors ?? payload)}`,
+        );
+      }
+      if (payload.data.length !== messages.length) {
+        throw new Error(
+          `Expo answered ${payload.data.length} tickets for ${messages.length} messages`,
+        );
+      }
+      return payload.data as PushTicket[];
+    },
+  };
+}
 
 export function notifier(admin: SupabaseClient) {
-  return createNotify({ store: supabaseStore(admin), push: expoPush });
+  return createNotify({ store: supabaseStore(admin), push: expoPush() });
 }
