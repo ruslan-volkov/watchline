@@ -32,25 +32,32 @@ export async function arrFetch<T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
   let res: Response;
+  let text: string;
   try {
-    res = await fetch(`${url}/api/v3${path}`, {
-      method: write?.method,
-      headers: {
-        'X-Api-Key': apiKey,
-        accept: 'application/json',
-        ...(write ? { 'Content-Type': 'application/json' } : null),
-      },
-      body: write ? JSON.stringify(write.body) : undefined,
-      signal: controller.signal,
-    });
-  } catch {
-    throw new ArrError('unreachable');
+    try {
+      res = await fetch(`${url}/api/v3${path}`, {
+        method: write?.method,
+        headers: {
+          'X-Api-Key': apiKey,
+          accept: 'application/json',
+          ...(write ? { 'Content-Type': 'application/json' } : null),
+        },
+        body: write ? JSON.stringify(write.body) : undefined,
+        signal: controller.signal,
+      });
+    } catch {
+      throw new ArrError('unreachable');
+    }
+    if (res.status === 401) throw new ArrError('unauthorized');
+    if (!res.ok) throw new ArrError('http', res.status);
+    try {
+      text = await res.text();
+    } catch {
+      throw new ArrError('unreachable');
+    }
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 401) throw new ArrError('unauthorized');
-  if (!res.ok) throw new ArrError('http', res.status);
-  const text = await res.text();
   if (!text) return undefined as T;
   try {
     return JSON.parse(text) as T;
