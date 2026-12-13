@@ -14,8 +14,11 @@ type WebhookEvent = { kind: 'test' } | Download;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const title = (value: unknown): string | null =>
+const parseTitle = (value: unknown): string | null =>
   isRecord(value) && typeof value.title === 'string' && value.title !== '' ? value.title : null;
+
+const isEpisodeNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
 
 function parseEpisodes(value: unknown): Episode[] | null {
   if (value === undefined) return [];
@@ -24,8 +27,8 @@ function parseEpisodes(value: unknown): Episode[] | null {
   for (const item of value) {
     if (
       !isRecord(item) ||
-      typeof item.seasonNumber !== 'number' ||
-      typeof item.episodeNumber !== 'number'
+      !isEpisodeNumber(item.seasonNumber) ||
+      !isEpisodeNumber(item.episodeNumber)
     ) {
       return null;
     }
@@ -34,23 +37,27 @@ function parseEpisodes(value: unknown): Episode[] | null {
   return parsed;
 }
 
+function parseMovie(value: unknown): Download | null {
+  const title = parseTitle(value);
+  if (!title || !isRecord(value)) return null;
+  const year = typeof value.year === 'number' ? value.year : undefined;
+  return { kind: 'movie', title, year };
+}
+
+function parseSeries(value: unknown, episodes: unknown): Download | null {
+  const title = parseTitle(value);
+  if (!title) return null;
+  const parsed = parseEpisodes(episodes);
+  if (!parsed) return null;
+  return { kind: 'series', title, episodes: parsed };
+}
+
 function parseEvent(body: unknown): WebhookEvent | null {
   if (!isRecord(body)) return null;
   if (body.eventType === 'Test') return { kind: 'test' };
-  if (body.eventType !== 'Download' || body.isUpgrade) return null;
-
-  const movieTitle = title(body.movie);
-  if (movieTitle && isRecord(body.movie)) {
-    const year = typeof body.movie.year === 'number' ? body.movie.year : undefined;
-    return { kind: 'movie', title: movieTitle, year };
-  }
-
-  const seriesTitle = title(body.series);
-  if (seriesTitle) {
-    const parsed = parseEpisodes(body.episodes);
-    return parsed && { kind: 'series', title: seriesTitle, episodes: parsed };
-  }
-  return null;
+  if (body.eventType !== 'Download') return null;
+  if (body.isUpgrade !== undefined && body.isUpgrade !== false) return null;
+  return parseMovie(body.movie) ?? parseSeries(body.series, body.episodes);
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

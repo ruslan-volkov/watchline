@@ -84,4 +84,44 @@ describe('describeEvent', () => {
     expect(describeEvent(null)).toBeNull();
     expect(describeEvent('Download')).toBeNull();
   });
+
+  it('names only the series when no episode is listed', () => {
+    expect(describeEvent({ eventType: 'Download', series: { title: 'Severance' } })?.body).toBe(
+      'Severance est sur le NAS.',
+    );
+    expect(
+      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: [] })?.body,
+    ).toBe('Severance est sur le NAS.');
+  });
+
+  it('ignores an empty title', () => {
+    expect(describeEvent({ eventType: 'Download', movie: { title: '' } })).toBeNull();
+    expect(describeEvent({ eventType: 'Download', series: { title: '' } })).toBeNull();
+  });
+
+  it('ignores an upgrade flag that is not a boolean', () => {
+    expect(
+      describeEvent({ eventType: 'Download', isUpgrade: 'false', movie: { title: 'Dune' } }),
+    ).toBeNull();
+    expect(
+      describeEvent({ eventType: 'Download', isUpgrade: false, movie: { title: 'Dune' } })?.body,
+    ).toBe('Dune est sur le NAS.');
+  });
+
+  it('ignores episode numbers that are not whole and positive', () => {
+    expect(
+      describeEvent({
+        eventType: 'Download',
+        series: { title: 'Severance' },
+        episodes: [{ seasonNumber: 2.5, episodeNumber: 3 }],
+      }),
+    ).toBeNull();
+    expect(
+      describeEvent({
+        eventType: 'Download',
+        series: { title: 'Severance' },
+        episodes: [{ seasonNumber: 1, episodeNumber: -1 }],
+      }),
+    ).toBeNull();
+  });
 });
