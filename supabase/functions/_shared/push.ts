@@ -38,13 +38,17 @@ export function expoPush(deps: { fetch?: typeof fetch; timeoutMs?: number } = {}
   const timeoutMs = deps.timeoutMs ?? EXPO_PUSH_TIMEOUT_MS;
   return {
     async send(messages: PushMessage[]): Promise<PushTicket[]> {
+      const signal = AbortSignal.timeout(timeoutMs);
       const response = await doFetch(EXPO_PUSH_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(messages),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
       });
-      const payload = await response.json().catch(() => null);
+      const payload = await response.json().catch(() => {
+        signal.throwIfAborted();
+        return null;
+      });
       if (!response.ok || !Array.isArray(payload?.data)) {
         throw new Error(
           `Expo answered ${response.status}: ${JSON.stringify(payload?.errors ?? payload)}`,

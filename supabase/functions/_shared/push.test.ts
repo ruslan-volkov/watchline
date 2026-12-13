@@ -95,7 +95,22 @@ describe('expoPush: send', () => {
   it('gives up on Expo when it does not answer within the timeout', async () => {
     const push = expoPush({ fetch: hangingFetch, timeoutMs: 20 });
 
-    await expect(push.send(messages)).rejects.toThrow(/timeout|abort/i);
+    await expect(push.send(messages)).rejects.toMatchObject({ name: 'TimeoutError' });
+  });
+
+  it('reports a timeout when Expo stalls while sending its answer', async () => {
+    const stallingBody: typeof fetch = async (_input, init) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
+          },
+        }),
+        { status: 200 },
+      );
+    const push = expoPush({ fetch: stallingBody, timeoutMs: 20 });
+
+    await expect(push.send(messages)).rejects.toMatchObject({ name: 'TimeoutError' });
   });
 
   it('returns the tickets Expo answers with', async () => {
