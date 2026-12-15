@@ -156,6 +156,15 @@ decides lives in modules that use no Deno global and take those adapters as
 arguments, so Jest tests them like any other code. A module that needs the
 environment reads it through `globalThis`.
 
+## Every outgoing call from an Edge Function has a timeout
+
+A `fetch` with no deadline waits as long as the other side does, until the
+Edge runtime's wall-clock limit kills the whole run. Pass a `signal` from
+`AbortSignal.timeout(ms)`, and keep reading the body under the same signal:
+a server can stall after sending its headers. Take the duration as an
+argument so a test can make it short, as `expoPush` in
+`supabase/functions/_shared/push.ts` does.
+
 ## Query keys come from the feature's key factory
 
 A query key is written only in its feature's `*Keys.ts` factory, never
