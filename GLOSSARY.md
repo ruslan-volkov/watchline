@@ -1,21 +1,21 @@
 # Watchline
 
-A personal tracker for the movies and series a user watches, shared quietly with a few friends. Watchline speaks French or English, the User's **Language**; the canonical terms below are English, and the UI labels quoted with them are the French ones.
+A personal tracker for the movies and series a user watches, shared quietly with a few friends. Watchline speaks French or English, the User's **Language**; the canonical terms below are English, and each UI line gives the label a person sees in French, then in English. English copy uses American spelling and sentence case, with a term written in lowercase inside a sentence (« ta watchlist », "your watchlist").
 
 ## Language
 
 ### Media
 
 **Media**:
-A **Movie** or a **Series** as the **Catalogue** knows it. There is one per movie or series, shared by every user who tracks it; what a user thinks of it lives in their **Watch Entry**, not on the Media.
-_Avoid_: Title, show, item, work
+A **Movie** or a **Series** as the **Catalogue** knows it. There is one per movie or series, shared by every user who tracks it; what a user thinks of it lives in their **Watch Entry**, not on the Media. UI: « titre » / "title".
+_Avoid_ (outside UI copy): Title, show, item, work
 
 **Movie**:
-A **Media** watched in one sitting, with a **Release Date**.
+A **Media** watched in one sitting, with a **Release Date**. UI: « Film » / "Movie".
 _Avoid_: Film
 
 **Series**:
-A **Media** made of seasons and episodes, with a **Premiere** and a **Run**.
+A **Media** made of seasons and episodes, with a **Premiere** and a **Run**. UI: « Série » / "Series".
 _Avoid_: Show, TV, programme
 
 **Catalogue**:
@@ -23,15 +23,15 @@ The outside source all **Media** details come from. A **Media**'s details always
 _Avoid_: Provider, database, TMDB
 
 **Release Date**:
-The day a **Movie** comes out. UI: « Sortie le ».
+The day a **Movie** comes out. UI: « Sortie le {date} », once out « Sorti le {date} » / "Out {date}", once out "Released {date}".
 _Avoid_: Air date, launch, out date
 
 **Premiere**:
-The airing of a **Series**' first episode. UI: « Première le ».
+The airing of a **Series**' first episode. UI: « Première le {date} » / "Premieres {date}".
 _Avoid_: Air date, launch, debut
 
 **Unannounced**:
-A **Media** with no **Release Date** or **Premiere** yet. It isn't late, just undated. UI: « Date non annoncée ».
+A **Media** with no **Release Date** or **Premiere** yet. It isn't late, just undated. UI: « Date non annoncée » / "Date not announced".
 _Avoid_: TBA, undated, unknown
 
 **Run**:
@@ -43,19 +43,19 @@ The **Run** of a **Series** that hasn't had its **Premiere**.
 _Avoid_: Upcoming, in production, planned
 
 **Running**:
-The **Run** of a **Series** that is on air, or between seasons with more to come. UI, when nothing is dated: « Suite non datée ».
+The **Run** of a **Series** that is on air, or between seasons with more to come. UI, when nothing is dated: « Suite non datée » / "Next season not dated".
 _Avoid_: Returning series, ongoing, airing
 
 **Ended**:
-The **Run** of a **Series** that finished as planned. UI: « Terminée ».
+The **Run** of a **Series** that finished as planned. UI: « Terminée » / "Ended".
 _Avoid_: Finished, over, concluded
 
 **Canceled**:
-The **Run** of a **Series** that was stopped early. UI: « Annulée ».
+The **Run** of a **Series** that was stopped early. UI: « Annulée » / "Canceled".
 _Avoid_: Axed, cut
 
 **Return**:
-A **Series**' next season starting after a break. UI: « Reprise ».
+A **Series**' next season starting after a break. UI: « Reprise le {date} » / "Returns {date}".
 _Avoid_: Comeback, renewal, revival
 
 **Media Search**:
@@ -63,7 +63,7 @@ Finding a **Media** in the **Catalogue** by name. Searching for users belongs to
 _Avoid_: Lookup, find, browse
 
 **Trending**:
-The **Media** most popular in the **Catalogue** this week, shown when **Media Search** is empty.
+The **Media** most popular in the **Catalogue** this week, shown when **Media Search** is empty. UI: « Tendances cette semaine » / "Trending this week".
 _Avoid_: Discover, popular, explore
 
 ### Watch
@@ -73,27 +73,27 @@ A user's relationship to one **Media**: where they are with it and what they tho
 _Avoid_: List item, tracking, title
 
 **Track**:
-Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi ».
+Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear.
 _Avoid_: Add, follow, save
 
 **Status**:
-The stage a **Watch Entry** is at. Every entry has exactly one: **Plan to Watch**, **Watching**, **Completed** or **Dropped**.
+The stage a **Watch Entry** is at. Every entry has exactly one: **Plan to Watch**, **Watching**, **Completed** or **Dropped**. UI: « Statut » / "Status".
 _Avoid_: State
 
 **Plan to Watch**:
-The **Status** of a **Watch Entry** the user means to watch but hasn't started. UI: « À voir ».
+The **Status** of a **Watch Entry** the user means to watch but hasn't started. UI: « À voir » / "Plan to watch".
 _Avoid_: Planned, to watch, watchlisted
 
 **Watching**:
-The **Status** of a **Watch Entry** the user has started and not yet finished. UI: « En cours ».
+The **Status** of a **Watch Entry** the user has started and not yet finished. UI: « En cours » / "Watching".
 _Avoid_: In progress, ongoing
 
 **Completed**:
-The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a **Movie** watched to the end, or every **Episode** of a **Series** the **Catalogue** lists. Setting a Series Completed by hand **Marks** every Episode not yet Marked, so it's only possible once every Episode has **Aired**. **Marking** never takes a Series out of Completed; only **Unmark** does. UI: « Vu ».
+The **Status** of a **Watch Entry** whose **Media** the user has seen in full: a **Movie** watched to the end, or every **Episode** of a **Series** the **Catalogue** lists. Setting a Series Completed by hand **Marks** every Episode not yet Marked, so it's only possible once every Episode has **Aired**. **Marking** never takes a Series out of Completed; only **Unmark** does. UI: « Vu » / "Completed".
 _Avoid_: Done, finished, watched
 
 **Dropped**:
-The **Status** of a **Watch Entry** the user stopped before the end and doesn't plan to finish. UI: « Abandonné ».
+The **Status** of a **Watch Entry** the user stopped before the end and doesn't plan to finish. UI: « Abandonné » / "Dropped".
 _Avoid_: Abandoned, quit, cancelled
 
 **Returning**:
@@ -101,31 +101,31 @@ A **Completed** **Series** whose **Return** is dated after the user finished it.
 _Avoid_: Comeback, renewed, resurfaced
 
 **Paused**:
-A **Plan to Watch** or **Watching** entry the user has set aside from the active views without deleting it, meaning to come back to it. Being paused is separate from the entry's **Status**, which it keeps. UI: « En pause ».
+A **Plan to Watch** or **Watching** entry the user has set aside from the active views without deleting it, meaning to come back to it. Being paused is separate from the entry's **Status**, which it keeps. UI: « En pause » / "Paused".
 _Avoid_: Snoozed, on hold, hidden
 
 **Rating**:
-The user's verdict on a **Watch Entry**, from half a star to five stars, optionally with notes. It can be given at any **Status**.
+The user's verdict on a **Watch Entry**, from half a star to five stars, optionally with notes. It can be given at any **Status**. UI: « Note » / "Rating".
 _Avoid_: Score, review
 
 **Watchlist**:
-The user's **Plan to Watch** entries that aren't **Paused**.
+The user's **Plan to Watch** entries that aren't **Paused**. UI: « Watchlist » / "Watchlist".
 _Avoid_: Queue, to-watch list
 
 **Now Watching**:
-The series the user is **Watching** and hasn't **Paused**, each shown with its progress and next episode.
+The series the user is **Watching** and hasn't **Paused**, each shown with its progress and next episode. UI: « En cours » / "Now watching".
 _Avoid_: In progress, current shows
 
 **Timeline**:
-What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon (Aujourd'hui / Demain / Dans X jours). A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show. Home shows it as a list or by month: every dated title, past and future, in a grid grouped by month.
+What's coming up, or came out in the last 14 days, from the **Watchlist** and **Now Watching**, grouped by how soon: « Aujourd'hui » / « Demain » / « Dans X jours », "Today" / "Tomorrow" / "In X days". A **Series** being **Watched** shows only its **Next Episode**; a **Series** on the **Watchlist** shows its **Premiere**. **Paused** entries never show. Home shows it as a list or by month: every dated title, past and future, in a grid grouped by month.
 _Avoid_: Upcoming, calendar, schedule
 
 **Catch-up**:
-Things from the **Watchlist** and **Now Watching** that came out more than 14 days ago and are still unwatched, the ones that have aged out of the **Timeline**. UI: « À rattraper ».
+Things from the **Watchlist** and **Now Watching** that came out more than 14 days ago and are still unwatched, the ones that have aged out of the **Timeline**. UI: « À rattraper » / "Catch up".
 _Avoid_: Backlog, overdue, missed
 
 **Untrack**:
-Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi ».
+Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi » / "Remove from my lists".
 _Avoid_: Remove, delete
 
 ### Episodes
@@ -139,7 +139,7 @@ One numbered instalment of a **Season**.
 _Avoid_: Chapter, part, instalment
 
 **Special**:
-An **Episode** outside the numbered **Seasons**, such as a holiday episode or a one-off. It can be **Marked** like any Episode, but it's optional: it never counts toward **Progress**, **Completed** or **Returning**, and it's never part of a **Cascade**, the **Next Episode**, the **Timeline** or **Catch-up**. UI: « Épisodes spéciaux ».
+An **Episode** outside the numbered **Seasons**, such as a holiday episode or a one-off. It can be **Marked** like any Episode, but it's optional: it never counts toward **Progress**, **Completed** or **Returning**, and it's never part of a **Cascade**, the **Next Episode**, the **Timeline** or **Catch-up**. UI: « Épisodes spéciaux » / "Specials".
 _Avoid_: Bonus, extra, season 0
 
 **Air Date**:
@@ -151,19 +151,19 @@ An **Episode** whose **Air Date** is today or earlier. An Episode with no Air Da
 _Avoid_: Released, out, available
 
 **Mark**:
-Recording that the user has watched an **Aired** **Episode**, once per Episode, with the day it was watched. Rewatches aren't counted. Marking an Episode of an untracked, **Plan to Watch** or **Dropped** **Series** makes it **Watching**. UI: « vu ».
+Recording that the user has watched an **Aired** **Episode**, once per Episode, with the day it was watched. Rewatches aren't counted. Marking an Episode of an untracked, **Plan to Watch** or **Dropped** **Series** makes it **Watching**. UI: « vu » / "watched".
 _Avoid_: Check, tick, log, scrobble
 
 **Unmark**:
-Taking back a **Mark**. Unmarking an Episode that counts toward **Progress** on a **Completed** **Series** returns it to **Watching**; taking back a Mark on a **Special**, or on an Episode the **Catalogue** no longer lists, leaves it Completed. Unmarking every Episode leaves it Watching.
+Taking back a **Mark**. Unmarking an Episode that counts toward **Progress** on a **Completed** **Series** returns it to **Watching**; taking back a Mark on a **Special**, or on an Episode the **Catalogue** no longer lists, leaves it Completed. Unmarking every Episode leaves it Watching. UI: « Décocher » / "Unmark".
 _Avoid_: Uncheck, undo
 
 **Cascade**:
-Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents »); marking a whole **Season** at once isn't a Cascade and isn't asked.
+Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents » / "This one + the earlier ones"); marking a whole **Season** at once isn't a Cascade and isn't asked.
 _Avoid_: Bulk mark, backfill
 
 **Progress**:
-How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. A Mark on an Episode the Catalogue no longer lists is kept, but doesn't count. UI: « 12/20 ».
+How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. A Mark on an Episode the Catalogue no longer lists is kept, but doesn't count. UI: « 12/20 » / "12/20".
 _Avoid_: Completion, percent
 
 **Next Episode**:
@@ -177,7 +177,7 @@ One of two users who have accepted a **Friend Request** between them. Friendship
 _Avoid_: Follower, contact, connection
 
 **Friend Request**:
-An offer of friendship from one user to another, pending until the recipient answers. UI: « Demande ».
+An offer of friendship from one user to another, pending until the recipient answers. UI: « Demande d'ami » / "Friend request".
 _Avoid_: Invite, follow request
 
 **Accept**:
@@ -201,11 +201,11 @@ What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rati
 _Avoid_: Feed, history, profile
 
 **Hidden Activity**:
-A user's choice to show none of their **Activity** to any **Friend**. It applies to all Friends at once. UI: « Activité masquée ».
+A user's choice to show none of their **Activity** to any **Friend**. It applies to all Friends at once. UI: « Activité masquée » / "Activity hidden".
 _Avoid_: Private mode, invisible
 
 **Username**:
-The name other **Users** find someone by, unique regardless of case. Every User picks one when they join and can change it at any time. UI: « Pseudo ».
+The name other **Users** find someone by, unique regardless of case. Every User picks one when they join and can change it at any time. UI: « Pseudo » / "Username".
 _Avoid_: Handle, nickname
 
 **User Search**:
@@ -215,19 +215,19 @@ _Avoid_: Find friends, lookup
 ### Recommendations
 
 **Recommendation**:
-A **Media** one user suggests to a **Friend**, optionally with a short message. There's at most one per sender, recipient and Media; recommending it again is a **Nudge**. It's sent whether or not the recipient already tracks the Media. Whether the recipient has seen it is never shown to the sender. Once sent, it can't be withdrawn. UI: « te recommande ».
+A **Media** one user suggests to a **Friend**, optionally with a short message. There's at most one per sender, recipient and Media; recommending it again is a **Nudge**. It's sent whether or not the recipient already tracks the Media. Whether the recipient has seen it is never shown to the sender. Once sent, it can't be withdrawn. UI: « te recommande » / "recommends".
 _Avoid_: Suggestion, share, tip
 
 **Nudge**:
-The sender reminding the recipient of a **Recommendation**, at most three times and once a day, optionally with a new message. It shows the Recommendation as new again. UI: « Relancer ».
+The sender reminding the recipient of a **Recommendation**, at most three times and once a day, optionally with a new message. It shows the Recommendation as new again. UI: « Relancer » / "Nudge".
 _Avoid_: Reminder, ping, bump, resend
 
 **Add to Watchlist**:
-The recipient answering a **Recommendation** by tracking its **Media** as **Plan to Watch**. The sender is told, even when the recipient has **Hidden Activity**. UI: « Ajouter à ma liste ».
+The recipient answering a **Recommendation** by tracking its **Media** as **Plan to Watch**. The sender is told, even when the recipient has **Hidden Activity**. UI: « Ajouter à ma liste » / "Add to Watchlist".
 _Avoid_: Accept, save
 
 **Not for Me**:
-The recipient setting a **Recommendation** aside for good. The sender is never told, and later **Nudges** arrive silently. UI: « Pas pour moi ».
+The recipient setting a **Recommendation** aside for good. The sender is never told, and later **Nudges** arrive silently. UI: « Pas pour moi » / "Not for me".
 _Avoid_: Dismiss, reject, decline
 
 ### Notifications
@@ -237,7 +237,7 @@ A message Watchline sends to every device a user is signed in on: the **Daily Di
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
-One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », and nothing else: the same titles, by the same rules, with "today" being the day in the user's time zone. A **Returning** **Series** is in it when its new **Season** starts that day, because its first **Episode** is then the **Next Episode**. Being behind on a **Series** means an **Episode** airing today isn't in it. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien ».
+One **Notification** each morning listing the **Timeline**'s « Aujourd'hui », and nothing else: the same titles, by the same rules, with "today" being the day in the user's time zone. A **Returning** **Series** is in it when its new **Season** starts that day, because its first **Episode** is then the **Next Episode**. Being behind on a **Series** means an **Episode** airing today isn't in it. Nothing out today means no Notification. Opening it leads to the Timeline. UI: « Digest quotidien » / "Daily digest".
 _Avoid_: Daily summary, briefing, newsletter
 
 ### NAS
@@ -253,19 +253,19 @@ The service on the **NAS** that downloads **Movies**.
 The service on the **NAS** that downloads **Series**.
 
 **Download Request**:
-Asking the **NAS** to fetch a **Movie**, or a **Series**, **Season** or **Episode**. A whole-Series request leaves out **Specials**. UI: « Télécharger sur le NAS ».
+Asking the **NAS** to fetch a **Movie**, or a **Series**, **Season** or **Episode**. A whole-Series request leaves out **Specials**. UI: « Télécharger sur le NAS » / "Download to the NAS".
 _Avoid_: Grab, fetch, queue
 
 **Quality Profile**:
-The quality a **Download Request** asks the **NAS** for. Each service has a default; a single request can use another.
+The quality a **Download Request** asks the **NAS** for. Each service has a default; a single request can use another. UI: « Profil de qualité » / "Quality profile".
 _Avoid_: Quality, preset
 
 **Download State**:
-Where a **Media**, **Season** or **Episode** stands on the **NAS**: **Wanted** (« En attente d'une source »), **Queued** (« En file d'attente »), **Downloading** (« Téléchargement · N % »), **On the NAS** (« Sur le NAS ») or **Partly on the NAS** (« N/M sur le NAS »). Unrelated to a **Status**.
+Where a **Media**, **Season** or **Episode** stands on the **NAS**: **Wanted** (« En attente d'une source » / "Waiting for a source"), **Queued** (« En file d'attente » / "Queued"), **Downloading** (« Téléchargement · N % » / "Downloading · N%"), **On the NAS** (« Sur le NAS » / "On the NAS") or **Partly on the NAS** (« N/M sur le NAS » / "N/M on the NAS"). Unrelated to a **Status**.
 _Avoid_: Downloaded, available, ready
 
 **Download Notification**:
-The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Watchline. Upgrades of a file already there say nothing. UI: « Téléchargement terminé ».
+The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Watchline. Upgrades of a file already there say nothing. UI: « Téléchargement terminé » / "Download complete".
 _Avoid_: Download alert, import notice
 
 ### Profile
@@ -275,11 +275,11 @@ A person with a Watchline account. Their email is private and never shown to any
 _Avoid_: Account, member
 
 **Guest**:
-A person trying Watchline on the web without having signed up. A Guest is not a **User**: they have their own **Watch Entries** but no **Username**, **Profile** or **Friends**, and their trial lives on one browser only. Signing up turns them into a User who keeps their Watch Entries. UI: « Invité ».
+A person trying Watchline on the web without having signed up. A Guest is not a **User**: they have their own **Watch Entries** but no **Username**, **Profile** or **Friends**, and their trial lives on one browser only. Signing up turns them into a User who keeps their Watch Entries. UI: « Invité » / "Guest".
 _Avoid_: Visitor, anonymous user, trial user, demo
 
 **Profile**:
-What other **Users** see of a User: their **Username** and **Avatar**. Settings aren't part of it.
+What other **Users** see of a User: their **Username** and **Avatar**. Settings aren't part of it. UI: « Profil » / "Profile".
 _Avoid_: User page, bio
 
 **Avatar**:
@@ -287,13 +287,13 @@ The optional photo on a **Profile**. Without one, the **Username**'s initial is 
 _Avoid_: Picture, photo, icon
 
 **Delete Account**:
-A **User** erasing their account and everything that belongs to it, for good.
+A **User** erasing their account and everything that belongs to it, for good. UI: « Supprimer mon compte » / "Delete my account".
 _Avoid_: Remove, close account, deactivate
 
 **Language**:
-What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue ».
+What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
 _Avoid_: Locale, lang, translation
 
 **Error Report**:
-The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off doesn't stop Error Reports; it makes them anonymous. UI: « Rapport d'erreur ».
+The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off doesn't stop Error Reports; it makes them anonymous. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
