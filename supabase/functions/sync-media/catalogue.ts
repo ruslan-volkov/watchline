@@ -60,8 +60,9 @@ export class CatalogueError extends Error {
   constructor(
     readonly kind: CatalogueErrorKind,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'CatalogueError';
   }
 }

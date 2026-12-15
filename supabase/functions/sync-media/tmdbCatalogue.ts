@@ -20,6 +20,8 @@ const BASE = 'https://api.themoviedb.org/3';
 const POSTER = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP = 'https://image.tmdb.org/t/p/w780';
 
+const TMDB_TIMEOUT_MS = 10_000;
+
 /** TMDB's Series `status` (always English) to the Run. Anything else is no Run. */
 const RUNS: Record<string, Run> = {
   'Returning Series': 'running',
@@ -115,6 +117,8 @@ function summaryOf(
   };
 }
 
+const causeOf = (e: unknown) => (e instanceof CatalogueError ? e.cause : e);
+
 function translated(media: TmdbMedia, language: Language): TmdbMedia {
   const [code, region] = LOCALES[language].split('-');
   const ours = (media.translations?.translations ?? []).filter((t) => t.iso_639_1 === code);
@@ -137,8 +141,10 @@ function episodeRef(
 export function tmdbCatalogue(deps: {
   token: string;
   fetch?: typeof fetch;
+  timeoutMs?: number;
 }): Catalogue & CatalogueSearch & CatalogueDetails {
   const doFetch = deps.fetch ?? fetch;
+  const timeoutMs = deps.timeoutMs ?? TMDB_TIMEOUT_MS;
 
   async function get<T>(
     path: string,
@@ -146,19 +152,28 @@ export function tmdbCatalogue(deps: {
     params: Record<string, string> = {},
   ): Promise<T> {
     const query = new URLSearchParams({ language: LOCALES[language], ...params });
+    const signal = AbortSignal.timeout(timeoutMs);
     let res: Response;
     try {
       res = await doFetch(`${BASE}${path}?${query}`, {
         headers: { Authorization: `Bearer ${deps.token}`, accept: 'application/json' },
+        signal,
       });
     } catch (e) {
-      throw new CatalogueError('unavailable', `TMDB unreachable on ${path}: ${String(e)}`);
+      throw new CatalogueError('unavailable', `TMDB unreachable on ${path}: ${String(e)}`, {
+        cause: e,
+      });
     }
     if (res.status === 404) throw new CatalogueError('not_found', `TMDB 404 on ${path}`);
     if (!res.ok) throw new CatalogueError('unavailable', `TMDB ${res.status} on ${path}`);
     try {
       return (await res.json()) as T;
     } catch (e) {
+      if (signal.aborted) {
+        throw new CatalogueError('unavailable', `TMDB timed out sending ${path}`, {
+          cause: signal.reason,
+        });
+      }
       throw new CatalogueError('unavailable', `TMDB sent an unreadable body on ${path}: ${e}`);
     }
   }
@@ -173,7 +188,7 @@ export function tmdbCatalogue(deps: {
       [fr, en] = await inBoth<TmdbList>(path, params);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      throw new CatalogueError('unavailable', message);
+      throw new CatalogueError('unavailable', message, { cause: causeOf(e) });
     }
     if (!Array.isArray(fr.results) || !Array.isArray(en.results)) {
       throw new CatalogueError('unavailable', `TMDB sent no results on ${path}`);
@@ -197,7 +212,9 @@ export function tmdbCatalogue(deps: {
       [fr, en] = await inBoth<TmdbSeason>(path);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`);
+      throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`, {
+        cause: causeOf(e),
+      });
     }
     if (!Array.isArray(fr.episodes) || !Array.isArray(en.episodes)) {
       throw new CatalogueError('unavailable', `TMDB sent no Episodes on ${path}`);
