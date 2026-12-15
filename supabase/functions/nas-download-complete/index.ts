@@ -22,8 +22,12 @@ Deno.serve(async (req: Request) => {
   const token = new URL(req.url).searchParams.get('token') ?? '';
   if (!UUID.test(token)) return json({ error: 'unauthorized' }, 401);
 
-  const event = await req.json().catch(() => null);
-  if (!event || typeof event !== 'object') return json({ error: 'invalid body' }, 400);
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'invalid body' }, 400);
+  }
 
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: owner, error: ownerError } = await admin
@@ -37,7 +41,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!owner) return json({ error: 'unauthorized' }, 401);
 
-  const message = describeEvent(event);
+  const message = describeEvent(body);
   if (!message) return json({ sent: 0, failed: 0, forgotten: 0, reason: 'ignored' });
 
   try {
