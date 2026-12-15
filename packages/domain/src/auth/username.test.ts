@@ -1,4 +1,4 @@
-import { isUsernameTaken, storedUsername } from '@watchline/domain';
+import { isLongEnoughUsername, isUsernameTaken, storedUsername } from '@watchline/domain';
 
 const conflict = {
   message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
@@ -39,5 +39,15 @@ describe('storedUsername', () => {
 
   it('keeps the spaces inside a Username', () => {
     expect(storedUsername('marin le bleu')).toBe('marin le bleu');
+  });
+});
+
+describe('isLongEnoughUsername', () => {
+  it('accepts a Username of two characters', () => {
+    expect(isLongEnoughUsername('al')).toBe(true);
+  });
+
+  it('refuses a single character', () => {
+    expect(isLongEnoughUsername('a')).toBe(false);
   });
 });

@@ -55,6 +55,13 @@ export type WebMessages = {
   accountSetup: {
     title: string;
     body: string;
+    username: string;
+    usernamePlaceholder: string;
+    submit: string;
+    submitting: string;
+    error: {
+      unknown: string;
+    };
   };
   profileUnavailable: {
     title: string;
@@ -207,8 +214,15 @@ const fr: WebMessages = {
     signIn: 'Se connecter',
   },
   accountSetup: {
-    title: 'Termine la création de ton compte',
-    body: 'Choisis ton nom d’utilisateur dans l’application Watchline sur ton téléphone, puis reviens ici.',
+    title: 'Comment veux-tu qu’on t’appelle ?',
+    body: 'Un pseudo, c’est tout ce qu’il faut pour commencer.',
+    username: 'Pseudo',
+    usernamePlaceholder: 'ex. marin',
+    submit: 'Continuer',
+    submitting: 'Enregistrement…',
+    error: {
+      unknown: 'Ton pseudo n’a pas pu être enregistré. Réessaie.',
+    },
   },
   profileUnavailable: {
     title: 'Profil indisponible',
@@ -362,8 +376,15 @@ const en: WebMessages = {
     signIn: 'Sign in',
   },
   accountSetup: {
-    title: 'Finish setting up your account',
-    body: 'Choose your username in the Watchline app on your phone, then come back here.',
+    title: 'What should we call you?',
+    body: 'A username is all it takes to get started.',
+    username: 'Username',
+    usernamePlaceholder: 'e.g. marin',
+    submit: 'Continue',
+    submitting: 'Saving…',
+    error: {
+      unknown: 'Your username couldn’t be saved. Try again.',
+    },
   },
   profileUnavailable: {
     title: 'Profile unavailable',
