@@ -18,8 +18,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        # The Expo dependency tree needs the flag; every workflow's `npm ci` passes it (README).
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Format and lint
         run: npx biome ci --error-on-warnings .

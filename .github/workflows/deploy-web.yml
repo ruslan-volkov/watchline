@@ -59,7 +59,7 @@ jobs:
 
       - name: Install dependencies
         run: &install |
-          npm ci --legacy-peer-deps
+          npm ci
           npm install --global "$VERCEL_CLI"
 
       - name: Vite env
