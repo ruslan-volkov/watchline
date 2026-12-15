@@ -37,6 +37,27 @@ describe('testConnection', () => {
     await expect(testConnection('radarr', target)).rejects.toMatchObject({ kind: 'unreachable' });
   });
 
+  it('reports a NAS that stalls after its headers as unreachable', async () => {
+    jest.useFakeTimers();
+    try {
+      global.fetch = jest.fn(async (_url: string, init: RequestInit) => ({
+        ok: true,
+        status: 200,
+        text: () =>
+          new Promise<string>((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      })) as unknown as typeof fetch;
+      const pending = testConnection('radarr', target);
+      const outcome = expect(pending).rejects.toMatchObject({ kind: 'unreachable' });
+      await jest.advanceTimersByTimeAsync(8_000);
+      await outcome;
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('catches Sonarr’s address pasted into the Radarr form', async () => {
     reply({ body: { appName: 'Sonarr', version: '4.0.0.0' } });
     await expect(testConnection('radarr', target)).rejects.toMatchObject({
