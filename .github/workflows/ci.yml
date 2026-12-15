@@ -37,6 +37,13 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.9
+
+      - name: Typecheck Edge Functions
+        run: npm run typecheck:functions
+
       - name: Unit tests
         run: npx jest --ci
 
