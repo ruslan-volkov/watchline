@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@watchline/client';
+import { isLongEnoughUsername } from '@watchline/domain';
 import { useTheme } from '@/contexts/ThemeContext';
 import { track } from '@/lib/analytics';
 import { useUsernameField } from '@/features/profile/useUsernameField';
@@ -73,7 +74,7 @@ export default function Onboarding() {
                 <Button
                   label="Continuer"
                   onPress={() => setStep('done')}
-                  disabled={username.length < 2}
+                  disabled={!isLongEnoughUsername(username)}
                   style={{ marginTop: 6 }}
                 />
               </View>

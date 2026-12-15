@@ -17,7 +17,7 @@ export function storedUsername(typed: string): string {
   return typed.trim();
 }
 
-export const MIN_USERNAME_LENGTH = 2;
+const MIN_USERNAME_LENGTH = 2;
 
 export function isLongEnoughUsername(username: string): boolean {
   return username.length >= MIN_USERNAME_LENGTH;
