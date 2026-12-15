@@ -57,28 +57,6 @@ describe('describeEvent', () => {
     ).toBe('Dune est sur le NAS.');
   });
 
-  it('ignores episodes that are not a list', () => {
-    expect(
-      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: 'abc' }),
-    ).toBeNull();
-    expect(
-      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: { 0: 1 } }),
-    ).toBeNull();
-  });
-
-  it('ignores episodes that are not numbered', () => {
-    expect(
-      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes: [null] }),
-    ).toBeNull();
-    expect(
-      describeEvent({
-        eventType: 'Download',
-        series: { title: 'Severance' },
-        episodes: [{ seasonNumber: '2', episodeNumber: 3 }],
-      }),
-    ).toBeNull();
-  });
-
   it('ignores a body that is not an event', () => {
     expect(describeEvent([{ eventType: 'Test' }])).toBeNull();
     expect(describeEvent(null)).toBeNull();
@@ -108,20 +86,20 @@ describe('describeEvent', () => {
     ).toBe('Dune est sur le NAS.');
   });
 
-  it('ignores episode numbers that are not whole and positive', () => {
+  it('names only the series when the episode list is broken', () => {
+    const titleOnly = (episodes: unknown) =>
+      describeEvent({ eventType: 'Download', series: { title: 'Severance' }, episodes })?.body;
+    expect(titleOnly('abc')).toBe('Severance est sur le NAS.');
+    expect(titleOnly({ 0: 1 })).toBe('Severance est sur le NAS.');
+    expect(titleOnly([null])).toBe('Severance est sur le NAS.');
+    expect(titleOnly([{ seasonNumber: '2', episodeNumber: 3 }])).toBe('Severance est sur le NAS.');
+    expect(titleOnly([{ seasonNumber: 2.5, episodeNumber: 3 }])).toBe('Severance est sur le NAS.');
+    expect(titleOnly([{ seasonNumber: 1, episodeNumber: -1 }])).toBe('Severance est sur le NAS.');
     expect(
-      describeEvent({
-        eventType: 'Download',
-        series: { title: 'Severance' },
-        episodes: [{ seasonNumber: 2.5, episodeNumber: 3 }],
-      }),
-    ).toBeNull();
-    expect(
-      describeEvent({
-        eventType: 'Download',
-        series: { title: 'Severance' },
-        episodes: [{ seasonNumber: 1, episodeNumber: -1 }],
-      }),
-    ).toBeNull();
+      titleOnly([
+        { seasonNumber: 1, episodeNumber: 1 },
+        { seasonNumber: 1, episodeNumber: -1 },
+      ]),
+    ).toBe('Severance est sur le NAS.');
   });
 });

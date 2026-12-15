@@ -47,9 +47,7 @@ function parseMovie(value: unknown): Download | null {
 function parseSeries(value: unknown, episodes: unknown): Download | null {
   const title = parseTitle(value);
   if (!title) return null;
-  const parsed = parseEpisodes(episodes);
-  if (!parsed) return null;
-  return { kind: 'series', title, episodes: parsed };
+  return { kind: 'series', title, episodes: parseEpisodes(episodes) ?? [] };
 }
 
 function parseEvent(body: unknown): WebhookEvent | null {
