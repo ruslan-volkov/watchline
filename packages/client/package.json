@@ -11,11 +11,11 @@
     "@watchline/domain": "*"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.101.2",
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.0"
   },
   "devDependencies": {
-    "@tanstack/react-query": "^5.101.2",
+    "@tanstack/react-query": "^5.108.7",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "jest-environment-jsdom": "^30.5.2",
