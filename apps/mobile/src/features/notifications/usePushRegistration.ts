@@ -32,7 +32,7 @@ export function usePushRegistration(): PushRegistrationResult | null {
       if (running.current || settled.current === 'registered') return;
       running.current = true;
       try {
-        const next = await registerForPushNotifications(client, userId, track);
+        const next = await registerForPushNotifications(client, track);
         settled.current = next;
         setResult(next);
       } finally {

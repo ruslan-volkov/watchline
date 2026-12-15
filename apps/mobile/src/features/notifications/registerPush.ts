@@ -17,6 +17,12 @@ Notifications.setNotificationHandler({
   }),
 });
 
+let registeredToken: string | null = null;
+
+export function registeredPushToken(): string | null {
+  return registeredToken;
+}
+
 function getProjectId(): string | undefined {
   return (
     Constants.expoConfig?.extra?.eas?.projectId ??
@@ -26,7 +32,6 @@ function getProjectId(): string | undefined {
 
 export function registerForPushNotifications(
   client: Client,
-  userId: string,
   track: Track,
 ): Promise<PushRegistrationResult> {
   let permissionsBeforePrompt: Notifications.NotificationPermissionsStatus | undefined;
@@ -55,12 +60,11 @@ export function registerForPushNotifications(
     },
     getToken: async (projectId) => (await Notifications.getExpoPushTokenAsync({ projectId })).data,
     saveToken: async (token) => {
-      const { error } = await client
-        .from('push_tokens')
-        .upsert(
-          { user_id: userId, token, platform: Platform.OS },
-          { onConflict: 'user_id,token', ignoreDuplicates: true },
-        );
+      const { error } = await client.rpc('register_push_token', {
+        p_token: token,
+        p_platform: Platform.OS,
+      });
+      if (!error) registeredToken = token;
       return { error };
     },
   });

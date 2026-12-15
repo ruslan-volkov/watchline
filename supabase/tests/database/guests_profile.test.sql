@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
@@ -49,6 +49,9 @@ select throws_ok(
   $$ insert into public.push_tokens (user_id, token)
      values ('00000000-0000-0000-0000-0000000000a9', 'gaspard-phone') $$,
   '42501', null, 'a Guest cannot register a push token');
+select throws_ok(
+  $$ select public.register_push_token('gaspard-phone', 'ios') $$,
+  '42501', 'guest_not_allowed', 'a Guest cannot register a device through register_push_token');
 reset role;
 
 select set_config('request.jwt.claims',
