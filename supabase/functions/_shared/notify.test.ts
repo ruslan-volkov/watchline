@@ -140,6 +140,41 @@ describe('notify', () => {
     expect(console.error).toHaveBeenCalled();
   });
 
+  it('stops sending once Expo times out, and counts the batches it skipped as failed', async () => {
+    const all = devices(450);
+    const { store } = fakeStore(all);
+    const { push, batches } = fakePush((m) => (m.to === 'token-150' ? 'timeout' : ok));
+
+    const result = await createNotify({ store, push })(
+      all.map((d) => d.user_id),
+      'digest',
+      message,
+    );
+
+    expect(batches).toHaveLength(2);
+    expect(result).toEqual({ sent: 100, failed: 350, forgotten: 0 });
+    expect(console.error).toHaveBeenCalledWith(
+      'notify(digest): Expo timed out, so 250 messages in 3 batches were not sent',
+    );
+  });
+
+  it('still forgets the dead devices of the batches sent before Expo timed out', async () => {
+    const all = devices(250);
+    const { store, forgotten } = fakeStore(all);
+    const { push } = fakePush((m) =>
+      m.to === 'token-3' ? gone : m.to === 'token-150' ? 'timeout' : ok,
+    );
+
+    const result = await createNotify({ store, push })(
+      all.map((d) => d.user_id),
+      'digest',
+      message,
+    );
+
+    expect(forgotten).toEqual(['token-3']);
+    expect(result).toEqual({ sent: 99, failed: 151, forgotten: 1 });
+  });
+
   it('counts what was sent, what failed and what was forgotten', async () => {
     const all = devices(5);
     const { store } = fakeStore(all);

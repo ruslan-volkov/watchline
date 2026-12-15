@@ -27,12 +27,17 @@ export function fakeStore(recipients: Recipient[]) {
   return { store, forgotten, asked };
 }
 
-export function fakePush(answer: (message: PushMessage) => PushTicket | 'reject' = () => ok) {
+export function fakePush(
+  answer: (message: PushMessage) => PushTicket | 'reject' | 'timeout' = () => ok,
+) {
   const batches: PushMessage[][] = [];
   const push: PushService = {
     async send(messages) {
       batches.push(messages);
       const tickets = messages.map(answer);
+      if (tickets.includes('timeout')) {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      }
       if (tickets.includes('reject')) throw new Error('Expo is down');
       return tickets as PushTicket[];
     },
