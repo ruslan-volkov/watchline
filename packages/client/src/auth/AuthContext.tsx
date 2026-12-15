@@ -17,7 +17,7 @@ type AuthProviderProps = Omit<AuthOptions, 'queryClient'> & { children: React.Re
 
 /**
  * Follows the session and profile of `client`, the app's one Supabase client, inside the
- * app's QueryClient. The platform pieces (`timeZone`, `dropPersistedCache`, `track`) must keep
+ * app's QueryClient. The platform pieces (`timeZone`, `dropPersistedCache`, `track`, `pushToken`) must keep
  * their identity between renders: a new one starts the session over.
  */
 export function AuthProvider({
@@ -25,12 +25,14 @@ export function AuthProvider({
   timeZone,
   dropPersistedCache,
   track,
+  pushToken,
   children,
 }: AuthProviderProps) {
   const queryClient = useQueryClient();
   const auth = useMemo(
-    () => createAuthSession({ client, queryClient, timeZone, dropPersistedCache, track }),
-    [client, queryClient, timeZone, dropPersistedCache, track],
+    () =>
+      createAuthSession({ client, queryClient, timeZone, dropPersistedCache, track, pushToken }),
+    [client, queryClient, timeZone, dropPersistedCache, track, pushToken],
   );
   useEffect(() => auth.start(), [auth]);
   const state = useSyncExternalStore(auth.subscribe, auth.getState);

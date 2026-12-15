@@ -661,6 +661,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
       remove_entry: { Args: { p_media_id: string }; Returns: undefined }
       search_profiles: {
         Args: { q: string }

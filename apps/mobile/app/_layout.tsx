@@ -19,6 +19,7 @@ import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
+import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { track } from '@/lib/analytics';
 import {
@@ -141,6 +142,7 @@ export default function RootLayout() {
             timeZone={deviceTimeZone}
             dropPersistedCache={dropPersistedCache}
             track={track}
+            pushToken={registeredPushToken}
           >
             <AppClientProvider>
               <ThemeProvider>

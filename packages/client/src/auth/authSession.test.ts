@@ -40,6 +40,7 @@ interface Backend {
   refusal?: { code: string; message: string };
   refuseDeletion?: number;
   failReads?: number;
+  failPushTokenDeletes?: boolean;
 }
 
 function serve(backend: Backend): SupabaseRequest[] {
@@ -62,6 +63,12 @@ function serve(backend: Backend): SupabaseRequest[] {
         return { status: backend.refuseDeletion, body: { error: 'internal error' } };
       }
       return { body: { deleted: true } };
+    }
+    if (request.path.startsWith('/rest/v1/push_tokens') && request.method === 'DELETE') {
+      if (backend.failPushTokenDeletes) {
+        return { status: 500, body: { message: 'server down', code: 'XX000' } };
+      }
+      return { status: 204 };
     }
     if (request.path.startsWith('/rest/v1/profiles')) {
       const id = new URLSearchParams(request.path.split('?')[1]).get('id')?.replace('eq.', '');
@@ -98,7 +105,7 @@ afterEach(() => {
   global.fetch = realFetch;
 });
 
-function start(storedUserId?: string) {
+function start(storedUserId?: string, pushToken: string | null = null) {
   client = createClient({
     storage: memoryStorage(
       storedUserId ? { [sessionKey]: JSON.stringify(sessionOf(storedUserId)) } : {},
@@ -118,6 +125,7 @@ function start(storedUserId?: string) {
     timeZone: () => zone,
     track,
     profileRetryDelayMs: 0,
+    pushToken: () => pushToken,
   });
   stop = auth.start();
   return { auth, client, queryClient, dropPersistedCache, track };
@@ -421,6 +429,46 @@ describe('createAuthSession', () => {
     expect(state).toMatchObject({ session: null, profile: null, user: null });
     expect(queryClient.getQueryData(['entries'])).toBeUndefined();
     expect(dropPersistedCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes this device’s push token before signing out', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth } = start('u1', 'ExponentPushToken[phone]');
+    await until(auth, settled);
+
+    await auth.signOut();
+
+    const paths = requests.map((r) => `${r.method} ${decodeURIComponent(r.path)}`);
+    const deletion = paths.findIndex((p) => p.startsWith('DELETE /rest/v1/push_tokens'));
+    expect(paths[deletion]).toContain('token=eq.ExponentPushToken[phone]');
+    expect(paths.findIndex((p) => p.includes('/auth/v1/logout'))).toBeGreaterThan(deletion);
+  });
+
+  it('still signs out when this device’s push token could not be deleted', async () => {
+    const requests = serve({
+      profiles: new Map([['u1', profileOf('u1')]]),
+      failPushTokenDeletes: true,
+    });
+    const { auth } = start('u1', 'ExponentPushToken[phone]');
+    await until(auth, settled);
+
+    await auth.signOut();
+    const state = await until(auth, (s) => s.session === null);
+
+    expect(requests.some((r) => r.path.startsWith('/rest/v1/push_tokens'))).toBe(true);
+    expect(requests.some((r) => r.path.startsWith('/auth/v1/logout'))).toBe(true);
+    expect(state.user).toBeNull();
+  });
+
+  it('sends no push_tokens request when this device registered no token', async () => {
+    const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    await auth.signOut();
+
+    expect(requests.some((r) => r.path.startsWith('/rest/v1/push_tokens'))).toBe(false);
+    expect(requests.some((r) => r.path.startsWith('/auth/v1/logout'))).toBe(true);
   });
 
   it('deletes the account, then signs out and empties the cache without tracking it', async () => {

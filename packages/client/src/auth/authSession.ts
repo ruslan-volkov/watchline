@@ -24,6 +24,7 @@ export interface AuthOptions {
   timeZone: () => string | undefined;
   track: Track;
   profileRetryDelayMs?: number;
+  pushToken?: () => string | null;
 }
 
 export interface AuthSession {
@@ -51,6 +52,7 @@ export function createAuthSession({
   timeZone,
   track,
   profileRetryDelayMs = 1000,
+  pushToken = () => null,
 }: AuthOptions): AuthSession {
   let state: AuthState = {
     session: null,
@@ -186,6 +188,8 @@ export function createAuthSession({
       // Before the call: the app forgets the person for analytics as soon as the session
       // clears, and this event belongs to the account that left.
       track('signed_out');
+      const token = pushToken();
+      if (token) await client.from('push_tokens').delete().eq('token', token);
       await client.auth.signOut();
     },
 
