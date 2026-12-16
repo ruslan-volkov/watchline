@@ -1,6 +1,4 @@
-import type { MediaDetails } from '@watchline/domain';
-
-import { createMockMediaProvider, showStatusOn } from './mock';
+import { createMockMediaProvider, type MockEntry, showStatusOn } from './mock';
 
 const MAREE_HAUTE = 200001;
 
@@ -35,7 +33,7 @@ describe('the mock Catalogue, built at a fixed today', () => {
 });
 
 describe('showStatusOn', () => {
-  const series = (airDates: (string | null)[]): MediaDetails => ({
+  const series = (airDates: (string | null)[]): MockEntry => ({
     tmdbId: 1,
     mediaType: 'tv',
     title: 'Series',

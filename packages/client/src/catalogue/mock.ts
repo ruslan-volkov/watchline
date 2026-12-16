@@ -35,7 +35,7 @@ function makeSeason(
   return { seasonNumber, name: `Saison ${seasonNumber}`, episodes };
 }
 
-type MockEntry = MediaDetails;
+export type MockEntry = Omit<MediaDetails, 'seasons'> & { seasons?: SeasonInfo[] };
 
 const mockEntries = (today: string): MockEntry[] =>
   FIXTURES.map((f) => ({
@@ -71,7 +71,7 @@ async function delay<T>(value: T, ms = 250): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
-export function showStatusOn(details: MediaDetails | null, today: string): ShowStatus {
+export function showStatusOn(details: MockEntry | null, today: string): ShowStatus {
   const dated = (details?.seasons ?? [])
     .flatMap((s) => s.episodes)
     .filter((e): e is EpisodeInfo & { airDate: string } => !!e.airDate);

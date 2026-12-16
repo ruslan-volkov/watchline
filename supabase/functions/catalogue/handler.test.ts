@@ -139,8 +139,8 @@ describe('Media details', () => {
       nextEpisodeToAir: { seasonNumber: 2, episodeNumber: 2, title: 'Fog', airDate: '2026-12-02' },
     });
     expect(series.seasons).toEqual([
-      { seasonNumber: 1, name: 'Season 1', episodes: [] },
-      { seasonNumber: 2, name: 'Season 2', episodes: [] },
+      { seasonNumber: 1, name: 'Season 1' },
+      { seasonNumber: 2, name: 'Season 2' },
     ]);
   });
 

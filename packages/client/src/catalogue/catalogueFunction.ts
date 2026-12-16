@@ -4,7 +4,7 @@ import type {
   MediaDetails,
   MediaSummary,
   MediaType,
-  SeasonInfo,
+  SeasonSummary,
 } from '@watchline/domain';
 
 import type { MediaProvider } from './mediaProvider';
@@ -70,20 +70,11 @@ function episodeFrom(value: unknown): EpisodeInfo {
 const episodeOrNull = (value: unknown) =>
   value === null || value === undefined ? null : episodeFrom(value);
 
-function seasonFrom(value: unknown): SeasonInfo {
-  if (
-    !isObject(value) ||
-    !isCount(value.seasonNumber) ||
-    !isText(value.name) ||
-    !Array.isArray(value.episodes)
-  ) {
+function seasonFrom(value: unknown): SeasonSummary {
+  if (!isObject(value) || !isCount(value.seasonNumber) || !isText(value.name)) {
     return notMedia('a Season', value);
   }
-  return {
-    seasonNumber: value.seasonNumber,
-    name: value.name,
-    episodes: value.episodes.map(episodeFrom),
-  };
+  return { seasonNumber: value.seasonNumber, name: value.name };
 }
 
 function detailsFrom(value: unknown): MediaDetails {

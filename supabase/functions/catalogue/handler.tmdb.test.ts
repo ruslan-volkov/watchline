@@ -66,7 +66,7 @@ describe('a cold Media details request to TMDB', () => {
       nextEpisodeToAir: null,
     });
     expect(series.seasons).toEqual(
-      [1, 2, 3, 4, 5].map((n) => ({ seasonNumber: n, name: `Saison ${n}`, episodes: [] })),
+      [1, 2, 3, 4, 5].map((n) => ({ seasonNumber: n, name: `Saison ${n}` })),
     );
   });
 });
@@ -92,7 +92,7 @@ describe('the missing-translation fallback on a details request to TMDB', () => 
     expect(await res.json()).toMatchObject({
       title: 'La casa de papel',
       overview: 'Un casse.',
-      seasons: [{ seasonNumber: 1, name: 'Season 1', episodes: [] }],
+      seasons: [{ seasonNumber: 1, name: 'Season 1' }],
     });
   });
 

@@ -32,7 +32,7 @@ export interface EpisodeResult {
 
 export interface MediaDetailsResult extends MediaResult {
   status: string | null;
-  seasons?: { seasonNumber: number; name: string; episodes: EpisodeResult[] }[];
+  seasons?: { seasonNumber: number; name: string }[];
   seasonCount?: number;
   lastAirDate?: string | null;
   lastEpisodeToAir?: EpisodeResult | null;
@@ -107,7 +107,6 @@ function details(
     .map((s) => ({
       seasonNumber: s.seasonNumber,
       name: inLanguage(language, s.name, TMDB_GENERIC_NAME.season[language](s.seasonNumber)),
-      episodes: [],
     }));
   const last = episode(media.lastEpisode, language);
   return {

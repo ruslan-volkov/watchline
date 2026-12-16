@@ -20,14 +20,17 @@ export interface EpisodeInfo {
   airDate: string | null;
 }
 
-export interface SeasonInfo {
+export interface SeasonSummary {
   seasonNumber: number;
   name: string;
+}
+
+export interface SeasonInfo extends SeasonSummary {
   episodes: EpisodeInfo[];
 }
 
 export interface MediaDetails extends MediaSummary {
-  seasons?: SeasonInfo[];
+  seasons?: SeasonSummary[];
   genres?: string[];
   runtimeMinutes?: number | null;
   seasonCount?: number | null;

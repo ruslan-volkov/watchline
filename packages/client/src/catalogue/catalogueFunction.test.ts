@@ -33,16 +33,7 @@ const highTide = {
   overview: 'Une brigade côtière face à une série de disparitions.',
   status: 'Returning Series',
   seasonCount: 1,
-  seasons: [
-    {
-      seasonNumber: 1,
-      name: 'Saison 1',
-      episodes: [
-        { seasonNumber: 1, episodeNumber: 1, title: 'Le rivage', airDate: '2026-11-25' },
-        { seasonNumber: 1, episodeNumber: 2, title: 'Contre-courant', airDate: '2026-12-02' },
-      ],
-    },
-  ],
+  seasons: [{ seasonNumber: 1, name: 'Saison 1' }],
   lastAirDate: '2026-11-25',
   lastEpisodeToAir: {
     seasonNumber: 1,
@@ -87,7 +78,7 @@ describe('the Catalogue through the catalogue Edge Function', () => {
     expect(requests.map((r) => r.path)).toEqual(['/functions/v1/catalogue/trending?language=fr']);
   });
 
-  it('reads a Media’s details, Seasons and Episodes included', async () => {
+  it('reads a Series’ details, its Seasons named and without Episodes', async () => {
     const requests = answerWith(() => ({ body: highTide }));
 
     expect(await inFrench.getDetails(200001, 'tv')).toEqual(highTide);
