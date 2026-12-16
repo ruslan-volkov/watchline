@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(7);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local');
@@ -24,6 +24,14 @@ select throws_ok(
   $$ update public.profiles set username = repeat('a', 25)
       where id = '00000000-0000-0000-0000-00000000000a' $$,
   '23514', null, 'a Username of 25 characters is refused');
+select throws_ok(
+  $$ update public.profiles set username = '🎬'
+      where id = '00000000-0000-0000-0000-00000000000a' $$,
+  '23514', null, 'a Username of one emoji is refused');
+select lives_ok(
+  $$ update public.profiles set username = '🎬🍿'
+      where id = '00000000-0000-0000-0000-00000000000a' $$,
+  'a Username of two emoji is stored');
 select lives_ok(
   $$ update public.profiles set username = null
       where id = '00000000-0000-0000-0000-00000000000a' $$,

@@ -55,6 +55,14 @@ describe('isLongEnoughUsername', () => {
   it('refuses a single character', () => {
     expect(isLongEnoughUsername('a')).toBe(false);
   });
+
+  it('refuses a single emoji, which the database counts as one character', () => {
+    expect(isLongEnoughUsername('🎬')).toBe(false);
+  });
+
+  it('accepts two emoji', () => {
+    expect(isLongEnoughUsername('🎬🍿')).toBe(true);
+  });
 });
 
 describe('MAX_USERNAME_LENGTH', () => {

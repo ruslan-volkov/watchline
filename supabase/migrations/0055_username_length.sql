@@ -4,10 +4,11 @@
 -- be stored and then shown on every screen that names its User (#304).
 --
 -- The check holds the same bounds as @watchline/domain: MIN_USERNAME_LENGTH (2) and
--- MAX_USERNAME_LENGTH (24). Change both together. char_length counts characters; the
--- apps count UTF-16 code units, so a Username of emoji can pass the apps' minimum and
--- still be refused here, never the other way round for the maximum. NULL stays allowed:
--- a User has no Username until onboarding.
+-- MAX_USERNAME_LENGTH (24). Change both together. char_length counts code points, as
+-- isLongEnoughUsername does; a field's maxLength counts UTF-16 code units, and a string
+-- never has more code points than code units, so a Username the apps let through is never
+-- too long here.
+-- NULL stays allowed: a User has no Username until onboarding.
 --
 -- No backfill. A stored Username can only be too short or too long if someone bypassed
 -- the apps, and shortening or renaming it for them would pick a Username they did not
