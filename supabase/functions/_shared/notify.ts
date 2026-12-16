@@ -76,6 +76,15 @@ export function createNotify({ store, push }: { store: PushStore; push: PushServ
       try {
         tickets = await push.send(batch);
       } catch (error) {
+        if (isAbortSignalTimeout(error)) {
+          const skipped = messages.length - (i + batch.length);
+          const batchesSkipped = Math.ceil(skipped / MAX_BATCH);
+          console.error(
+            `notify(${kind}): Expo timed out, so ${skipped} messages in ${batchesSkipped} batches were not sent`,
+          );
+          result.failed += batch.length + skipped;
+          break;
+        }
         console.error(`notify(${kind}): a batch of ${batch.length} failed`, error);
         result.failed += batch.length;
         continue;
@@ -98,4 +107,8 @@ export function createNotify({ store, push }: { store: PushStore; push: PushServ
     }
     return result;
   };
+}
+
+function isAbortSignalTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === 'TimeoutError';
 }
