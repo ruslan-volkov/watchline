@@ -67,10 +67,6 @@ function toDetails(e: MockEntry): MediaDetails {
   return details;
 }
 
-function toSummary(e: MockEntry): MediaSummary {
-  return toDetails(e);
-}
-
 async function delay<T>(value: T, ms = 250): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
@@ -100,9 +96,9 @@ export function createMockMediaProvider({
   return {
     async search(query: string): Promise<MediaSummary[]> {
       const q = query.trim().toLowerCase();
-      if (!q) return delay(all.map(toSummary));
+      if (!q) return delay(all.map(toDetails));
       const matches = all.filter((e) => e.title.toLowerCase().includes(q));
-      return delay(matches.map(toSummary));
+      return delay(matches.map(toDetails));
     },
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
@@ -115,7 +111,7 @@ export function createMockMediaProvider({
     },
 
     async trending(): Promise<MediaSummary[]> {
-      return delay(all.map(toSummary));
+      return delay(all.map(toDetails));
     },
 
     // The mock has no TVDB ids; the TMDB id stands in so a fake Sonarr can be tried.
