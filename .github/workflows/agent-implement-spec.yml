@@ -329,7 +329,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.spec.outputs.skip == 'false'
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Install Claude Code
         if: steps.spec.outputs.skip == 'false'
@@ -474,7 +474,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code

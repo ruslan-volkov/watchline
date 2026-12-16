@@ -90,7 +90,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.batch.outputs.numbers != '[]'
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Install Claude Code
         if: steps.batch.outputs.numbers != '[]'

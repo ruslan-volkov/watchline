@@ -53,7 +53,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: &install npm ci --legacy-peer-deps
+        run: &install npm ci
 
       - name: Link staging
         run: supabase link --project-ref "$PROJECT_REF"
