@@ -3,7 +3,6 @@ import type {
   MediaDetails,
   MediaSummary,
   MediaType,
-  SeasonInfo,
   ShowStatus,
 } from '@watchline/domain';
 import type { MediaProvider } from './mediaProvider';
@@ -48,8 +47,6 @@ function toSummary(item: TmdbSearchItem, forced?: MediaType): MediaSummary | nul
 
 interface TmdbSeasonSummary {
   season_number: number;
-  name: string;
-  episode_count: number;
 }
 
 interface TmdbEpisode {
@@ -148,31 +145,12 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
       const summary = toSummary(show, 'tv');
       if (!summary) return null;
 
-      const seasonSummaries = (show.seasons ?? []).filter((s) => s.season_number >= 1);
-      const seasons: SeasonInfo[] = await Promise.all(
-        seasonSummaries.map(async (s) => {
-          try {
-            const data = await tmdb<{ episodes: TmdbEpisode[] }>(
-              `/tv/${tmdbId}/season/${s.season_number}`,
-            );
-            const episodes: EpisodeInfo[] = data.episodes.map((e) => ({
-              seasonNumber: e.season_number,
-              episodeNumber: e.episode_number,
-              title: e.name || `Épisode ${e.episode_number}`,
-              airDate: e.air_date || null,
-            }));
-            return { seasonNumber: s.season_number, name: s.name, episodes };
-          } catch {
-            return { seasonNumber: s.season_number, name: s.name, episodes: [] };
-          }
-        }),
-      );
+      const numberedSeasons = (show.seasons ?? []).filter((s) => s.season_number >= 1);
 
       return {
         ...summary,
-        seasons: seasons.filter((s) => s.episodes.length > 0),
         genres: (show.genres ?? []).map((g) => g.name),
-        seasonCount: show.number_of_seasons ?? seasons.length,
+        seasonCount: show.number_of_seasons ?? numberedSeasons.length,
         status: show.status ?? null,
         lastAirDate: show.last_air_date || null,
         nextEpisodeToAir: toEpisode(show.next_episode_to_air),

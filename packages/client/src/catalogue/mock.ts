@@ -35,7 +35,7 @@ function makeSeason(
   return { seasonNumber, name: `Saison ${seasonNumber}`, episodes };
 }
 
-export type MockEntry = Omit<MediaDetails, 'seasons'> & { seasons?: SeasonInfo[] };
+export type MockEntry = MediaDetails & { seasons?: SeasonInfo[] };
 
 const mockEntries = (today: string): MockEntry[] =>
   FIXTURES.map((f) => ({
@@ -62,9 +62,13 @@ const mockEntries = (today: string): MockEntry[] =>
       : {}),
   }));
 
+function toDetails(e: MockEntry): MediaDetails {
+  const { seasons, ...details } = e;
+  return details;
+}
+
 function toSummary(e: MockEntry): MediaSummary {
-  const { seasons, ...summary } = e;
-  return summary;
+  return toDetails(e);
 }
 
 async function delay<T>(value: T, ms = 250): Promise<T> {
@@ -102,7 +106,8 @@ export function createMockMediaProvider({
     },
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
-      return delay(findDetails(tmdbId, mediaType));
+      const entry = findDetails(tmdbId, mediaType);
+      return delay(entry && toDetails(entry));
     },
 
     async getShowStatus(tmdbId: number) {

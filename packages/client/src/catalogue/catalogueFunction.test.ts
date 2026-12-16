@@ -78,10 +78,11 @@ describe('the Catalogue through the catalogue Edge Function', () => {
     expect(requests.map((r) => r.path)).toEqual(['/functions/v1/catalogue/trending?language=fr']);
   });
 
-  it('reads a Series’ details, its Seasons named and without Episodes', async () => {
+  it('reads a Series’ details, leaving out the Seasons the Catalogue copy holds', async () => {
     const requests = answerWith(() => ({ body: highTide }));
 
-    expect(await inFrench.getDetails(200001, 'tv')).toEqual(highTide);
+    const { seasons, ...details } = highTide;
+    expect(await inFrench.getDetails(200001, 'tv')).toEqual(details);
     expect(requests.map((r) => r.path)).toEqual([
       '/functions/v1/catalogue/media/tv/200001?language=fr',
     ]);
