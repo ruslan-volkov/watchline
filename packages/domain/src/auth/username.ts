@@ -16,3 +16,9 @@ export function isUsernameTaken(error: unknown): boolean {
 export function storedUsername(typed: string): string {
   return typed.trim();
 }
+
+const MIN_USERNAME_LENGTH = 2;
+
+export function isLongEnoughUsername(username: string): boolean {
+  return username.length >= MIN_USERNAME_LENGTH;
+}

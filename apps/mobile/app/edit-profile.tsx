@@ -20,6 +20,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
 import { useUsernameField } from '@/features/profile/useUsernameField';
 import { useAuth, useClient } from '@watchline/client';
+import { isLongEnoughUsername } from '@watchline/domain';
 
 export default function EditProfile() {
   const { colors } = useTheme();
@@ -53,7 +54,7 @@ export default function EditProfile() {
   };
 
   const dirty = username !== (profile?.username ?? '');
-  const valid = username.length >= 2;
+  const valid = isLongEnoughUsername(username);
 
   const save = async () => {
     if (!valid || !dirty) {
