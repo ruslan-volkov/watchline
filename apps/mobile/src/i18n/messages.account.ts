@@ -1,3 +1,7 @@
+import type { Language } from '@watchline/i18n';
+
+const LANGUAGE_NAMES: Record<Language, string> = { fr: 'Français', en: 'English' };
+
 export type AccountMessages = {
   common: {
     brand: string;
@@ -18,6 +22,7 @@ export type AccountMessages = {
     trackFailed: string;
     addedButNotMarked: { title: string; body: string };
     qualityProfile: { title: string; body: string; default: string };
+    languageNotSaved: { title: string; body: string };
   };
   toast: {
     undo: string;
@@ -109,6 +114,8 @@ export type AccountMessages = {
       density: string;
       comfortable: string;
       compact: string;
+      language: string;
+      languages: Record<Language, string>;
     };
     notifications: {
       section: string;
@@ -184,6 +191,10 @@ export const accountFr: AccountMessages = {
       title: 'Profil de qualité',
       body: 'Pour ce téléchargement uniquement.',
       default: '{{name}} (défaut)',
+    },
+    languageNotSaved: {
+      title: 'Langue non modifiée',
+      body: 'Ta langue n’a pas pu être enregistrée. L’app reste en français. Réessaie.',
     },
   },
   toast: {
@@ -278,6 +289,8 @@ export const accountFr: AccountMessages = {
       density: 'Densité',
       comfortable: 'Confort',
       compact: 'Dense',
+      language: 'Langue',
+      languages: LANGUAGE_NAMES,
     },
     notifications: {
       section: 'Notifications',
@@ -360,6 +373,10 @@ export const accountEn: AccountMessages = {
       title: 'Quality profile',
       body: 'For this download only.',
       default: '{{name}} (default)',
+    },
+    languageNotSaved: {
+      title: 'Language not changed',
+      body: 'Your language couldn’t be saved. The app stays in English. Try again.',
     },
   },
   toast: {
@@ -454,6 +471,8 @@ export const accountEn: AccountMessages = {
       density: 'Density',
       comfortable: 'Comfortable',
       compact: 'Compact',
+      language: 'Language',
+      languages: LANGUAGE_NAMES,
     },
     notifications: {
       section: 'Notifications',

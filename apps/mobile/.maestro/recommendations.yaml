@@ -1,7 +1,7 @@
 appId: com.rvolkov.watchline.dev
 name: Receive a recommendation and add it, send one, then nudge about it
-# The friend recommends « Bureau 14 » (fixture Series 200002, scripts/recommend-from-friend.js)
-# with a message; the app user sends back « Comète » (fixture Movie 100002).
+# The friend recommends "Office 14" (fixture Series 200002, scripts/recommend-from-friend.js)
+# with a message; the app user sends back "Comet" (fixture Movie 100002).
 ---
 - runScript: scripts/seed-friend.js
 - runFlow:
@@ -30,7 +30,10 @@ name: Receive a recommendation and add it, send one, then nudge about it
     id: friends-friend-${output.friendId}-watching
 
 - runScript: scripts/recommend-from-friend.js
-- launchApp
+- launchApp:
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
 - tapOn:
     id: tabs-profile
 - tapOn:
@@ -54,12 +57,15 @@ name: Receive a recommendation and add it, send one, then nudge about it
 - assertNotVisible:
     id: recommendations-received-tv-200002-add
 
-- launchApp
+- launchApp:
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
 - tapOn:
     id: home-search
 - tapOn:
     id: search-input
-- inputText: Comète
+- inputText: Comet
 - tapOn:
     id: search-result-movie-100002-untracked
 - tapOn:
@@ -74,7 +80,10 @@ name: Receive a recommendation and add it, send one, then nudge about it
 - assertVisible:
     id: toast-message-recommendation-sent
 
-- launchApp
+- launchApp:
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
 - tapOn:
     id: tabs-profile
 - tapOn:

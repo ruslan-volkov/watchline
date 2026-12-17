@@ -1,7 +1,7 @@
 appId: com.rvolkov.watchline.dev
 name: Sign up, pick a username, add a title to the watchlist
 # TMDB is absent from that build, so search answers from packages/client/src/catalogue/mock.ts.
-# « Comète » is the fixture Movie 100002.
+# "Comet" is the fixture Movie 100002.
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -10,7 +10,7 @@ name: Sign up, pick a username, add a title to the watchlist
 
 - tapOn:
     id: search-input
-- inputText: Comète
+- inputText: Comet
 # A result row is one accessibility element, so the "+" cannot be targeted on its own:
 # tap where it sits, at the row's right edge.
 - tapOn:
@@ -32,3 +32,34 @@ name: Sign up, pick a username, add a title to the watchlist
 - assertVisible:
     id: watchlist-planned-movie-100002
 - takeScreenshot: watchlist-with-title
+
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: profile-language-fr-idle
+    direction: DOWN
+- assertVisible:
+    id: profile-language-label-en
+- tapOn:
+    id: profile-language-fr-idle
+- extendedWaitUntil:
+    visible:
+      id: profile-language-fr-selected
+    timeout: 10000
+- assertVisible:
+    id: profile-language-label-fr
+- takeScreenshot: profile-in-french
+
+- launchApp:
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: profile-language-fr-selected
+    direction: DOWN
+- assertVisible:
+    id: profile-language-label-fr

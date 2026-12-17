@@ -18,7 +18,6 @@ import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
-import type { Language } from '@watchline/i18n';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { registeredPushToken } from '@/features/notifications/registerPush';
@@ -26,6 +25,7 @@ import { useNotificationRouting } from '@/features/notifications/useNotification
 import { alertChangeFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { i18n } from '@/lib/i18n';
+import { usePhoneLanguage } from '@/lib/phoneLanguage';
 import {
   AuthProvider,
   createClient,
@@ -66,19 +66,18 @@ const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const dropPersistedCache = () => keptQueryCache.drop();
 
-const PHONE_LANGUAGE: Language = 'fr';
-
 function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { user, profile } = useAuth();
-  useKeptQueryCacheFollowsLanguage(profile ? PHONE_LANGUAGE : null);
+  const language = usePhoneLanguage();
+  useKeptQueryCacheFollowsLanguage(profile ? language : null);
   return (
     <ClientProvider
       client={client}
       supabaseUrl={supabaseConfig.url}
-      catalogue={catalogueIn(PHONE_LANGUAGE)}
+      catalogue={catalogueIn(language)}
       track={track}
       session={user}
-      language={PHONE_LANGUAGE}
+      language={language}
     >
       {children}
     </ClientProvider>

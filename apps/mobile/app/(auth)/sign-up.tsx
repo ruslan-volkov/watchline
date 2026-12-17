@@ -7,18 +7,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
-import { signUp, useClient } from '@watchline/client';
+import { signUp, useClient, useLanguage } from '@watchline/client';
 import { isLongEnoughPassword } from '@watchline/domain';
 import { confirmationUrl } from '@/features/auth/confirmationUrl';
 import { signUpErrorMessage } from '@/features/auth/authError';
 import { track } from '@/lib/analytics';
-import { deviceLanguage } from '@/lib/deviceLanguage';
 
 export default function SignUp() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const client = useClient();
+  const language = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,7 +30,7 @@ export default function SignUp() {
     setError(null);
     try {
       const { needsConfirmation } = await signUp(client, email, password, {
-        language: deviceLanguage(),
+        language,
         confirmationUrl: confirmationUrl(),
       });
       track('signed_up', { method: 'email' });

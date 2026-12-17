@@ -26,9 +26,24 @@ stack locale, l'installe sur le simulateur, puis lance les flows de ce dossier.
 L'app est construite avec `APP_VARIANT=development` (id `com.rvolkov.watchline.dev`) pour ne
 pas écraser une vraie installation de « Watchline ».
 
+## En anglais
+
+La suite tourne en anglais. Chaque `launchApp` lance l'app avec les arguments
+`AppleLanguages: (en)` et `AppleLocale: en_US`, qui ne valent que pour l'app et ce lancement :
+l'écran d'inscription parle anglais, et le compte créé démarre en anglais. Un nouveau
+`launchApp` les répète. Les recherches tapent donc le titre anglais des fixtures (`Comet`,
+`The Watchers`, `Office 14`). Seul `onboarding-add-title.yaml` passe en français, à la fin.
+
+Si `expo-localization` ignorait ces arguments, le repli serait d'écrire le même réglage pour
+l'app sur le simulateur (`xcrun simctl spawn booted defaults write com.rvolkov.watchline.dev
+AppleLanguages -array en`), à refaire après chaque `clearState`, qui efface les préférences de
+l'app.
+
 ## Les flows
 
-- `onboarding-add-title.yaml` : inscription, pseudo, ajout d'un titre, présence dans la watchlist.
+- `onboarding-add-title.yaml` : inscription, pseudo, ajout d'un titre, présence dans la watchlist,
+  puis passage en français sur le Profil : l'app change de **Language** tout de suite, et la
+  garde au relancement malgré l'appareil en anglais.
 - `friends.yaml` : demande d'ami, activité visible, puis « Activité masquée ». L'amie est un
   second utilisateur créé et piloté par l'API (`scripts/*.js`, qui reçoivent `API_URL` et
   `ANON_KEY` via `maestro test -e`) : pas besoin d'un second simulateur.
@@ -73,7 +88,8 @@ Un flow ne lit jamais le texte de l'app : il survit à un changement de formulat
      (`friends-send-${output.friendId}`).
    - Un état visible est un code à la fin du `testID` : `nas-radarr-status-connected`,
      `media-status-completed-selected`, `search-result-movie-100002-plan-to-watch`,
-     `media-progress-next-s1e2-1-8`, `media-download-downloaded`. Le code d'un **Status**
+     `media-progress-next-s1e2-1-8`, `media-download-downloaded`, et la **Language** que lit le
+     Profil, `profile-language-label-fr`. Le code d'un **Status**
      est celui du schéma en kebab-case. Les codes sont écrits par
      `apps/mobile/src/lib/testIds.ts`. Attendre un état, c'est attendre son `testID`.
 2. **Une donnée de fixture**, seulement à l'intérieur d'un élément trouvé par `testID` :

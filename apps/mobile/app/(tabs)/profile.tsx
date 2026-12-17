@@ -16,12 +16,15 @@ import {
   SERVICES,
   useAuth,
   useFriends,
+  useLanguage,
   useRecommendations,
   useWatchEntries,
 } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
+import { chooseLanguage } from '@/features/profile/chooseLanguage';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
+import { LANGUAGES, type Language } from '@watchline/i18n';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
 import { track } from '@/lib/analytics';
@@ -33,10 +36,12 @@ function Segmented<T extends string>({
   options,
   value,
   onChange,
+  testID,
 }: {
   options: { key: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  testID?: string;
 }) {
   const { colors } = useTheme();
   return (
@@ -47,6 +52,7 @@ function Segmented<T extends string>({
           <Text
             key={o.key}
             onPress={() => onChange(o.key)}
+            testID={testID && `${testID}-${o.key}-${active ? 'selected' : 'idle'}`}
             style={[
               styles.segmentItem,
               active && { backgroundColor: colors.surface },
@@ -74,10 +80,11 @@ function Row({ children }: { children: React.ReactNode }) {
 }
 
 export default function Profile() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, preference, setPreference } = useTheme();
   const { profile, session, updateProfile, signOut } = useAuth();
   const { density, setDensity } = useDensity();
+  const language = useLanguage();
   const { enabled: analyticsEnabled, setEnabled: setAnalyticsEnabled } = useAnalyticsConsent();
   const router = useRouter();
   const { acceptedFriends, incoming } = useFriends();
@@ -100,6 +107,10 @@ export default function Profile() {
     { key: 'light', label: t('profile.display.light') },
     { key: 'dark', label: t('profile.display.dark') },
   ];
+  const languageOptions: { key: Language; label: string }[] = LANGUAGES.map((language) => ({
+    key: language,
+    label: t(`profile.display.languages.${language}`),
+  }));
   const densityOptions: { key: Density; label: string }[] = [
     { key: 'comfortable', label: t('profile.display.comfortable') },
     { key: 'compact', label: t('profile.display.compact') },
@@ -240,6 +251,20 @@ export default function Profile() {
             options={densityOptions}
             value={density}
             onChange={(v) => changeSetting('density', v, setDensity)}
+          />
+        </Row>
+        <Row>
+          <Text
+            style={[styles.label, { color: colors.textPrimary }]}
+            testID={`profile-language-label-${i18n.language}`}
+          >
+            {t('profile.display.language')}
+          </Text>
+          <Segmented
+            options={languageOptions}
+            value={language}
+            onChange={(v) => void chooseLanguage(v, { updateProfile, track })}
+            testID="profile-language"
           />
         </Row>
 

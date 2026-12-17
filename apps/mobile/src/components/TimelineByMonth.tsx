@@ -13,6 +13,7 @@ import { runOnJS } from 'react-native-reanimated';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useRerenderOnLanguageChange } from '@/lib/phoneLanguage';
 import {
   type ByMonthItem,
   byMonthScrollTarget,
@@ -49,6 +50,7 @@ export function TimelineByMonth({
   autoJump = true,
 }: Props) {
   const { colors } = useTheme();
+  useRerenderOnLanguageChange();
   const [columns, setColumns] = useState(3);
 
   const rootY = useRef<number | null>(null);

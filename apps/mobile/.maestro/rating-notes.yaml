@@ -1,6 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: Rate a title with a note, see it on the title, and check a Friend can't read it
-# « Comète » is the fixture Movie 100002.
+# "Comet" is the fixture Movie 100002.
 env:
   NOTE: Note privee maestro
 ---
@@ -12,7 +12,7 @@ env:
 
 - tapOn:
     id: search-input
-- inputText: Comète
+- inputText: Comet
 # A result row is one accessibility element, so the "+" cannot be targeted on its own:
 # tap where it sits, at the row's right edge (as in onboarding-add-title.yaml).
 - tapOn:

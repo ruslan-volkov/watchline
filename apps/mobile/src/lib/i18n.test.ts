@@ -15,6 +15,8 @@ import {
 } from '@watchline/domain';
 import { en, fr } from '@watchline/i18n';
 
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'de-DE' }] }));
+
 import {
   airDateText,
   byMonthSubtitleText,
@@ -37,6 +39,11 @@ import {
 } from '@/lib/i18n';
 
 describe('the phone’s i18n instance', () => {
+  it('starts in the device’s language, English on a device in another one', () => {
+    expect(i18n.language).toBe('en');
+    expect(i18n.t('signIn.submit', { ns: 'mobile' })).toBe('Sign in');
+  });
+
   afterEach(() => i18n.changeLanguage('fr'));
 
   it.each([
@@ -51,9 +58,16 @@ describe('the phone’s i18n instance', () => {
     ]);
   });
 
-  it('speaks French until a Language is chosen', () => {
-    expect(i18n.language).toBe('fr');
-    expect(i18n.t('signIn.submit', { ns: 'mobile' })).toBe('Se connecter');
+  it('switches live: what was French reads in English after the change, and back', async () => {
+    const read = () => [statusLabel('watching'), i18n.t('signIn.submit', { ns: 'mobile' })];
+    await i18n.changeLanguage('fr');
+    expect(read()).toEqual(['En cours', 'Se connecter']);
+
+    await i18n.changeLanguage('en');
+    expect(read()).toEqual(['Watching', 'Sign in']);
+
+    await i18n.changeLanguage('fr');
+    expect(read()).toEqual(['En cours', 'Se connecter']);
   });
 });
 

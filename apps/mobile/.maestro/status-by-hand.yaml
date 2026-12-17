@@ -1,6 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: Set a Status by hand, and undo a Cascade
-# « Bureau 14 » (fixture 200002) is Ended, its 6 Episodes have all Aired. « Les Veilleurs »
+# "Office 14" (fixture 200002) is Ended, its 6 Episodes have all Aired. "The Watchers"
 # (200005) is Running with an undated Season 2, so it can't be Completed yet.
 ---
 - runFlow:
@@ -10,7 +10,7 @@ name: Set a Status by hand, and undo a Cascade
 
 - tapOn:
     id: search-input
-- inputText: Bureau 14
+- inputText: Office 14
 - tapOn:
     id: search-result-tv-200002-untracked
 - extendedWaitUntil:
@@ -43,7 +43,7 @@ name: Set a Status by hand, and undo a Cascade
 - tapOn:
     id: search-input
 - eraseText
-- inputText: Les Veilleurs
+- inputText: The Watchers
 - tapOn:
     id: search-result-tv-200005-untracked
 - extendedWaitUntil:

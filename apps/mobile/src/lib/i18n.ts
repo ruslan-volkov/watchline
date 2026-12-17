@@ -26,6 +26,7 @@ import {
   sharedResources,
 } from '@watchline/i18n';
 
+import { deviceLanguage } from '@/lib/deviceLanguage';
 import { MOBILE_NAMESPACE, type MobileMessages, mobileResources } from '@/i18n/messages';
 
 declare module 'i18next' {
@@ -42,7 +43,7 @@ const resourcesIn = (language: Language) => ({
 
 export const i18n = i18next.createInstance();
 void i18n.init({
-  lng: 'fr',
+  lng: deviceLanguage(),
   resources: { fr: resourcesIn('fr'), en: resourcesIn('en') },
   ns: [MOBILE_NAMESPACE, SHARED_NAMESPACE],
   defaultNS: MOBILE_NAMESPACE,

@@ -1,6 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: A Series' detail screen reads its Episodes and Progress from the copy
-# « Les Veilleurs » (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
+# "The Watchers" (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -9,7 +9,7 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 
 - tapOn:
     id: search-input
-- inputText: Les Veilleurs
+- inputText: The Watchers
 - tapOn:
     id: search-result-tv-200005-untracked
 - extendedWaitUntil:
