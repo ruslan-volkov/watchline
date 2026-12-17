@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '@watchline/client';
@@ -6,6 +7,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 
 export function DeleteAccountButton() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { deleteAccount } = useAuth();
   const { forget } = useNasConfig();
@@ -17,21 +19,17 @@ export function DeleteAccountButton() {
       await deleteAccount();
     } catch {
       setDeleting(false);
-      Alert.alert('Compte non supprimé', 'La suppression a échoué. Réessaie.');
+      Alert.alert(t('deleteAccount.failedTitle'), t('deleteAccount.failedBody'));
       return;
     }
     await forget().catch(() => {});
   };
 
   const confirm = () =>
-    Alert.alert(
-      'Supprimer ton compte ?',
-      'Ton profil, ta liste, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: () => void erase() },
-      ],
-    );
+    Alert.alert(t('deleteAccount.confirmTitle'), t('deleteAccount.confirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('deleteAccount.delete'), style: 'destructive', onPress: () => void erase() },
+    ]);
 
   return (
     <Pressable
@@ -45,7 +43,7 @@ export function DeleteAccountButton() {
       {deleting ? (
         <ActivityIndicator color={colors.danger} />
       ) : (
-        <Text style={[styles.label, { color: colors.danger }]}>Supprimer mon compte</Text>
+        <Text style={[styles.label, { color: colors.danger }]}>{t('deleteAccount.button')}</Text>
       )}
     </Pressable>
   );

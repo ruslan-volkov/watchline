@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function Toast({ toast, onDismiss, duration = 4000 }: Props) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -52,7 +54,7 @@ export function Toast({ toast, onDismiss, duration = 4000 }: Props) {
             testID="toast-undo"
             accessibilityRole="button"
           >
-            <Text style={[styles.undo, { color: colors.accentInk }]}>Annuler</Text>
+            <Text style={[styles.undo, { color: colors.accentInk }]}>{t('toast.undo')}</Text>
           </Pressable>
         ) : null}
       </Animated.View>

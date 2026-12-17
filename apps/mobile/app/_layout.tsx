@@ -6,8 +6,9 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfettiProvider } from '@/components/Confetti';
@@ -21,7 +22,9 @@ import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
+import { alertChangeFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { i18n } from '@/lib/i18n';
 import {
   AuthProvider,
   createClient,
@@ -53,7 +56,7 @@ const queryClient = new QueryClient({
     onError: (error, _variables, _context, mutation) => {
       if (!raisesGlobalAlert(error, mutation.meta)) return;
       console.warn('[mutation]', error);
-      Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
+      alertChangeFailed();
     },
   }),
 });
@@ -135,35 +138,37 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
-          <AuthProvider
-            client={client}
-            timeZone={deviceTimeZone}
-            dropPersistedCache={dropPersistedCache}
-            track={track}
-            pushToken={registeredPushToken}
-          >
-            <AppClientProvider>
-              <ThemeProvider>
-                <DensityProvider>
-                  <AnalyticsProvider>
-                    <PushRegistrationProvider>
-                      <NasConfigProvider>
-                        <ConfettiProvider>
-                          <SprayProvider>
-                            <RootNavigator />
-                          </SprayProvider>
-                        </ConfettiProvider>
-                      </NasConfigProvider>
-                    </PushRegistrationProvider>
-                  </AnalyticsProvider>
-                </DensityProvider>
-              </ThemeProvider>
-            </AppClientProvider>
-          </AuthProvider>
-        </PersistQueryClientProvider>
-      </SafeAreaProvider>
+      <I18nextProvider i18n={i18n}>
+        <SafeAreaProvider>
+          <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
+            <AuthProvider
+              client={client}
+              timeZone={deviceTimeZone}
+              dropPersistedCache={dropPersistedCache}
+              track={track}
+              pushToken={registeredPushToken}
+            >
+              <AppClientProvider>
+                <ThemeProvider>
+                  <DensityProvider>
+                    <AnalyticsProvider>
+                      <PushRegistrationProvider>
+                        <NasConfigProvider>
+                          <ConfettiProvider>
+                            <SprayProvider>
+                              <RootNavigator />
+                            </SprayProvider>
+                          </ConfettiProvider>
+                        </NasConfigProvider>
+                      </PushRegistrationProvider>
+                    </AnalyticsProvider>
+                  </DensityProvider>
+                </ThemeProvider>
+              </AppClientProvider>
+            </AuthProvider>
+          </PersistQueryClientProvider>
+        </SafeAreaProvider>
+      </I18nextProvider>
     </GestureHandlerRootView>
   );
 }

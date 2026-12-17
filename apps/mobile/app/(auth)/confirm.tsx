@@ -1,6 +1,7 @@
 import { useLinkingURL } from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -8,6 +9,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signInFromLink, useClient } from '@watchline/client';
 
 export default function Confirm() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const client = useClient();
@@ -29,9 +31,9 @@ export default function Confirm() {
       {failedUrl === url ? (
         <EmptyState
           icon="mail-unread-outline"
-          title="Ce lien ne peut plus te connecter"
-          message="Ton adresse est peut-être déjà confirmée : le lien a peut-être expiré ou déjà servi. Connecte-toi avec ton e-mail et ton mot de passe."
-          actionLabel="Se connecter"
+          title={t('confirm.failedTitle')}
+          message={t('confirm.failedBody')}
+          actionLabel={t('confirm.signIn')}
           onAction={() => router.replace('/(auth)/sign-in')}
         />
       ) : (

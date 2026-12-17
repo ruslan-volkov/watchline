@@ -1,5 +1,6 @@
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,11 +10,12 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signUp, useClient } from '@watchline/client';
 import { isLongEnoughPassword } from '@watchline/domain';
 import { confirmationUrl } from '@/features/auth/confirmationUrl';
-import { errorMessage } from '@/features/auth/errorMessage';
+import { signUpErrorMessage } from '@/features/auth/authError';
 import { track } from '@/lib/analytics';
 import { deviceLanguage } from '@/lib/deviceLanguage';
 
 export default function SignUp() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const client = useClient();
@@ -34,7 +36,7 @@ export default function SignUp() {
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(signUpErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -47,16 +49,15 @@ export default function SignUp() {
         style={styles.flex}
       >
         <View style={styles.content}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Créer un compte</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('signUp.title')}</Text>
 
           {needsConfirm ? (
             <>
               <Text style={[styles.info, { color: colors.textSecondary }]}>
-                On t’a envoyé un e-mail de confirmation. Ouvre son lien sur ce téléphone : il te
-                connecte directement.
+                {t('signUp.checkEmail')}
               </Text>
               <Button
-                label="Se connecter"
+                label={t('signUp.signIn')}
                 testID="sign-up-go-to-sign-in"
                 onPress={() => router.replace('/(auth)/sign-in')}
                 style={{ marginTop: 28 }}
@@ -66,28 +67,28 @@ export default function SignUp() {
             <>
               <View style={styles.form}>
                 <TextField
-                  label="E-mail"
+                  label={t('signIn.email')}
                   testID="sign-up-email"
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   autoComplete="email"
-                  placeholder="toi@exemple.com"
+                  placeholder={t('signIn.emailPlaceholder')}
                 />
                 <TextField
-                  label="Mot de passe"
+                  label={t('signIn.password')}
                   testID="sign-up-password"
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry
-                  placeholder="6 caractères minimum"
+                  placeholder={t('signUp.passwordHint')}
                 />
                 {error ? (
                   <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
                 ) : null}
                 <Button
-                  label="Continuer"
+                  label={t('signUp.submit')}
                   testID="sign-up-submit"
                   onPress={onSignUp}
                   loading={loading}
@@ -97,9 +98,9 @@ export default function SignUp() {
               </View>
 
               <View style={styles.footer}>
-                <Text style={{ color: colors.textSecondary }}>Déjà un compte ? </Text>
+                <Text style={{ color: colors.textSecondary }}>{t('signUp.haveAccount')} </Text>
                 <Link href="/(auth)/sign-in" style={[styles.link, { color: colors.accentInk }]}>
-                  Se connecter
+                  {t('signUp.signIn')}
                 </Link>
               </View>
             </>

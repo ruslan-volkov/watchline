@@ -1,11 +1,13 @@
 import { useAuth } from '@watchline/client';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export function ProfileUnavailable() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { retryProfile } = useAuth();
   const [retrying, setRetrying] = useState(false);
@@ -18,9 +20,9 @@ export function ProfileUnavailable() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <EmptyState
         icon="cloud-offline-outline"
-        title="Profil indisponible"
-        message="Ton profil n’a pas pu être chargé. Vérifie ta connexion."
-        actionLabel={retrying ? 'Chargement…' : 'Réessayer'}
+        title={t('profileUnavailable.title')}
+        message={t('profileUnavailable.body')}
+        actionLabel={retrying ? t('common.loading') : t('common.retry')}
         onAction={retry}
       />
     </View>

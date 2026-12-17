@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
-import { alertAddToWatchlistFailed, alertTrackFailed } from '@/lib/alerts';
+import { alertAddToWatchlistFailed, alertChangeFailed, alertTrackFailed } from '@/lib/alerts';
+import { i18n } from '@/lib/i18n';
 import { AddedButNotMarked } from '@watchline/client';
 import { EntryError } from '@watchline/domain';
 
@@ -59,6 +60,53 @@ describe('alertAddToWatchlistFailed', () => {
     expect(alert).toHaveBeenCalledWith(
       '« Comète » ajouté à ta liste',
       'Ton ami n’a pas pu en être prévenu.',
+    );
+  });
+});
+
+describe('alertChangeFailed', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  afterEach(async () => {
+    alert.mockClear();
+    await i18n.changeLanguage('fr');
+  });
+
+  it('says the change could not be saved', () => {
+    alertChangeFailed();
+
+    expect(alert).toHaveBeenCalledWith(
+      'Action impossible',
+      'La modification n’a pas pu être enregistrée. Réessaie.',
+    );
+  });
+
+  it('reads its text when it shows, in the Language spoken then', async () => {
+    await i18n.changeLanguage('en');
+
+    alertChangeFailed();
+
+    expect(alert).toHaveBeenCalledWith(
+      'Couldn’t save',
+      'Your change couldn’t be saved. Try again.',
+    );
+  });
+});
+
+describe('alertTrackFailed, in English', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  afterEach(async () => {
+    alert.mockClear();
+    await i18n.changeLanguage('fr');
+  });
+
+  it('names the title and gives the reason in English', async () => {
+    await i18n.changeLanguage('en');
+
+    alertTrackFailed('Comet', new EntryError('entry_not_found', []));
+
+    expect(alert).toHaveBeenCalledWith(
+      '“Comet” wasn’t added',
+      'This title is no longer on your lists.',
     );
   });
 });

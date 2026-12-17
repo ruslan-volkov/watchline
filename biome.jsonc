@@ -35,17 +35,9 @@
         "!**/i18n/messages.ts",
         // Files not moved to the messages yet. Each move deletes its own files from this
         // list, and spec #311 is done when the list is empty. Never add a file to it.
-        "!apps/mobile/app/(auth)/confirm.tsx",
-        "!apps/mobile/app/(auth)/onboarding.tsx",
-        "!apps/mobile/app/(auth)/sign-in.tsx",
-        "!apps/mobile/app/(auth)/sign-up.tsx",
-        "!apps/mobile/app/(tabs)/_layout.tsx",
         "!apps/mobile/app/(tabs)/index.tsx",
         "!apps/mobile/app/(tabs)/library.tsx",
-        "!apps/mobile/app/(tabs)/profile.tsx",
         "!apps/mobile/app/(tabs)/watchlist.tsx",
-        "!apps/mobile/app/_layout.tsx",
-        "!apps/mobile/app/edit-profile.tsx",
         "!apps/mobile/app/friend/\\[id\\].tsx",
         "!apps/mobile/app/friends.tsx",
         "!apps/mobile/app/media/\\[id\\].tsx",
@@ -58,19 +50,15 @@
         "!apps/mobile/src/components/RatingStars.tsx",
         "!apps/mobile/src/components/SkeletonRow.tsx",
         "!apps/mobile/src/components/StatusSheet.tsx",
-        "!apps/mobile/src/components/Toast.tsx",
-        "!apps/mobile/src/features/auth/ProfileUnavailable.tsx",
         "!apps/mobile/src/features/friends/activityCopy.ts",
         "!apps/mobile/src/features/media/MediaHero.tsx",
         "!apps/mobile/src/features/nas/ArrServiceForm.tsx",
         "!apps/mobile/src/features/nas/DownloadControls.tsx",
         "!apps/mobile/src/features/nas/arrCopy.ts",
         "!apps/mobile/src/features/notifications/registerPush.ts",
-        "!apps/mobile/src/features/profile/DeleteAccountButton.tsx",
         "!apps/mobile/src/features/recommendations/NudgeSheet.tsx",
         "!apps/mobile/src/features/recommendations/RecommendSheet.tsx",
-        "!apps/mobile/src/features/recommendations/RecommendationRow.tsx",
-        "!apps/mobile/src/lib/alerts.ts"
+        "!apps/mobile/src/features/recommendations/RecommendationRow.tsx"
       ]
     },
     {
