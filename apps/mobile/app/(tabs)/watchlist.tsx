@@ -25,6 +25,7 @@ import { watchKeys, useNowWatching, useToday, useWatchEntries } from '@watchline
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { nowWatchingSubtitleText, watchlistSubtitleText } from '@/lib/i18n';
 import { progressCode, storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
@@ -71,7 +72,7 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
       title={card.entry.media.title}
       posterPath={card.entry.media.poster_path}
       backdropPath={card.entry.media.backdrop_path}
-      subtitle={card.subtitle}
+      subtitle={nowWatchingSubtitleText(card.subtitle)}
       progress={card.progress}
       onPress={onPress}
       right={
@@ -203,7 +204,7 @@ export default function Watchlist() {
                   title={item.media.title}
                   posterPath={item.media.poster_path}
                   backdropPath={item.media.backdrop_path}
-                  subtitle={watchlistSubtitle(item.media, today)}
+                  subtitle={watchlistSubtitleText(watchlistSubtitle(item.media, today))}
                   onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
                 />
               ))}

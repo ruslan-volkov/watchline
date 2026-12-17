@@ -278,6 +278,19 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ['monthHeader.month', { date: '2027-01-01' }, 'Janvier 2027', 'January 2027'],
   ['monthHeader.month', { date: '2026-08-31' }, 'Août 2026', 'August 2026'],
   ['monthHeader.year', { year: 2025 }, '2025', '2025'],
+
+  ['watchlist.available', {}, 'Disponible', 'Available'],
+
+  ['nowWatching.next', { season: 2, episode: 1, watched: 2, total: 6 }, 'S2E1 · 2/6', 'S2E1 · 2/6'],
+  ['nowWatching.upToDate', { watched: 6, total: 6 }, 'À jour · 6/6', 'Up to date · 6/6'],
+  ['nowWatching.episodesUnavailable', {}, 'Épisodes indisponibles', 'Episodes unavailable'],
+  ['nowWatching.episodesUpcoming', {}, 'Épisodes à venir', 'Episodes coming soon'],
+
+  ['download.wanted', {}, 'En attente d’une source sur le NAS', 'Waiting for a source on the NAS'],
+  ['download.queued', {}, 'En file d’attente', 'Queued'],
+  ['download.downloading', { percent: 42 }, 'Téléchargement · 42 %', 'Downloading · 42%'],
+  ['download.downloaded', {}, 'Sur le NAS', 'On the NAS'],
+  ['download.partial', { done: 3, total: 10 }, '3/10 sur le NAS', '3/10 on the NAS'],
 ];
 
 describe('the shared messages, in French: word for word what the phone shows today', () => {

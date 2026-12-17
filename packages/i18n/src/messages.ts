@@ -131,6 +131,22 @@ export const fr = {
     month: '{{date, monthYear}}',
     year: '{{year}}',
   },
+  watchlist: {
+    available: 'Disponible',
+  },
+  nowWatching: {
+    next: 'S{{season}}E{{episode}} · $t(progress.counts)',
+    upToDate: '$t(progress.upToDate) · $t(progress.counts)',
+    episodesUnavailable: 'Épisodes indisponibles',
+    episodesUpcoming: 'Épisodes à venir',
+  },
+  download: {
+    wanted: 'En attente d’une source sur le NAS',
+    queued: 'En file d’attente',
+    downloading: 'Téléchargement · {{percent}} %',
+    downloaded: 'Sur le NAS',
+    partial: '{{done}}/{{total}} sur le NAS',
+  },
 };
 
 export type SharedMessages = {
@@ -265,6 +281,22 @@ export const en: SharedMessages = {
   monthHeader: {
     month: '{{date, monthYear}}',
     year: '{{year}}',
+  },
+  watchlist: {
+    available: 'Available',
+  },
+  nowWatching: {
+    next: 'S{{season}}E{{episode}} · $t(progress.counts)',
+    upToDate: '$t(progress.upToDate) · $t(progress.counts)',
+    episodesUnavailable: 'Episodes unavailable',
+    episodesUpcoming: 'Episodes coming soon',
+  },
+  download: {
+    wanted: 'Waiting for a source on the NAS',
+    queued: 'Queued',
+    downloading: 'Downloading · {{percent}}%',
+    downloaded: 'On the NAS',
+    partial: '{{done}}/{{total}} on the NAS',
   },
 };
 

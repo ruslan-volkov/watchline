@@ -3,7 +3,6 @@ import {
   type DownloadState,
   episodeStateKey,
   stateFromQueueItem,
-  stateLabel,
   stateOfEpisodes,
 } from '@watchline/domain';
 
@@ -64,14 +63,6 @@ describe('aggregateState', () => {
 
   it('prefers movement over a wish', () => {
     expect(aggregateState([{ kind: 'wanted' }, { kind: 'queued' }])).toEqual({ kind: 'queued' });
-  });
-});
-
-describe('stateLabel', () => {
-  it('shows the idle text only when nothing happened', () => {
-    expect(stateLabel(none, 'Télécharger')).toBe('Télécharger');
-    expect(stateLabel({ kind: 'downloading', progress: 0.424 }, 'x')).toBe('Téléchargement · 42 %');
-    expect(stateLabel({ kind: 'partial', done: 3, total: 10 }, 'x')).toBe('3/10 sur le NAS');
   });
 });
 

@@ -35,7 +35,7 @@ const marks = (...refs: [number, number][]) =>
 describe('nowWatchingCard', () => {
   it('shows the Next Episode after the furthest Mark, and Progress against the copy', () => {
     const card = nowWatchingCard(twoSeasons, marks([1, 1], [1, 3], [9, 9]), TODAY);
-    expect(card.subtitle).toBe('S2E1 · 2/6');
+    expect(card.subtitle).toEqual({ kind: 'next', season: 2, episode: 1, watched: 2, total: 6 });
     expect(card.progress).toBeCloseTo(2 / 6);
     expect(card.nextEpisodeAired).toBe(true);
   });
@@ -54,19 +54,19 @@ describe('nowWatchingCard', () => {
   it('is waiting for a date when the Next Episode has none', () => {
     const card = nowWatchingCard(twoSeasons, marks([2, 2]), TODAY);
     expect(card.awaitingDate).toBe(true);
-    expect(card.subtitle).toBe('S2E3 · 1/6');
+    expect(card.subtitle).toEqual({ kind: 'next', season: 2, episode: 3, watched: 1, total: 6 });
   });
 
-  it('reads as caught up once the last Episode is Marked', () => {
+  it('is up to date once the last Episode is Marked', () => {
     const card = nowWatchingCard(twoSeasons, marks([2, 3]), TODAY);
     expect(card.nextEpisode).toBeNull();
     expect(card.nextEpisodeAired).toBe(false);
-    expect(card.subtitle).toBe('Terminé · 1/6');
+    expect(card.subtitle).toEqual({ kind: 'upToDate', watched: 1, total: 6 });
   });
 
   it('is waiting for Episodes when the copy lists none yet', () => {
     const card = nowWatchingCard({ run: 'unreleased', seasons: [] }, marks(), TODAY);
-    expect(card.subtitle).toBe('Épisodes à venir');
+    expect(card.subtitle).toEqual({ kind: 'episodesUpcoming' });
     expect(card.awaitingDate).toBe(true);
   });
 
@@ -75,7 +75,7 @@ describe('nowWatchingCard', () => {
     expect([card.watched, card.total, card.progress]).toEqual([0, 0, 0]);
     expect(card.nextEpisode).toBeNull();
     expect(card.awaitingDate).toBe(false);
-    expect(card.subtitle).toBe('Épisodes indisponibles');
+    expect(card.subtitle).toEqual({ kind: 'episodesUnavailable' });
   });
 
   it.each([
