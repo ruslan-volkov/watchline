@@ -23,6 +23,7 @@ import {
   dayMonthText,
   downloadStateText,
   entryErrorMessage,
+  i18n,
   monthHeaderText,
   nowWatchingSubtitleText,
   progressCounts,
@@ -34,6 +35,27 @@ import {
   usernameErrorMessage,
   watchlistSubtitleText,
 } from '@/lib/i18n';
+
+describe('the phone’s i18n instance', () => {
+  afterEach(() => i18n.changeLanguage('fr'));
+
+  it.each([
+    ['fr', 'À voir', 'Se connecter'],
+    ['en', 'Plan to watch', 'Sign in'],
+  ])('renders a shared and a mobile message in %s', async (language, shared, mobile) => {
+    await i18n.changeLanguage(language);
+
+    expect([statusLabel('plan_to_watch'), i18n.t('signIn.submit', { ns: 'mobile' })]).toEqual([
+      shared,
+      mobile,
+    ]);
+  });
+
+  it('speaks French until a Language is chosen', () => {
+    expect(i18n.language).toBe('fr');
+    expect(i18n.t('signIn.submit', { ns: 'mobile' })).toBe('Se connecter');
+  });
+});
 
 describe('the shared Status labels from @watchline/i18n', () => {
   const statuses = [...Constants.public.Enums.watch_status].sort();

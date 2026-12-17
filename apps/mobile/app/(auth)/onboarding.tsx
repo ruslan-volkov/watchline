@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ import { track } from '@/lib/analytics';
 import { useUsernameField } from '@/features/profile/useUsernameField';
 
 export default function Onboarding() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { updateProfile } = useAuth();
   const router = useRouter();
@@ -53,26 +55,26 @@ export default function Onboarding() {
           {step === 'form' ? (
             <>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
-                Comment veux-tu qu’on t’appelle ?
+                {t('onboarding.title')}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                Un pseudo, c’est tout ce qu’il faut pour commencer.
+                {t('onboarding.body')}
               </Text>
               <View style={styles.form}>
                 <TextField
-                  label="Pseudo"
+                  label={t('usernameField.label')}
                   testID="onboarding-username"
                   value={usernameField.typed}
                   onChangeText={usernameField.onChangeText}
                   error={usernameField.error}
                   autoFocus={usernameField.error !== undefined}
                   autoCapitalize="none"
-                  placeholder="ex. marin"
+                  placeholder={t('usernameField.placeholder')}
                   maxLength={24}
                   returnKeyType="done"
                 />
                 <Button
-                  label="Continuer"
+                  label={t('onboarding.continue')}
                   testID="onboarding-continue"
                   onPress={() => setStep('done')}
                   disabled={!isLongEnoughUsername(username)}
@@ -86,14 +88,14 @@ export default function Onboarding() {
                 testID="onboarding-welcome"
                 style={[styles.title, { color: colors.textPrimary }]}
               >
-                Bienvenue, {username} 👋
+                {t('onboarding.welcome', { username })}
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                Ajoute un premier titre : une série que tu suis ou un film que tu veux voir.
+                {t('onboarding.addFirst')}
               </Text>
               <View style={styles.form}>
                 <Button
-                  label="Ajouter un titre"
+                  label={t('onboarding.addTitle')}
                   testID="onboarding-add-title"
                   onPress={finish}
                   loading={saving}
