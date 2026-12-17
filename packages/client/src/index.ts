@@ -16,6 +16,10 @@ export * from './catalogue/catalogueFunction';
 export * from './catalogue/mediaProvider';
 export * from './catalogue/provider';
 export * from './clientContext';
+export {
+  resetCatalogueText,
+  useResetCatalogueTextOnLanguageChange,
+} from './language/resetCatalogueText';
 export * from './createClient';
 export * from './episodes/api';
 export * from './friends/api';

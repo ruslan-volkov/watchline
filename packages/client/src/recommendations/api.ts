@@ -1,5 +1,6 @@
 import type { Client } from '../createClient';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
+import { type Language, mediaInLanguage } from '../language/inLanguage';
 import type { RecommendationWithDetails } from '@watchline/domain';
 
 const RECOMMENDATION_SELECT =
@@ -7,9 +8,10 @@ const RECOMMENDATION_SELECT =
 
 export async function fetchRecommendations(
   client: Client,
+  language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<RecommendationWithDetails[]> {
-  return readInPages(async (from, to) => {
+  const rows = await readInPages(async (from, to) => {
     const { data, error } = await client
       .from('recommendations')
       .select(RECOMMENDATION_SELECT)
@@ -18,6 +20,7 @@ export async function fetchRecommendations(
     if (error) throw error;
     return data as unknown as RecommendationWithDetails[];
   }, pageSize);
+  return rows.map((row) => ({ ...row, media: mediaInLanguage(row.media, language) }));
 }
 
 async function invokeRecommend(client: Client, body: Record<string, unknown>): Promise<void> {

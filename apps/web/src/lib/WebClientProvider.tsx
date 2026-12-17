@@ -1,13 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
-
 import {
   ClientProvider,
-  mediaKeys,
-  searchKeys,
   type Track,
   useAuth,
-  watchKeys,
+  useResetCatalogueTextOnLanguageChange,
 } from '@watchline/client';
 import { pageLanguage } from '../account/preferences';
 import { webCatalogues } from './catalogue';
@@ -24,16 +19,7 @@ export function WebClientProvider({
 }) {
   const { profile, user } = useAuth();
   const language = pageLanguage(profile, navigator.language);
-  const queryClient = useQueryClient();
-  const shownIn = useRef(language);
-
-  useEffect(() => {
-    if (shownIn.current === language) return;
-    shownIn.current = language;
-    void queryClient.resetQueries({ queryKey: searchKeys.all });
-    void queryClient.resetQueries({ queryKey: mediaKeys.all });
-    void queryClient.resetQueries({ queryKey: watchKeys.copies() });
-  }, [language, queryClient]);
+  useResetCatalogueTextOnLanguageChange(language);
 
   return (
     <ClientProvider

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useWatchEntries } from '../watch/useWatchEntries';
-import { useClient, useSession } from '../clientContext';
+import { useClient, useLanguage, useSession } from '../clientContext';
 import { fetchRecommendations } from './api';
 import { recommendationKeys } from './recommendationKeys';
 import { buildFeed } from '@watchline/domain';
@@ -10,10 +10,11 @@ import { buildFeed } from '@watchline/domain';
 export function useRecommendations() {
   const client = useClient();
   const me = useSession()?.userId;
+  const language = useLanguage();
 
   const query = useQuery({
     queryKey: recommendationKeys.feed(),
-    queryFn: () => fetchRecommendations(client),
+    queryFn: () => fetchRecommendations(client, language),
     enabled: !!me,
   });
   const { data: entries } = useWatchEntries();

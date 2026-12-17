@@ -612,6 +612,7 @@ export type Database = {
           rating: number
           status: Database["public"]["Enums"]["watch_status"]
           title: string
+          title_en: string
           tmdb_id: number
           user_id: string
         }[]
@@ -696,12 +697,14 @@ export type Database = {
           entry_id: string
           episode_number: number
           episode_title: string
+          episode_title_en: string
           kind: Database["public"]["Enums"]["timeline_item_kind"]
           media_id: string
           media_type: Database["public"]["Enums"]["media_type"]
           poster_path: string
           season_number: number
           title: string
+          title_en: string
           tmdb_id: number
         }[]
       }

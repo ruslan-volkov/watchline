@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics, useClient } from '../clientContext';
+import { useAnalytics, useClient, useLanguage } from '../clientContext';
 import type { Surface } from '../analytics/events';
 import { type EntryPatch, removeEntry, updateEntry } from './api';
 import { watchKeys } from './watchKeys';
@@ -9,11 +9,13 @@ export function useEntryMutations(surface: Surface) {
   const qc = useQueryClient();
   const client = useClient();
   const track = useAnalytics();
+  const language = useLanguage();
 
   const invalidate = () => qc.invalidateQueries({ queryKey: watchKeys.all });
 
   const update = useMutation({
-    mutationFn: (vars: { entryId: string; patch: EntryPatch }) => updateEntry(client, vars),
+    mutationFn: (vars: { entryId: string; patch: EntryPatch }) =>
+      updateEntry(client, vars, language),
     onSuccess: (_data, vars) => {
       invalidate();
       const { patch } = vars;
