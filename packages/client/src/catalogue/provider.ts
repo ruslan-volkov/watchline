@@ -1,5 +1,4 @@
-import type { Enums } from '@watchline/domain';
-
+import type { Language } from '../language/inLanguage';
 import type { MediaProvider } from './mediaProvider';
 import { createMockMediaProvider } from './mock';
 import { createTmdbMediaProvider } from './tmdb';
@@ -9,7 +8,7 @@ export function createMediaProvider({
   language,
 }: {
   tmdbAccessToken: string | undefined;
-  language: Enums<'app_language'>;
+  language: Language;
 }): MediaProvider {
   return tmdbAccessToken
     ? createTmdbMediaProvider(tmdbAccessToken, language)

@@ -1,18 +1,17 @@
 import type {
   EpisodeInfo,
-  Enums,
   MediaDetails,
   MediaSummary,
   MediaType,
   SeasonInfo,
   ShowStatus,
 } from '@watchline/domain';
+import type { Language } from '../language/inLanguage';
 import type { MediaProvider } from './mediaProvider';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP = 'https://image.tmdb.org/t/p/w780';
-type Language = Enums<'app_language'>;
 
 const TMDB_LANGUAGE: Record<Language, string> = { fr: 'fr-FR', en: 'en-US' };
 

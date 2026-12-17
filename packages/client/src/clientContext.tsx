@@ -1,10 +1,9 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import type { Enums } from '@watchline/domain';
-
 import type { Track } from './analytics/events';
 import type { MediaProvider } from './catalogue/mediaProvider';
 import type { Client } from './createClient';
+import type { Language } from './language/inLanguage';
 
 export interface SignedInUser {
   userId: string;
@@ -17,7 +16,7 @@ interface ClientValue {
   catalogue: MediaProvider;
   track: Track;
   session: SignedInUser | null;
-  language: Enums<'app_language'>;
+  language: Language;
   now: () => Date;
   welcomesGuests: boolean;
 }
@@ -73,7 +72,7 @@ export function useSession(): SignedInUser | null {
   return useClientValue().session;
 }
 
-export function useLanguage(): Enums<'app_language'> {
+export function useLanguage(): Language {
   return useClientValue().language;
 }
 

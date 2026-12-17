@@ -1,6 +1,5 @@
 import {
   type EpisodeInfo,
-  type Enums,
   type MediaDetails,
   type MediaSummary,
   type MediaType,
@@ -8,6 +7,7 @@ import {
   type ShowStatus,
   todayIn,
 } from '@watchline/domain';
+import type { Language } from '../language/inLanguage';
 import type { MediaProvider } from './mediaProvider';
 
 import {
@@ -15,8 +15,6 @@ import {
   type FixtureMedia,
   type FixtureSeason,
 } from '../../../../supabase/functions/sync-media/fixtures';
-
-type Language = Enums<'app_language'>;
 
 const GENERIC_NAME = {
   season: { fr: (n: number) => `Saison ${n}`, en: (n: number) => `Season ${n}` },
