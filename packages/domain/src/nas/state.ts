@@ -57,20 +57,3 @@ export function stateOfEpisodes(
 export function isInFlight(state: DownloadState | undefined): boolean {
   return state?.kind === 'downloading' || state?.kind === 'queued';
 }
-
-export function stateLabel(state: DownloadState, idle: string): string {
-  switch (state.kind) {
-    case 'none':
-      return idle;
-    case 'wanted':
-      return 'En attente d’une source sur le NAS';
-    case 'queued':
-      return 'En file d’attente';
-    case 'downloading':
-      return `Téléchargement · ${Math.round(state.progress * 100)} %`;
-    case 'downloaded':
-      return 'Sur le NAS';
-    case 'partial':
-      return `${state.done}/${state.total} sur le NAS`;
-  }
-}

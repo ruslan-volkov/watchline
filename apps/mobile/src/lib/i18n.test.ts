@@ -1,13 +1,17 @@
 import {
   airDate,
   Constants,
+  type CopyEpisode,
+  type DownloadState,
   EntryError,
   groupByMonth,
   groupTimeline,
+  nowWatchingCard,
   type MediaDetails,
   releaseLine,
   seriesProgressLine,
   type TimelineItem,
+  watchlistSubtitle,
 } from '@watchline/domain';
 import { en, fr } from '@watchline/i18n';
 
@@ -17,8 +21,10 @@ import {
   catchUpSubtitleText,
   countdownText,
   dayMonthText,
+  downloadStateText,
   entryErrorMessage,
   monthHeaderText,
+  nowWatchingSubtitleText,
   progressCounts,
   progressText,
   releaseText,
@@ -26,6 +32,7 @@ import {
   timelineGroupText,
   undatedSubtitleText,
   usernameErrorMessage,
+  watchlistSubtitleText,
 } from '@/lib/i18n';
 
 describe('the shared Status labels from @watchline/i18n', () => {
@@ -248,5 +255,70 @@ describe('the phone’s French for Home and the Timeline, word for word as befor
         airDateText(airDate(d, now)),
       ),
     ).toEqual(['Disponible', 'Demain', 'Dans 4 jours', '12 janv.']);
+  });
+});
+
+describe('the phone’s French for the Watchlist, the Now Watching card and the NAS', () => {
+  it('counts down to a Watchlist title’s release, and a Series’ Premiere', () => {
+    const TODAY = '2026-12-31';
+    expect(
+      [
+        { release_date: null, media_type: 'tv' as const },
+        { release_date: '2026-03-01', media_type: 'movie' as const },
+        { release_date: '2027-01-01', media_type: 'movie' as const },
+        { release_date: '2027-01-03', media_type: 'tv' as const },
+        { release_date: '2027-01-21', media_type: 'tv' as const },
+      ].map((media) => watchlistSubtitleText(watchlistSubtitle(media, TODAY))),
+    ).toEqual([
+      'Date non annoncée',
+      'Disponible',
+      'Sort demain',
+      'Première dans 3 jours',
+      'Première dans 3 sem.',
+    ]);
+  });
+
+  it('shows the Now Watching card’s Next Episode, or « À jour » once the User is up to date', () => {
+    const ep = (e: number): CopyEpisode => ({
+      seasonNumber: 1,
+      episodeNumber: e,
+      title: `Épisode ${e}`,
+      airDate: '2026-01-01',
+    });
+    const copy = {
+      run: 'running' as const,
+      seasons: [{ seasonNumber: 1, name: 'Saison 1', isSpecial: false, episodes: [ep(1), ep(2)] }],
+    };
+    const subtitle = (...args: Parameters<typeof nowWatchingCard>) =>
+      nowWatchingSubtitleText(nowWatchingCard(...args).subtitle);
+    const mark = (...episodes: number[]) =>
+      episodes.map((episodeNumber) => ({ seasonNumber: 1, episodeNumber }));
+    const TODAY = '2026-12-01';
+
+    expect([
+      subtitle(copy, mark(1), TODAY),
+      subtitle(copy, mark(1, 2), TODAY),
+      subtitle({ run: 'unreleased', seasons: [] }, [], TODAY),
+      subtitle(null, mark(1), TODAY),
+    ]).toEqual(['S1E2 · 1/2', 'À jour · 2/2', 'Épisodes à venir', 'Épisodes indisponibles']);
+  });
+
+  it('names each download state, and leaves the idle label to the caller', () => {
+    const states: DownloadState[] = [
+      { kind: 'wanted' },
+      { kind: 'queued' },
+      { kind: 'downloading', progress: 0.424 },
+      { kind: 'downloaded' },
+      { kind: 'partial', done: 3, total: 10 },
+      { kind: 'none' },
+    ];
+    expect(states.map((state) => downloadStateText(state, 'Télécharger'))).toEqual([
+      'En attente d’une source sur le NAS',
+      'En file d’attente',
+      'Téléchargement · 42 %',
+      'Sur le NAS',
+      '3/10 sur le NAS',
+      'Télécharger',
+    ]);
   });
 });

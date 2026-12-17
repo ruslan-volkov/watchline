@@ -80,12 +80,7 @@
         "!**/*.test.ts",
         "!**/*.test.tsx",
         "!**/__tests__/**",
-        "!**/__mocks__/**",
-        // Files not moved to the messages yet. Each move deletes its own files from this
-        // list, and spec #311 is done when the list is empty. Never add a file to it.
-        "!packages/domain/src/nas/state.ts",
-        "!packages/domain/src/watch/nowWatchingCard.ts",
-        "!packages/domain/src/watch/watchlist.ts"
+        "!**/__mocks__/**"
       ]
     }
   ],

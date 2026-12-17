@@ -1,6 +1,15 @@
 import type { EntryWithMedia } from './entry';
 import type { CopyEpisode, SeriesCopy } from './mediaCopy';
-import { type MarkRef, seriesProgress } from './seriesProgress';
+import {
+  type MarkRef,
+  type SeriesProgressLine,
+  seriesProgress,
+  seriesProgressLine,
+} from './seriesProgress';
+
+export type NowWatchingSubtitle =
+  | SeriesProgressLine
+  | { kind: 'episodesUnavailable' | 'episodesUpcoming' };
 
 export interface NowWatchingCardView {
   watched: number;
@@ -10,7 +19,7 @@ export interface NowWatchingCardView {
   nextEpisodeAired: boolean;
   awaitingDate: boolean;
   nextEpisodeCompletesSeason: boolean;
-  subtitle: string;
+  subtitle: NowWatchingSubtitle;
 }
 
 export interface NowWatchingCardData extends NowWatchingCardView {
@@ -27,13 +36,11 @@ export function nowWatchingCard(
 ): NowWatchingCardView {
   const p = seriesProgress(copy ?? NOT_IN_COPY, marks, today);
   const next = p.nextEpisode;
-  const subtitle = !copy
-    ? 'Épisodes indisponibles'
-    : next
-      ? `S${next.seasonNumber}E${next.episodeNumber} · ${p.watched}/${p.total}`
-      : p.total
-        ? `Terminé · ${p.watched}/${p.total}`
-        : 'Épisodes à venir';
+  const subtitle: NowWatchingSubtitle = !copy
+    ? { kind: 'episodesUnavailable' }
+    : p.total
+      ? seriesProgressLine(p)
+      : { kind: 'episodesUpcoming' };
   return {
     watched: p.watched,
     total: p.total,

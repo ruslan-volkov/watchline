@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { type DownloadState, stateLabel } from '@watchline/domain';
+import { downloadStateText } from '@/lib/i18n';
+import type { DownloadState } from '@watchline/domain';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -39,7 +40,7 @@ export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers
       disabled={disabled || state.kind === 'downloaded'}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={stateLabel(state, 'Télécharger sur le NAS')}
+      accessibilityLabel={downloadStateText(state, 'Télécharger sur le NAS')}
     >
       <Ionicons name={icon} size={20} color={color} />
     </Pressable>
@@ -65,7 +66,7 @@ export function DownloadRow({
       <Ionicons name={icon} size={22} color={color} />
       <View style={styles.text}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>
-          {stateLabel(handlers.state, idleLabel)}
+          {downloadStateText(handlers.state, idleLabel)}
         </Text>
         {handlers.state.kind === 'none' ? (
           <Text style={[styles.hint, { color: colors.textMeta }]}>

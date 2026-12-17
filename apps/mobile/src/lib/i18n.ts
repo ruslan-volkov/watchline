@@ -6,13 +6,16 @@ import {
   type CatchUpSubtitle,
   type Countdown,
   type CountdownWhen,
+  type DownloadState,
   entryErrorCode,
   isUsernameTaken,
   type MonthHeader,
+  type NowWatchingSubtitle,
   type ReleaseLine,
   type SeriesProgressLine,
   type TimelineGroup,
   type UndatedSubtitle,
+  type WatchlistSubtitle,
   type WatchStatus,
 } from '@watchline/domain';
 import {
@@ -91,3 +94,24 @@ export const monthHeaderText = (header: MonthHeader): string =>
   i18n.t(`monthHeader.${header.kind}`, header);
 
 export const dayMonthText = (date: string): string => i18n.t('date.dayMonth', { date });
+
+export function watchlistSubtitleText(code: WatchlistSubtitle): string {
+  if (code.kind === 'countdown') return countdownText(code);
+  return code.kind === 'unannounced'
+    ? i18n.t('release.unannounced')
+    : i18n.t('watchlist.available');
+}
+
+export const nowWatchingSubtitleText = (code: NowWatchingSubtitle): string =>
+  i18n.t(`nowWatching.${code.kind}`, code);
+
+export function downloadStateText(state: DownloadState, idle: string): string {
+  switch (state.kind) {
+    case 'none':
+      return idle;
+    case 'downloading':
+      return i18n.t('download.downloading', { percent: Math.round(state.progress * 100) });
+    default:
+      return i18n.t(`download.${state.kind}`, state);
+  }
+}
