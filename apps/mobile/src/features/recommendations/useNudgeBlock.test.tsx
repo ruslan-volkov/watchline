@@ -31,7 +31,7 @@ function blockAt(rec: Rec, now: string): NudgeBlock | null | undefined {
       <ClientProvider
         client={client}
         supabaseUrl="http://localhost:54321"
-        catalogue={createMediaProvider({ tmdbAccessToken: undefined })}
+        catalogue={createMediaProvider({ tmdbAccessToken: undefined, language: 'fr' })}
         track={() => {}}
         session={null}
         now={() => new Date(now)}

@@ -1,5 +1,6 @@
 import type {
   EpisodeInfo,
+  Enums,
   MediaDetails,
   MediaSummary,
   MediaType,
@@ -11,7 +12,14 @@ import type { MediaProvider } from './mediaProvider';
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP = 'https://image.tmdb.org/t/p/w780';
-const LANG = 'fr-FR';
+type Language = Enums<'app_language'>;
+
+const TMDB_LANGUAGE: Record<Language, string> = { fr: 'fr-FR', en: 'en-US' };
+
+const GENERIC_NAME = {
+  untitled: { fr: 'Sans titre', en: 'Untitled' },
+  episode: { fr: (n: number) => `Épisode ${n}`, en: (n: number) => `Episode ${n}` },
+} satisfies Record<string, Record<Language, unknown>>;
 
 function posterUrl(path: string | null | undefined): string | null {
   return path ? `${IMG}${path}` : null;
@@ -29,14 +37,21 @@ interface TmdbSearchItem {
   overview?: string;
 }
 
-function toSummary(item: TmdbSearchItem, forced?: MediaType): MediaSummary | null {
+function toSummary(
+  item: TmdbSearchItem,
+  language: Language,
+  forced?: MediaType,
+): MediaSummary | null {
   const mediaType = (forced ?? item.media_type) as MediaType | undefined;
   if (mediaType !== 'movie' && mediaType !== 'tv') return null;
   return {
     tmdbId: item.id,
     mediaType,
     title:
-      (mediaType === 'movie' ? item.title : item.name) ?? item.title ?? item.name ?? 'Sans titre',
+      (mediaType === 'movie' ? item.title : item.name) ??
+      item.title ??
+      item.name ??
+      GENERIC_NAME.untitled[language],
     posterPath: posterUrl(item.poster_path),
     backdropPath: item.backdrop_path ? `${BACKDROP}${item.backdrop_path}` : null,
     // TMDB sends "" (not null) for unannounced dates, and "" is not a valid
@@ -59,20 +74,22 @@ interface TmdbEpisode {
   air_date: string | null;
 }
 
-function toEpisode(e: TmdbEpisode | null | undefined): EpisodeInfo | null {
-  if (!e) return null;
+function toEpisode(e: TmdbEpisode, language: Language): EpisodeInfo {
   return {
     seasonNumber: e.season_number,
     episodeNumber: e.episode_number,
-    title: e.name || `Épisode ${e.episode_number}`,
+    title: e.name || GENERIC_NAME.episode[language](e.episode_number),
     airDate: e.air_date || null,
   };
 }
 
-export function createTmdbMediaProvider(token: string): MediaProvider {
+const toEpisodeOrNull = (e: TmdbEpisode | null | undefined, language: Language) =>
+  e ? toEpisode(e, language) : null;
+
+export function createTmdbMediaProvider(token: string, language: Language): MediaProvider {
   async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const url = new URL(`${BASE}${path}`);
-    url.searchParams.set('language', LANG);
+    url.searchParams.set('language', TMDB_LANGUAGE[language]);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
     const res = await fetch(url.toString(), {
@@ -91,12 +108,16 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
         include_adult: 'false',
         page: '1',
       });
-      return data.results.map((r) => toSummary(r)).filter((s): s is MediaSummary => s !== null);
+      return data.results
+        .map((r) => toSummary(r, language))
+        .filter((s): s is MediaSummary => s !== null);
     },
 
     async trending(): Promise<MediaSummary[]> {
       const data = await tmdb<{ results: TmdbSearchItem[] }>('/trending/all/week');
-      return data.results.map((r) => toSummary(r)).filter((s): s is MediaSummary => s !== null);
+      return data.results
+        .map((r) => toSummary(r, language))
+        .filter((s): s is MediaSummary => s !== null);
     },
 
     async getTvdbId(tmdbId: number): Promise<number | null> {
@@ -114,8 +135,8 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
       return {
         status: show.status ?? null,
         lastAirDate: show.last_air_date || null,
-        nextEpisodeToAir: toEpisode(show.next_episode_to_air),
-        lastEpisodeToAir: toEpisode(show.last_episode_to_air),
+        nextEpisodeToAir: toEpisodeOrNull(show.next_episode_to_air, language),
+        lastEpisodeToAir: toEpisodeOrNull(show.last_episode_to_air, language),
       };
     },
 
@@ -124,7 +145,7 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
         const m = await tmdb<
           TmdbSearchItem & { runtime?: number; genres?: { name: string }[]; status?: string }
         >(`/movie/${tmdbId}`);
-        const summary = toSummary(m, 'movie');
+        const summary = toSummary(m, language, 'movie');
         if (!summary) return null;
         return {
           ...summary,
@@ -145,7 +166,7 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
           last_episode_to_air?: TmdbEpisode | null;
         }
       >(`/tv/${tmdbId}`);
-      const summary = toSummary(show, 'tv');
+      const summary = toSummary(show, language, 'tv');
       if (!summary) return null;
 
       const seasonSummaries = (show.seasons ?? []).filter((s) => s.season_number >= 1);
@@ -155,12 +176,7 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
             const data = await tmdb<{ episodes: TmdbEpisode[] }>(
               `/tv/${tmdbId}/season/${s.season_number}`,
             );
-            const episodes: EpisodeInfo[] = data.episodes.map((e) => ({
-              seasonNumber: e.season_number,
-              episodeNumber: e.episode_number,
-              title: e.name || `Épisode ${e.episode_number}`,
-              airDate: e.air_date || null,
-            }));
+            const episodes = data.episodes.map((e) => toEpisode(e, language));
             return { seasonNumber: s.season_number, name: s.name, episodes };
           } catch {
             return { seasonNumber: s.season_number, name: s.name, episodes: [] };
@@ -175,8 +191,8 @@ export function createTmdbMediaProvider(token: string): MediaProvider {
         seasonCount: show.number_of_seasons ?? seasons.length,
         status: show.status ?? null,
         lastAirDate: show.last_air_date || null,
-        nextEpisodeToAir: toEpisode(show.next_episode_to_air),
-        lastEpisodeToAir: toEpisode(show.last_episode_to_air),
+        nextEpisodeToAir: toEpisodeOrNull(show.next_episode_to_air, language),
+        lastEpisodeToAir: toEpisodeOrNull(show.last_episode_to_air, language),
       };
     },
   };
