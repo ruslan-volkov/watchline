@@ -1,0 +1,10 @@
+{
+  "files.watcherExclude": {
+    "**/.claude/worktrees/**": true
+  },
+  "search.exclude": {
+    "**/.claude/worktrees/**": true
+  },
+  "git.repositoryScanIgnoredFolders": [".claude/worktrees"],
+  "git.detectWorktrees": false
+}
