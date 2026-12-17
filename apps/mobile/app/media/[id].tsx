@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
@@ -53,6 +54,7 @@ import { progressCode } from '@/lib/testIds';
 
 export default function MediaDetail() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; type: string }>();
   const tmdbId = Number(params.id);
@@ -101,11 +103,14 @@ export default function MediaDetail() {
     rating.close();
   };
 
+  const alertEpisodesNotSaved = (e: unknown) =>
+    Alert.alert(t('media.episodesNotSaved'), entryErrorMessage(e));
+
   const saveMarks = async (save: Promise<EntryChange>) => {
     try {
       rating.offer(await save, title);
     } catch (e) {
-      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
+      alertEpisodesNotSaved(e);
     }
   };
 
@@ -119,14 +124,11 @@ export default function MediaDetail() {
       rating.offer(marked.change, title);
       setToast({
         code: 'episodes-marked',
-        message: `${marked.episodes.length} épisodes marqués vus`,
-        onUndo: () =>
-          void marked.undo().catch((e: unknown) => {
-            Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
-          }),
+        message: t('media.episodesMarked', { count: marked.episodes.length }),
+        onUndo: () => void marked.undo().catch(alertEpisodesNotSaved),
       });
     } catch (e) {
-      Alert.alert('Épisodes non enregistrés', entryErrorMessage(e));
+      alertEpisodesNotSaved(e);
     }
   };
 
@@ -148,14 +150,16 @@ export default function MediaDetail() {
     }
     const { earlier } = tap;
     Alert.alert(
-      'Épisodes précédents non vus',
-      `${earlier} épisode${earlier > 1 ? 's' : ''} avant S${ref.seasonNumber}E${ref.episodeNumber} ${
-        earlier > 1 ? 'ne sont pas vus' : 'n’est pas vu'
-      }. Que veux-tu marquer ?`,
+      t('media.earlierTitle'),
+      t('media.earlierBody', {
+        count: earlier,
+        season: ref.seasonNumber,
+        episode: ref.episodeNumber,
+      }),
       [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Seulement celui-ci', onPress: () => void markOne() },
-        { text: 'Celui-ci + les précédents', onPress: () => void markWithEarlier(ref, check) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('media.onlyThis'), onPress: () => void markOne() },
+        { text: t('media.withEarlier'), onPress: () => void markWithEarlier(ref, check) },
       ],
     );
   };
@@ -199,10 +203,10 @@ export default function MediaDetail() {
 
   const confirmRemove = () => {
     if (!entry) return;
-    Alert.alert('Retirer ce titre ?', 'Il sera retiré de ton suivi et de ta watchlist.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('media.removeTitle'), t('media.removeBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Retirer',
+        text: t('media.removeConfirm'),
         style: 'destructive',
         onPress: async () => {
           await media.remove();
@@ -231,15 +235,14 @@ export default function MediaDetail() {
         <View style={[styles.center, { flex: 1, paddingHorizontal: 32 }]}>
           <Ionicons name="cloud-offline-outline" size={40} color={colors.textMeta} />
           <Text style={[styles.notFoundTitle, { color: colors.textPrimary }]}>
-            Titre introuvable
+            {t('media.notFoundTitle')}
           </Text>
           <Text style={[styles.notFoundText, { color: colors.textSecondary }]}>
-            Ce titre n’est pas disponible sur TMDB. S’il vient d’un ancien test, tu peux le retirer
-            de ton suivi.
+            {t('media.notFoundBody')}
           </Text>
           {entry ? (
             <Button
-              label="Retirer de mon suivi"
+              label={t('media.remove')}
               variant="secondary"
               onPress={confirmRemove}
               style={{ marginTop: 8 }}
@@ -258,7 +261,7 @@ export default function MediaDetail() {
           hitSlop={10}
           testID="media-back"
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('media.back')}
         >
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
@@ -268,7 +271,7 @@ export default function MediaDetail() {
             hitSlop={10}
             testID="media-recommend"
             accessibilityRole="button"
-            accessibilityLabel="Recommander à un ami"
+            accessibilityLabel={t('media.recommend')}
           >
             <Ionicons name="paper-plane-outline" size={22} color={colors.textSecondary} />
           </Pressable>
@@ -278,7 +281,7 @@ export default function MediaDetail() {
                 onPress={() => void media.pause(!entry.paused).catch(() => {})}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={entry.paused ? 'Reprendre' : 'Mettre en pause'}
+                accessibilityLabel={entry.paused ? t('media.resume') : t('media.pause')}
               >
                 <Ionicons
                   name={entry.paused ? 'play-circle-outline' : 'pause-circle-outline'}
@@ -330,7 +333,7 @@ export default function MediaDetail() {
         {downloads.enabled ? (
           <DownloadRow
             testID="media-download"
-            idleLabel={mediaType === 'tv' ? 'Télécharger la série' : 'Télécharger sur le NAS'}
+            idleLabel={mediaType === 'tv' ? t('media.downloadSeries') : t('media.downloadMovie')}
             state={mediaType === 'tv' ? downloads.seriesState() : downloads.stateOf()}
             disabled={downloads.pending}
             onPress={() =>
@@ -349,19 +352,21 @@ export default function MediaDetail() {
             accessibilityRole="button"
           >
             <View>
-              <Text style={[styles.ratingLabel, { color: colors.textSecondary }]}>Ta note</Text>
+              <Text style={[styles.ratingLabel, { color: colors.textSecondary }]}>
+                {t('media.yourRating')}
+              </Text>
               {entry.rating ? (
                 <View style={{ marginTop: 4 }}>
                   <RatingStars value={entry.rating} size={20} />
                 </View>
               ) : (
                 <Text style={[styles.ratingHint, { color: colors.textMeta }]}>
-                  Pas encore notée
+                  {t('media.notRated')}
                 </Text>
               )}
             </View>
             <Text style={[styles.ratingCta, { color: colors.accentInk }]}>
-              {entry.rating ? 'Modifier' : 'Noter'}
+              {entry.rating ? t('media.editRating') : t('media.rate')}
             </Text>
           </Pressable>
         ) : null}
@@ -377,7 +382,7 @@ export default function MediaDetail() {
 
         {mediaType === 'tv' && !media.copy ? (
           <Text style={[styles.copyMissing, { color: colors.textMeta }]}>
-            Épisodes indisponibles pour le moment.
+            {t('media.episodesUnavailable')}
           </Text>
         ) : null}
         {mediaType === 'tv'
@@ -425,7 +430,10 @@ export default function MediaDetail() {
           setRecommendOpen(false);
           setToast({
             code: 'recommendation-sent',
-            message: count > 1 ? `Recommandé à ${count} amis` : 'Recommandation envoyée',
+            message:
+              count > 1
+                ? t('media.recommendedTo', { friends: count })
+                : t('media.recommendationSent'),
           });
         }}
       />

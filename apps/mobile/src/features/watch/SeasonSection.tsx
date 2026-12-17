@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type HostInstance, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -27,14 +28,14 @@ interface Props {
 
 const episodeKey = (ep: CopyEpisode) => `${ep.seasonNumber}-${ep.episodeNumber}`;
 
-const checkLabel = (special: boolean, allMarked: boolean) =>
+const checkLabelKey = (special: boolean, allMarked: boolean) =>
   special
     ? allMarked
-      ? 'Décocher les épisodes spéciaux'
-      : 'Marquer les épisodes spéciaux vus'
+      ? 'season.unmarkSpecials'
+      : 'season.markSpecials'
     : allMarked
-      ? 'Décocher la saison'
-      : 'Marquer la saison vue';
+      ? 'season.unmark'
+      : 'season.mark';
 
 export function SeasonSection({
   season,
@@ -50,6 +51,7 @@ export function SeasonSection({
   onToggleEpisode,
 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const now = useNow();
   // Progress and the Season's check count Aired Episodes only, so a Season still airing
   // can reach 100% before all of its Episodes exist.
@@ -94,7 +96,7 @@ export function SeasonSection({
               onPress={() => onToggleSeason(seasonCheck.current)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={checkLabel(season.isSpecial, allMarked)}
+              accessibilityLabel={t(checkLabelKey(season.isSpecial, allMarked))}
               style={[
                 styles.seasonCheck,
                 {

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -13,6 +14,7 @@ interface Props {
 
 export function RatingStars({ value, size = 22, onChange, testID }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const filled = value ?? 0;
   const interactive = typeof onChange === 'function';
 
@@ -38,14 +40,14 @@ export function RatingStars({ value, size = 22, onChange, testID }: Props) {
                   onPress={() => pick(star - 0.5)}
                   testID={zoneId(star - 0.5)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Noter ${star - 0.5} sur 5`}
+                  accessibilityLabel={t('ratingStars.rate', { rating: star - 0.5 })}
                 />
                 <Pressable
                   style={[styles.zone, { right: 0, width: size / 2 }]}
                   onPress={() => pick(star)}
                   testID={zoneId(star)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Noter ${star} sur 5`}
+                  accessibilityLabel={t('ratingStars.rate', { rating: star })}
                 />
               </>
             ) : null}

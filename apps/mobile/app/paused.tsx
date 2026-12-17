@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +15,7 @@ import { useEntryMutations, useWatchEntries } from '@watchline/client';
 
 export default function Paused() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const { update } = useEntryMutations('paused');
@@ -31,7 +33,7 @@ export default function Paused() {
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>En pause</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('paused.title')}</Text>
         <View style={{ width: 26 }} />
       </View>
 
@@ -42,8 +44,8 @@ export default function Paused() {
       ) : paused.length === 0 ? (
         <EmptyState
           icon="pause-circle-outline"
-          title="Rien en pause"
-          message="Mets un titre de côté (glisse-le vers la gauche dans « À rattraper ») pour le retrouver ici."
+          title={t('paused.emptyTitle')}
+          message={t('paused.emptyBody')}
         />
       ) : (
         <FlatList
@@ -63,7 +65,9 @@ export default function Paused() {
                   style={[styles.resume, { backgroundColor: colors.accent }]}
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.resumeText, { color: colors.accentText }]}>Reprendre</Text>
+                  <Text style={[styles.resumeText, { color: colors.accentText }]}>
+                    {t('paused.resume')}
+                  </Text>
                 </Pressable>
               }
             />
