@@ -8,26 +8,31 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
       USERNAME: maestro
 
 - tapOn:
-    text: Rechercher un film ou une série
+    id: search-input
 - inputText: Les Veilleurs
-- tapOn: .*, Les Veilleurs, Série.*
+- tapOn:
+    id: search-result-tv-200005-untracked
 - extendedWaitUntil:
-    visible: .*Saison 1.*
+    visible:
+      id: media-season-1
     timeout: 20000
-- assertVisible: .*Saison 2.*
+- assertVisible:
+    id: media-season-2
 
-- assertVisible: .*Première ronde.*
-- tapOn: .*Première ronde.*
+- tapOn:
+    id: media-episode-s1e1-unwatched
 - extendedWaitUntil:
-    visible: "Prochain : S1E2"
+    visible:
+      id: media-progress-next-s1e2-1-8
     timeout: 10000
-- assertVisible: 1/8
 
-- tapOn: .*Le gardien-chef.*
-- assertVisible: Épisodes précédents non vus
-- tapOn: Seulement celui-ci
+- tapOn:
+    id: media-episode-s1e3-unwatched
+- tapOn: Seulement celui-ci|Only this one
 - extendedWaitUntil:
-    visible: "Prochain : S1E4"
+    visible:
+      id: media-progress-next-s1e4-2-8
     timeout: 10000
-- assertVisible: 2/8
+- assertVisible:
+    id: media-episode-s1e2-unwatched
 - takeScreenshot: series-progress

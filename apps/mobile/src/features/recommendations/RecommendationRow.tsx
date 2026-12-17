@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { CardRow } from '@/components/CardRow';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { RecommendationItem } from '@watchline/domain';
+import { storedMediaCode } from '@/lib/testIds';
 import { useNudgeBlock } from './useNudgeBlock';
 
 interface Props {
@@ -19,9 +20,11 @@ function Pill({
   onPress,
   primary,
   pending = false,
+  testID,
 }: {
   label: string;
   onPress: () => void;
+  testID: string;
   primary?: boolean;
   pending?: boolean;
 }) {
@@ -31,6 +34,7 @@ function Pill({
     <Pressable
       onPress={onPress}
       disabled={pending}
+      testID={testID}
       hitSlop={6}
       style={[styles.pill, { backgroundColor: primary ? colors.accent : colors.surfaceAlt }]}
       accessibilityRole="button"
@@ -52,6 +56,8 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
   const kind = rec.media.media_type === 'tv' ? 'Série' : 'Film';
   const subtitle = direction === 'received' ? `↙ De ${name} · ${kind}` : `↗ À ${name} · ${kind}`;
   const blocked = useNudgeBlock(rec);
+  const rowId = `recommendations-${direction}-${storedMediaCode(rec.media)}`;
+  const sentStatus = rec.added_at ? 'added' : rec.nudge_count > 0 ? 'nudged' : 'sent';
 
   return (
     <CardRow
@@ -61,6 +67,7 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
       backdropPath={rec.media.backdrop_path}
       subtitle={subtitle}
       onPress={onOpen}
+      testID={rowId}
       style={unseen ? { borderLeftWidth: 3, borderLeftColor: colors.accentInk } : undefined}
       right={
         unseen ? (
@@ -73,22 +80,39 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
       footer={
         <View style={styles.footer}>
           {rec.message ? (
-            <Text style={[styles.message, { color: colors.textSecondary }]}>
+            <Text
+              testID={`${rowId}-message`}
+              style={[styles.message, { color: colors.textSecondary }]}
+            >
               {`« ${rec.message} »`}
             </Text>
           ) : null}
           {direction === 'received' ? (
             inMyList ? (
-              <Text style={[styles.status, { color: colors.textMeta }]}>Dans ta liste</Text>
+              <Text
+                testID={`${rowId}-status-in-list`}
+                style={[styles.status, { color: colors.textMeta }]}
+              >
+                Dans ta liste
+              </Text>
             ) : (
               <View style={styles.actions}>
-                <Pill label="Ajouter à ma liste" onPress={onAdd} primary pending={adding} />
-                <Pill label="Pas pour moi" onPress={onDismiss} />
+                <Pill
+                  label="Ajouter à ma liste"
+                  testID={`${rowId}-add`}
+                  onPress={onAdd}
+                  primary
+                  pending={adding}
+                />
+                <Pill label="Pas pour moi" testID={`${rowId}-dismiss`} onPress={onDismiss} />
               </View>
             )
           ) : (
             <View style={styles.actions}>
-              <Text style={[styles.status, { color: colors.textMeta }]}>
+              <Text
+                testID={`${rowId}-status-${sentStatus}`}
+                style={[styles.status, { color: colors.textMeta }]}
+              >
                 {rec.added_at
                   ? 'Ajouté à sa liste'
                   : rec.nudge_count > 0
@@ -96,9 +120,12 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
                     : 'Envoyé'}
               </Text>
               {blocked === null ? (
-                <Pill label="Relancer" onPress={onNudge} />
+                <Pill label="Relancer" testID={`${rowId}-nudge`} onPress={onNudge} />
               ) : blocked === 'cooldown' ? (
-                <Text style={[styles.status, { color: colors.textMeta }]}>
+                <Text
+                  testID={`${rowId}-status-cooldown`}
+                  style={[styles.status, { color: colors.textMeta }]}
+                >
                   · Relance possible demain
                 </Text>
               ) : null}

@@ -49,6 +49,7 @@ import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { MediaHero } from '@/features/media/MediaHero';
 import { entryErrorMessage, progressCounts, progressText } from '@/lib/i18n';
+import { progressCode } from '@/lib/testIds';
 
 export default function MediaDetail() {
   const { colors } = useTheme();
@@ -117,6 +118,7 @@ export default function MediaDetail() {
       const marked = await marking.mark(ref, { withEarlier: true });
       rating.offer(marked.change, title);
       setToast({
+        code: 'episodes-marked',
         message: `${marked.episodes.length} épisodes marqués vus`,
         onUndo: () =>
           void marked.undo().catch((e: unknown) => {
@@ -184,7 +186,10 @@ export default function MediaDetail() {
     try {
       const outcome = await downloads.request(scope, askForProfile ? chooseProfile : undefined);
       if (outcome.kind === 'requested') {
-        setToast({ message: downloadOutcomeMessage(outcome.result) });
+        setToast({
+          code: `download-${outcome.result}`,
+          message: downloadOutcomeMessage(outcome.result),
+        });
       }
     } catch (e) {
       const { title, message } = describeDownloadError(e);
@@ -251,6 +256,7 @@ export default function MediaDetail() {
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
+          testID="media-back"
           accessibilityRole="button"
           accessibilityLabel="Retour"
         >
@@ -260,6 +266,7 @@ export default function MediaDetail() {
           <Pressable
             onPress={() => setRecommendOpen(true)}
             hitSlop={10}
+            testID="media-recommend"
             accessibilityRole="button"
             accessibilityLabel="Recommander à un ami"
           >
@@ -300,7 +307,10 @@ export default function MediaDetail() {
         {mediaType === 'tv' && entry && series && progressLine && series.total > 0 ? (
           <View style={styles.progressBlock}>
             <View style={styles.progressLine}>
-              <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+              <Text
+                testID={`media-progress-${progressCode(progressLine)}`}
+                style={[styles.progressText, { color: colors.textSecondary }]}
+              >
                 {progressText(progressLine)}
               </Text>
               <Text style={[styles.progressText, { color: colors.textMeta }]}>
@@ -319,6 +329,7 @@ export default function MediaDetail() {
 
         {downloads.enabled ? (
           <DownloadRow
+            testID="media-download"
             idleLabel={mediaType === 'tv' ? 'Télécharger la série' : 'Télécharger sur le NAS'}
             state={mediaType === 'tv' ? downloads.seriesState() : downloads.stateOf()}
             disabled={downloads.pending}
@@ -356,7 +367,10 @@ export default function MediaDetail() {
         ) : null}
 
         {entry?.notes ? (
-          <Text style={[styles.notes, { color: colors.textSecondary, borderColor: colors.border }]}>
+          <Text
+            testID="media-notes"
+            style={[styles.notes, { color: colors.textSecondary, borderColor: colors.border }]}
+          >
             {entry.notes}
           </Text>
         ) : null}
@@ -410,6 +424,7 @@ export default function MediaDetail() {
         onSent={(count) => {
           setRecommendOpen(false);
           setToast({
+            code: 'recommendation-sent',
             message: count > 1 ? `Recommandé à ${count} amis` : 'Recommandation envoyée',
           });
         }}

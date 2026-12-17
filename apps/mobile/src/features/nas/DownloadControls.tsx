@@ -46,7 +46,11 @@ export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers
   );
 }
 
-export function DownloadRow({ idleLabel, ...handlers }: Handlers & { idleLabel: string }) {
+export function DownloadRow({
+  idleLabel,
+  testID,
+  ...handlers
+}: Handlers & { idleLabel: string; testID: string }) {
   const { colors } = useTheme();
   const { icon, color } = useStateLook(handlers.state);
   return (
@@ -54,6 +58,7 @@ export function DownloadRow({ idleLabel, ...handlers }: Handlers & { idleLabel: 
       onPress={handlers.onPress}
       onLongPress={handlers.onLongPress}
       disabled={handlers.disabled || handlers.state.kind === 'downloaded'}
+      testID={`${testID}-${handlers.state.kind}`}
       style={[styles.row, { borderColor: colors.border }]}
       accessibilityRole="button"
     >

@@ -73,6 +73,7 @@ export default function Onboarding() {
                 />
                 <Button
                   label="Continuer"
+                  testID="onboarding-continue"
                   onPress={() => setStep('done')}
                   disabled={!isLongEnoughUsername(username)}
                   style={{ marginTop: 6 }}
@@ -81,14 +82,22 @@ export default function Onboarding() {
             </>
           ) : (
             <>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>
+              <Text
+                testID="onboarding-welcome"
+                style={[styles.title, { color: colors.textPrimary }]}
+              >
                 Bienvenue, {username} 👋
               </Text>
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                 Ajoute un premier titre : une série que tu suis ou un film que tu veux voir.
               </Text>
               <View style={styles.form}>
-                <Button label="Ajouter un titre" onPress={finish} loading={saving} />
+                <Button
+                  label="Ajouter un titre"
+                  testID="onboarding-add-title"
+                  onPress={finish}
+                  loading={saving}
+                />
               </View>
             </>
           )}

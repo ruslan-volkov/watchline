@@ -61,7 +61,7 @@ export function RatingSheet({
             <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
             <Text style={[styles.label, { color: colors.textSecondary }]}>Ta note</Text>
             <View style={styles.stars}>
-              <RatingStars value={rating} size={34} onChange={setRating} />
+              <RatingStars value={rating} size={34} onChange={setRating} testID="rating-star" />
             </View>
             <TextInput
               value={notes}
@@ -77,10 +77,16 @@ export function RatingSheet({
             />
             <Button
               label="Enregistrer"
+              testID="rating-save"
               onPress={() => onSubmit(rating, notes.trim() || null)}
               style={{ marginTop: 14 }}
             />
-            <Pressable onPress={onSkip} style={styles.skip} accessibilityRole="button">
+            <Pressable
+              onPress={onSkip}
+              style={styles.skip}
+              testID="rating-skip"
+              accessibilityRole="button"
+            >
               <Text style={[styles.skipText, { color: colors.textSecondary }]}>Passer</Text>
             </Pressable>
           </Pressable>

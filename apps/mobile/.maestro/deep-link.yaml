@@ -8,13 +8,15 @@ name: watchlinedev:// links open their screen, while running and from a cold sta
     file: subflows/sign-up.yaml
     env:
       USERNAME: maestro
-- tapOn: Annuler
+- tapOn:
+    id: search-cancel
 
 - openLink: watchlinedev://friends
 - tapOn:
     text: Open|Ouvrir
     optional: true
-- assertVisible: Ajouter par pseudo
+- assertVisible:
+    id: friends-search
 - takeScreenshot: deep-link-running
 
 - stopApp
@@ -22,5 +24,6 @@ name: watchlinedev:// links open their screen, while running and from a cold sta
 - tapOn:
     text: Open|Ouvrir
     optional: true
-- assertVisible: Rien pour l’instant
+- assertVisible:
+    id: recommendations-empty
 - takeScreenshot: deep-link-cold-start

@@ -8,58 +8,77 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
       USERNAME: maestro
 
 - tapOn:
-    text: Rechercher un film ou une série
+    id: search-input
 - inputText: Les Veilleurs
-- tapOn: .*, Les Veilleurs, Série.*
-- extendedWaitUntil:
-    visible: .*Saison 1.*
-    timeout: 20000
-- tapOn: .*Première ronde.*
-- extendedWaitUntil:
-    visible: "Prochain : S1E2"
-    timeout: 10000
-- tapOn: Retour
-- tapOn: Annuler
-- tapOn: Watchlist, tab.*
-- extendedWaitUntil:
-    visible: .*S1E2 · 1/8.*
-    timeout: 20000
-
-- tapOn: .*S1E2 · 1/8.*
-- extendedWaitUntil:
-    visible: .*Saison 1.*
-    timeout: 20000
-- tapOn: Abandonné
+- tapOn:
+    id: search-result-tv-200005-untracked
 - extendedWaitUntil:
     visible:
-      text: Abandonné
-      selected: true
-    timeout: 10000
-- assertVisible: 1/8
-- tapOn: Retour
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-episode-s1e1-unwatched
 - extendedWaitUntil:
-    notVisible: .*S1E2 · 1/8.*
+    visible:
+      id: media-progress-next-s1e2-1-8
     timeout: 10000
-- tapOn: Accueil, tab.*
-- assertNotVisible: À rattraper.*
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-watchlist
+- extendedWaitUntil:
+    visible:
+      id: watchlist-watching-tv-200005-next-s1e2-1-8
+    timeout: 20000
 
-- tapOn: Bibliothèque, tab.*
-- tapOn: Abandonné
-# A poster cell is one accessibility element (« L, Les Veilleurs, Non notée »).
+- tapOn:
+    id: watchlist-watching-tv-200005-next-s1e2-1-8
 - extendedWaitUntil:
-    visible: .*Les Veilleurs, Non notée.*
+    visible:
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-status-dropped-idle
+- extendedWaitUntil:
+    visible:
+      id: media-status-dropped-selected
+    timeout: 10000
+- assertVisible:
+    id: media-progress-next-s1e2-1-8
+- tapOn:
+    id: media-back
+- extendedWaitUntil:
+    notVisible:
+      id: watchlist-watching-tv-200005-.*
+    timeout: 10000
+- tapOn:
+    id: tabs-home
+- assertNotVisible:
+    id: home-catch-up-toggle
+
+- tapOn:
+    id: tabs-library
+- tapOn:
+    id: library-shelf-dropped
+- extendedWaitUntil:
+    visible:
+      id: library-poster-tv-200005
     timeout: 10000
 - takeScreenshot: dropped-library
 
-- tapOn: .*Les Veilleurs, Non notée.*
+- tapOn:
+    id: library-poster-tv-200005
 - extendedWaitUntil:
-    visible: .*Salle 12.*
+    visible:
+      id: media-episode-s1e2-unwatched
     timeout: 20000
-- tapOn: .*Salle 12.*
+- tapOn:
+    id: media-episode-s1e2-unwatched
 - extendedWaitUntil:
-    visible: "Prochain : S1E3"
+    visible:
+      id: media-progress-next-s1e3-2-8
     timeout: 10000
 - assertVisible:
-    text: En cours
-    selected: true
-- assertVisible: 2/8
+    id: media-status-watching-selected

@@ -144,6 +144,7 @@ export default function Profile() {
         <SectionHeader>Amis</SectionHeader>
         <Pressable
           onPress={() => router.push(RECOMMENDATIONS_ROUTE)}
+          testID="profile-recommendations"
           style={[
             styles.soon,
             { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: 10 },
@@ -166,6 +167,7 @@ export default function Profile() {
         </Pressable>
         <Pressable
           onPress={() => router.push('/friends')}
+          testID="profile-friends"
           style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
           accessibilityRole="button"
         >
@@ -211,6 +213,7 @@ export default function Profile() {
         <SectionHeader>NAS</SectionHeader>
         <Pressable
           onPress={() => router.push('/nas')}
+          testID="profile-nas"
           style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
           accessibilityRole="button"
         >

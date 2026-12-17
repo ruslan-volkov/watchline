@@ -71,7 +71,11 @@ export default function SignIn() {
 
           <View style={styles.footer}>
             <Text style={{ color: colors.textSecondary }}>Pas encore de compte ? </Text>
-            <Link href="/(auth)/sign-up" style={[styles.link, { color: colors.accentInk }]}>
+            <Link
+              href="/(auth)/sign-up"
+              testID="sign-in-create-account"
+              style={[styles.link, { color: colors.accentInk }]}
+            >
               Créer un compte
             </Link>
           </View>

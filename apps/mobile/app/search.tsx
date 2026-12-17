@@ -28,6 +28,7 @@ import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { alertTrackFailed } from '@/lib/alerts';
+import { mediaCode, trackCode } from '@/lib/testIds';
 import {
   type HeldRemove,
   useMediaSearch,
@@ -142,13 +143,19 @@ export default function Search() {
           <TextInput
             value={query}
             onChangeText={setQuery}
+            testID="search-input"
             placeholder="Rechercher un film ou une série"
             placeholderTextColor={colors.textMeta}
             style={[styles.input, { color: colors.textPrimary }]}
             returnKeyType="search"
           />
         </View>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={8}
+          testID="search-cancel"
+          accessibilityRole="button"
+        >
           <Text style={[styles.cancel, { color: colors.accentInk }]}>Annuler</Text>
         </Pressable>
       </View>
@@ -178,7 +185,9 @@ export default function Search() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={
-            showTrending ? <SectionHeader>Tendances cette semaine</SectionHeader> : undefined
+            showTrending ? (
+              <SectionHeader testID="search-trending">Tendances cette semaine</SectionHeader>
+            ) : undefined
           }
           contentContainerStyle={{ paddingHorizontal: spacing.screenPadding, paddingBottom: 40 }}
           renderItem={({ item }) => {
@@ -194,6 +203,7 @@ export default function Search() {
                 posterPath={item.posterPath}
                 subtitle={year ? `${typeLabel} · ${year}` : typeLabel}
                 onPress={() => openMedia(item)}
+                testID={`search-result-${mediaCode(item)}-${trackCode(state, tracked?.status)}`}
                 right={
                   state === 'pending' ? (
                     // Swallows the tap so the row doesn't open: a pending Track is sent once.

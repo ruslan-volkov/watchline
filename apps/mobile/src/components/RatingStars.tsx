@@ -8,12 +8,15 @@ interface Props {
   value?: number | null;
   size?: number;
   onChange?: (value: number) => void;
+  testID?: string;
 }
 
-export function RatingStars({ value, size = 22, onChange }: Props) {
+export function RatingStars({ value, size = 22, onChange, testID }: Props) {
   const { colors } = useTheme();
   const filled = value ?? 0;
   const interactive = typeof onChange === 'function';
+
+  const zoneId = (v: number) => (testID ? `${testID}-${String(v).replace('.', '-')}` : undefined);
 
   const pick = (v: number) => {
     tapHaptic();
@@ -33,12 +36,14 @@ export function RatingStars({ value, size = 22, onChange }: Props) {
                 <Pressable
                   style={[styles.zone, { left: 0, width: size / 2 }]}
                   onPress={() => pick(star - 0.5)}
+                  testID={zoneId(star - 0.5)}
                   accessibilityRole="button"
                   accessibilityLabel={`Noter ${star - 0.5} sur 5`}
                 />
                 <Pressable
                   style={[styles.zone, { right: 0, width: size / 2 }]}
                   onPress={() => pick(star)}
+                  testID={zoneId(star)}
                   accessibilityRole="button"
                   accessibilityLabel={`Noter ${star} sur 5`}
                 />

@@ -1,4 +1,4 @@
-import { activityLine, emptyActivityCopy } from './activityCopy';
+import { activityCode, activityLine, emptyActivityCopy } from './activityCopy';
 import type { FriendProfile } from '@watchline/client';
 
 const profile = (activity_visible: boolean): FriendProfile => ({
@@ -21,6 +21,15 @@ describe('activityLine', () => {
 
   it('shows the title even if the profile is unknown', () => {
     expect(activityLine('Dark', null)).toBe('Regarde Dark');
+  });
+});
+
+describe('activityCode', () => {
+  it('codes the same three cases as the line', () => {
+    expect(activityCode('Severance', profile(false))).toBe('watching');
+    expect(activityCode(null, profile(false))).toBe('hidden');
+    expect(activityCode(null, profile(true))).toBe('idle');
+    expect(activityCode(null, null)).toBe('idle');
   });
 });
 

@@ -132,6 +132,7 @@ export default function Recommendations() {
               icon="paper-plane-outline"
               title="Rien pour l’instant"
               message={EMPTY_MESSAGES[filter]}
+              testID="recommendations-empty"
             />
           }
           renderItem={({ item }) => (
@@ -152,7 +153,7 @@ export default function Recommendations() {
         onClose={() => setNudging(null)}
         onSent={() => {
           setNudging(null);
-          setToast({ message: 'Relance envoyée' });
+          setToast({ code: 'nudge-sent', message: 'Relance envoyée' });
         }}
       />
       <Toast toast={toast} onDismiss={() => setToast(null)} />

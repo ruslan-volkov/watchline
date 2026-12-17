@@ -37,9 +37,10 @@ interface Props {
   onMark?: CheckMark;
   completesSeason?: boolean;
   onPause?: () => void;
+  testID?: string;
 }
 
-export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: Props) {
+export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason, testID }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const swipeRef = useRef<SwipeableMethods>(null);
@@ -89,6 +90,7 @@ export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason }: P
       backdropPath={item.backdropPath}
       subtitle={item.subtitle}
       onPress={onOpen}
+      testID={testID}
       overlay={
         <Animated.View
           pointerEvents="none"
