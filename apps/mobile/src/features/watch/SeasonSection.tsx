@@ -6,8 +6,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
-import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
+import { airDate, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
 import { type DownloadScope, type useDownloads, useNow } from '@watchline/client';
+import { airDateText } from '@/lib/i18n';
 import { episodeCode } from '@/lib/testIds';
 
 interface Props {
@@ -159,7 +160,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate, now)}
+                    {airDateText(airDate(ep.airDate, now))}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

@@ -1,8 +1,8 @@
 import { SHARED_NAMESPACE } from './messages';
 
-// The formatters the shared messages use, through Intl: `{{date, longDate}}` and
-// `{{episodes, episodeList}}`. Each app registers them on its i18next instance with
-// addSharedFormatters, which is typed by shape so this package imports nothing.
+// The formatters the shared messages use, through Intl: `{{date, longDate}}`, `{{date, dayMonth}}`,
+// `{{date, monthYear}}` and `{{episodes, episodeList}}`. Each app registers them on its i18next
+// instance with addSharedFormatters, which is typed by shape so this package imports nothing.
 
 interface EpisodeRef {
   seasonNumber: number;
@@ -41,6 +41,19 @@ export function longDate(isoDate: string, lng: string): string {
   return lng === 'fr' ? text.replace(/^1 /, '1er ') : text;
 }
 
+export function dayMonth(isoDate: string, lng: string): string {
+  return new Intl.DateTimeFormat(lng, { day: 'numeric', month: 'short' }).format(
+    new Date(`${isoDate}T00:00:00`),
+  );
+}
+
+export function monthYear(isoDate: string, lng: string): string {
+  const text = new Intl.DateTimeFormat(lng, { month: 'long', year: 'numeric' }).format(
+    new Date(`${isoDate}T00:00:00`),
+  );
+  return text.charAt(0).toLocaleUpperCase(lng) + text.slice(1);
+}
+
 const episodeLabel = (e: EpisodeRef) => `S${e.seasonNumber}E${e.episodeNumber}`;
 
 const isEpisodeList = (value: unknown): value is EpisodeRef[] => Array.isArray(value);
@@ -49,6 +62,8 @@ export function addSharedFormatters(instance: FormattingInstance): void {
   const formatter = instance.services.formatter;
   if (!formatter) throw new Error('i18next has no formatter: call init() first.');
   formatter.add('longDate', (value, lng) => longDate(String(value), lng ?? 'fr'));
+  formatter.add('dayMonth', (value, lng) => dayMonth(String(value), lng ?? 'fr'));
+  formatter.add('monthYear', (value, lng) => monthYear(String(value), lng ?? 'fr'));
   formatter.add('episodeList', (value, lng, options) => {
     if (!isEpisodeList(value)) return '';
     const max = Number(options.max ?? value.length);

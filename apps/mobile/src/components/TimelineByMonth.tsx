@@ -16,10 +16,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import {
   type ByMonthItem,
   byMonthScrollTarget,
-  dayMonthLabel,
   groupByMonth,
   type MediaType,
 } from '@watchline/domain';
+import { byMonthSubtitleText, dayMonthText, monthHeaderText } from '@/lib/i18n';
 
 interface Props {
   items: ByMonthItem[];
@@ -115,7 +115,7 @@ export function TimelineByMonth({
                 : undefined
             }
           >
-            <SectionHeader>{month.label}</SectionHeader>
+            <SectionHeader>{monthHeaderText(month.header)}</SectionHeader>
             <View style={styles.grid}>
               {month.items.map((it) =>
                 listMode ? (
@@ -136,7 +136,7 @@ export function TimelineByMonth({
                         {it.title}
                       </Text>
                       <Text numberOfLines={1} style={[styles.sub, { color: colors.textSecondary }]}>
-                        {dayMonthLabel(it.date)} · {it.subtitle}
+                        {dayMonthText(it.date)} · {byMonthSubtitleText(it.subtitle)}
                       </Text>
                     </View>
                   </Pressable>
@@ -155,7 +155,7 @@ export function TimelineByMonth({
                         width={posterW}
                       />
                       <View style={[styles.datePill, { backgroundColor: colors.overlay }]}>
-                        <Text style={styles.datePillText}>{dayMonthLabel(it.date)}</Text>
+                        <Text style={styles.datePillText}>{dayMonthText(it.date)}</Text>
                       </View>
                     </View>
                     {columns <= 3 ? (
@@ -170,7 +170,7 @@ export function TimelineByMonth({
                           numberOfLines={1}
                           style={[styles.gridSub, { color: colors.textMeta }]}
                         >
-                          {it.subtitle}
+                          {byMonthSubtitleText(it.subtitle)}
                         </Text>
                       </>
                     ) : null}
