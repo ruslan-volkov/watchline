@@ -41,7 +41,7 @@ describe('createClient', () => {
     const fetchMock = replyWith([row]);
     client = createClient({ storage: memoryStorage(), url, anonKey });
 
-    const entries = await fetchEntries(client, 'u1');
+    const entries = await fetchEntries(client, 'u1', 'fr');
 
     expect(entries).toEqual([{ id: 'e1', user_id: 'u1', media_id: 'm1', media, notes: 'Bien' }]);
     const [requested, init] = fetchMock.mock.calls[0];
@@ -58,7 +58,7 @@ describe('createClient', () => {
       anonKey,
     });
 
-    await fetchEntries(client, 'u1');
+    await fetchEntries(client, 'u1', 'fr');
 
     const [, init] = fetchMock.mock.calls.at(-1);
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer stored-token');

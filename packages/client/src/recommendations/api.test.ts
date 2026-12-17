@@ -38,7 +38,7 @@ describe('fetchRecommendations', () => {
     const rows = ['r3', 'r5', 'r1', 'r4', 'r2'].map(recommendationRow);
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const recommendations = await fetchRecommendations(client, 2);
+    const recommendations = await fetchRecommendations(client, 'fr', 2);
 
     expect(ids(recommendations)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5']);
     expect(recommendations[0]).toMatchObject({ media: { title: 'Severance' }, inbox: null });
@@ -46,15 +46,34 @@ describe('fetchRecommendations', () => {
     expect(requests[0].path).toContain('order=id.asc');
   });
 
+  it.each([
+    ['fr', 'The Office', 'Le Bureau'],
+    ['en', 'The Office', 'The Office'],
+    ['en', null, 'Le Bureau'],
+  ] as const)(
+    'reads the title a reader in %s reads (English %s): %s',
+    async (language, english, shown) => {
+      const row = {
+        ...recommendationRow('r1'),
+        media: { id: 'm1', title: 'Le Bureau', title_en: english },
+      };
+      answerWith(({ path }) => ({ body: readRows([row], path) }));
+
+      const [recommendation] = await fetchRecommendations(client, language);
+
+      expect(recommendation.media.title).toBe(shown);
+    },
+  );
+
   it('returns none when there are none', async () => {
     answerWith(({ path }) => ({ body: readRows([], path) }));
 
-    await expect(fetchRecommendations(client)).resolves.toEqual([]);
+    await expect(fetchRecommendations(client, 'fr')).resolves.toEqual([]);
   });
 
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchRecommendations(client)).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchRecommendations(client, 'fr')).rejects.toMatchObject({ message: 'boom' });
   });
 });

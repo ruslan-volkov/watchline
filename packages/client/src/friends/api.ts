@@ -1,5 +1,6 @@
 import type { Client } from '../createClient';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
+import { inLanguage, type Language } from '../language/inLanguage';
 import type {
   ActivityEntry,
   Enums,
@@ -104,28 +105,39 @@ function byNewestActivity(a: ActivityEntry, b: ActivityEntry): number {
   return a.last_activity_at > b.last_activity_at ? -1 : 1;
 }
 
+type ActivityEntryRow = Omit<ActivityEntry, 'media'> & {
+  media: ActivityEntry['media'] & { title_en: string | null };
+};
+
 export async function fetchFriendActivity(
   client: Client,
   friendId: string,
+  language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<ActivityEntry[]> {
   const rows = await readInPages(async (from, to) => {
     const { data, error } = await client
       .from('watch_entries')
       .select(
-        'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, poster_path)',
+        'id, user_id, status, rating, last_activity_at, media(tmdb_id, media_type, title, title_en, poster_path)',
       )
       .eq('user_id', friendId)
       .order('id')
       .range(from, to);
     if (error) throw error;
-    return data as ActivityEntry[];
+    return data as ActivityEntryRow[];
   }, pageSize);
-  return rows.sort(byNewestActivity);
+  return rows
+    .map(({ media: { title_en, ...media }, ...entry }) => ({
+      ...entry,
+      media: { ...media, title: inLanguage(language, media.title, title_en) },
+    }))
+    .sort(byNewestActivity);
 }
 
 export async function fetchFriendsWatching(
   client: Client,
+  language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<ActivityEntry[]> {
   const rows = await readInPages(async (from, to) => {
@@ -133,8 +145,8 @@ export async function fetchFriendsWatching(
     if (error) throw error;
     return data;
   }, pageSize);
-  return rows.map(({ tmdb_id, media_type, title, poster_path, ...entry }) => ({
+  return rows.map(({ tmdb_id, media_type, title, title_en, poster_path, ...entry }) => ({
     ...entry,
-    media: { tmdb_id, media_type, title, poster_path },
+    media: { tmdb_id, media_type, title: inLanguage(language, title, title_en), poster_path },
   }));
 }

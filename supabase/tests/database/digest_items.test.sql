@@ -105,7 +105,9 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
 set local role authenticated;
 create temp table alice_today as
-  select * from public.timeline_items() t where t.date = '2026-12-01';
+  select entry_id, media_id, tmdb_id, media_type, title, poster_path, backdrop_path, kind,
+         date, season_number, episode_number, episode_title
+    from public.timeline_items() t where t.date = '2026-12-01';
 grant select on alice_today to service_role;
 reset role;
 

@@ -73,12 +73,4 @@ describe('fetchMediaCopy: the Catalogue copy in the reader’s Language', () => 
     expect(copy?.seasons[0].name).toBe('Saison 1');
     expect(copy?.seasons[0].episodes[0].title).toBe('Pilote');
   });
-
-  it('reads French when no Language is given, as the phone does', async () => {
-    answerWith(() => ({ body: row }));
-
-    const copy = await fetchMediaCopy(client(), ref);
-
-    expect(copy?.seasons[0].episodes[0].title).toBe('Pilote');
-  });
 });
