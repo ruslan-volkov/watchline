@@ -73,6 +73,7 @@ export default function Nas() {
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
+          testID="nas-back"
           accessibilityRole="button"
           accessibilityLabel="Retour"
         >
@@ -96,7 +97,7 @@ export default function Nas() {
 
         {SERVICES.map((service) => (
           <View key={service}>
-            <SectionHeader>{serviceLabels[service]}</SectionHeader>
+            <SectionHeader testID={`nas-${service}-header`}>{serviceLabels[service]}</SectionHeader>
             <ArrServiceForm service={service} confirmClear={confirmClear} />
           </View>
         ))}
@@ -109,6 +110,7 @@ export default function Nas() {
         </Text>
         <Text
           selectable
+          testID={`nas-webhook-${webhook.status}`}
           style={[
             styles.webhook,
             {
@@ -127,6 +129,7 @@ export default function Nas() {
         {webhook.status === 'ready' ? (
           <Button
             label="Générer une nouvelle adresse"
+            testID="nas-webhook-regenerate"
             variant="secondary"
             onPress={confirmRegenerate}
             style={{ marginTop: 10 }}

@@ -2,10 +2,25 @@ import type { Ionicons } from '@expo/vector-icons';
 
 import type { FriendProfile, FriendLink } from '@watchline/client';
 
+export type ActivityCode = 'watching' | 'hidden' | 'idle';
+
+export function activityCode(
+  watchingTitle: string | null,
+  profile: FriendProfile | null,
+): ActivityCode {
+  if (watchingTitle) return 'watching';
+  if (profile?.activity_visible === false) return 'hidden';
+  return 'idle';
+}
+
+const ACTIVITY_LINES: Record<Exclude<ActivityCode, 'watching'>, string> = {
+  hidden: 'Activité masquée',
+  idle: 'Rien en cours',
+};
+
 export function activityLine(watchingTitle: string | null, profile: FriendProfile | null): string {
-  if (watchingTitle) return `Regarde ${watchingTitle}`;
-  if (profile?.activity_visible === false) return 'Activité masquée';
-  return 'Rien en cours';
+  const code = activityCode(watchingTitle, profile);
+  return code === 'watching' ? `Regarde ${watchingTitle}` : ACTIVITY_LINES[code];
 }
 
 export interface EmptyCopy {

@@ -101,6 +101,7 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                         key={friendship.id}
                         onPress={() => toggle(profile.id)}
                         disabled={sent}
+                        testID={`recommend-friend-${profile.id}`}
                         style={[styles.friend, sent && styles.friendSent]}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked, disabled: sent }}
@@ -155,6 +156,7 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                 />
                 <Button
                   label="Envoyer"
+                  testID="recommend-send"
                   onPress={submit}
                   disabled={selected.length === 0}
                   loading={send.isPending}

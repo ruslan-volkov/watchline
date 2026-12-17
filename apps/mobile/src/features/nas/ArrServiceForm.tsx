@@ -202,16 +202,27 @@ function ServiceFields({
       />
 
       {status.kind === 'ok' ? (
-        <Text style={[styles.status, { color: colors.success }]}>
+        <Text
+          testID={`nas-${service}-status-connected`}
+          style={[styles.status, { color: colors.success }]}
+        >
           Connecté · {label} {status.version}
         </Text>
       ) : status.kind === 'needsKey' ? (
-        <Text style={[styles.status, { color: colors.textSecondary }]}>
+        <Text
+          testID={`nas-${service}-status-needs-key`}
+          style={[styles.status, { color: colors.textSecondary }]}
+        >
           Réglé sur un autre appareil. Saisis la clé API pour l’utiliser ici : elle reste sur cet
           appareil.
         </Text>
       ) : status.kind === 'error' ? (
-        <Text style={[styles.status, { color: colors.danger }]}>{status.message}</Text>
+        <Text
+          testID={`nas-${service}-status-error`}
+          style={[styles.status, { color: colors.danger }]}
+        >
+          {status.message}
+        </Text>
       ) : null}
 
       {profiles.length > 0 ? (

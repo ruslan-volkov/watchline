@@ -4,6 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 
 import { useTheme } from '@/contexts/ThemeContext';
 import { statusLabel } from '@/lib/i18n';
+import { statusCode } from '@/lib/testIds';
 import type { WatchStatus } from '@watchline/domain';
 
 const STATUS_OPTIONS: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
@@ -61,6 +62,7 @@ export function StatusSheet({ title, onChoose, onClose }: Props) {
             key={status}
             onPress={() => onChoose(status)}
             disabled={!open}
+            testID={`status-sheet-${statusCode(status)}`}
             style={[styles.statusBtn, { borderColor: colors.border }]}
             accessibilityRole="button"
           >

@@ -82,20 +82,33 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Accueil', tabBarIcon: tabIcon('home', 'home-outline') }}
+        options={{
+          title: 'Accueil',
+          tabBarButtonTestID: 'tabs-home',
+          tabBarIcon: tabIcon('home', 'home-outline'),
+        }}
       />
       <Tabs.Screen
         name="watchlist"
-        options={{ title: 'Watchlist', tabBarIcon: tabIcon('bookmark', 'bookmark-outline') }}
+        options={{
+          title: 'Watchlist',
+          tabBarButtonTestID: 'tabs-watchlist',
+          tabBarIcon: tabIcon('bookmark', 'bookmark-outline'),
+        }}
       />
       <Tabs.Screen
         name="library"
-        options={{ title: 'Bibliothèque', tabBarIcon: tabIcon('grid', 'grid-outline') }}
+        options={{
+          title: 'Bibliothèque',
+          tabBarButtonTestID: 'tabs-library',
+          tabBarIcon: tabIcon('grid', 'grid-outline'),
+        }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profil',
+          tabBarButtonTestID: 'tabs-profile',
           tabBarIcon: tabIcon('person', 'person-outline'),
           tabBarBadge: unseenCount > 0 ? unseenCount : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.accentText },

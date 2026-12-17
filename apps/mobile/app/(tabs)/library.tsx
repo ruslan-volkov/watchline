@@ -20,6 +20,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { watchKeys, useProgressForEntries, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { track } from '@/lib/analytics';
+import { storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 import type { EntryWithMedia, MediaType, WatchStatus } from '@watchline/domain';
 
@@ -101,6 +102,7 @@ export default function Library() {
     <Pressable
       style={{ width: posterW }}
       onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
+      testID={`library-poster-${storedMediaCode(item.media)}`}
       accessibilityRole="button"
     >
       <PosterPlaceholder
@@ -140,6 +142,7 @@ export default function Library() {
             <Pressable
               key={s.key}
               onPress={() => setShelf(s.key)}
+              testID={`library-shelf-${s.key}`}
               style={[styles.shelf, active && { backgroundColor: colors.surface }]}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}

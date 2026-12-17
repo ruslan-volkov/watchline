@@ -1,5 +1,7 @@
 appId: com.rvolkov.watchline.dev
 name: Receive a recommendation and add it, send one, then nudge about it
+# The friend recommends « Bureau 14 » (fixture Series 200002, scripts/recommend-from-friend.js)
+# with a message; the app user sends back « Comète » (fixture Movie 100002).
 ---
 - runScript: scripts/seed-friend.js
 - runFlow:
@@ -7,67 +9,89 @@ name: Receive a recommendation and add it, send one, then nudge about it
     env:
       USERNAME: maestro
 
-- tapOn: Annuler
-- tapOn: Profil, tab.*
-- tapOn: .*Ajouter des amis.*
-- tapOn: Ajouter par pseudo
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-friends
+- tapOn:
+    id: friends-search
 - inputText: ${output.friendName}
-- assertVisible: ${output.friendName}
-- tapOn: Ajouter
-- assertVisible: Envoyée
+- tapOn:
+    id: friends-send-${output.friendId}
+- assertVisible:
+    id: friends-result-${output.friendId}-outgoing
 - runScript: scripts/accept-request.js
 
 # The send sheet lists accepted friends, so the cached request has to be refetched first.
 - runFlow: subflows/open-friends.yaml
-- assertVisible: .*${output.friendName}.*Regarde.*
+- assertVisible:
+    id: friends-friend-${output.friendId}-watching
 
 - runScript: scripts/recommend-from-friend.js
 - launchApp
-- tapOn: Profil, tab.*
-- tapOn: .*vous conseillez.*
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-recommendations
 - swipe:
     start: 50%,30%
     end: 50%,70%
     duration: 800
-- assertVisible: .*De @${output.friendName}.*
-- assertVisible: .*Regarde celle-ci.*
+- assertVisible:
+    id: recommendations-received-tv-200002-message
+    text: .*Regarde celle-ci.*
 - takeScreenshot: recommendation-received
-- tapOn: Ajouter à ma liste
+- tapOn:
+    id: recommendations-received-tv-200002-add
 # The pill spins while the Track is pending, too short-lived to assert: wait for the end state,
-# the pill replaced by « Dans ta liste ».
+# the pill replaced by the row's in-list status.
 - extendedWaitUntil:
-    visible: Dans ta liste
+    visible:
+      id: recommendations-received-tv-200002-status-in-list
     timeout: 15000
-- assertNotVisible: Ajouter à ma liste
+- assertNotVisible:
+    id: recommendations-received-tv-200002-add
 
 - launchApp
-- tapOn: Rechercher un titre
 - tapOn:
-    text: Rechercher un film ou une série
+    id: home-search
+- tapOn:
+    id: search-input
 - inputText: Comète
-# The search field holds the same text, so aim at the single result's row.
 - tapOn:
-    point: 40%,19%
-- tapOn: Recommander à un ami
-# A friend's row reads "L, lucie…": the avatar's initial comes first.
-- tapOn: .*${output.friendName}.*
+    id: search-result-movie-100002-untracked
+- tapOn:
+    id: media-recommend
+- tapOn:
+    id: recommend-friend-${output.friendId}
 - tapOn:
     id: recommend-message
 - inputText: Pour toi
-- tapOn: Envoyer
-- assertVisible: Recommandation envoyée
+- tapOn:
+    id: recommend-send
+- assertVisible:
+    id: toast-message-recommendation-sent
 
 - launchApp
-- tapOn: Profil, tab.*
-- tapOn: .*vous conseillez.*
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-recommendations
 - swipe:
     start: 50%,30%
     end: 50%,70%
     duration: 800
-- assertVisible: .*À @${output.friendName}.*
+- assertVisible:
+    id: recommendations-sent-movie-100002-status-sent
 - takeScreenshot: recommendation-sent
-- tapOn: Relancer
-- tapOn: Envoyer la relance
-- assertVisible: Relance envoyée
-- assertVisible: .*Relance possible demain.*
+- tapOn:
+    id: recommendations-sent-movie-100002-nudge
+- tapOn:
+    id: nudge-send
+- assertVisible:
+    id: toast-message-nudge-sent
+- assertVisible:
+    id: recommendations-sent-movie-100002-status-cooldown
 - takeScreenshot: recommendation-nudged

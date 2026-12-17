@@ -68,6 +68,7 @@ export function NudgeSheet({ item, onClose, onSent }: Props) {
             />
             <Button
               label="Envoyer la relance"
+              testID="nudge-send"
               onPress={submit}
               loading={nudge.isPending}
               style={{ marginTop: 14 }}

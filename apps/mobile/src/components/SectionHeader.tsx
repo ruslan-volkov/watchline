@@ -3,11 +3,12 @@ import { StyleSheet, Text } from 'react-native';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 
-export function SectionHeader({ children }: { children: string }) {
+export function SectionHeader({ children, testID }: { children: string; testID?: string }) {
   const { colors, typography } = useTheme();
   const { spacing } = useDensity();
   return (
     <Text
+      testID={testID}
       style={[
         styles.text,
         typography.sectionTitle,

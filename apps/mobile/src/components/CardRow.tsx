@@ -19,6 +19,7 @@ interface Props {
   footer?: React.ReactNode;
   overlay?: React.ReactNode;
   style?: ViewStyle;
+  testID?: string;
 }
 
 export function cardRowGap(density: Density): number {
@@ -37,6 +38,7 @@ export function CardRow({
   footer,
   overlay,
   style,
+  testID,
 }: Props) {
   const { colors, scheme } = useTheme();
   const { spacing, density } = useDensity();
@@ -51,6 +53,7 @@ export function CardRow({
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityRole={onPress ? 'button' : undefined}
       // A footer holds controls of its own, which an accessible card would swallow
       // into a single element.

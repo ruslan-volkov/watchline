@@ -15,11 +15,17 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { type MediaType, type NowWatchingCardData, watchlistSubtitle } from '@watchline/domain';
+import {
+  type MediaType,
+  type NowWatchingCardData,
+  seriesProgressLine,
+  watchlistSubtitle,
+} from '@watchline/domain';
 import { watchKeys, useNowWatching, useToday, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { progressCode, storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
 type Filter = 'all' | 'movie' | 'tv';
@@ -57,8 +63,10 @@ function Section({
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
   const ep = card.nextEpisode;
   const { markNext } = card;
+  const code = `${storedMediaCode(card.entry.media)}-${progressCode(seriesProgressLine(card))}`;
   return (
     <CardRow
+      testID={`watchlist-watching-${code}`}
       seed={`${card.entry.media.tmdb_id}`}
       title={card.entry.media.title}
       posterPath={card.entry.media.poster_path}
@@ -190,6 +198,7 @@ export default function Watchlist() {
               {planToWatch.map((item) => (
                 <CardRow
                   key={item.id}
+                  testID={`watchlist-planned-${storedMediaCode(item.media)}`}
                   seed={`${item.media.tmdb_id}`}
                   title={item.media.title}
                   posterPath={item.media.poster_path}
@@ -202,7 +211,11 @@ export default function Watchlist() {
           ) : null}
         </ScrollView>
       )}
-      <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
+      <Fab
+        onPress={() => router.push('/search')}
+        testID="watchlist-search"
+        accessibilityLabel="Rechercher un titre"
+      />
       <RatingSheet {...rating.sheet} />
     </Screen>
   );

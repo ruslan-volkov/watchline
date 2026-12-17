@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useTheme } from '@/contexts/ThemeContext';
-import { activityLine } from '@/features/friends/activityCopy';
+import { activityCode, activityLine } from '@/features/friends/activityCopy';
 import { friendKeys, useFriendMutations, useFriends, useUserSearch } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 
@@ -49,6 +49,7 @@ export default function Friends() {
         <TextInput
           value={query}
           onChangeText={setQuery}
+          testID="friends-search"
           placeholder="Ajouter par pseudo"
           placeholderTextColor={colors.textMeta}
           autoCapitalize="none"
@@ -90,6 +91,7 @@ export default function Friends() {
                     <Pressable
                       style={styles.friendMain}
                       onPress={() => openProfile(u.id, u.username)}
+                      testID={`friends-result-${u.id}-${rel ?? 'none'}`}
                       accessibilityRole="button"
                     >
                       <Avatar name={u.username} avatarUrl={u.avatar_url} seed={u.id} />
@@ -104,6 +106,7 @@ export default function Friends() {
                     ) : (
                       <Pressable
                         onPress={() => send.mutate(u.id)}
+                        testID={`friends-send-${u.id}`}
                         style={[styles.action, { backgroundColor: colors.accent }]}
                         accessibilityRole="button"
                       >
@@ -167,6 +170,7 @@ export default function Friends() {
             ) : (
               acceptedFriends.map(({ friendship, profile }) => {
                 const activity = profile ? activityByUser.get(profile.id) : undefined;
+                const watching = activity?.media.title ?? null;
                 return (
                   <View key={friendship.id} style={styles.row}>
                     <Pressable
@@ -178,6 +182,7 @@ export default function Friends() {
                           params: { id: profile.id, name: profile.username ?? '' },
                         })
                       }
+                      testID={`friends-friend-${profile?.id ?? friendship.id}-${activityCode(watching, profile)}`}
                       accessibilityRole="button"
                     >
                       <Avatar
@@ -196,7 +201,7 @@ export default function Friends() {
                           style={[styles.activity, { color: colors.textSecondary }]}
                           numberOfLines={1}
                         >
-                          {activityLine(activity?.media.title ?? null, profile)}
+                          {activityLine(watching, profile)}
                         </Text>
                       </View>
                     </Pressable>

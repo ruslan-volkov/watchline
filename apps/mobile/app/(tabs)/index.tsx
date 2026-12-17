@@ -41,6 +41,7 @@ import {
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { rowCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
 const BOTTOM_CONTROLS_CLEARANCE = 176;
@@ -210,6 +211,7 @@ export default function Timeline() {
                   <Animated.View entering={FadeIn.duration(260)}>
                     <Pressable
                       onPress={() => setCatchUpOpen((v) => !v)}
+                      testID="home-catch-up-toggle"
                       style={styles.collapseHeader}
                       accessibilityRole="button"
                     >
@@ -225,6 +227,7 @@ export default function Timeline() {
                         <CatchUpRow
                           key={item.key}
                           item={item}
+                          testID={`home-catch-up-${rowCode(item)}`}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
                           onPause={() => pause(item.entryId)}
                           onMark={onMarkOf(item)}
@@ -315,7 +318,11 @@ export default function Timeline() {
           </Animated.ScrollView>
         </>
       )}
-      <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
+      <Fab
+        onPress={() => router.push('/search')}
+        testID="home-search"
+        accessibilityLabel="Rechercher un titre"
+      />
       <RatingSheet {...rating.sheet} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </Screen>

@@ -88,6 +88,7 @@ export default function SignUp() {
                 ) : null}
                 <Button
                   label="Continuer"
+                  testID="sign-up-submit"
                   onPress={onSignUp}
                   loading={loading}
                   disabled={!email || !isLongEnoughPassword(password)}

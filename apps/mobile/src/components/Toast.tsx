@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 
 export interface ToastState {
   message: string;
+  code?: string;
   onUndo?: () => void;
 }
 
@@ -34,7 +35,11 @@ export function Toast({ toast, onDismiss, duration = 4000 }: Props) {
   return (
     <Animated.View style={[styles.wrap, { opacity }]} pointerEvents="box-none">
       <Animated.View style={[styles.toast, { backgroundColor: colors.textPrimary }]}>
-        <Text style={[styles.message, { color: colors.bg }]} numberOfLines={2}>
+        <Text
+          testID={toast.code ? `toast-message-${toast.code}` : undefined}
+          style={[styles.message, { color: colors.bg }]}
+          numberOfLines={2}
+        >
           {toast.message}
         </Text>
         {toast.onUndo ? (
@@ -44,6 +49,7 @@ export function Toast({ toast, onDismiss, duration = 4000 }: Props) {
               onDismiss();
             }}
             hitSlop={8}
+            testID="toast-undo"
             accessibilityRole="button"
           >
             <Text style={[styles.undo, { color: colors.accentInk }]}>Annuler</Text>

@@ -8,6 +8,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
 import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
 import { type DownloadScope, type useDownloads, useNow } from '@watchline/client';
+import { episodeCode } from '@/lib/testIds';
 
 interface Props {
   season: CopySeason;
@@ -58,7 +59,12 @@ export function SeasonSection({
   const episodeChecks = useRef(new Map<string, HostInstance>());
   return (
     <View style={styles.season}>
-      <Pressable style={styles.seasonHeader} onPress={onToggleOpen} accessibilityRole="button">
+      <Pressable
+        style={styles.seasonHeader}
+        onPress={onToggleOpen}
+        testID={`media-season-${season.seasonNumber}`}
+        accessibilityRole="button"
+      >
         <Ionicons
           name={open ? 'chevron-down' : 'chevron-forward'}
           size={18}
@@ -121,6 +127,7 @@ export function SeasonSection({
             // Aired episodes toggle freely; an unaired one stays tappable
             // only to *unmark* it if it was checked by mistake (self-heal).
             const canToggle = !unaired || isWatched;
+            const markCode = isWatched ? 'watched' : unaired ? 'unaired' : 'unwatched';
             return (
               <Pressable
                 key={episodeKey(ep)}
@@ -130,6 +137,7 @@ export function SeasonSection({
                     : undefined
                 }
                 disabled={!canToggle}
+                testID={`media-episode-${episodeCode(ep)}-${markCode}`}
                 style={styles.episode}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isWatched, disabled: !canToggle }}
