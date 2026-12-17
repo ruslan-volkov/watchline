@@ -1,11 +1,14 @@
 import type { Enums } from '../db';
 import type { MediaType } from '../media/types';
 import {
-  bucketRank,
+  type Countdown,
+  compareTimelineGroups,
+  countdownWhen,
   daysUntil,
-  proximityBucket,
   RECENT_WINDOW_DAYS,
-  releaseSubtitle,
+  type TimelineGroup,
+  timelineGroup,
+  timelineGroupKey,
 } from '../time/timeGrouping';
 import type { MarkRef } from './seriesProgress';
 
@@ -30,13 +33,23 @@ export interface TimelineItem {
   episode: (MarkRef & { title: string }) | null;
 }
 
-export interface HomeRow {
+type EpisodeCode = { kind: 'episode'; season: number; episode: number };
+
+export type CatchUpSubtitle =
+  | { kind: 'movieOut' | 'seriesOut' }
+  | (EpisodeCode & { title: string });
+
+export type UndatedSubtitle = { kind: 'movie' | 'series' | 'upToDate' } | EpisodeCode;
+
+export type ByMonthSubtitle = { kind: 'movie' | 'series' } | EpisodeCode;
+
+export interface HomeRow<Subtitle = unknown> {
   key: string;
   seed: string;
   title: string;
   posterPath: string | null;
   backdropPath: string | null;
-  subtitle: string;
+  subtitle: Subtitle;
   tmdbId: number;
   mediaType: MediaType;
   entryId: string;
@@ -45,14 +58,20 @@ export interface HomeRow {
   check: 'episode' | 'movie' | null;
 }
 
-export interface TimelineRow extends HomeRow {
+export interface TimelineRow extends HomeRow<Countdown> {
   date: string;
 }
 
+export interface TimelineSection {
+  key: string;
+  group: TimelineGroup;
+  rows: TimelineRow[];
+}
+
 export interface GroupedTimeline {
-  timeline: [string, TimelineRow[]][];
-  catchUp: HomeRow[];
-  undated: HomeRow[];
+  timeline: TimelineSection[];
+  catchUp: HomeRow<CatchUpSubtitle>[];
+  undated: HomeRow<UndatedSubtitle>[];
   byMonth: ByMonthItem[];
 }
 
@@ -62,14 +81,23 @@ export interface ByMonthItem {
   seed: string;
   title: string;
   posterPath: string | null;
-  subtitle: string;
+  subtitle: ByMonthSubtitle;
   tmdbId: number;
   mediaType: MediaType;
 }
 
-const label = (e: MarkRef) => `S${e.seasonNumber}E${e.episodeNumber}`;
+const episodeCode = (e: MarkRef): EpisodeCode => ({
+  kind: 'episode',
+  season: e.seasonNumber,
+  episode: e.episodeNumber,
+});
 
-const row = (item: TimelineItem, key: string, subtitle: string, today: string): HomeRow => {
+const row = <Subtitle>(
+  item: TimelineItem,
+  key: string,
+  subtitle: Subtitle,
+  today: string,
+): HomeRow<Subtitle> => {
   const out = item.date !== null && item.date <= today;
   return {
     key,
@@ -95,42 +123,53 @@ const row = (item: TimelineItem, key: string, subtitle: string, today: string): 
 };
 
 interface Subtitles {
-  undated: string;
-  catchUp: string;
-  byMonth: string;
+  undated: UndatedSubtitle;
+  catchUp: CatchUpSubtitle;
+  byMonth: ByMonthSubtitle;
 }
 
 const SUBTITLES: Record<TimelineItemKind, (episode: TimelineItem['episode']) => Subtitles> = {
   release: () => ({
-    undated: 'Film · sortie non datée',
-    catchUp: 'Sorti · à voir',
-    byMonth: 'Film',
+    undated: { kind: 'movie' },
+    catchUp: { kind: 'movieOut' },
+    byMonth: { kind: 'movie' },
   }),
   premiere: () => ({
-    undated: 'Série · sortie non datée',
-    catchUp: 'Dispo · à commencer',
-    byMonth: 'Série',
+    undated: { kind: 'series' },
+    catchUp: { kind: 'seriesOut' },
+    byMonth: { kind: 'series' },
   }),
   episode: (episode) =>
     episode
       ? {
-          undated: `${label(episode)} · date non annoncée`,
-          catchUp: `${label(episode)} · ${episode.title}`,
-          byMonth: label(episode),
+          undated: episodeCode(episode),
+          catchUp: { ...episodeCode(episode), title: episode.title },
+          byMonth: episodeCode(episode),
         }
-      : { undated: 'À jour · suite non datée', catchUp: '', byMonth: '' },
+      : {
+          undated: { kind: 'upToDate' },
+          catchUp: { kind: 'seriesOut' },
+          byMonth: { kind: 'series' },
+        },
 };
 
 const subtitles = (item: TimelineItem) => SUBTITLES[item.kind](item.episode);
+
+const countdownSubject = (item: TimelineItem): Countdown['subject'] =>
+  item.kind === 'release'
+    ? { kind: 'movie' }
+    : item.episode
+      ? episodeCode(item.episode)
+      : { kind: 'none' };
 
 const byDateThenTitle = (a: { date: string | null; title: string }, b: typeof a) =>
   (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title);
 
 export function groupTimeline(items: readonly TimelineItem[], today: string): GroupedTimeline {
   const now = new Date(`${today}T00:00:00`);
-  const groups = new Map<string, TimelineRow[]>();
-  const catchUp: HomeRow[] = [];
-  const undated: HomeRow[] = [];
+  const groups = new Map<string, TimelineSection>();
+  const catchUp: HomeRow<CatchUpSubtitle>[] = [];
+  const undated: HomeRow<UndatedSubtitle>[] = [];
   const byMonth: ByMonthItem[] = [];
 
   for (const item of [...items].sort(byDateThenTitle)) {
@@ -152,21 +191,21 @@ export function groupTimeline(items: readonly TimelineItem[], today: string): Gr
     if (daysUntil(date, now) < -RECENT_WINDOW_DAYS) {
       catchUp.push(row(item, `c-${item.entryId}`, subtitles(item).catchUp, today));
     } else {
-      const subtitle = releaseSubtitle(
-        date,
-        item.kind === 'release' ? 'movie' : 'episode',
-        item.episode ? label(item.episode) : undefined,
-        now,
-      );
-      const bucket = proximityBucket(date, now);
-      const list = groups.get(bucket) ?? [];
-      list.push({ ...row(item, `t-${item.entryId}`, subtitle, today), date });
-      groups.set(bucket, list);
+      const subtitle: Countdown = {
+        when: countdownWhen(date, now),
+        subject: countdownSubject(item),
+      };
+      const group = timelineGroup(date, now);
+      const key = timelineGroupKey(group);
+      const section = groups.get(key) ?? { key, group, rows: [] };
+      section.rows.push({ ...row(item, `t-${item.entryId}`, subtitle, today), date });
+      groups.set(key, section);
     }
   }
 
-  const timeline = [...groups.entries()].sort(
-    (a, b) => bucketRank(a[0]) - bucketRank(b[0]) || a[1][0].date.localeCompare(b[1][0].date),
+  const timeline = [...groups.values()].sort(
+    (a, b) =>
+      compareTimelineGroups(a.group, b.group) || a.rows[0].date.localeCompare(b.rows[0].date),
   );
   return { timeline, catchUp, undated, byMonth };
 }

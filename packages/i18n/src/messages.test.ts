@@ -163,6 +163,121 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ],
 
   ['username.taken', {}, 'Ce pseudo est déjà pris', 'This username is already taken'],
+
+  ['date.dayMonth', { date: '2027-01-12' }, '12 janv.', 'Jan 12'],
+  ['date.dayMonth', { date: '2026-08-01' }, '1 août', 'Aug 1'],
+  ['date.dayMonth', { date: '2026-05-31' }, '31 mai', 'May 31'],
+
+  ['timelineGroup.recent', {}, 'Sortis récemment', 'Out recently'],
+  ['timelineGroup.today', {}, "Aujourd'hui", 'Today'],
+  ['timelineGroup.tomorrow', {}, 'Demain', 'Tomorrow'],
+  ['timelineGroup.inDays', { count: 3 }, 'Dans 3 jours', 'In 3 days'],
+  ['timelineGroup.nextWeek', {}, 'La semaine prochaine', 'Next week'],
+  ['timelineGroup.inWeeks', { count: 2 }, 'Dans 2 semaines', 'In 2 weeks'],
+  ['timelineGroup.later', {}, 'Plus tard', 'Later'],
+
+  ['countdown.movie', { context: 'yesterday' }, 'Sorti hier', 'Out yesterday'],
+  ['countdown.movie', { context: 'daysAgo', count: 3 }, 'Sorti il y a 3 jours', 'Out 3 days ago'],
+  ['countdown.movie', { context: 'today' }, 'Sort aujourd’hui', 'Out today'],
+  ['countdown.movie', { context: 'tomorrow' }, 'Sort demain', 'Out tomorrow'],
+  ['countdown.movie', { context: 'inDays', count: 3 }, 'Sort dans 3 jours', 'Out in 3 days'],
+  ['countdown.movie', { context: 'inWeeks', count: 1 }, 'Sort dans 1 sem.', 'Out in 1 week'],
+  ['countdown.movie', { context: 'inWeeks', count: 5 }, 'Sort dans 5 sem.', 'Out in 5 weeks'],
+  [
+    'countdown.episode',
+    { context: 'yesterday', season: 1, episode: 5 },
+    'S1E5 dispo hier',
+    'S1E5 aired yesterday',
+  ],
+  [
+    'countdown.episode',
+    { context: 'daysAgo', count: 3, season: 1, episode: 5 },
+    'S1E5 dispo il y a 3 jours',
+    'S1E5 aired 3 days ago',
+  ],
+  [
+    'countdown.episode',
+    { context: 'today', season: 1, episode: 5 },
+    'S1E5 disponible',
+    'S1E5 airs today',
+  ],
+  [
+    'countdown.episode',
+    { context: 'tomorrow', season: 1, episode: 5 },
+    'S1E5 demain',
+    'S1E5 tomorrow',
+  ],
+  [
+    'countdown.episode',
+    { context: 'inDays', count: 3, season: 1, episode: 5 },
+    'S1E5 dans 3 jours',
+    'S1E5 in 3 days',
+  ],
+  [
+    'countdown.episode',
+    { context: 'inWeeks', count: 2, season: 1, episode: 5 },
+    'S1E5 dans 2 sem.',
+    'S1E5 in 2 weeks',
+  ],
+  ['countdown.series', { context: 'yesterday' }, 'Première hier', 'Premiered yesterday'],
+  [
+    'countdown.series',
+    { context: 'daysAgo', count: 3 },
+    'Première il y a 3 jours',
+    'Premiered 3 days ago',
+  ],
+  ['countdown.series', { context: 'today' }, 'Première aujourd’hui', 'Premieres today'],
+  ['countdown.series', { context: 'tomorrow' }, 'Première demain', 'Premieres tomorrow'],
+  [
+    'countdown.series',
+    { context: 'inDays', count: 3 },
+    'Première dans 3 jours',
+    'Premieres in 3 days',
+  ],
+  [
+    'countdown.series',
+    { context: 'inWeeks', count: 1 },
+    'Première dans 1 sem.',
+    'Premieres in 1 week',
+  ],
+  ['countdown.none', { context: 'yesterday' }, 'dispo hier', 'out yesterday'],
+  ['countdown.none', { context: 'daysAgo', count: 3 }, 'dispo il y a 3 jours', 'out 3 days ago'],
+  ['countdown.none', { context: 'today' }, 'disponible', 'out today'],
+  ['countdown.none', { context: 'tomorrow' }, 'demain', 'tomorrow'],
+  ['countdown.none', { context: 'inDays', count: 3 }, 'dans 3 jours', 'in 3 days'],
+  ['countdown.none', { context: 'inWeeks', count: 2 }, 'dans 2 sem.', 'in 2 weeks'],
+
+  ['airDate.aired', {}, 'Disponible', 'Aired'],
+  ['airDate.tomorrow', {}, 'Demain', 'Tomorrow'],
+  ['airDate.inDays', { count: 4 }, 'Dans 4 jours', 'In 4 days'],
+  ['airDate.on', { date: '2027-01-12' }, '12 janv.', 'Jan 12'],
+
+  ['catchUp.movieOut', {}, 'Sorti · à voir', 'Out · to watch'],
+  ['catchUp.seriesOut', {}, 'Dispo · à commencer', 'Out · to start'],
+  [
+    'catchUp.episode',
+    { season: 1, episode: 2, title: 'Salle 12' },
+    'S1E2 · Salle 12',
+    'S1E2 · Salle 12',
+  ],
+
+  ['undated.movie', {}, 'Film · sortie non datée', 'Movie · date not announced'],
+  ['undated.series', {}, 'Série · sortie non datée', 'Series · date not announced'],
+  [
+    'undated.episode',
+    { season: 2, episode: 1 },
+    'S2E1 · date non annoncée',
+    'S2E1 · date not announced',
+  ],
+  ['undated.upToDate', {}, 'À jour · suite non datée', 'Up to date · next season not dated'],
+
+  ['byMonth.movie', {}, 'Film', 'Movie'],
+  ['byMonth.series', {}, 'Série', 'Series'],
+  ['byMonth.episode', { season: 3, episode: 4 }, 'S3E4', 'S3E4'],
+
+  ['monthHeader.month', { date: '2027-01-01' }, 'Janvier 2027', 'January 2027'],
+  ['monthHeader.month', { date: '2026-08-31' }, 'Août 2026', 'August 2026'],
+  ['monthHeader.year', { year: 2025 }, '2025', '2025'],
 ];
 
 describe('the shared messages, in French: word for word what the phone shows today', () => {
@@ -181,6 +296,8 @@ describe('the formatters', () => {
   it('reads a date as the calendar day it names, whatever the hour', () => {
     expect(fr('release.releasedOn', { date: '2026-01-01' })).toBe('Sorti le 1er janvier 2026');
     expect(en('release.releasedOn', { date: '2026-12-31' })).toBe('Released December 31, 2026');
+    expect(fr('date.dayMonth', { date: '2026-01-01' })).toBe('1 janv.');
+    expect(en('monthHeader.month', { date: '2026-12-31' })).toBe('December 2026');
   });
 
   it('only shortens an Episode list where the message asks', () => {

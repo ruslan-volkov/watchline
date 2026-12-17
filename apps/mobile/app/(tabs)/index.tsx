@@ -19,7 +19,6 @@ import { TimelineByMonth } from '@/components/TimelineByMonth';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  dayMonthLabel,
   groupTimeline,
   hasHomeContent,
   type HomeRow,
@@ -40,6 +39,13 @@ import {
 } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
+import {
+  catchUpSubtitleText,
+  countdownText,
+  dayMonthText,
+  timelineGroupText,
+  undatedSubtitleText,
+} from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { rowCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
@@ -226,7 +232,7 @@ export default function Timeline() {
                       {catchUp.map((item) => (
                         <CatchUpRow
                           key={item.key}
-                          item={item}
+                          item={{ ...item, subtitle: catchUpSubtitleText(item.subtitle) }}
                           testID={`home-catch-up-${rowCode(item)}`}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
                           onPause={() => pause(item.entryId)}
@@ -238,10 +244,10 @@ export default function Timeline() {
                   </Animated.View>
                 ) : null}
 
-                {grouped.map(([bucket, items]) => (
-                  <Animated.View key={bucket} entering={FadeIn.duration(260)}>
-                    <SectionHeader>{bucket}</SectionHeader>
-                    {items.map((item) => {
+                {grouped.map(({ key, group, rows }) => (
+                  <Animated.View key={key} entering={FadeIn.duration(260)}>
+                    <SectionHeader>{timelineGroupText(group)}</SectionHeader>
+                    {rows.map((item) => {
                       const onMark = onMarkOf(item);
                       return (
                         <CardRow
@@ -250,7 +256,7 @@ export default function Timeline() {
                           title={item.title}
                           posterPath={item.posterPath}
                           backdropPath={item.backdropPath}
-                          subtitle={item.subtitle}
+                          subtitle={countdownText(item.subtitle)}
                           onPress={() => openMedia(item.tmdbId, item.mediaType)}
                           right={
                             onMark ? (
@@ -268,7 +274,7 @@ export default function Timeline() {
                               />
                             ) : (
                               <Text style={[styles.timelineDate, { color: colors.textMeta }]}>
-                                {dayMonthLabel(item.date)}
+                                {dayMonthText(item.date)}
                               </Text>
                             )
                           }
@@ -300,7 +306,7 @@ export default function Timeline() {
                           title={item.title}
                           posterPath={item.posterPath}
                           backdropPath={item.backdropPath}
-                          subtitle={item.subtitle}
+                          subtitle={undatedSubtitleText(item.subtitle)}
                           onPress={() => openMedia(item.tmdbId, item.mediaType)}
                         />
                       ))}

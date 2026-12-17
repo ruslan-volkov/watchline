@@ -1,10 +1,18 @@
 import i18next from 'i18next';
 
 import {
+  type AirDate,
+  type ByMonthSubtitle,
+  type CatchUpSubtitle,
+  type Countdown,
+  type CountdownWhen,
   entryErrorCode,
   isUsernameTaken,
+  type MonthHeader,
   type ReleaseLine,
   type SeriesProgressLine,
+  type TimelineGroup,
+  type UndatedSubtitle,
   type WatchStatus,
 } from '@watchline/domain';
 import {
@@ -54,3 +62,32 @@ export function entryErrorMessage(error: unknown): string {
 export function usernameErrorMessage(error: unknown): string | undefined {
   return isUsernameTaken(error) ? i18n.t('username.taken') : undefined;
 }
+
+const counted = (code: TimelineGroup | CountdownWhen | AirDate) =>
+  'days' in code ? { count: code.days } : 'weeks' in code ? { count: code.weeks } : {};
+
+export const timelineGroupText = (group: TimelineGroup): string =>
+  i18n.t(`timelineGroup.${group.kind}`, counted(group));
+
+export const countdownText = ({ when, subject }: Countdown): string =>
+  i18n.t(`countdown.${subject.kind}`, { ...subject, ...counted(when), context: when.kind });
+
+export const airDateText = (code: AirDate): string =>
+  i18n.t(`airDate.${code.kind}`, {
+    ...code,
+    ...counted(code),
+  });
+
+export const catchUpSubtitleText = (code: CatchUpSubtitle): string =>
+  i18n.t(`catchUp.${code.kind}`, code);
+
+export const undatedSubtitleText = (code: UndatedSubtitle): string =>
+  i18n.t(`undated.${code.kind}`, code);
+
+export const byMonthSubtitleText = (code: ByMonthSubtitle): string =>
+  i18n.t(`byMonth.${code.kind}`, code);
+
+export const monthHeaderText = (header: MonthHeader): string =>
+  i18n.t(`monthHeader.${header.kind}`, header);
+
+export const dayMonthText = (date: string): string => i18n.t('date.dayMonth', { date });
