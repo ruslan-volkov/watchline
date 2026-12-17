@@ -1,6 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: Drop a Series, find it in the Library, and resume it with a Mark
-# « Les Veilleurs » (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
+# "The Watchers" (fixture 200005) is Running: Season 1 has Aired, Season 2 is undated.
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -9,7 +9,7 @@ name: Drop a Series, find it in the Library, and resume it with a Mark
 
 - tapOn:
     id: search-input
-- inputText: Les Veilleurs
+- inputText: The Watchers
 - tapOn:
     id: search-result-tv-200005-untracked
 - extendedWaitUntil:

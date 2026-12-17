@@ -2,6 +2,7 @@ import type { WatchStatus } from '@watchline/domain';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
+import { useRerenderOnLanguageChange } from '@/lib/phoneLanguage';
 import { statusLabel } from '@/lib/i18n';
 import { segmentCode, statusCode } from '@/lib/testIds';
 import type { SegmentState } from './pendingStatus';
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function StatusSegments({ stateOf, onChoose }: Props) {
+  useRerenderOnLanguageChange();
   const { colors } = useTheme();
   return (
     <View style={[styles.segment, { backgroundColor: colors.surfaceAlt }]}>

@@ -34,6 +34,7 @@ function blockAt(rec: Rec, now: string): NudgeBlock | null | undefined {
         catalogue={createMediaProvider({ tmdbAccessToken: undefined, language: 'fr' })}
         track={() => {}}
         session={null}
+        language="fr"
         now={() => new Date(now)}
       >
         <Probe

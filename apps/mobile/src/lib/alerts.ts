@@ -29,6 +29,10 @@ export function alertChangeFailed() {
   Alert.alert(i18n.t('alerts.changeFailed.title'), i18n.t('alerts.changeFailed.body'));
 }
 
+export function alertLanguageNotSaved() {
+  Alert.alert(i18n.t('alerts.languageNotSaved.title'), i18n.t('alerts.languageNotSaved.body'));
+}
+
 export function alertMarkFailed(error: unknown) {
   Alert.alert(i18n.t('alerts.markFailed'), entryErrorMessage(error));
 }

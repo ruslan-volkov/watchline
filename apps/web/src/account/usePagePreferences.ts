@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 
 import { useAuth } from '@watchline/client';
+import { appLanguage } from '@watchline/i18n';
 import { i18n } from '../i18n/i18n';
-import { pageLanguage, themeClass } from './preferences';
+import { themeClass } from './preferences';
 
 export function usePagePreferences() {
   const { profile } = useAuth();
-  const language = pageLanguage(profile, navigator.language);
+  const language = appLanguage(profile, navigator.language);
   const scheme = themeClass(profile?.theme_preference);
 
   useEffect(() => {

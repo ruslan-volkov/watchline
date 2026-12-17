@@ -74,7 +74,7 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
     id: watchlist-search
 - tapOn:
     id: search-input
-- inputText: Comète
+- inputText: Comet
 - tapOn:
     id: search-result-movie-100002-untracked
 - longPressOn:

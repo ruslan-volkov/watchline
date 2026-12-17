@@ -4,7 +4,7 @@ import {
   useAuth,
   useResetCatalogueTextOnLanguageChange,
 } from '@watchline/client';
-import { pageLanguage } from '../account/preferences';
+import { appLanguage } from '@watchline/i18n';
 import { webCatalogues } from './catalogue';
 import { client, supabase } from './supabase';
 
@@ -18,7 +18,7 @@ export function WebClientProvider({
   children: React.ReactNode;
 }) {
   const { profile, user } = useAuth();
-  const language = pageLanguage(profile, navigator.language);
+  const language = appLanguage(profile, navigator.language);
   useResetCatalogueTextOnLanguageChange(language);
 
   return (

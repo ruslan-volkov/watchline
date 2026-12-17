@@ -32,12 +32,12 @@ export function ClientProvider({
   catalogue,
   track,
   session,
-  language = 'fr',
+  language,
   now = systemClock,
   welcomesGuests = false,
   children,
-}: Omit<ClientValue, 'language' | 'now' | 'welcomesGuests'> &
-  Partial<Pick<ClientValue, 'language' | 'now' | 'welcomesGuests'>> & {
+}: Omit<ClientValue, 'now' | 'welcomesGuests'> &
+  Partial<Pick<ClientValue, 'now' | 'welcomesGuests'>> & {
     children: React.ReactNode;
   }) {
   const value = useMemo(

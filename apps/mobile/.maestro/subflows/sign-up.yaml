@@ -5,6 +5,9 @@ appId: com.rvolkov.watchline.dev
 - launchApp:
     clearState: true
     clearKeychain: true
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
 
 - tapOn:
     id: sign-in-create-account

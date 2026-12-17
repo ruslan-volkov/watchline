@@ -9,3 +9,10 @@ export function defaultLanguage(tag: string | null | undefined): Language {
   const code = (tag ?? '').split(/[-_]/)[0].toLowerCase();
   return isLanguage(code) ? code : 'en';
 }
+
+export function appLanguage(
+  profile: { language: Language } | null,
+  deviceLanguage: string | null | undefined,
+): Language {
+  return profile?.language ?? defaultLanguage(deviceLanguage);
+}
