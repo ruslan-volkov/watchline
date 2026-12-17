@@ -27,9 +27,9 @@ export function supabaseDigestStore(admin: SupabaseClient): DigestStore {
         return (data ?? []) as DigestItemRow[];
       });
       const byUser: Record<string, DigestItem[]> = {};
-      for (const { user_id, kind, title } of rows) {
+      for (const { user_id, kind, title, title_en } of rows) {
         byUser[user_id] ??= [];
-        byUser[user_id].push({ kind, title });
+        byUser[user_id].push({ kind, title, title_en: title_en ?? null });
       }
       return byUser;
     },

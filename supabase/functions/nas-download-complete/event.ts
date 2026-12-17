@@ -1,4 +1,5 @@
-import type { PushText } from '../_shared/notify.ts';
+import { type Copy, inEachLanguage } from '../_shared/messages.ts';
+import type { Localised } from '../_shared/notify.ts';
 
 interface Episode {
   seasonNumber: number;
@@ -60,31 +61,25 @@ function parseEvent(body: unknown): WebhookEvent | null {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-const finished = (body: string): PushText => ({ title: 'Téléchargement terminé', body });
+const finished = (body: (copy: Copy) => string) => ({
+  text: inEachLanguage((copy) => ({ title: copy.download.title, body: body(copy) })),
+});
 
-export function describeEvent(body: unknown): PushText | null {
+export function describeEvent(body: unknown): { text: Localised } | null {
   const event = parseEvent(body);
   if (!event) return null;
-
-  if (event.kind === 'test') {
-    return {
-      title: 'NAS connecté',
-      body: 'Tu seras prévenu ici quand un téléchargement est terminé.',
-    };
-  }
-
+  if (event.kind === 'test') return { text: inEachLanguage((copy) => copy.nasConnected) };
   if (event.kind === 'movie') {
     const year = event.year ? ` (${event.year})` : '';
-    return finished(`${event.title}${year} est sur le NAS.`);
+    return finished((copy) => copy.download.onNas(`${event.title}${year}`));
   }
-
   const { episodes } = event;
   if (episodes.length > 1) {
-    return finished(`${event.title} : ${episodes.length} épisodes sont sur le NAS.`);
+    return finished((copy) => copy.download.episodesOnNas(event.title, episodes.length));
   }
   const what =
     episodes.length === 1
       ? ` S${pad(episodes[0].seasonNumber)}E${pad(episodes[0].episodeNumber)}`
       : '';
-  return finished(`${event.title}${what} est sur le NAS.`);
+  return finished((copy) => copy.download.onNas(`${event.title}${what}`));
 }

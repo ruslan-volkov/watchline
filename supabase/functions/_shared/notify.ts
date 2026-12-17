@@ -1,8 +1,11 @@
 export type NotificationKind = 'digest' | 'friend_request' | 'recommendation' | 'download';
 
+export type Language = 'fr' | 'en';
+
 export interface Recipient {
   user_id: string;
   token: string;
+  language: Language;
 }
 
 export interface PushMessage {
@@ -24,9 +27,14 @@ export interface PushText {
   body: string;
 }
 
+export type Localised = Record<Language, PushText>;
+
 export type NotifyMessage = {
   type?: string;
-} & ((PushText & { perUser?: Record<string, PushText> }) | { perUser: Record<string, PushText> });
+} & (
+  | { text: Localised; perUser?: Record<string, Localised> }
+  | { perUser: Record<string, Localised> }
+);
 
 export interface NotifyResult {
   sent: number;
@@ -54,9 +62,9 @@ export type Notify = (
 export function createNotify({ store, push }: { store: PushStore; push: PushService }): Notify {
   return async function notify(userIds, kind, message) {
     const recipients = await store.recipients(userIds, kind);
-    const shared = 'title' in message ? message : undefined;
+    const shared = 'text' in message ? message.text : undefined;
     const messages: PushMessage[] = recipients.flatMap((r) => {
-      const text = message.perUser?.[r.user_id] ?? shared;
+      const text = (message.perUser?.[r.user_id] ?? shared)?.[r.language];
       if (!text) return [];
       return [
         {

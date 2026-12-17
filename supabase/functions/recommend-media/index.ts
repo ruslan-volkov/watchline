@@ -3,7 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { requiredEnv } from '../_shared/env.ts';
 import { notifier } from '../_shared/push.ts';
 import { acceptedFriendIds } from './friends.ts';
-import { cleanMessage, nudgeBlock, nudgeCopy, recommendationCopy } from './rules.ts';
+import { nudgeCopy, recommendationCopy } from './copy.ts';
+import { cleanMessage, nudgeBlock } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
 import { json, senderOf } from './sender.ts';
 
@@ -40,7 +41,7 @@ Deno.serve(async (req: Request) => {
     const { data: rec } = await admin
       .from('recommendations')
       .select(
-        'id, recipient_id, last_nudged_at, nudge_count, media(title), inbox:recommendation_inbox(dismissed_at)',
+        'id, recipient_id, last_nudged_at, nudge_count, media(title, title_en), inbox:recommendation_inbox(dismissed_at)',
       )
       .eq('id', body.recommendationId)
       .eq('sender_id', user.id)
@@ -73,11 +74,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const inbox = rec.inbox as unknown as { dismissed_at: string | null } | null;
-    const media = rec.media as unknown as { title: string };
+    const media = rec.media as unknown as { title: string; title_en: string | null };
     await sendNudge(
       notifier(admin),
       { recipient_id: rec.recipient_id, inbox },
-      nudgeCopy(username, media.title, message),
+      nudgeCopy(username, media, message),
     );
     return json({ ok: true });
   }
@@ -89,7 +90,11 @@ Deno.serve(async (req: Request) => {
   );
   if (!mediaId || targets.length === 0) return json({ error: 'friends required' }, 403);
 
-  const { data: media } = await admin.from('media').select('title').eq('id', mediaId).maybeSingle();
+  const { data: media } = await admin
+    .from('media')
+    .select('title, title_en')
+    .eq('id', mediaId)
+    .maybeSingle();
   if (!media) return json({ error: 'not found' }, 404);
 
   const { data: created, error } = await admin
@@ -111,7 +116,7 @@ Deno.serve(async (req: Request) => {
     await sendRecommendation(
       notifier(admin),
       newRecipients,
-      recommendationCopy(username, media.title, message),
+      recommendationCopy(username, media, message),
     );
   }
   return json({ ok: true });

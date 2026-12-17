@@ -1,9 +1,9 @@
-import type { Notify, PushText } from '../_shared/notify.ts';
+import type { Localised, Notify } from '../_shared/notify.ts';
 
 export async function sendRecommendation(
   notify: Notify,
   recipientIds: string[],
-  copy: PushText,
+  copy: { text: Localised },
 ): Promise<void> {
   try {
     await notify(recipientIds, 'recommendation', copy);
@@ -15,7 +15,7 @@ export async function sendRecommendation(
 export async function sendNudge(
   notify: Notify,
   rec: { recipient_id: string; inbox: { dismissed_at: string | null } | null },
-  copy: PushText,
+  copy: { text: Localised },
 ): Promise<void> {
   if (rec.inbox?.dismissed_at) return;
   await sendRecommendation(notify, [rec.recipient_id], copy);

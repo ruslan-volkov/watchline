@@ -1,7 +1,12 @@
 import type { Notify } from '../_shared/notify';
 import { sendNudge, sendRecommendation } from './send';
 
-const copy = { title: '@lea te recommande Dune', body: 'Un titre à ajouter à ta liste ?' };
+const copy = {
+  text: {
+    fr: { title: '@lea te recommande Dune', body: 'Un titre à ajouter à ta liste ?' },
+    en: { title: '@lea recommends Dune', body: 'Something to add to your list?' },
+  },
+};
 
 describe('sendRecommendation', () => {
   it('sends the wording to the recipients as a Recommendation', async () => {
@@ -32,7 +37,12 @@ describe('sendRecommendation', () => {
 });
 
 describe('sendNudge', () => {
-  const nudge = { title: '@lea te relance pour Dune', body: 'Tu y as jeté un œil ?' };
+  const nudge = {
+    text: {
+      fr: { title: '@lea te relance pour Dune', body: 'Tu y as jeté un œil ?' },
+      en: { title: '@lea nudged you about Dune', body: 'Did you take a look?' },
+    },
+  };
   const sent = async () => ({ sent: 1, failed: 0, forgotten: 0 });
 
   it('sends the Nudge to the recipient as a Recommendation', async () => {

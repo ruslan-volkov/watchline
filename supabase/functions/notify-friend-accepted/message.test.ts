@@ -7,15 +7,29 @@ describe('friendAcceptedMessage', () => {
       {
         to: 'alice-phone',
         sound: 'default',
-        title: 'Demande acceptée',
+        title: 'Demande d’ami acceptée',
         body: '@bob fait maintenant partie de tes amis sur Watchline.',
         data: { type: 'friend_accepted' },
       },
     ]);
   });
 
-  it('falls back to « Quelqu’un » when the accepter has no username', async () => {
-    const [sent] = await sentToAlice(friendAcceptedMessage(undefined), 'friend_request');
-    expect(sent.body).toBe('Quelqu’un fait maintenant partie de tes amis sur Watchline.');
+  it('reaches a recipient who reads English in English', async () => {
+    expect(await sentToAlice(friendAcceptedMessage('bob'), 'friend_request', 'en')).toEqual([
+      {
+        to: 'alice-phone',
+        sound: 'default',
+        title: 'Friend request accepted',
+        body: '@bob is now your friend on Watchline.',
+        data: { type: 'friend_accepted' },
+      },
+    ]);
+  });
+
+  it('falls back to « Quelqu’un » / "Someone" when the accepter has no username', async () => {
+    const [fr] = await sentToAlice(friendAcceptedMessage(undefined), 'friend_request');
+    expect(fr.body).toBe('Quelqu’un fait maintenant partie de tes amis sur Watchline.');
+    const [en] = await sentToAlice(friendAcceptedMessage(undefined), 'friend_request', 'en');
+    expect(en.body).toBe('Someone is now your friend on Watchline.');
   });
 });

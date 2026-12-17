@@ -4,8 +4,6 @@ import {
   NUDGE_COOLDOWN_MS,
   cleanMessage,
   nudgeBlock,
-  nudgeCopy,
-  recommendationCopy,
 } from './rules';
 
 const now = Date.parse('2026-10-31T12:00:00Z');
@@ -45,29 +43,5 @@ describe('cleanMessage', () => {
 
   it('caps a message so it cannot trip the database check', () => {
     expect(cleanMessage('x'.repeat(MESSAGE_MAX_LENGTH + 10))).toHaveLength(MESSAGE_MAX_LENGTH);
-  });
-});
-
-describe('push copy', () => {
-  it('names the sender and the title, and carries the message', () => {
-    expect(recommendationCopy('julie', 'Severance', 'Regarde ça')).toEqual({
-      title: '@julie te recommande Severance',
-      body: 'Regarde ça',
-    });
-    expect(nudgeCopy('julie', 'Severance', 'Alors ?')).toEqual({
-      title: '@julie te relance pour Severance',
-      body: 'Alors ?',
-    });
-  });
-
-  it('still has a body without a message', () => {
-    expect(recommendationCopy('julie', 'Severance', null).body).not.toBe('');
-    expect(nudgeCopy('julie', 'Severance', null).body).not.toBe('');
-  });
-
-  it('copes with a sender who has no username', () => {
-    expect(recommendationCopy(null, 'Severance', null).title).toBe(
-      'Quelqu’un te recommande Severance',
-    );
   });
 });
