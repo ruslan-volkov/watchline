@@ -30,6 +30,7 @@ export type ReleaseLine = ReleaseCode & {
 };
 
 const ENDED = new Set(['Ended', 'Canceled']);
+// biome-ignore lint/plugin/no-domain-prose: TMDB status codes, compared and never shown
 const UNRELEASED = new Set(['Planned', 'In Production', 'Post Production', 'Rumored', 'Pilot']);
 
 export function isFinishedSeries(status: string | null | undefined): boolean {
@@ -83,6 +84,7 @@ function tvLine(details: MediaDetails, now: Date): ReleaseLine | null {
       : { kind: 'ended', upcoming: false };
   }
 
+  // biome-ignore lint/plugin/no-domain-prose: a TMDB status code, compared and never shown
   if (status === 'Returning Series') {
     return lastDate
       ? { kind: 'undatedReturnLastEpisodeOn', date: lastDate, upcoming: false }

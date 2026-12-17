@@ -409,7 +409,7 @@ const en: WebMessages = {
   },
   media: {
     notFound: 'Title not found',
-    notFoundHint: 'This title isn’t in the catalogue.',
+    notFoundHint: 'This title isn’t in the catalog.',
     failed: 'This title’s page couldn’t be loaded.',
     back: 'Back to search',
     runtime: '{{hours}}h {{minutes}}m',
@@ -468,7 +468,7 @@ const en: WebMessages = {
   },
   guest: {
     name: 'Guest',
-    banner: 'You’re trying Watchline as a Guest. Create an account to keep your list.',
+    banner: 'You’re trying Watchline as a guest. Create an account to keep your list.',
     signIn: 'Sign in',
     signUp: 'Create an account',
     endTrial: 'End the trial',

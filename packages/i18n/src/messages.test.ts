@@ -141,7 +141,7 @@ const cases: [key: string, values: object, french: string, english: string][] = 
     'entryError.not_in_catalogue',
     {},
     'Cet épisode n’est plus au catalogue. Rouvre la fiche pour la mettre à jour.',
-    'This episode is no longer in the catalogue. Reopen the page to update it.',
+    'This episode is no longer in the catalog. Reopen the page to update it.',
   ],
   [
     'entryError.not_synced',

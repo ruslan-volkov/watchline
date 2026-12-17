@@ -1,0 +1,144 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!**/package-lock.json",
+      "!supabase/.temp",
+      "!packages/domain/src/db.ts",
+      "!.claude/skills",
+      "!**/*.svg",
+      "!scripts/fixtures/hardCodedText"
+    ]
+  },
+  // The guard against hard-coded text a person reads (spec #311): it needs a key in the
+  // messages, read through t(). An exception is a biome-ignore comment with its reason,
+  // on the line before: // biome-ignore lint/plugin/no-hard-coded-text: <reason>
+  "plugins": [
+    {
+      "path": "./lint/hard-coded-text/no-hard-coded-text.grit",
+      "includes": [
+        "apps/mobile/**",
+        "apps/web/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/__mocks__/**",
+        "!apps/*/scripts/**",
+        "!apps/web/e2e/**",
+        "!apps/mobile/.maestro/**",
+        "!**/i18n/messages.ts",
+        // Files not moved to the messages yet. Each move deletes its own files from this
+        // list, and spec #311 is done when the list is empty. Never add a file to it.
+        "!apps/mobile/app/(auth)/confirm.tsx",
+        "!apps/mobile/app/(auth)/onboarding.tsx",
+        "!apps/mobile/app/(auth)/sign-in.tsx",
+        "!apps/mobile/app/(auth)/sign-up.tsx",
+        "!apps/mobile/app/(tabs)/_layout.tsx",
+        "!apps/mobile/app/(tabs)/index.tsx",
+        "!apps/mobile/app/(tabs)/library.tsx",
+        "!apps/mobile/app/(tabs)/profile.tsx",
+        "!apps/mobile/app/(tabs)/watchlist.tsx",
+        "!apps/mobile/app/_layout.tsx",
+        "!apps/mobile/app/edit-profile.tsx",
+        "!apps/mobile/app/friend/\\[id\\].tsx",
+        "!apps/mobile/app/friends.tsx",
+        "!apps/mobile/app/media/\\[id\\].tsx",
+        "!apps/mobile/app/nas.tsx",
+        "!apps/mobile/app/paused.tsx",
+        "!apps/mobile/app/recommendations.tsx",
+        "!apps/mobile/app/search.tsx",
+        "!apps/mobile/src/components/CatchUpRow.tsx",
+        "!apps/mobile/src/components/RatingSheet.tsx",
+        "!apps/mobile/src/components/RatingStars.tsx",
+        "!apps/mobile/src/components/SkeletonRow.tsx",
+        "!apps/mobile/src/components/StatusSheet.tsx",
+        "!apps/mobile/src/components/Toast.tsx",
+        "!apps/mobile/src/features/auth/ProfileUnavailable.tsx",
+        "!apps/mobile/src/features/friends/activityCopy.ts",
+        "!apps/mobile/src/features/media/MediaHero.tsx",
+        "!apps/mobile/src/features/nas/ArrServiceForm.tsx",
+        "!apps/mobile/src/features/nas/DownloadControls.tsx",
+        "!apps/mobile/src/features/nas/arrCopy.ts",
+        "!apps/mobile/src/features/notifications/registerPush.ts",
+        "!apps/mobile/src/features/profile/DeleteAccountButton.tsx",
+        "!apps/mobile/src/features/recommendations/NudgeSheet.tsx",
+        "!apps/mobile/src/features/recommendations/RecommendSheet.tsx",
+        "!apps/mobile/src/features/recommendations/RecommendationRow.tsx",
+        "!apps/mobile/src/lib/alerts.ts"
+      ]
+    },
+    {
+      "path": "./lint/hard-coded-text/no-domain-prose.grit",
+      "includes": [
+        "packages/domain/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/__mocks__/**",
+        // Files not moved to the messages yet. Each move deletes its own files from this
+        // list, and spec #311 is done when the list is empty. Never add a file to it.
+        "!packages/domain/src/nas/state.ts",
+        "!packages/domain/src/time/timeGrouping.ts",
+        "!packages/domain/src/watch/nowWatchingCard.ts",
+        "!packages/domain/src/watch/timeline.ts",
+        "!packages/domain/src/watch/watchlist.ts"
+      ]
+    }
+  ],
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": ["SectionHeader", "Link"]
+          }
+        },
+        "useExhaustiveDependencies": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "useTemplate": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noImplicitAnyLet": "error",
+        "noArrayIndexKey": "error"
+      }
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
+  }
+}

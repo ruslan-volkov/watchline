@@ -58,6 +58,7 @@ module.exports = {
       displayName: 'scripts',
       rootDir: '<rootDir>/scripts',
       testEnvironment: 'node',
+      testPathIgnorePatterns: ['/node_modules/', '<rootDir>/fixtures/'],
       transform: typescriptTransform,
     },
   ],
