@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.rvolkov.watchline",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocalNetworkUsageDescription": "Watchline contacte ton NAS (Radarr, Sonarr) pour lancer des téléchargements.",
+        "NSLocalNetworkUsageDescription": "Watchline contacts your NAS (Radarr, Sonarr) to start downloads.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -36,7 +36,12 @@
       "expo-localization",
       "expo-font",
       "expo-image",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-status-bar",
       [
         "expo-notifications",
@@ -47,7 +52,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Watchline utilise tes photos pour choisir un avatar."
+          "photosPermission": "Watchline uses your photos to choose an avatar.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [

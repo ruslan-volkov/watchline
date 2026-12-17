@@ -19,6 +19,7 @@ import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
+import { useNotificationChannelFollowsLanguage } from '@/features/notifications/notificationChannel';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
@@ -70,6 +71,7 @@ function AppClientProvider({ children }: { children: React.ReactNode }) {
   const { user, profile } = useAuth();
   const language = usePhoneLanguage();
   useKeptQueryCacheFollowsLanguage(profile ? language : null);
+  useNotificationChannelFollowsLanguage(language);
   return (
     <ClientProvider
       client={client}

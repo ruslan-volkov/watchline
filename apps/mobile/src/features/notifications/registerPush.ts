@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import type { Client, Track } from '@watchline/client';
 import { attemptPushRegistration, type PushRegistrationResult } from '@watchline/domain';
 
-import { i18n } from '@/lib/i18n';
+import { prepareNotificationChannel } from './notificationChannel';
 
 export type { PushRegistrationResult };
 
@@ -53,13 +53,7 @@ export function registerForPushNotifications(
       if (promptable) track('push_registration', { granted: status.granted });
       return status;
     },
-    prepareChannel: async () => {
-      if (Platform.OS !== 'android') return;
-      await Notifications.setNotificationChannelAsync('default', {
-        name: i18n.t('push.channel'),
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    },
+    prepareChannel: prepareNotificationChannel,
     getToken: async (projectId) => (await Notifications.getExpoPushTokenAsync({ projectId })).data,
     saveToken: async (token) => {
       const { error } = await client.rpc('register_push_token', {
