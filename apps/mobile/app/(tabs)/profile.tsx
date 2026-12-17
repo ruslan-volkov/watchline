@@ -107,9 +107,9 @@ export default function Profile() {
     { key: 'light', label: t('profile.display.light') },
     { key: 'dark', label: t('profile.display.dark') },
   ];
-  const languageOptions: { key: Language; label: string }[] = LANGUAGES.map((language) => ({
-    key: language,
-    label: t(`profile.display.languages.${language}`),
+  const languageOptions: { key: Language; label: string }[] = LANGUAGES.map((option) => ({
+    key: option,
+    label: t(`profile.display.languages.${option}`),
   }));
   const densityOptions: { key: Density; label: string }[] = [
     { key: 'comfortable', label: t('profile.display.comfortable') },

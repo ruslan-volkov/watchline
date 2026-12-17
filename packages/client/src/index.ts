@@ -14,6 +14,7 @@ export * from './auth/authSession';
 export * from './auth/confirmationLink';
 export * from './catalogue/catalogueFunction';
 export * from './catalogue/mediaProvider';
+export * from './catalogue/oneCataloguePerLanguage';
 export * from './catalogue/provider';
 export * from './clientContext';
 export {
