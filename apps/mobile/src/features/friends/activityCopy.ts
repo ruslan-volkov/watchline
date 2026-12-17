@@ -2,6 +2,8 @@ import type { Ionicons } from '@expo/vector-icons';
 
 import type { FriendProfile, FriendLink } from '@watchline/client';
 
+import { i18n } from '@/lib/i18n';
+
 export type ActivityCode = 'watching' | 'hidden' | 'idle';
 
 export function activityCode(
@@ -13,14 +15,9 @@ export function activityCode(
   return 'idle';
 }
 
-const ACTIVITY_LINES: Record<Exclude<ActivityCode, 'watching'>, string> = {
-  hidden: 'Activité masquée',
-  idle: 'Rien en cours',
-};
-
 export function activityLine(watchingTitle: string | null, profile: FriendProfile | null): string {
   const code = activityCode(watchingTitle, profile);
-  return code === 'watching' ? `Regarde ${watchingTitle}` : ACTIVITY_LINES[code];
+  return i18n.t(`activity.${code}`, { title: watchingTitle });
 }
 
 export interface EmptyCopy {
@@ -29,31 +26,27 @@ export interface EmptyCopy {
   message: string;
 }
 
+type EmptyCase = 'stranger' | 'pending' | 'hiddenEmpty' | 'nothingYet';
+
+const EMPTY_ICONS: Record<EmptyCase, EmptyCopy['icon']> = {
+  stranger: 'person-add-outline',
+  pending: 'hourglass-outline',
+  hiddenEmpty: 'eye-off-outline',
+  nothingYet: 'film-outline',
+};
+
+function emptyCase(link: FriendLink | undefined): EmptyCase {
+  if (!link) return 'stranger';
+  if (link.relation !== 'friend') return 'pending';
+  if (link.profile?.activity_visible === false) return 'hiddenEmpty';
+  return 'nothingYet';
+}
+
 export function emptyActivityCopy(link: FriendLink | undefined, name: string): EmptyCopy {
-  if (!link) {
-    return {
-      icon: 'person-add-outline',
-      title: 'Pas encore ami',
-      message: `Ajoute ${name} pour voir son activité.`,
-    };
-  }
-  if (link.relation !== 'friend') {
-    return {
-      icon: 'hourglass-outline',
-      title: 'Demande en attente',
-      message: 'Son activité apparaîtra dès que la demande sera acceptée.',
-    };
-  }
-  if (link.profile?.activity_visible === false) {
-    return {
-      icon: 'eye-off-outline',
-      title: 'Activité masquée',
-      message: `${name} ne partage pas son activité.`,
-    };
-  }
+  const key = emptyCase(link);
   return {
-    icon: 'film-outline',
-    title: 'Rien pour l’instant',
-    message: `${name} n’a encore rien ajouté à son suivi.`,
+    icon: EMPTY_ICONS[key],
+    title: i18n.t(`activity.${key}.title`),
+    message: i18n.t(`activity.${key}.message`, { name }),
   };
 }

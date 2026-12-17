@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -24,6 +25,7 @@ interface Props {
 
 export function NudgeSheet({ item, onClose, onSent }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { nudge } = useRecommendationMutations();
   const [message, setMessage] = useState('');
 
@@ -51,12 +53,12 @@ export function NudgeSheet({ item, onClose, onSent }: Props) {
           >
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
-              {`Relancer pour ${item?.rec.media.title ?? ''}`}
+              {t('nudgeSheet.title', { title: item?.rec.media.title ?? '' })}
             </Text>
             <TextInput
               value={message}
               onChangeText={setMessage}
-              placeholder="Ajoute un mot… (optionnel)"
+              placeholder={t('nudgeSheet.placeholder')}
               placeholderTextColor={colors.textMeta}
               maxLength={MESSAGE_MAX_LENGTH}
               multiline
@@ -67,7 +69,7 @@ export function NudgeSheet({ item, onClose, onSent }: Props) {
               ]}
             />
             <Button
-              label="Envoyer la relance"
+              label={t('nudgeSheet.send')}
               testID="nudge-send"
               onPress={submit}
               loading={nudge.isPending}

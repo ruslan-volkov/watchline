@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Pressable,
@@ -22,6 +23,7 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 
 export default function Friends() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { acceptedFriends, incoming, outgoing, links, activityByUser } = useFriends();
   const { send, accept, remove } = useFriendMutations();
@@ -40,7 +42,7 @@ export default function Friends() {
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Amis</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('friends.title')}</Text>
         <View style={{ width: 26 }} />
       </View>
 
@@ -50,7 +52,7 @@ export default function Friends() {
           value={query}
           onChangeText={setQuery}
           testID="friends-search"
-          placeholder="Ajouter par pseudo"
+          placeholder={t('friends.searchPlaceholder')}
           placeholderTextColor={colors.textMeta}
           autoCapitalize="none"
           style={[styles.input, { color: colors.textPrimary }]}
@@ -76,13 +78,11 @@ export default function Friends() {
       >
         {searching ? (
           <>
-            <SectionHeader>Résultats</SectionHeader>
+            <SectionHeader>{t('friends.results')}</SectionHeader>
             {isFetching ? (
               <ActivityIndicator color={colors.accentInk} style={{ marginTop: 16 }} />
             ) : (results ?? []).length === 0 ? (
-              <Text style={[styles.quiet, { color: colors.textMeta }]}>
-                Aucun pseudo ne correspond.
-              </Text>
+              <Text style={[styles.quiet, { color: colors.textMeta }]}>{t('friends.noMatch')}</Text>
             ) : (
               (results ?? []).map((u) => {
                 const rel = links.get(u.id)?.relation;
@@ -100,9 +100,13 @@ export default function Friends() {
                       </Text>
                     </Pressable>
                     {rel === 'friend' ? (
-                      <Text style={[styles.badge, { color: colors.textMeta }]}>Ami</Text>
+                      <Text style={[styles.badge, { color: colors.textMeta }]}>
+                        {t('friends.friend')}
+                      </Text>
                     ) : rel === 'outgoing' ? (
-                      <Text style={[styles.badge, { color: colors.textMeta }]}>Envoyée</Text>
+                      <Text style={[styles.badge, { color: colors.textMeta }]}>
+                        {t('friends.sent')}
+                      </Text>
                     ) : (
                       <Pressable
                         onPress={() => send.mutate(u.id)}
@@ -111,7 +115,7 @@ export default function Friends() {
                         accessibilityRole="button"
                       >
                         <Text style={[styles.actionText, { color: colors.accentText }]}>
-                          {rel === 'incoming' ? 'Accepter' : 'Ajouter'}
+                          {rel === 'incoming' ? t('friends.accept') : t('friends.add')}
                         </Text>
                       </Pressable>
                     )}
@@ -124,7 +128,7 @@ export default function Friends() {
           <>
             {incoming.length > 0 ? (
               <>
-                <SectionHeader>Demandes reçues</SectionHeader>
+                <SectionHeader>{t('friends.incoming')}</SectionHeader>
                 {incoming.map((f) => (
                   <View key={f.id} style={styles.row}>
                     <Pressable
@@ -138,7 +142,7 @@ export default function Friends() {
                         seed={f.user_id}
                       />
                       <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {f.requester?.username ?? 'Utilisateur'}
+                        {f.requester?.username ?? t('friends.unknownUser')}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -147,7 +151,7 @@ export default function Friends() {
                       accessibilityRole="button"
                     >
                       <Text style={[styles.actionText, { color: colors.accentText }]}>
-                        Accepter
+                        {t('friends.accept')}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -162,11 +166,9 @@ export default function Friends() {
               </>
             ) : null}
 
-            <SectionHeader>Mes amis</SectionHeader>
+            <SectionHeader>{t('friends.mine')}</SectionHeader>
             {acceptedFriends.length === 0 ? (
-              <Text style={[styles.quiet, { color: colors.textMeta }]}>
-                Personne pour l’instant. Ajoute un ami par son pseudo ci-dessus.
-              </Text>
+              <Text style={[styles.quiet, { color: colors.textMeta }]}>{t('friends.noneYet')}</Text>
             ) : (
               acceptedFriends.map(({ friendship, profile }) => {
                 const activity = profile ? activityByUser.get(profile.id) : undefined;
@@ -195,7 +197,7 @@ export default function Friends() {
                           style={[styles.name, { color: colors.textPrimary }]}
                           numberOfLines={1}
                         >
-                          {profile?.username ?? 'Utilisateur'}
+                          {profile?.username ?? t('friends.unknownUser')}
                         </Text>
                         <Text
                           style={[styles.activity, { color: colors.textSecondary }]}
@@ -215,7 +217,7 @@ export default function Friends() {
 
             {outgoing.length > 0 ? (
               <>
-                <SectionHeader>Demandes envoyées</SectionHeader>
+                <SectionHeader>{t('friends.outgoing')}</SectionHeader>
                 {outgoing.map((f) => (
                   <View key={f.id} style={styles.row}>
                     <Pressable
@@ -229,10 +231,12 @@ export default function Friends() {
                         seed={f.friend_id}
                       />
                       <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {f.addressee?.username ?? 'Utilisateur'}
+                        {f.addressee?.username ?? t('friends.unknownUser')}
                       </Text>
                     </Pressable>
-                    <Text style={[styles.badge, { color: colors.textMeta }]}>En attente</Text>
+                    <Text style={[styles.badge, { color: colors.textMeta }]}>
+                      {t('friends.pending')}
+                    </Text>
                     <Pressable
                       onPress={() => remove.mutate(f.id)}
                       hitSlop={8}

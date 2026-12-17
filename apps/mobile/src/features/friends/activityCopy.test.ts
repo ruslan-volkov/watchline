@@ -1,5 +1,8 @@
-import { activityCode, activityLine, emptyActivityCopy } from './activityCopy';
 import type { FriendProfile } from '@watchline/client';
+
+import { i18n } from '@/lib/i18n';
+
+import { activityCode, activityLine, emptyActivityCopy } from './activityCopy';
 
 const profile = (activity_visible: boolean): FriendProfile => ({
   id: 'u1',
@@ -8,19 +11,19 @@ const profile = (activity_visible: boolean): FriendProfile => ({
   activity_visible,
 });
 
+afterEach(() => i18n.changeLanguage('fr'));
+
 describe('activityLine', () => {
-  it('names what the friend is watching', () => {
-    expect(activityLine('Severance', profile(true))).toBe('Regarde Severance');
-  });
-
-  it('only says "masquée" when the friend actually hid their activity', () => {
-    expect(activityLine(null, profile(false))).toBe('Activité masquée');
-    expect(activityLine(null, profile(true))).toBe('Rien en cours');
-    expect(activityLine(null, null)).toBe('Rien en cours');
-  });
-
-  it('shows the title even if the profile is unknown', () => {
-    expect(activityLine('Dark', null)).toBe('Regarde Dark');
+  it.each([
+    ['Severance', profile(true), 'Regarde Severance', 'Watching Severance'],
+    ['Dark', null, 'Regarde Dark', 'Watching Dark'],
+    [null, profile(false), 'Activité masquée', 'Activity hidden'],
+    [null, profile(true), 'Rien en cours', 'Not watching anything'],
+    [null, null, 'Rien en cours', 'Not watching anything'],
+  ])('for %p and %p, reads %p', async (watching, friend, french, english) => {
+    expect(activityLine(watching, friend)).toBe(french);
+    await i18n.changeLanguage('en');
+    expect(activityLine(watching, friend)).toBe(english);
   });
 });
 
@@ -34,31 +37,44 @@ describe('activityCode', () => {
 });
 
 describe('emptyActivityCopy', () => {
-  it('tells a stranger apart from a friend', () => {
-    expect(emptyActivityCopy(undefined, 'Ruslan').title).toBe('Pas encore ami');
-  });
-
-  it('explains a pending request instead of blaming the other side', () => {
-    expect(
-      emptyActivityCopy({ relation: 'outgoing', profile: profile(true) }, 'Ruslan').title,
-    ).toBe('Demande en attente');
-    expect(
-      emptyActivityCopy({ relation: 'incoming', profile: profile(true) }, 'Ruslan').title,
-    ).toBe('Demande en attente');
-  });
-
-  it('distinguishes a hidden friend from an empty one', () => {
-    expect(emptyActivityCopy({ relation: 'friend', profile: profile(false) }, 'Ruslan').title).toBe(
-      'Activité masquée',
-    );
-    expect(emptyActivityCopy({ relation: 'friend', profile: profile(true) }, 'Ruslan').title).toBe(
-      'Rien pour l’instant',
-    );
-  });
-
-  it('addresses the friend by name', () => {
-    expect(
-      emptyActivityCopy({ relation: 'friend', profile: profile(false) }, 'Ruslan').message,
-    ).toContain('Ruslan');
+  it.each([
+    [
+      'a stranger',
+      undefined,
+      ['Pas encore ami', 'Ajoute Ruslan pour voir son activité.'],
+      ['Not a friend yet', 'Add Ruslan to see their activity.'],
+    ],
+    [
+      'a Friend Request sent',
+      { relation: 'outgoing' as const, profile: profile(true) },
+      ['Demande en attente', 'Son activité apparaîtra dès que la demande sera acceptée.'],
+      ['Friend request pending', 'Their activity will show once the request is accepted.'],
+    ],
+    [
+      'a Friend Request received',
+      { relation: 'incoming' as const, profile: profile(true) },
+      ['Demande en attente', 'Son activité apparaîtra dès que la demande sera acceptée.'],
+      ['Friend request pending', 'Their activity will show once the request is accepted.'],
+    ],
+    [
+      'a Friend with Hidden Activity',
+      { relation: 'friend' as const, profile: profile(false) },
+      ['Activité masquée', 'Ruslan ne partage pas son activité.'],
+      ['Activity hidden', 'Ruslan doesn’t share their activity.'],
+    ],
+    [
+      'a Friend with nothing yet',
+      { relation: 'friend' as const, profile: profile(true) },
+      ['Rien pour l’instant', 'Ruslan n’a encore rien ajouté à son suivi.'],
+      ['Nothing yet', 'Ruslan hasn’t added anything yet.'],
+    ],
+  ])('explains %s, addressing them by name', async (_case, link, french, english) => {
+    const copy = () => {
+      const { title, message } = emptyActivityCopy(link, 'Ruslan');
+      return [title, message];
+    };
+    expect(copy()).toEqual(french);
+    await i18n.changeLanguage('en');
+    expect(copy()).toEqual(english);
   });
 });

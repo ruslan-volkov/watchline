@@ -32,21 +32,7 @@
         "!apps/*/scripts/**",
         "!apps/web/e2e/**",
         "!apps/mobile/.maestro/**",
-        "!**/i18n/messages*.ts",
-        // Files not moved to the messages yet. Each move deletes its own files from this
-        // list, and spec #311 is done when the list is empty. Never add a file to it.
-        "!apps/mobile/app/friend/\\[id\\].tsx",
-        "!apps/mobile/app/friends.tsx",
-        "!apps/mobile/app/nas.tsx",
-        "!apps/mobile/app/recommendations.tsx",
-        "!apps/mobile/src/features/friends/activityCopy.ts",
-        "!apps/mobile/src/features/nas/ArrServiceForm.tsx",
-        "!apps/mobile/src/features/nas/DownloadControls.tsx",
-        "!apps/mobile/src/features/nas/arrCopy.ts",
-        "!apps/mobile/src/features/notifications/registerPush.ts",
-        "!apps/mobile/src/features/recommendations/NudgeSheet.tsx",
-        "!apps/mobile/src/features/recommendations/RecommendSheet.tsx",
-        "!apps/mobile/src/features/recommendations/RecommendationRow.tsx"
+        "!**/i18n/messages*.ts"
       ]
     },
     {

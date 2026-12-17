@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
@@ -29,20 +30,17 @@ import { alertAddToWatchlistFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { successHaptic } from '@/lib/haptics';
 
-const FILTERS: { key: FeedFilter; label: string }[] = [
-  { key: 'all', label: 'Tout' },
-  { key: 'received', label: 'Reçues' },
-  { key: 'sent', label: 'Envoyées' },
-];
+const FILTERS: FeedFilter[] = ['all', 'received', 'sent'];
 
-const EMPTY_MESSAGES: Record<FeedFilter, string> = {
-  all: 'Ouvre un film ou une série et touche l’avion en papier pour le conseiller à un ami.',
-  received: 'Les titres que tes amis te conseillent arriveront ici.',
-  sent: 'Ouvre un film ou une série et touche l’avion en papier pour le conseiller à un ami.',
-};
+const EMPTY_MESSAGES = {
+  all: 'recommendations.emptyAll',
+  received: 'recommendations.emptyReceived',
+  sent: 'recommendations.emptyAll',
+} as const satisfies Record<FeedFilter, string>;
 
 export default function Recommendations() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { isLoading, items } = useRecommendations();
   const { addToList, dismiss, markSeen } = useRecommendationMutations();
@@ -82,17 +80,19 @@ export default function Recommendations() {
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Recommandations</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          {t('recommendations.title')}
+        </Text>
         <View style={{ width: 26 }} />
       </View>
 
       <View style={styles.filters}>
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
+        {FILTERS.map((key) => {
+          const active = filter === key;
           return (
             <Pressable
-              key={f.key}
-              onPress={() => setFilter(f.key)}
+              key={key}
+              onPress={() => setFilter(key)}
               style={[styles.chip, { backgroundColor: active ? colors.accent : colors.surfaceAlt }]}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
@@ -103,7 +103,7 @@ export default function Recommendations() {
                   { color: active ? colors.accentText : colors.textSecondary },
                 ]}
               >
-                {f.label}
+                {t(`recommendations.${key}`)}
               </Text>
             </Pressable>
           );
@@ -130,8 +130,8 @@ export default function Recommendations() {
           ListEmptyComponent={
             <EmptyState
               icon="paper-plane-outline"
-              title="Rien pour l’instant"
-              message={EMPTY_MESSAGES[filter]}
+              title={t('recommendations.emptyTitle')}
+              message={t(EMPTY_MESSAGES[filter])}
               testID="recommendations-empty"
             />
           }
@@ -153,7 +153,7 @@ export default function Recommendations() {
         onClose={() => setNudging(null)}
         onSent={() => {
           setNudging(null);
-          setToast({ code: 'nudge-sent', message: 'Relance envoyée' });
+          setToast({ code: 'nudge-sent', message: t('recommendations.nudgeSent') });
         }}
       />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
