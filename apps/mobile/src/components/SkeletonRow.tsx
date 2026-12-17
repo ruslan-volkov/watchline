@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -63,8 +64,9 @@ export function SkeletonRow() {
 }
 
 export function SkeletonList({ count = 5 }: { count?: number }) {
+  const { t } = useTranslation();
   return (
-    <View accessibilityLabel="Chargement" accessible>
+    <View accessibilityLabel={t('lists.loading')} accessible>
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: identical placeholders that never reorder; the index is their identity.
         <SkeletonRow key={i} />

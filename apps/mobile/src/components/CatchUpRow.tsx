@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -43,6 +44,7 @@ interface Props {
 export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason, testID }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
+  const { t } = useTranslation();
   const swipeRef = useRef<SwipeableMethods>(null);
 
   const epKey = item.episode
@@ -75,10 +77,12 @@ export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason, tes
         },
       ]}
       accessibilityRole="button"
-      accessibilityLabel="Mettre en pause"
+      accessibilityLabel={t('catchUpRow.pause')}
     >
       <Ionicons name="pause" size={20} color={colors.textSecondary} />
-      <Text style={[styles.pauseText, { color: colors.textSecondary }]}>Pause</Text>
+      <Text style={[styles.pauseText, { color: colors.textSecondary }]}>
+        {t('catchUpRow.pauseShort')}
+      </Text>
     </Pressable>
   );
 
@@ -103,7 +107,7 @@ export function CatchUpRow({ item, onOpen, onMark, onPause, completesSeason, tes
             key={epKey}
             onMark={handleMark}
             completesSeason={completesSeason}
-            accessibilityLabel={item.episode ? 'Marquer cet épisode vu' : 'Marquer comme vu'}
+            accessibilityLabel={item.episode ? t('mark.episode') : t('mark.movie')}
           />
         ) : undefined
       }
