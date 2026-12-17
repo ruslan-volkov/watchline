@@ -11,7 +11,13 @@ function devices(count: number): Recipient[] {
   return Array.from({ length: count }, (_, i) => ({ user_id: `user-${i}`, token: `token-${i}` }));
 }
 
-const message = { title: 'Téléchargement terminé', body: 'Dune est sur le NAS.' };
+const message = {
+  text: {
+    fr: { title: 'Téléchargement terminé', body: 'Dune est sur le NAS.' },
+    en: { title: 'Download complete', body: 'Dune is on the NAS.' },
+  },
+};
+const french = message.text.fr;
 
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -22,6 +28,21 @@ afterEach(() => {
 });
 
 describe('notify', () => {
+  it('sends the same Notification to each recipient in their own Language', async () => {
+    const { store } = fakeStore([
+      { user_id: 'alice', token: 'alice-phone', language: 'fr' },
+      { user_id: 'bob', token: 'bob-phone', language: 'en' },
+    ]);
+    const { push, batches } = fakePush();
+
+    await createNotify({ store, push })(['alice', 'bob'], 'download', message);
+
+    expect(batches.flat().map((m) => [m.to, m.title, m.body])).toEqual([
+      ['alice-phone', 'Téléchargement terminé', 'Dune est sur le NAS.'],
+      ['bob-phone', 'Download complete', 'Dune is on the NAS.'],
+    ]);
+  });
+
   it('sends 250 devices in 3 batches of at most 100', async () => {
     const all = devices(250);
     const { store } = fakeStore(all);
@@ -47,8 +68,8 @@ describe('notify', () => {
     await createNotify({ store, push })(['alice'], 'recommendation', message);
 
     expect(batches.flat()).toEqual([
-      { to: 'alice-phone', sound: 'default', ...message, data: { type: 'recommendation' } },
-      { to: 'alice-tablet', sound: 'default', ...message, data: { type: 'recommendation' } },
+      { to: 'alice-phone', sound: 'default', ...french, data: { type: 'recommendation' } },
+      { to: 'alice-tablet', sound: 'default', ...french, data: { type: 'recommendation' } },
     ]);
   });
 
@@ -65,24 +86,31 @@ describe('notify', () => {
     expect(batches[0][0].data).toEqual({ type: 'friend_accepted' });
   });
 
-  it("sends a user's own message only to that user's devices", async () => {
+  it("sends a user's own message only to that user's devices, in their Language", async () => {
     const { store } = fakeStore([
       { user_id: 'alice', token: 'alice-phone' },
       { user_id: 'alice', token: 'alice-tablet' },
-      { user_id: 'bob', token: 'bob-phone' },
+      { user_id: 'bob', token: 'bob-phone', language: 'en' },
     ]);
     const { push, batches } = fakePush();
 
     await createNotify({ store, push })(['alice', 'bob'], 'digest', {
-      title: 'Digest quotidien',
-      body: 'Rien de spécial',
-      perUser: { bob: { title: 'Digest quotidien', body: 'Severance S02E03 sort aujourd’hui.' } },
+      text: {
+        fr: { title: 'Digest quotidien', body: 'Rien de spécial' },
+        en: { title: 'Daily digest', body: 'Nothing special' },
+      },
+      perUser: {
+        bob: {
+          fr: { title: 'Une sortie aujourd’hui', body: 'Severance S02E03' },
+          en: { title: 'One release today', body: 'Severance S02E03' },
+        },
+      },
     });
 
-    expect(batches.flat().map((m) => [m.to, m.body])).toEqual([
-      ['alice-phone', 'Rien de spécial'],
-      ['alice-tablet', 'Rien de spécial'],
-      ['bob-phone', 'Severance S02E03 sort aujourd’hui.'],
+    expect(batches.flat().map((m) => [m.to, m.title, m.body])).toEqual([
+      ['alice-phone', 'Digest quotidien', 'Rien de spécial'],
+      ['alice-tablet', 'Digest quotidien', 'Rien de spécial'],
+      ['bob-phone', 'One release today', 'Severance S02E03'],
     ]);
   });
 
@@ -94,7 +122,12 @@ describe('notify', () => {
     const { push, batches } = fakePush();
 
     await createNotify({ store, push })(['alice', 'bob'], 'digest', {
-      perUser: { bob: { title: 'Une sortie aujourd’hui', body: 'Dune' } },
+      perUser: {
+        bob: {
+          fr: { title: 'Une sortie aujourd’hui', body: 'Dune' },
+          en: { title: 'One release today', body: 'Dune' },
+        },
+      },
     });
 
     expect(batches.flat().map((m) => [m.to, m.title, m.body])).toEqual([
@@ -221,7 +254,8 @@ describe('notify', () => {
   it('still reports what was sent when forgetting fails', async () => {
     const { push } = fakePush(() => gone);
     const store: PushStore = {
-      recipients: () => Promise.resolve([{ user_id: 'alice', token: 'alice-phone' }]),
+      recipients: () =>
+        Promise.resolve([{ user_id: 'alice', token: 'alice-phone', language: 'fr' }]),
       forget: () => Promise.reject(new Error('connection refused')),
     };
 

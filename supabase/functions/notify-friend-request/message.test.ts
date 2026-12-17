@@ -14,8 +14,18 @@ describe('friendRequestMessage', () => {
     ]);
   });
 
-  it('falls back to « Quelqu’un » when the sender has no username', async () => {
-    const [sent] = await sentToAlice(friendRequestMessage(null), 'friend_request');
-    expect(sent.body).toBe('Quelqu’un veut t’ajouter sur Watchline.');
+  it('reaches a recipient who reads English in English', async () => {
+    const [sent] = await sentToAlice(friendRequestMessage('bob'), 'friend_request', 'en');
+    expect([sent.title, sent.body]).toEqual([
+      'New friend request',
+      '@bob wants to add you on Watchline.',
+    ]);
+  });
+
+  it('falls back to « Quelqu’un » / "Someone" when the sender has no username', async () => {
+    const [fr] = await sentToAlice(friendRequestMessage(null), 'friend_request');
+    expect(fr.body).toBe('Quelqu’un veut t’ajouter sur Watchline.');
+    const [en] = await sentToAlice(friendRequestMessage(null), 'friend_request', 'en');
+    expect(en.body).toBe('Someone wants to add you on Watchline.');
   });
 });

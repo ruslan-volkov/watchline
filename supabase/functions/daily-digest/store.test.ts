@@ -57,19 +57,33 @@ describe('supabaseDigestStore', () => {
     ]);
   });
 
-  it("reads a page of users' titles of today from digest_items in one call, by user", async () => {
+  it("reads a page of users' titles of today from digest_items in one call, by user, in each Language", async () => {
     const { client, calls } = stubClient([
-      { user_id: 'alice', kind: 'episode', title: 'Les Veilleurs', media_id: 'veilleurs' },
-      { user_id: 'alice', kind: 'release', title: 'Comète', media_id: 'comete' },
-      { user_id: 'bob', kind: 'premiere', title: 'Bureau 14', media_id: 'bureau' },
+      {
+        user_id: 'alice',
+        kind: 'episode',
+        title: 'Les Veilleurs',
+        title_en: 'The Watchers',
+        episode_title: 'Minuit',
+        episode_title_en: 'Midnight',
+        media_id: 'veilleurs',
+      },
+      {
+        user_id: 'alice',
+        kind: 'release',
+        title: 'Comète',
+        title_en: 'Comet',
+        media_id: 'comete',
+      },
+      { user_id: 'bob', kind: 'premiere', title: 'Bureau 14', title_en: null, media_id: 'bureau' },
     ]);
 
     await expect(supabaseDigestStore(client).items(['alice', 'bob', 'carol'])).resolves.toEqual({
       alice: [
-        { kind: 'episode', title: 'Les Veilleurs' },
-        { kind: 'release', title: 'Comète' },
+        { kind: 'episode', title: 'Les Veilleurs', title_en: 'The Watchers' },
+        { kind: 'release', title: 'Comète', title_en: 'Comet' },
       ],
-      bob: [{ kind: 'premiere', title: 'Bureau 14' }],
+      bob: [{ kind: 'premiere', title: 'Bureau 14', title_en: null }],
     });
     expect(calls).toEqual([
       {

@@ -1,36 +1,39 @@
 import type { Notify } from '../_shared/notify';
+import { sentToAlice } from '../_shared/notifyTesting';
 import { createDigest, type DigestItem, type DigestStore, digestMessage } from './digest';
 
-const comete: DigestItem = { kind: 'release', title: 'Comète' };
-const veilleurs: DigestItem = { kind: 'episode', title: 'Les Veilleurs' };
-const premiere: DigestItem = { kind: 'premiere', title: 'Bureau 14' };
+const comete: DigestItem = { kind: 'release', title: 'Comète', title_en: 'Comet' };
+const veilleurs: DigestItem = { kind: 'episode', title: 'Les Veilleurs', title_en: 'The Watchers' };
+const premiere: DigestItem = { kind: 'premiere', title: 'Bureau 14', title_en: null };
+
+const french = (items: DigestItem[]) => digestMessage(items)?.fr;
 
 describe('digestMessage', () => {
   it('announces one Movie by its title', () => {
-    expect(digestMessage([comete])).toEqual({ title: 'Une sortie aujourd’hui', body: 'Comète' });
+    expect(french([comete])).toEqual({ title: 'Une sortie aujourd’hui', body: 'Comète' });
   });
 
   it('suffixes an Episode « (nouvel épisode) », and not a Premiere', () => {
-    expect(digestMessage([veilleurs])).toEqual({
+    expect(french([veilleurs])).toEqual({
       title: 'Une sortie aujourd’hui',
       body: 'Les Veilleurs (nouvel épisode)',
     });
-    expect(digestMessage([premiere])).toEqual({
+    expect(french([premiere])).toEqual({
       title: 'Une sortie aujourd’hui',
       body: 'Bureau 14',
     });
   });
 
   it('lists up to three titles', () => {
-    expect(digestMessage([comete, veilleurs, premiere])).toEqual({
+    expect(french([comete, veilleurs, premiere])).toEqual({
       title: "3 sorties aujourd'hui",
       body: 'Comète, Les Veilleurs (nouvel épisode), Bureau 14',
     });
   });
 
   it('shortens four or more to two and « +N »', () => {
-    const fifth: DigestItem = { kind: 'release', title: 'Signal' };
-    expect(digestMessage([veilleurs, comete, premiere, fifth])).toEqual({
+    const fifth: DigestItem = { kind: 'release', title: 'Signal', title_en: null };
+    expect(french([veilleurs, comete, premiere, fifth])).toEqual({
       title: "4 sorties aujourd'hui",
       body: 'Les Veilleurs (nouvel épisode), Comète +2',
     });
@@ -38,6 +41,34 @@ describe('digestMessage', () => {
 
   it('is no message when nothing is out', () => {
     expect(digestMessage([])).toBeNull();
+  });
+});
+
+describe('the Daily Digest in each Language', () => {
+  async function sent(items: DigestItem[], language: 'fr' | 'en') {
+    const text = digestMessage(items);
+    if (!text) throw new Error('no Digest');
+    const [push] = await sentToAlice({ text }, 'digest', language);
+    return [push.title, push.body];
+  }
+
+  it('reaches a recipient who reads English in English, with English titles', async () => {
+    expect(await sent([comete], 'en')).toEqual(['One release today', 'Comet']);
+    expect(await sent([veilleurs, comete], 'en')).toEqual([
+      '2 releases today',
+      'The Watchers (new episode), Comet',
+    ]);
+  });
+
+  it('falls back to the French title when a Media has no English one', async () => {
+    expect(await sent([premiere, comete], 'en')).toEqual(['2 releases today', 'Bureau 14, Comet']);
+  });
+
+  it('reaches a recipient who reads French in French, with French titles', async () => {
+    expect(await sent([veilleurs, comete], 'fr')).toEqual([
+      "2 sorties aujourd'hui",
+      'Les Veilleurs (nouvel épisode), Comète',
+    ]);
   });
 });
 
@@ -77,8 +108,14 @@ describe('the Daily Digest', () => {
 
     expect(notify).toHaveBeenCalledWith(['alice', 'bob'], 'digest', {
       perUser: {
-        alice: { title: 'Une sortie aujourd’hui', body: 'Les Veilleurs (nouvel épisode)' },
-        bob: { title: "2 sorties aujourd'hui", body: 'Comète, Bureau 14' },
+        alice: {
+          fr: { title: 'Une sortie aujourd’hui', body: 'Les Veilleurs (nouvel épisode)' },
+          en: { title: 'One release today', body: 'The Watchers (new episode)' },
+        },
+        bob: {
+          fr: { title: "2 sorties aujourd'hui", body: 'Comète, Bureau 14' },
+          en: { title: '2 releases today', body: 'Comet, Bureau 14' },
+        },
       },
     });
     expect(result).toEqual({ sent: 1, failed: 0, forgotten: 0 });
@@ -91,7 +128,12 @@ describe('the Daily Digest', () => {
     await createDigest({ store, notify })();
 
     expect(notify).toHaveBeenCalledWith(['bob'], 'digest', {
-      perUser: { bob: { title: 'Une sortie aujourd’hui', body: 'Comète' } },
+      perUser: {
+        bob: {
+          fr: { title: 'Une sortie aujourd’hui', body: 'Comète' },
+          en: { title: 'One release today', body: 'Comet' },
+        },
+      },
     });
   });
 
