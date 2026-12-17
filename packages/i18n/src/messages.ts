@@ -98,7 +98,7 @@ export const en: SharedMessages = {
       '{{episodes, episodeList(max: 3)}} hasn’t aired yet: the series can’t be marked completed for now.',
     not_all_aired_other:
       '{{episodes, episodeList(max: 3)}} haven’t aired yet: the series can’t be marked completed for now.',
-    not_in_catalogue: 'This episode is no longer in the catalogue. Reopen the page to update it.',
+    not_in_catalogue: 'This episode is no longer in the catalog. Reopen the page to update it.',
     not_synced: 'This title’s episodes aren’t available yet. Try again in a moment.',
     entry_not_found: 'This title is no longer on your lists.',
     unknown: 'Couldn’t save right now. Try again in a moment.',
