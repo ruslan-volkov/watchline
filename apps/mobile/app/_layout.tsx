@@ -18,6 +18,7 @@ import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
+import type { Language } from '@watchline/i18n';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { registeredPushToken } from '@/features/notifications/registerPush';
@@ -33,8 +34,8 @@ import {
   useAuth,
 } from '@watchline/client';
 import { areaOf, redirectFor } from '@/lib/guard';
-import { queryPersister, queryPersistOptions } from '@/lib/queryPersist';
-import { mediaProvider } from '@/media/provider';
+import { keptQueryCache, useKeptQueryCacheFollowsLanguage } from '@/lib/queryPersist';
+import { catalogueIn } from '@/media/provider';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
@@ -63,17 +64,21 @@ const queryClient = new QueryClient({
 
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const dropPersistedCache = () => queryPersister.removeClient();
+const dropPersistedCache = () => keptQueryCache.drop();
+
+const PHONE_LANGUAGE: Language = 'fr';
 
 function AppClientProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  useKeptQueryCacheFollowsLanguage(profile ? PHONE_LANGUAGE : null);
   return (
     <ClientProvider
       client={client}
       supabaseUrl={supabaseConfig.url}
-      catalogue={mediaProvider}
+      catalogue={catalogueIn(PHONE_LANGUAGE)}
       track={track}
       session={user}
+      language={PHONE_LANGUAGE}
     >
       {children}
     </ClientProvider>
@@ -140,7 +145,10 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <I18nextProvider i18n={i18n}>
         <SafeAreaProvider>
-          <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={keptQueryCache.persistOptions}
+          >
             <AuthProvider
               client={client}
               timeZone={deviceTimeZone}
