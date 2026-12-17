@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -32,6 +33,7 @@ interface Handlers {
 }
 
 export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers) {
+  const { t } = useTranslation();
   const { icon, color } = useStateLook(state);
   return (
     <Pressable
@@ -40,7 +42,7 @@ export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers
       disabled={disabled || state.kind === 'downloaded'}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={downloadStateText(state, 'Télécharger sur le NAS')}
+      accessibilityLabel={downloadStateText(state, t('nasDownload.request'))}
     >
       <Ionicons name={icon} size={20} color={color} />
     </Pressable>
@@ -53,6 +55,7 @@ export function DownloadRow({
   ...handlers
 }: Handlers & { idleLabel: string; testID: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { icon, color } = useStateLook(handlers.state);
   return (
     <Pressable
@@ -70,7 +73,7 @@ export function DownloadRow({
         </Text>
         {handlers.state.kind === 'none' ? (
           <Text style={[styles.hint, { color: colors.textMeta }]}>
-            Appui long pour choisir la qualité
+            {t('nasDownload.longPressHint')}
           </Text>
         ) : null}
       </View>

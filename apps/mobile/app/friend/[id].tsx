@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Dimensions,
@@ -26,6 +27,7 @@ import { useFriendEntries, useFriends } from '@watchline/client';
 
 export default function FriendProfile() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const friendId = params.id;
@@ -33,7 +35,7 @@ export default function FriendProfile() {
   const { links, isLoading: linkLoading } = useFriends();
   const link = links.get(friendId);
   const profile = link?.profile ?? null;
-  const name = profile?.username ?? params.name ?? 'Ami';
+  const name = profile?.username ?? params.name ?? t('friend.fallbackName');
 
   const { data: entries, isLoading: entriesLoading } = useFriendEntries(friendId);
   const isLoading = entriesLoading || linkLoading;
@@ -86,14 +88,14 @@ export default function FriendProfile() {
             <>
               {watching.length > 0 ? (
                 <>
-                  <SectionHeader>En ce moment</SectionHeader>
+                  <SectionHeader>{t('friend.watching')}</SectionHeader>
                   {watching.map((e) => (
                     <ListRow
                       key={e.id}
                       seed={`${e.media.tmdb_id}`}
                       title={e.media.title}
                       posterPath={e.media.poster_path}
-                      subtitle={e.media.media_type === 'tv' ? 'Série' : 'Film'}
+                      subtitle={t(`mediaType.${e.media.media_type}`)}
                       onPress={() => openMedia(e.media.tmdb_id, e.media.media_type)}
                     />
                   ))}
@@ -102,7 +104,9 @@ export default function FriendProfile() {
 
               {completed.length > 0 ? (
                 <>
-                  <SectionHeader>{`Vus · ${completed.length}`}</SectionHeader>
+                  <SectionHeader>
+                    {t('lists.section', { title: t('friend.completed'), total: completed.length })}
+                  </SectionHeader>
                   <View style={styles.grid}>
                     {completed.map((e) => (
                       <Pressable

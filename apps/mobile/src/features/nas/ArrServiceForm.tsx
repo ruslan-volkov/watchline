@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -92,6 +93,7 @@ function ServiceFields({
   confirmClear: (service: ArrService) => Promise<boolean>;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { settings, config, loaded, save, clear } = useNasConfig();
   const synced = settings[service];
   const saved = config[service];
@@ -130,7 +132,7 @@ function ServiceFields({
     if (!normalized) {
       setStatus({
         kind: 'error',
-        message: `Adresse invalide. Exemple : 192.168.1.20:${defaultPorts[service]}`,
+        message: t('nasForm.invalidUrl', { port: defaultPorts[service] }),
       });
       return;
     }
@@ -181,7 +183,7 @@ function ServiceFields({
   return (
     <View>
       <TextField
-        label="Adresse"
+        label={t('nasForm.url')}
         testID={`nas-${service}-url`}
         value={url}
         onChangeText={setUrl}
@@ -191,11 +193,11 @@ function ServiceFields({
         keyboardType="url"
       />
       <TextField
-        label="Clé API"
+        label={t('nasForm.apiKey')}
         testID={`nas-${service}-key`}
         value={apiKey}
         onChangeText={setApiKey}
-        placeholder="Réglages → Général → Clé API"
+        placeholder={t('nasForm.apiKeyPlaceholder')}
         autoCapitalize="none"
         autoCorrect={false}
         secureTextEntry
@@ -206,15 +208,14 @@ function ServiceFields({
           testID={`nas-${service}-status-connected`}
           style={[styles.status, { color: colors.success }]}
         >
-          Connecté · {label} {status.version}
+          {t('nasForm.connected', { service: label, version: status.version })}
         </Text>
       ) : status.kind === 'needsKey' ? (
         <Text
           testID={`nas-${service}-status-needs-key`}
           style={[styles.status, { color: colors.textSecondary }]}
         >
-          Réglé sur un autre appareil. Saisis la clé API pour l’utiliser ici : elle reste sur cet
-          appareil.
+          {t('nasForm.needsKey')}
         </Text>
       ) : status.kind === 'error' ? (
         <Text
@@ -228,7 +229,7 @@ function ServiceFields({
       {profiles.length > 0 ? (
         <>
           <Text style={[styles.pickerLabel, { color: colors.textSecondary }]}>
-            Profil de qualité
+            {t('nasForm.qualityProfile')}
           </Text>
           <Chips
             items={profiles}
@@ -240,7 +241,9 @@ function ServiceFields({
       ) : null}
       {folders.length > 0 ? (
         <>
-          <Text style={[styles.pickerLabel, { color: colors.textSecondary }]}>Dossier</Text>
+          <Text style={[styles.pickerLabel, { color: colors.textSecondary }]}>
+            {t('nasForm.folder')}
+          </Text>
           <Chips
             items={folders}
             isActive={(f) => f.path === saved?.rootFolderPath}
@@ -251,7 +254,7 @@ function ServiceFields({
       ) : null}
 
       <Button
-        label="Tester et enregistrer"
+        label={t('nasForm.save')}
         testID={`nas-${service}-save`}
         onPress={onSave}
         loading={testing}
@@ -260,7 +263,7 @@ function ServiceFields({
       />
       {synced ? (
         <Button
-          label={`Supprimer ${label}`}
+          label={t('nasForm.clear', { service: label })}
           variant="secondary"
           onPress={() => void onClear()}
           style={{ marginTop: 10 }}

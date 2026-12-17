@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 import type { Client, Track } from '@watchline/client';
 import { attemptPushRegistration, type PushRegistrationResult } from '@watchline/domain';
 
+import { i18n } from '@/lib/i18n';
+
 export type { PushRegistrationResult };
 
 Notifications.setNotificationHandler({
@@ -54,7 +56,7 @@ export function registerForPushNotifications(
     prepareChannel: async () => {
       if (Platform.OS !== 'android') return;
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'Digest quotidien',
+        name: i18n.t('push.channel'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     },

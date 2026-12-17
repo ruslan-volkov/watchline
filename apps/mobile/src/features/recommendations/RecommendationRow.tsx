@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CardRow } from '@/components/CardRow';
@@ -51,10 +52,13 @@ function Pill({
  *  the accent is kept for what's new, so it keeps meaning "this needs you". */
 export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNudge }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { rec, direction, other, unseen, inMyList } = item;
-  const name = other?.username ? `@${other.username}` : 'Un ami';
-  const kind = rec.media.media_type === 'tv' ? 'Série' : 'Film';
-  const subtitle = direction === 'received' ? `↙ De ${name} · ${kind}` : `↗ À ${name} · ${kind}`;
+  const name = other?.username ? `@${other.username}` : t('recommendationRow.someone');
+  const subtitle = t(direction === 'received' ? 'recommendationRow.from' : 'recommendationRow.to', {
+    name,
+    type: t(`mediaType.${rec.media.media_type}`),
+  });
   const blocked = useNudgeBlock(rec);
   const rowId = `recommendations-${direction}-${storedMediaCode(rec.media)}`;
   const sentStatus = rec.added_at ? 'added' : rec.nudge_count > 0 ? 'nudged' : 'sent';
@@ -73,7 +77,7 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
         unseen ? (
           <View
             style={[styles.dot, { backgroundColor: colors.accentInk }]}
-            accessibilityLabel="Nouveau"
+            accessibilityLabel={t('recommendationRow.new')}
           />
         ) : undefined
       }
@@ -93,18 +97,22 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
                 testID={`${rowId}-status-in-list`}
                 style={[styles.status, { color: colors.textMeta }]}
               >
-                Dans ta liste
+                {t('recommendationRow.inList')}
               </Text>
             ) : (
               <View style={styles.actions}>
                 <Pill
-                  label="Ajouter à ma liste"
+                  label={t('recommendationRow.add')}
                   testID={`${rowId}-add`}
                   onPress={onAdd}
                   primary
                   pending={adding}
                 />
-                <Pill label="Pas pour moi" testID={`${rowId}-dismiss`} onPress={onDismiss} />
+                <Pill
+                  label={t('recommendationRow.notForMe')}
+                  testID={`${rowId}-dismiss`}
+                  onPress={onDismiss}
+                />
               </View>
             )
           ) : (
@@ -114,19 +122,23 @@ export function RecommendationRow({ item, adding, onOpen, onAdd, onDismiss, onNu
                 style={[styles.status, { color: colors.textMeta }]}
               >
                 {rec.added_at
-                  ? 'Ajouté à sa liste'
+                  ? t('recommendationRow.added')
                   : rec.nudge_count > 0
-                    ? `Relancé ${rec.nudge_count} fois`
-                    : 'Envoyé'}
+                    ? t('recommendationRow.nudged', { count: rec.nudge_count })
+                    : t('recommendationRow.sent')}
               </Text>
               {blocked === null ? (
-                <Pill label="Relancer" testID={`${rowId}-nudge`} onPress={onNudge} />
+                <Pill
+                  label={t('recommendationRow.nudge')}
+                  testID={`${rowId}-nudge`}
+                  onPress={onNudge}
+                />
               ) : blocked === 'cooldown' ? (
                 <Text
                   testID={`${rowId}-status-cooldown`}
                   style={[styles.status, { color: colors.textMeta }]}
                 >
-                  · Relance possible demain
+                  {t('recommendationRow.cooldown')}
                 </Text>
               ) : null}
             </View>
