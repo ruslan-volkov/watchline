@@ -7,57 +7,62 @@ import {
   type ShowStatus,
   todayIn,
 } from '@watchline/domain';
+import type { Language } from '../language/inLanguage';
 import type { MediaProvider } from './mediaProvider';
 
-import { FIXTURES } from '../../../../supabase/functions/sync-media/fixtures';
+import {
+  FIXTURES,
+  type FixtureMedia,
+  type FixtureSeason,
+} from '../../../../supabase/functions/sync-media/fixtures';
+
+const GENERIC_NAME = {
+  season: { fr: (n: number) => `Saison ${n}`, en: (n: number) => `Season ${n}` },
+  episode: { fr: (n: number) => `Épisode ${n}`, en: (n: number) => `Episode ${n}` },
+} satisfies Record<string, Record<Language, unknown>>;
+
+const textsIn = (f: FixtureMedia, language: Language) =>
+  language === 'en'
+    ? { title: f.titleEn, overview: f.overviewEn ?? f.overview }
+    : { title: f.title, overview: f.overview };
+
+const episodeTitlesIn = (season: FixtureSeason, language: Language) =>
+  language === 'en' ? season.episodeTitlesEn : season.episodeTitles;
 
 function offsetDate(today: string, days: number): string {
   const [year, month, day] = today.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
-function makeSeason(
-  seasonNumber: number,
-  count: number,
-  titles: string[],
-  firstAirOffset: number | null,
-  today: string,
-): SeasonInfo {
+function makeSeason(season: FixtureSeason, language: Language, today: string): SeasonInfo {
+  const { seasonNumber, episodeCount, firstAirOffset } = season;
+  const titles = episodeTitlesIn(season, language);
   const episodes: EpisodeInfo[] = [];
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < episodeCount; i += 1) {
     episodes.push({
       seasonNumber,
       episodeNumber: i + 1,
-      title: titles[i] ?? `Épisode ${i + 1}`,
+      title: titles[i] ?? GENERIC_NAME.episode[language](i + 1),
       airDate: firstAirOffset === null ? null : offsetDate(today, firstAirOffset + i * 7),
     });
   }
-  return { seasonNumber, name: `Saison ${seasonNumber}`, episodes };
+  return { seasonNumber, name: GENERIC_NAME.season[language](seasonNumber), episodes };
 }
 
 export type MockEntry = MediaDetails & { seasons?: SeasonInfo[] };
 
-const mockEntries = (today: string): MockEntry[] =>
+const mockEntries = (language: Language, today: string): MockEntry[] =>
   FIXTURES.map((f) => ({
     tmdbId: f.tmdbId,
     mediaType: f.mediaType,
-    title: f.title,
+    ...textsIn(f, language),
     posterPath: null,
     releaseDate: f.releaseOffset === null ? null : offsetDate(today, f.releaseOffset),
-    overview: f.overview,
     ...(f.seasons
       ? {
           seasons: f.seasons
             .filter((season) => season.seasonNumber > 0)
-            .map((season) =>
-              makeSeason(
-                season.seasonNumber,
-                season.episodeCount,
-                season.episodeTitles,
-                season.firstAirOffset,
-                today,
-              ),
-            ),
+            .map((season) => makeSeason(season, language, today)),
         }
       : {}),
   }));
@@ -85,11 +90,13 @@ export function showStatusOn(details: MockEntry | null, today: string): ShowStat
 }
 
 export function createMockMediaProvider({
+  language,
   today = todayIn(undefined, new Date()),
 }: {
+  language: Language;
   today?: string;
-} = {}): MediaProvider {
-  const all = mockEntries(today);
+}): MediaProvider {
+  const all = mockEntries(language, today);
   const findDetails = (tmdbId: number, mediaType: MediaType) =>
     all.find((e) => e.tmdbId === tmdbId && e.mediaType === mediaType) ?? null;
 

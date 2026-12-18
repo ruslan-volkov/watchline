@@ -8,13 +8,13 @@ const at = (date: string): ByMonthItem => ({
   seed: date,
   title: `Titre ${date}`,
   posterPath: null,
-  subtitle: '',
+  subtitle: { kind: 'movie' },
   tmdbId: 1,
   mediaType: 'movie',
 });
 
 const shape = (items: ByMonthItem[], today = TODAY) =>
-  groupByMonth(items, today).map((g) => [g.key, g.label, g.items.map((i) => i.date)]);
+  groupByMonth(items, today).map((g) => [g.key, g.header, g.items.map((i) => i.date)]);
 
 describe('groupByMonth', () => {
   it('groups the current year and later by month, past years by year', () => {
@@ -29,22 +29,22 @@ describe('groupByMonth', () => {
         at('2026-06-03'),
       ]),
     ).toEqual([
-      ['2025', '2025', ['2025-12-31', '2025-01-01']],
-      ['2026-01', 'Janvier 2026', ['2026-01-01']],
-      ['2026-06', 'Juin 2026', ['2026-06-20', '2026-06-03']],
-      ['2026-12', 'Décembre 2026', ['2026-12-31']],
-      ['2027-01', 'Janvier 2027', ['2027-01-01']],
+      ['2025', { kind: 'year', year: 2025 }, ['2025-12-31', '2025-01-01']],
+      ['2026-01', { kind: 'month', date: '2026-01-01' }, ['2026-01-01']],
+      ['2026-06', { kind: 'month', date: '2026-06-01' }, ['2026-06-20', '2026-06-03']],
+      ['2026-12', { kind: 'month', date: '2026-12-01' }, ['2026-12-31']],
+      ['2027-01', { kind: 'month', date: '2027-01-01' }, ['2027-01-01']],
     ]);
   });
 
   it('takes the year from today, not from the clock', () => {
     expect(shape([at('2025-12-31'), at('2026-01-01')], '2025-12-31')).toEqual([
-      ['2025-12', 'Décembre 2025', ['2025-12-31']],
-      ['2026-01', 'Janvier 2026', ['2026-01-01']],
+      ['2025-12', { kind: 'month', date: '2025-12-01' }, ['2025-12-31']],
+      ['2026-01', { kind: 'month', date: '2026-01-01' }, ['2026-01-01']],
     ]);
     expect(shape([at('2025-12-31'), at('2026-01-01')], '2026-01-01')).toEqual([
-      ['2025', '2025', ['2025-12-31']],
-      ['2026-01', 'Janvier 2026', ['2026-01-01']],
+      ['2025', { kind: 'year', year: 2025 }, ['2025-12-31']],
+      ['2026-01', { kind: 'month', date: '2026-01-01' }, ['2026-01-01']],
     ]);
   });
 });

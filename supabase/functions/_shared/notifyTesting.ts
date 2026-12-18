@@ -1,5 +1,6 @@
 import {
   createNotify,
+  type Language,
   type NotificationKind,
   type NotifyMessage,
   type PushMessage,
@@ -11,7 +12,8 @@ import {
 
 export const ok: PushTicket = { status: 'ok' };
 
-export function fakeStore(recipients: Recipient[]) {
+export function fakeStore(devices: (Omit<Recipient, 'language'> & { language?: Language })[]) {
+  const recipients: Recipient[] = devices.map((d) => ({ language: 'fr', ...d }));
   const forgotten: string[] = [];
   const asked: { userIds: string[]; kind: NotificationKind }[] = [];
   const store: PushStore = {
@@ -48,8 +50,9 @@ export function fakePush(
 export async function sentToAlice(
   message: NotifyMessage,
   kind: NotificationKind,
+  language: Language = 'fr',
 ): Promise<PushMessage[]> {
-  const { store } = fakeStore([{ user_id: 'alice', token: 'alice-phone' }]);
+  const { store } = fakeStore([{ user_id: 'alice', token: 'alice-phone', language }]);
   const { push, batches } = fakePush();
   await createNotify({ store, push })(['alice'], kind, message);
   return batches.flat();

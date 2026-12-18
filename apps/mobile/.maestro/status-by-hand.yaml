@@ -1,6 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: Set a Status by hand, and undo a Cascade
-# « Bureau 14 » (fixture 200002) is Ended, its 6 Episodes have all Aired. « Les Veilleurs »
+# "Office 14" (fixture 200002) is Ended, its 6 Episodes have all Aired. "The Watchers"
 # (200005) is Running with an undated Season 2, so it can't be Completed yet.
 ---
 - runFlow:
@@ -9,77 +9,81 @@ name: Set a Status by hand, and undo a Cascade
       USERNAME: maestro
 
 - tapOn:
-    text: Rechercher un film ou une série
-- inputText: Bureau 14
-- tapOn: .*, Bureau 14, Série.*
+    id: search-input
+- inputText: Office 14
+- tapOn:
+    id: search-result-tv-200002-untracked
 - extendedWaitUntil:
-    visible: .*Saison 1.*
+    visible:
+      id: media-season-1
     timeout: 20000
 
-- tapOn: Vu
+- tapOn:
+    id: media-status-completed-idle
 - tapOn:
     text: Not Now|Pas maintenant
     optional: true
 - extendedWaitUntil:
-    visible: Passer
+    visible:
+      id: rating-skip
     timeout: 10000
-- tapOn: Passer
-- extendedWaitUntil:
-    visible: À jour
-    timeout: 10000
-- assertVisible: 6/6
+- tapOn:
+    id: rating-skip
 - extendedWaitUntil:
     visible:
-      text: Vu
-      selected: true
+      id: media-progress-up-to-date-6-6
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: media-status-completed-selected
     timeout: 10000
 
-- tapOn: Retour
-- tapOn: Bureau 14
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-input
 - eraseText
-- inputText: Les Veilleurs
-- tapOn: .*, Les Veilleurs, Série.*
+- inputText: The Watchers
+- tapOn:
+    id: search-result-tv-200005-untracked
 - extendedWaitUntil:
-    visible: .*Saison 1.*
+    visible:
+      id: media-season-1
     timeout: 20000
-- tapOn: Vu
-- extendedWaitUntil:
-    visible: Statut non enregistré
-    timeout: 10000
+- tapOn:
+    id: media-status-completed-idle
 - tapOn: OK
 - assertNotVisible:
-    text: Vu
-    selected: true
+    id: media-status-completed-selected
 - assertVisible:
-    text: À voir
-    enabled: true
+    id: media-status-plan-to-watch-(idle|selected)
 
-- tapOn: À voir
+- tapOn:
+    id: media-status-plan-to-watch-(idle|selected)
 - extendedWaitUntil:
     visible:
-      text: À voir
-      selected: true
+      id: media-status-plan-to-watch-selected
     timeout: 10000
 - assertNotVisible:
-    text: Vu
-    selected: true
-- tapOn: .*Le gardien-chef.*
-- tapOn: Celui-ci \+ les précédents
+    id: media-status-completed-selected
+- tapOn:
+    id: media-episode-s1e3-unwatched
+- tapOn: Celui-ci \+ les précédents|This one \+ the earlier ones
 - extendedWaitUntil:
-    visible: "Prochain : S1E4"
+    visible:
+      id: media-progress-next-s1e4-3-8
     timeout: 10000
 - assertVisible:
-    text: En cours
-    selected: true
+    id: media-status-watching-selected
 
-- tapOn: Annuler
+- tapOn:
+    id: toast-undo
 - extendedWaitUntil:
-    visible: "Prochain : S1E1"
+    visible:
+      id: media-progress-next-s1e1-0-8
     timeout: 10000
 - extendedWaitUntil:
     visible:
-      text: À voir
-      selected: true
+      id: media-status-plan-to-watch-selected
     timeout: 10000
-- assertVisible: 0/8
 - takeScreenshot: status-by-hand

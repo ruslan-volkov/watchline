@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -19,7 +20,6 @@ import { TimelineByMonth } from '@/components/TimelineByMonth';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  dayMonthLabel,
   groupTimeline,
   hasHomeContent,
   type HomeRow,
@@ -40,13 +40,22 @@ import {
 } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
+import {
+  catchUpSubtitleText,
+  countdownText,
+  dayMonthText,
+  timelineGroupText,
+  undatedSubtitleText,
+} from '@/lib/i18n';
 import { track } from '@/lib/analytics';
+import { rowCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
 const BOTTOM_CONTROLS_CLEARANCE = 176;
 
 export default function Timeline() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { spacing } = useDensity();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
@@ -87,7 +96,7 @@ export default function Timeline() {
   const pause = (entryId: string) => {
     update.mutate({ entryId, patch: { paused: true } });
     setToast({
-      message: 'Mis en pause',
+      message: t('home.paused'),
       onUndo: () => update.mutate({ entryId, patch: { paused: false } }),
     });
   };
@@ -133,9 +142,9 @@ export default function Timeline() {
         ) : (
           <EmptyState
             icon="planet-outline"
-            title="Rien à l'horizon"
-            message="Ajoute des titres et retrouve ici leurs prochaines sorties, groupées par échéance."
-            actionLabel="Ajouter un titre"
+            title={t('home.emptyTitle')}
+            message={t('home.emptyBody')}
+            actionLabel={t('lists.addTitle')}
             onAction={() => router.push('/search')}
           />
         )
@@ -157,7 +166,7 @@ export default function Timeline() {
                       { backgroundColor: active ? colors.accent : colors.surface },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={v === 'list' ? 'Vue liste' : 'Vue calendrier'}
+                    accessibilityLabel={v === 'list' ? t('home.listView') : t('home.calendarView')}
                     accessibilityState={{ selected: active }}
                   >
                     <Ionicons
@@ -201,7 +210,7 @@ export default function Timeline() {
                 />
               ) : (
                 <Text style={[styles.quiet, { color: colors.textMeta }]}>
-                  Rien dans ton calendrier pour l’instant.
+                  {t('home.calendarEmpty')}
                 </Text>
               )
             ) : (
@@ -210,10 +219,13 @@ export default function Timeline() {
                   <Animated.View entering={FadeIn.duration(260)}>
                     <Pressable
                       onPress={() => setCatchUpOpen((v) => !v)}
+                      testID="home-catch-up-toggle"
                       style={styles.collapseHeader}
                       accessibilityRole="button"
                     >
-                      <SectionHeader>{`À rattraper · ${catchUp.length}`}</SectionHeader>
+                      <SectionHeader>
+                        {t('lists.section', { title: t('home.catchUp'), total: catchUp.length })}
+                      </SectionHeader>
                       <Ionicons
                         name={catchUpOpen ? 'chevron-up' : 'chevron-down'}
                         size={18}
@@ -224,7 +236,8 @@ export default function Timeline() {
                       {catchUp.map((item) => (
                         <CatchUpRow
                           key={item.key}
-                          item={item}
+                          item={{ ...item, subtitle: catchUpSubtitleText(item.subtitle) }}
+                          testID={`home-catch-up-${rowCode(item)}`}
                           onOpen={() => openMedia(item.tmdbId, item.mediaType)}
                           onPause={() => pause(item.entryId)}
                           onMark={onMarkOf(item)}
@@ -235,10 +248,10 @@ export default function Timeline() {
                   </Animated.View>
                 ) : null}
 
-                {grouped.map(([bucket, items]) => (
-                  <Animated.View key={bucket} entering={FadeIn.duration(260)}>
-                    <SectionHeader>{bucket}</SectionHeader>
-                    {items.map((item) => {
+                {grouped.map(({ key, group, rows }) => (
+                  <Animated.View key={key} entering={FadeIn.duration(260)}>
+                    <SectionHeader>{timelineGroupText(group)}</SectionHeader>
+                    {rows.map((item) => {
                       const onMark = onMarkOf(item);
                       return (
                         <CardRow
@@ -247,7 +260,7 @@ export default function Timeline() {
                           title={item.title}
                           posterPath={item.posterPath}
                           backdropPath={item.backdropPath}
-                          subtitle={item.subtitle}
+                          subtitle={countdownText(item.subtitle)}
                           onPress={() => openMedia(item.tmdbId, item.mediaType)}
                           right={
                             onMark ? (
@@ -260,12 +273,12 @@ export default function Timeline() {
                                 onMark={onMark}
                                 completesSeason={rowCompletesSeason(cards, item)}
                                 accessibilityLabel={
-                                  item.episode ? 'Marquer cet épisode vu' : 'Marquer comme vu'
+                                  item.episode ? t('mark.episode') : t('mark.movie')
                                 }
                               />
                             ) : (
                               <Text style={[styles.timelineDate, { color: colors.textMeta }]}>
-                                {dayMonthLabel(item.date)}
+                                {dayMonthText(item.date)}
                               </Text>
                             )
                           }
@@ -282,7 +295,9 @@ export default function Timeline() {
                       style={styles.collapseHeader}
                       accessibilityRole="button"
                     >
-                      <SectionHeader>{`Pas encore daté · ${undated.length}`}</SectionHeader>
+                      <SectionHeader>
+                        {t('lists.section', { title: t('home.undated'), total: undated.length })}
+                      </SectionHeader>
                       <Ionicons
                         name={undatedOpen ? 'chevron-up' : 'chevron-down'}
                         size={18}
@@ -297,7 +312,7 @@ export default function Timeline() {
                           title={item.title}
                           posterPath={item.posterPath}
                           backdropPath={item.backdropPath}
-                          subtitle={item.subtitle}
+                          subtitle={undatedSubtitleText(item.subtitle)}
                           onPress={() => openMedia(item.tmdbId, item.mediaType)}
                         />
                       ))}
@@ -307,7 +322,7 @@ export default function Timeline() {
 
                 {catchUp.length === 0 && grouped.length === 0 && undated.length === 0 ? (
                   <Text style={[styles.quiet, { color: colors.textMeta }]}>
-                    Rien à rattraper ni à l’horizon pour l’instant.
+                    {t('home.nothing')}
                   </Text>
                 ) : null}
               </>
@@ -315,7 +330,11 @@ export default function Timeline() {
           </Animated.ScrollView>
         </>
       )}
-      <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
+      <Fab
+        onPress={() => router.push('/search')}
+        testID="home-search"
+        accessibilityLabel={t('lists.searchTitle')}
+      />
       <RatingSheet {...rating.sheet} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </Screen>

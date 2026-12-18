@@ -10,6 +10,8 @@ import {
 } from './notify.ts';
 import { readInPages } from './pages.ts';
 
+type RecipientRow = Omit<Recipient, 'language'> & { language?: string | null };
+
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_PUSH_TIMEOUT_MS = 10_000;
 
@@ -23,7 +25,11 @@ export function supabaseStore(admin: SupabaseClient): PushStore {
           .order('token')
           .range(from, to);
         if (error) throw new Error(`push_recipients failed: ${error.message}`);
-        return (data ?? []) as Recipient[];
+        return ((data ?? []) as RecipientRow[]).map(({ user_id, token, language }) => ({
+          user_id,
+          token,
+          language: language === 'en' ? 'en' : 'fr',
+        }));
       }),
     async forget(tokens) {
       const { data, error } = await admin.rpc('forget_push_tokens', { tokens });

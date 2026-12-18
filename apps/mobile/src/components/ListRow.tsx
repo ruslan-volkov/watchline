@@ -12,9 +12,10 @@ interface Props {
   subtitle: string;
   onPress?: () => void;
   right?: React.ReactNode;
+  testID?: string;
 }
 
-export function ListRow({ seed, title, posterPath, subtitle, onPress, right }: Props) {
+export function ListRow({ seed, title, posterPath, subtitle, onPress, right, testID }: Props) {
   const { colors } = useTheme();
   const { spacing, density } = useDensity();
   const posterW = density === 'compact' ? 40 : 48;
@@ -22,6 +23,7 @@ export function ListRow({ seed, title, posterPath, subtitle, onPress, right }: P
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       style={({ pressed }) => [
         styles.row,
         {

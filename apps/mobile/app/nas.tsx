@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +17,7 @@ type WebhookState = { status: 'loading' } | { status: 'failed' } | { status: 're
 
 export default function Nas() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { session } = useAuth();
   const webhookApi = useNasWebhook();
@@ -44,28 +46,20 @@ export default function Nas() {
 
   const confirmRegenerate = () => {
     if (!userId) return;
-    Alert.alert(
-      'Générer une nouvelle adresse ?',
-      'L’ancienne cessera de fonctionner : il faudra coller la nouvelle dans Radarr et Sonarr.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Générer',
-          style: 'destructive',
-          onPress: () => loadWebhook(userId, () => webhookApi.deleteToken(userId)),
-        },
-      ],
-    );
+    Alert.alert(t('nas.regenerateTitle'), t('nas.regenerateBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('nas.regenerateConfirm'),
+        style: 'destructive',
+        onPress: () => loadWebhook(userId, () => webhookApi.deleteToken(userId)),
+      },
+    ]);
   };
   const confirmClear = (service: ArrService) =>
-    askAlert(
-      `Supprimer ${serviceLabels[service]} ?`,
-      'L’adresse sera effacée de tous tes appareils, et la clé API de celui-ci.',
-      [
-        { text: 'Annuler', style: 'cancel', value: false },
-        { text: 'Supprimer', style: 'destructive', value: true },
-      ],
-    );
+    askAlert(t('nas.clearTitle', { service: serviceLabels[service] }), t('nas.clearBody'), [
+      { text: t('common.cancel'), style: 'cancel', value: false },
+      { text: t('nas.clearConfirm'), style: 'destructive', value: true },
+    ]);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
@@ -73,12 +67,13 @@ export default function Nas() {
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
+          testID="nas-back"
           accessibilityRole="button"
-          accessibilityLabel="Retour"
+          accessibilityLabel={t('media.back')}
         >
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>NAS</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('nas.title')}</Text>
         <View style={{ width: 26 }} />
       </View>
 
@@ -89,26 +84,20 @@ export default function Nas() {
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.intro, { color: colors.textSecondary }]}>
-          Relie Watchline à Radarr (films) et Sonarr (séries) pour lancer un téléchargement depuis
-          la fiche d’un titre. La qualité et les langues restent réglées sur le NAS.
-        </Text>
+        <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('nas.intro')}</Text>
 
         {SERVICES.map((service) => (
           <View key={service}>
-            <SectionHeader>{serviceLabels[service]}</SectionHeader>
+            <SectionHeader testID={`nas-${service}-header`}>{serviceLabels[service]}</SectionHeader>
             <ArrServiceForm service={service} confirmClear={confirmClear} />
           </View>
         ))}
 
-        <SectionHeader>Notification de fin</SectionHeader>
-        <Text style={[styles.intro, { color: colors.textSecondary }]}>
-          Pour être prévenu quand un téléchargement est terminé, ajoute dans Radarr et Sonarr
-          (Réglages → Connect → Webhook, événement « On Import ») cette adresse, en POST. Elle est
-          personnelle : ne la partage pas.
-        </Text>
+        <SectionHeader>{t('nas.webhookSection')}</SectionHeader>
+        <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('nas.webhookHint')}</Text>
         <Text
           selectable
+          testID={`nas-webhook-${webhook.status}`}
           style={[
             styles.webhook,
             {
@@ -121,12 +110,13 @@ export default function Nas() {
           {webhook.status === 'ready'
             ? webhook.url
             : webhook.status === 'failed'
-              ? 'Adresse indisponible, réessaie plus tard.'
-              : 'Chargement…'}
+              ? t('nas.webhookFailed')
+              : t('common.loading')}
         </Text>
         {webhook.status === 'ready' ? (
           <Button
-            label="Générer une nouvelle adresse"
+            label={t('nas.regenerate')}
+            testID="nas-webhook-regenerate"
             variant="secondary"
             onPress={confirmRegenerate}
             style={{ marginTop: 10 }}

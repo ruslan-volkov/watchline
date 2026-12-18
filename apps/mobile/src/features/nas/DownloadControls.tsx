@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
-import { type DownloadState, stateLabel } from '@watchline/domain';
+import { downloadStateText } from '@/lib/i18n';
+import type { DownloadState } from '@watchline/domain';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -31,6 +33,7 @@ interface Handlers {
 }
 
 export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers) {
+  const { t } = useTranslation();
   const { icon, color } = useStateLook(state);
   return (
     <Pressable
@@ -39,32 +42,38 @@ export function DownloadIcon({ state, disabled, onPress, onLongPress }: Handlers
       disabled={disabled || state.kind === 'downloaded'}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={stateLabel(state, 'Télécharger sur le NAS')}
+      accessibilityLabel={downloadStateText(state, t('nasDownload.request'))}
     >
       <Ionicons name={icon} size={20} color={color} />
     </Pressable>
   );
 }
 
-export function DownloadRow({ idleLabel, ...handlers }: Handlers & { idleLabel: string }) {
+export function DownloadRow({
+  idleLabel,
+  testID,
+  ...handlers
+}: Handlers & { idleLabel: string; testID: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { icon, color } = useStateLook(handlers.state);
   return (
     <Pressable
       onPress={handlers.onPress}
       onLongPress={handlers.onLongPress}
       disabled={handlers.disabled || handlers.state.kind === 'downloaded'}
+      testID={`${testID}-${handlers.state.kind}`}
       style={[styles.row, { borderColor: colors.border }]}
       accessibilityRole="button"
     >
       <Ionicons name={icon} size={22} color={color} />
       <View style={styles.text}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>
-          {stateLabel(handlers.state, idleLabel)}
+          {downloadStateText(handlers.state, idleLabel)}
         </Text>
         {handlers.state.kind === 'none' ? (
           <Text style={[styles.hint, { color: colors.textMeta }]}>
-            Appui long pour choisir la qualité
+            {t('nasDownload.longPressHint')}
           </Text>
         ) : null}
       </View>

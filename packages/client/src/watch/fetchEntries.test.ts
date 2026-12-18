@@ -44,7 +44,7 @@ describe('fetchEntries', () => {
     ];
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const entries = await fetchEntries(client, 'u1', 2);
+    const entries = await fetchEntries(client, 'u1', 'fr', 2);
 
     expect(ids(entries)).toEqual(['e2', 'e4', 'e1', 'e5', 'e3']);
     expect(entries[0]).toMatchObject({ media, notes: null });
@@ -67,20 +67,39 @@ describe('fetchEntries', () => {
       return { body };
     });
 
-    const entries = await fetchEntries(client, 'u1', 2);
+    const entries = await fetchEntries(client, 'u1', 'fr', 2);
 
     expect(ids(entries)).toEqual(['e4', 'e1', 'e2', 'e3']);
   });
 
+  it.each([
+    ['fr', 'The Office', 'Le Bureau'],
+    ['en', 'The Office', 'The Office'],
+    ['en', null, 'Le Bureau'],
+  ] as const)(
+    'reads the title a reader in %s reads (English %s): %s',
+    async (language, english, shown) => {
+      const row = {
+        ...entryRow('e1', '2026-03-01T00:00:00Z'),
+        media: { ...media, title: 'Le Bureau', title_en: english },
+      };
+      answerWith(({ path }) => ({ body: readRows([row], path) }));
+
+      const [entry] = await fetchEntries(client, 'u1', language);
+
+      expect(entry.media.title).toBe(shown);
+    },
+  );
+
   it('returns no entries for a user with none', async () => {
     answerWith(({ path }) => ({ body: readRows([], path) }));
 
-    await expect(fetchEntries(client, 'u1')).resolves.toEqual([]);
+    await expect(fetchEntries(client, 'u1', 'fr')).resolves.toEqual([]);
   });
 
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchEntries(client, 'u1')).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchEntries(client, 'u1', 'fr')).rejects.toMatchObject({ message: 'boom' });
   });
 });

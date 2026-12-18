@@ -1,0 +1,47 @@
+language js
+
+pattern prose() {
+  or {
+    JsStringLiteralExpression() as $s where { $s <: r"(?s).*\p{L}.*" },
+    JsxString() as $s where { $s <: r"(?s).*\p{L}.*" },
+    JsTemplateExpression() as $s where {
+      $s <: contains JsTemplateChunkElement() as $c where { $c <: r"(?s).*\p{L}.*" }
+    }
+  }
+}
+
+pattern copy() {
+  or {
+    prose() as $s where { register_diagnostic(span=$s, message="Hard-coded text: use t()") },
+    JsConditionalExpression(consequent=$a, alternate=$b) where {
+      maybe { $a <: copy() },
+      maybe { $b <: copy() }
+    },
+    JsLogicalExpression(right=$r) where { $r <: copy() },
+    JsxExpressionAttributeValue(expression=$e) where { $e <: copy() }
+  }
+}
+
+pattern copy_name() {
+  r"^['\"]?(?:title|label|placeholder|accessibilityLabel|aria-label|message|hint|text)['\"]?$"
+}
+
+or {
+  JsxText() as $t where {
+    $t <: r"(?s).*\p{L}.*",
+    register_diagnostic(span=$t, message="Hard-coded text: use t()")
+  },
+  JsxExpressionChild(expression=$e) where { $e <: copy() },
+  JsxAttribute(name=$n, initializer=JsxAttributeInitializerClause(value=$v)) where {
+    $n <: r"^(?:title|label|placeholder|accessibilityLabel|aria-label)$",
+    $v <: copy()
+  },
+  JsPropertyObjectMember(name=$n, value=$v) where { $n <: copy_name(), $v <: copy() },
+  `Alert.alert($args)` where { $args <: some copy() },
+  `$_.setNotificationChannelAsync($_, $options)` where {
+    $options <: contains JsPropertyObjectMember(name=$n, value=$v) where {
+      $n <: r"^['\"]?name['\"]?$",
+      $v <: copy()
+    }
+  }
+}

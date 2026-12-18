@@ -6,8 +6,9 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfettiProvider } from '@/components/Confetti';
@@ -18,10 +19,14 @@ import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
+import { useNotificationChannelFollowsLanguage } from '@/features/notifications/notificationChannel';
 import { PushRegistrationProvider } from '@/features/notifications/PushRegistrationContext';
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
+import { alertChangeFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { i18n } from '@/lib/i18n';
+import { usePhoneLanguage } from '@/lib/phoneLanguage';
 import {
   AuthProvider,
   createClient,
@@ -30,8 +35,8 @@ import {
   useAuth,
 } from '@watchline/client';
 import { areaOf, redirectFor } from '@/lib/guard';
-import { queryPersister, queryPersistOptions } from '@/lib/queryPersist';
-import { mediaProvider } from '@/media/provider';
+import { keptQueryCache, useKeptQueryCacheFollowsLanguage } from '@/lib/queryPersist';
+import { catalogueIn } from '@/media/provider';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 
 // Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
@@ -53,24 +58,28 @@ const queryClient = new QueryClient({
     onError: (error, _variables, _context, mutation) => {
       if (!raisesGlobalAlert(error, mutation.meta)) return;
       console.warn('[mutation]', error);
-      Alert.alert('Action impossible', 'La modification n’a pas pu être enregistrée. Réessaie.');
+      alertChangeFailed();
     },
   }),
 });
 
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const dropPersistedCache = () => queryPersister.removeClient();
+const dropPersistedCache = () => keptQueryCache.drop();
 
 function AppClientProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const language = usePhoneLanguage();
+  useKeptQueryCacheFollowsLanguage(profile ? language : null);
+  useNotificationChannelFollowsLanguage(language);
   return (
     <ClientProvider
       client={client}
       supabaseUrl={supabaseConfig.url}
-      catalogue={mediaProvider}
+      catalogue={catalogueIn(language)}
       track={track}
       session={user}
+      language={language}
     >
       {children}
     </ClientProvider>
@@ -135,35 +144,40 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
-          <AuthProvider
-            client={client}
-            timeZone={deviceTimeZone}
-            dropPersistedCache={dropPersistedCache}
-            track={track}
-            pushToken={registeredPushToken}
+      <I18nextProvider i18n={i18n}>
+        <SafeAreaProvider>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={keptQueryCache.persistOptions}
           >
-            <AppClientProvider>
-              <ThemeProvider>
-                <DensityProvider>
-                  <AnalyticsProvider>
-                    <PushRegistrationProvider>
-                      <NasConfigProvider>
-                        <ConfettiProvider>
-                          <SprayProvider>
-                            <RootNavigator />
-                          </SprayProvider>
-                        </ConfettiProvider>
-                      </NasConfigProvider>
-                    </PushRegistrationProvider>
-                  </AnalyticsProvider>
-                </DensityProvider>
-              </ThemeProvider>
-            </AppClientProvider>
-          </AuthProvider>
-        </PersistQueryClientProvider>
-      </SafeAreaProvider>
+            <AuthProvider
+              client={client}
+              timeZone={deviceTimeZone}
+              dropPersistedCache={dropPersistedCache}
+              track={track}
+              pushToken={registeredPushToken}
+            >
+              <AppClientProvider>
+                <ThemeProvider>
+                  <DensityProvider>
+                    <AnalyticsProvider>
+                      <PushRegistrationProvider>
+                        <NasConfigProvider>
+                          <ConfettiProvider>
+                            <SprayProvider>
+                              <RootNavigator />
+                            </SprayProvider>
+                          </ConfettiProvider>
+                        </NasConfigProvider>
+                      </PushRegistrationProvider>
+                    </AnalyticsProvider>
+                  </DensityProvider>
+                </ThemeProvider>
+              </AppClientProvider>
+            </AuthProvider>
+          </PersistQueryClientProvider>
+        </SafeAreaProvider>
+      </I18nextProvider>
     </GestureHandlerRootView>
   );
 }

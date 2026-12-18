@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { type ColorValue, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -26,6 +27,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 }
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { unseenCount } = useRecommendations();
@@ -82,20 +84,33 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Accueil', tabBarIcon: tabIcon('home', 'home-outline') }}
+        options={{
+          title: t('tabs.home'),
+          tabBarButtonTestID: 'tabs-home',
+          tabBarIcon: tabIcon('home', 'home-outline'),
+        }}
       />
       <Tabs.Screen
         name="watchlist"
-        options={{ title: 'Watchlist', tabBarIcon: tabIcon('bookmark', 'bookmark-outline') }}
+        options={{
+          title: t('tabs.watchlist'),
+          tabBarButtonTestID: 'tabs-watchlist',
+          tabBarIcon: tabIcon('bookmark', 'bookmark-outline'),
+        }}
       />
       <Tabs.Screen
         name="library"
-        options={{ title: 'Bibliothèque', tabBarIcon: tabIcon('grid', 'grid-outline') }}
+        options={{
+          title: t('tabs.library'),
+          tabBarButtonTestID: 'tabs-library',
+          tabBarIcon: tabIcon('grid', 'grid-outline'),
+        }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profil',
+          title: t('tabs.profile'),
+          tabBarButtonTestID: 'tabs-profile',
           tabBarIcon: tabIcon('person', 'person-outline'),
           tabBarBadge: unseenCount > 0 ? unseenCount : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.accentText },

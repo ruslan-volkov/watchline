@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaDetails, type MediaType, releaseLine } from '@watchline/domain';
 import { releaseText } from '@/lib/i18n';
+import { mediaMetaText } from './mediaCopy';
 import { useNow } from '@watchline/client';
 
 interface Props {
@@ -14,25 +16,18 @@ interface Props {
   seed: string;
 }
 
-const formatRuntime = (m: number) => {
-  const h = Math.floor(m / 60);
-  const min = m % 60;
-  return h > 0 ? `${h}h${min ? ` ${min}` : ''}` : `${min} min`;
-};
-
 export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [overviewExpanded, setOverviewExpanded] = useState(false);
   const now = useNow();
 
-  const metaParts: string[] = [mediaType === 'tv' ? 'Série' : 'Film'];
-  if (details.releaseDate) metaParts.push(details.releaseDate.slice(0, 4));
-  if (mediaType === 'movie' && details.runtimeMinutes) {
-    metaParts.push(formatRuntime(details.runtimeMinutes));
-  }
-  if (mediaType === 'tv' && seasonCount > 0) {
-    metaParts.push(`${seasonCount} saison${seasonCount > 1 ? 's' : ''}`);
-  }
+  const meta = mediaMetaText({
+    mediaType,
+    releaseDate: details.releaseDate,
+    runtimeMinutes: details.runtimeMinutes,
+    seasonCount,
+  });
   const genres = (details.genres ?? []).slice(0, 3);
   const release = releaseLine(details, now);
 
@@ -48,7 +43,7 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
         <View style={styles.heroText}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>{details.title}</Text>
           <Text style={[styles.meta, { color: colors.textMeta, marginBottom: release ? 3 : 8 }]}>
-            {metaParts.join(' · ')}
+            {meta}
           </Text>
           {release ? (
             <Text
@@ -83,7 +78,7 @@ export function MediaHero({ details, mediaType, seasonCount, seed }: Props) {
           {details.overview.length > 160 ? (
             <Pressable onPress={() => setOverviewExpanded((v) => !v)} hitSlop={6}>
               <Text style={[styles.overviewMore, { color: colors.accentInk }]}>
-                {overviewExpanded ? 'Voir moins' : 'Voir plus'}
+                {overviewExpanded ? t('mediaHero.less') : t('mediaHero.more')}
               </Text>
             </Pressable>
           ) : null}

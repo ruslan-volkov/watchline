@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,10 +8,11 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signIn, useClient } from '@watchline/client';
-import { errorMessage } from '@/features/auth/errorMessage';
+import { signInErrorMessage } from '@/features/auth/authError';
 import { track } from '@/lib/analytics';
 
 export default function SignIn() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const client = useClient();
   const [email, setEmail] = useState('');
@@ -25,7 +27,7 @@ export default function SignIn() {
       await signIn(client, email, password);
       track('signed_in', { method: 'email' });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(signInErrorMessage(err));
     }
     setLoading(false);
   };
@@ -37,23 +39,21 @@ export default function SignIn() {
         style={styles.flex}
       >
         <View style={styles.content}>
-          <Text style={[styles.brand, { color: colors.accentInk }]}>Watchline</Text>
-          <Text style={[styles.tagline, { color: colors.textPrimary }]}>
-            Ce que tu regardes, suivi simplement.
-          </Text>
+          <Text style={[styles.brand, { color: colors.accentInk }]}>{t('common.brand')}</Text>
+          <Text style={[styles.tagline, { color: colors.textPrimary }]}>{t('signIn.tagline')}</Text>
 
           <View style={styles.form}>
             <TextField
-              label="E-mail"
+              label={t('signIn.email')}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
-              placeholder="toi@exemple.com"
+              placeholder={t('signIn.emailPlaceholder')}
             />
             <TextField
-              label="Mot de passe"
+              label={t('signIn.password')}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -61,7 +61,7 @@ export default function SignIn() {
             />
             {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
             <Button
-              label="Se connecter"
+              label={t('signIn.submit')}
               onPress={onSignIn}
               loading={loading}
               disabled={!email || !password}
@@ -70,9 +70,13 @@ export default function SignIn() {
           </View>
 
           <View style={styles.footer}>
-            <Text style={{ color: colors.textSecondary }}>Pas encore de compte ? </Text>
-            <Link href="/(auth)/sign-up" style={[styles.link, { color: colors.accentInk }]}>
-              Créer un compte
+            <Text style={{ color: colors.textSecondary }}>{t('signIn.noAccount')} </Text>
+            <Link
+              href="/(auth)/sign-up"
+              testID="sign-in-create-account"
+              style={[styles.link, { color: colors.accentInk }]}
+            >
+              {t('signIn.signUp')}
             </Link>
           </View>
         </View>

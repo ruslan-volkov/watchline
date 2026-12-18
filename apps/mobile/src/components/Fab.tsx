@@ -8,17 +8,19 @@ interface Props {
   icon?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   accessibilityLabel: string;
+  testID?: string;
 }
 
 /** Floating action button, bottom-right — thumb-reachable, sits above the tab bar.
  *  Defaults to the search glyph: it opens the search screen, where "+" is what
  *  actually adds a title. Reusing "+" here would give one glyph two jobs. */
-export function Fab({ icon = 'search', onPress, accessibilityLabel }: Props) {
+export function Fab({ icon = 'search', onPress, accessibilityLabel, testID }: Props) {
   const { colors } = useTheme();
   const clearance = useTabBarClearance();
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [

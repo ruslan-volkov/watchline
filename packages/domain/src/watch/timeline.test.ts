@@ -41,14 +41,14 @@ const upToDate = (title: string) => item({ title, kind: 'episode', mediaType: 't
 
 const timelineOf = (items: TimelineItem[]) =>
   groupTimeline(items, TODAY).timeline.map(
-    ([bucket, rows]) => `${bucket}: ${rows.map((r) => r.title).join(', ')}`,
+    ({ key, rows }) => `${key}: ${rows.map((r) => r.title).join(', ')}`,
   );
 
 describe('groupTimeline: the 14-day window', () => {
   const items = [movie('Il y a 14 jours', '2026-12-01'), movie('Il y a 15 jours', '2026-11-30')];
 
-  it('keeps an item out 14 days ago on the Timeline, under « Sortis récemment »', () => {
-    expect(timelineOf(items)).toEqual(['Sortis récemment: Il y a 14 jours']);
+  it('keeps an item out 14 days ago on the Timeline, in the recent group', () => {
+    expect(timelineOf(items)).toEqual(['recent: Il y a 14 jours']);
   });
 
   it('moves an item out 15 days ago to Catch-up', () => {
@@ -69,17 +69,34 @@ describe('groupTimeline: the proximity groups', () => {
       movie('Il y a 10 jours', '2026-12-05'),
     ];
     expect(timelineOf(items)).toEqual([
-      'Sortis récemment: Il y a 10 jours, Hier',
-      "Aujourd'hui: Aujourd’hui",
-      'Demain: Demain',
-      'Dans 3 jours: Dans 3 jours',
-      'La semaine prochaine: Semaine prochaine',
-      'Dans 3 semaines: Dans 3 semaines',
-      'Plus tard: Plus tard',
+      'recent: Il y a 10 jours, Hier',
+      'today: Aujourd’hui',
+      'tomorrow: Demain',
+      'inDays-3: Dans 3 jours',
+      'nextWeek: Semaine prochaine',
+      'inWeeks-3: Dans 3 semaines',
+      'later: Plus tard',
     ]);
   });
 
-  it('keeps the wording of each kind', () => {
+  it('orders groups of one kind by their count, not by their text', () => {
+    const items = [
+      movie('Dans 2 semaines', '2026-12-29'),
+      movie('Dans 10 jours', '2026-12-25'),
+      movie('Dans 6 jours', '2026-12-21'),
+      movie('Dans 3 semaines', '2027-01-05'),
+      movie('Dans 2 jours', '2026-12-17'),
+    ];
+    expect(groupTimeline(items, TODAY).timeline.map(({ group }) => group)).toEqual([
+      { kind: 'inDays', days: 2 },
+      { kind: 'inDays', days: 6 },
+      { kind: 'nextWeek' },
+      { kind: 'inWeeks', weeks: 2 },
+      { kind: 'inWeeks', weeks: 3 },
+    ]);
+  });
+
+  it('gives each kind its countdown', () => {
     const rows = groupTimeline(
       [
         movie('Film', '2026-12-17'),
@@ -89,13 +106,19 @@ describe('groupTimeline: the proximity groups', () => {
         episode('Épisode sorti', '2026-12-14', 1, 1),
       ],
       TODAY,
-    ).timeline.flatMap(([, r]) => r.map((row) => `${row.title}: ${row.subtitle}`));
+    ).timeline.flatMap(({ rows }) => rows.map((row) => [row.title, row.subtitle]));
     expect(rows).toEqual([
-      'Film sorti: Sorti il y a 2 jours',
-      'Épisode sorti: S1E1 dispo hier',
-      'Épisode: S2E3 dans 2 jours',
-      'Film: Sort dans 2 jours',
-      'Série: dans 2 jours',
+      ['Film sorti', { when: { kind: 'daysAgo', days: 2 }, subject: { kind: 'movie' } }],
+      [
+        'Épisode sorti',
+        { when: { kind: 'yesterday' }, subject: { kind: 'episode', season: 1, episode: 1 } },
+      ],
+      [
+        'Épisode',
+        { when: { kind: 'inDays', days: 2 }, subject: { kind: 'episode', season: 2, episode: 3 } },
+      ],
+      ['Film', { when: { kind: 'inDays', days: 2 }, subject: { kind: 'movie' } }],
+      ['Série', { when: { kind: 'inDays', days: 2 }, subject: { kind: 'none' } }],
     ]);
   });
 });
@@ -110,7 +133,7 @@ describe('groupTimeline: what the check does', () => {
       episode('Épisode à venir', '2026-12-16', 1, 3),
     ],
     TODAY,
-  ).timeline.flatMap(([, r]) => r);
+  ).timeline.flatMap(({ rows }) => rows);
   const check = (title: string) => rows.find((r) => r.title === title)?.check;
 
   it.each([
@@ -125,7 +148,7 @@ describe('groupTimeline: what the check does', () => {
 });
 
 describe('groupTimeline: Catch-up', () => {
-  it('lists what came out more than 14 days ago, oldest first, with its wording', () => {
+  it('lists what came out more than 14 days ago, oldest first, with its subtitle', () => {
     const { catchUp } = groupTimeline(
       [
         episode('Série en retard', '2026-10-01', 1, 2, 'Salle 12'),
@@ -134,10 +157,10 @@ describe('groupTimeline: Catch-up', () => {
       ],
       TODAY,
     );
-    expect(catchUp.map((r) => `${r.title}: ${r.subtitle} (${r.check})`)).toEqual([
-      'Vieux film: Sorti · à voir (movie)',
-      'Série en retard: S1E2 · Salle 12 (episode)',
-      'Vieille série: Dispo · à commencer (null)',
+    expect(catchUp.map((r) => [r.title, r.subtitle, r.check])).toEqual([
+      ['Vieux film', { kind: 'movieOut' }, 'movie'],
+      ['Série en retard', { kind: 'episode', season: 1, episode: 2, title: 'Salle 12' }, 'episode'],
+      ['Vieille série', { kind: 'seriesOut' }, null],
     ]);
   });
 });
@@ -154,19 +177,19 @@ describe('groupTimeline: the undated shelf', () => {
       ],
       TODAY,
     );
-    expect(undated.map((r) => `${r.title}: ${r.subtitle}`)).toEqual([
-      'À jour: À jour · suite non datée',
-      'Épisode: S2E1 · date non annoncée',
-      'Film: Film · sortie non datée',
-      'Série: Série · sortie non datée',
+    expect(undated.map((r) => [r.title, r.subtitle])).toEqual([
+      ['À jour', { kind: 'upToDate' }],
+      ['Épisode', { kind: 'episode', season: 2, episode: 1 }],
+      ['Film', { kind: 'movie' }],
+      ['Série', { kind: 'series' }],
     ]);
-    expect(timeline.flatMap(([, r]) => r).map((r) => r.title)).toEqual(['Daté']);
+    expect(timeline.flatMap(({ rows }) => rows).map((r) => r.title)).toEqual(['Daté']);
     expect(catchUp).toEqual([]);
   });
 });
 
 describe('groupTimeline: the Timeline by month', () => {
-  it('holds every dated item at its date, past and future, with its wording', () => {
+  it('holds every dated item at its date, past and future, with its subtitle', () => {
     const { byMonth } = groupTimeline(
       [
         movie('Vieux film', '2025-03-01'),
@@ -177,12 +200,12 @@ describe('groupTimeline: the Timeline by month', () => {
       ],
       TODAY,
     );
-    expect(byMonth.map((c) => `${c.date} ${c.title}: ${c.subtitle}`)).toEqual([
-      '2025-03-01 Vieux film: Film',
-      '2026-10-01 Série en retard: S1E2',
-      '2026-12-15 Épisode du jour: S3E4',
-      '2026-12-16 Film à venir: Film',
-      '2027-02-01 Série à venir: Série',
+    expect(byMonth.map((c) => [c.date, c.title, c.subtitle])).toEqual([
+      ['2025-03-01', 'Vieux film', { kind: 'movie' }],
+      ['2026-10-01', 'Série en retard', { kind: 'episode', season: 1, episode: 2 }],
+      ['2026-12-15', 'Épisode du jour', { kind: 'episode', season: 3, episode: 4 }],
+      ['2026-12-16', 'Film à venir', { kind: 'movie' }],
+      ['2027-02-01', 'Série à venir', { kind: 'series' }],
     ]);
   });
 

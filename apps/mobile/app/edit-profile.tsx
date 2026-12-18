@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +24,7 @@ import { useAuth, useClient } from '@watchline/client';
 import { isLongEnoughUsername, MAX_USERNAME_LENGTH } from '@watchline/domain';
 
 export default function EditProfile() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { profile, session, updateProfile } = useAuth();
   const client = useClient();
@@ -41,13 +43,13 @@ export default function EditProfile() {
     try {
       const res = await pickAndUploadAvatar(client, session.user.id);
       if (res.status === 'denied') {
-        Alert.alert('Accès refusé', 'Autorise l’accès aux photos pour changer ton avatar.');
+        Alert.alert(t('editProfile.photosDenied.title'), t('editProfile.photosDenied.body'));
       } else if (res.status === 'uploaded' && res.avatarUrl) {
         setAvatarUrl(res.avatarUrl);
         await updateProfile({ avatar_url: res.avatarUrl });
       }
     } catch (_e) {
-      Alert.alert('Oups', 'L’envoi de la photo a échoué. Réessaie.');
+      Alert.alert(t('editProfile.uploadFailed.title'), t('editProfile.uploadFailed.body'));
     } finally {
       setUploading(false);
     }
@@ -79,7 +81,7 @@ export default function EditProfile() {
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Modifier le profil</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('editProfile.title')}</Text>
         <View style={{ width: 26 }} />
       </View>
 
@@ -106,24 +108,26 @@ export default function EditProfile() {
                 )}
               </View>
             </Pressable>
-            <Text style={[styles.changePhoto, { color: colors.accentInk }]}>Changer la photo</Text>
+            <Text style={[styles.changePhoto, { color: colors.accentInk }]}>
+              {t('editProfile.changePhoto')}
+            </Text>
           </View>
 
           <TextField
             ref={usernameInput}
-            label="Pseudo"
+            label={t('usernameField.label')}
             value={usernameField.typed}
             onChangeText={usernameField.onChangeText}
             error={usernameField.error}
             autoCapitalize="none"
-            placeholder="ex. marin"
+            placeholder={t('usernameField.placeholder')}
             maxLength={MAX_USERNAME_LENGTH}
             returnKeyType="done"
             onSubmitEditing={save}
           />
 
           <Button
-            label="Enregistrer"
+            label={t('editProfile.save')}
             onPress={save}
             loading={saving}
             disabled={!valid || !dirty}

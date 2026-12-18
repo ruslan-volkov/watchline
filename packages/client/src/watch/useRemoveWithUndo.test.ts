@@ -143,6 +143,7 @@ async function renderSearch(entries: StoredEntry[]) {
           tracked.push(event);
         }) as Track,
         session: { userId: USER, timeZone: null },
+        language: 'fr',
         children,
       }),
     );

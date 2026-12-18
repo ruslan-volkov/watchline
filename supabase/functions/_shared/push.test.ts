@@ -4,7 +4,7 @@ import type { PushMessage, Recipient } from './notify';
 import { READ_PAGE_SIZE } from './pages';
 import { expoPush, supabaseStore } from './push';
 
-function stubClient(rows: Recipient[], maxRows = 1000, error: { message: string } | null = null) {
+function stubClient(rows: unknown[], maxRows = 1000, error: { message: string } | null = null) {
   const calls: { fn: string; args: unknown; order: string[]; range?: [number, number] }[] = [];
   const client = {
     rpc(fn: string, args: unknown) {
@@ -36,6 +36,7 @@ const devices = (count: number): Recipient[] =>
   Array.from({ length: count }, (_, i) => ({
     user_id: `user-${String(Math.floor(i / 10)).padStart(3, '0')}`,
     token: `token-${String(i).padStart(5, '0')}`,
+    language: i % 2 === 0 ? 'fr' : 'en',
   }));
 
 describe('supabaseStore: recipients', () => {
@@ -64,6 +65,22 @@ describe('supabaseStore: recipients', () => {
         order: ['user_id', 'token'],
         range: [READ_PAGE_SIZE, 2 * READ_PAGE_SIZE - 1],
       },
+    ]);
+  });
+
+  it("reads each recipient's Language, and French from a database that doesn't give one", async () => {
+    const { client } = stubClient([
+      { user_id: 'alice', token: 'alice-phone', language: 'en' },
+      { user_id: 'bob', token: 'bob-phone', language: 'fr' },
+      { user_id: 'carol', token: 'carol-phone' },
+    ]);
+
+    await expect(
+      supabaseStore(client).recipients(['alice', 'bob', 'carol'], 'digest'),
+    ).resolves.toEqual([
+      { user_id: 'alice', token: 'alice-phone', language: 'en' },
+      { user_id: 'bob', token: 'bob-phone', language: 'fr' },
+      { user_id: 'carol', token: 'carol-phone', language: 'fr' },
     ]);
   });
 

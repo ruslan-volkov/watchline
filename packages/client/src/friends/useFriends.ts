@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type ActivityEntry, otherProfile, otherUserId } from '@watchline/domain';
 import { useMemo } from 'react';
 
-import { useClient, useSession } from '../clientContext';
+import { useClient, useLanguage, useSession } from '../clientContext';
 import {
   fetchFriendships,
   fetchFriendsWatching,
@@ -25,6 +25,7 @@ export interface FriendLink {
 
 export function useFriends() {
   const client = useClient();
+  const language = useLanguage();
   const me = useSession()?.userId;
 
   const query = useQuery({
@@ -70,7 +71,7 @@ export function useFriends() {
 
   const activityQuery = useQuery({
     queryKey: friendKeys.activity(friendIds),
-    queryFn: () => fetchFriendsWatching(client),
+    queryFn: () => fetchFriendsWatching(client, language),
     enabled: friendIds.length > 0,
   });
 

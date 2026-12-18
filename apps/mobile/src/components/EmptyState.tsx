@@ -10,16 +10,19 @@ interface Props {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  testID?: string;
 }
 
-export function EmptyState({ icon, title, message, actionLabel, onAction }: Props) {
+export function EmptyState({ icon, title, message, actionLabel, onAction, testID }: Props) {
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
       <View style={[styles.iconWrap, { backgroundColor: colors.surfaceAlt }]}>
         <Ionicons name={icon} size={30} color={colors.textSecondary} />
       </View>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+      <Text testID={testID} style={[styles.title, { color: colors.textPrimary }]}>
+        {title}
+      </Text>
       <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
       {actionLabel && onAction ? (
         <Pressable

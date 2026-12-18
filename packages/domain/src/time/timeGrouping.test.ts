@@ -1,12 +1,4 @@
-import {
-  airDateLabel,
-  bucketRank,
-  daysUntil,
-  isOverdue,
-  proximityBucket,
-  releaseSubtitle,
-  RECENT,
-} from '@watchline/domain';
+import { airDate, countdownWhen, daysUntil, isOverdue, timelineGroup } from '@watchline/domain';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);
@@ -27,24 +19,38 @@ describe('timeGrouping', () => {
     expect(daysUntil(iso(-2), NOW)).toBe(-2);
   });
 
-  it('proximityBucket labels near dates', () => {
-    expect(proximityBucket(iso(0), NOW)).toBe("Aujourd'hui");
-    expect(proximityBucket(iso(1), NOW)).toBe('Demain');
-    expect(proximityBucket(iso(3), NOW)).toBe('Dans 3 jours');
+  it('timelineGroup names how soon a date is', () => {
+    expect(
+      [0, 1, 2, 3, 6, 7, 13, 14, 20, 30, 31, 90].map((d) => timelineGroup(iso(d), NOW)),
+    ).toEqual([
+      { kind: 'today' },
+      { kind: 'tomorrow' },
+      { kind: 'inDays', days: 2 },
+      { kind: 'inDays', days: 3 },
+      { kind: 'inDays', days: 6 },
+      { kind: 'nextWeek' },
+      { kind: 'nextWeek' },
+      { kind: 'inWeeks', weeks: 2 },
+      { kind: 'inWeeks', weeks: 3 },
+      { kind: 'inWeeks', weeks: 4 },
+      { kind: 'later' },
+      { kind: 'later' },
+    ]);
   });
 
-  it('airDateLabel reads as a countdown then a date', () => {
-    expect(airDateLabel(iso(0), NOW)).toBe('Disponible');
-    expect(airDateLabel(iso(1), NOW)).toBe('Demain');
-    expect(airDateLabel(iso(4), NOW)).toBe('Dans 4 jours');
-    expect(airDateLabel(iso(40), NOW)).toMatch(/^\d{1,2}\s/);
+  it('timelineGroup groups recent releases instead of dropping them', () => {
+    expect(timelineGroup(iso(-1), NOW)).toEqual({ kind: 'recent' });
+    expect(timelineGroup(iso(-7), NOW)).toEqual({ kind: 'recent' });
+    expect(timelineGroup(iso(-14), NOW)).toEqual({ kind: 'recent' });
   });
 
-  it('proximityBucket groups recent releases instead of dropping them', () => {
-    expect(proximityBucket(iso(-1), NOW)).toBe(RECENT);
-    expect(proximityBucket(iso(-7), NOW)).toBe(RECENT);
-    expect(proximityBucket(iso(-14), NOW)).toBe(RECENT);
-    expect(proximityBucket(iso(-15), NOW)).toBe('Plus ancien');
+  it('airDate reads as a countdown then a date', () => {
+    expect(airDate(iso(-3), NOW)).toEqual({ kind: 'aired' });
+    expect(airDate(iso(0), NOW)).toEqual({ kind: 'aired' });
+    expect(airDate(iso(1), NOW)).toEqual({ kind: 'tomorrow' });
+    expect(airDate(iso(4), NOW)).toEqual({ kind: 'inDays', days: 4 });
+    expect(airDate(iso(6), NOW)).toEqual({ kind: 'inDays', days: 6 });
+    expect(airDate(iso(7), NOW)).toEqual({ kind: 'on', date: iso(7) });
   });
 
   it('isOverdue only counts dated releases past the window', () => {
@@ -57,18 +63,19 @@ describe('timeGrouping', () => {
     expect(isOverdue('', NOW)).toBe(false);
   });
 
-  it('bucketRank orders buckets chronologically', () => {
-    expect(bucketRank(RECENT)).toBeLessThan(bucketRank("Aujourd'hui"));
-    expect(bucketRank("Aujourd'hui")).toBeLessThan(bucketRank('Demain'));
-    expect(bucketRank('Demain')).toBeLessThan(bucketRank('La semaine prochaine'));
-  });
-
-  it('releaseSubtitle says how long a release has been waiting', () => {
-    expect(releaseSubtitle(iso(-1), 'movie', undefined, NOW)).toBe('Sorti hier');
-    expect(releaseSubtitle(iso(-3), 'movie', undefined, NOW)).toBe('Sorti il y a 3 jours');
-    expect(releaseSubtitle(iso(-3), 'episode', 'S1E5', NOW)).toBe('S1E5 dispo il y a 3 jours');
-    expect(releaseSubtitle(iso(0), 'movie', undefined, NOW)).toBe('Sort aujourd’hui');
-    expect(releaseSubtitle(iso(0), 'episode', 'S1E5', NOW)).toBe('S1E5 disponible');
-    expect(releaseSubtitle(iso(1), 'episode', 'S1E5', NOW)).toBe('S1E5 demain');
+  it('countdownWhen says how long a release has been waiting, or how long until it', () => {
+    expect([-1, -2, -3, 0, 1, 2, 6, 7, 10, 11, 60].map((d) => countdownWhen(iso(d), NOW))).toEqual([
+      { kind: 'yesterday' },
+      { kind: 'daysAgo', days: 2 },
+      { kind: 'daysAgo', days: 3 },
+      { kind: 'today' },
+      { kind: 'tomorrow' },
+      { kind: 'inDays', days: 2 },
+      { kind: 'inDays', days: 6 },
+      { kind: 'inWeeks', weeks: 1 },
+      { kind: 'inWeeks', weeks: 1 },
+      { kind: 'inWeeks', weeks: 2 },
+      { kind: 'inWeeks', weeks: 9 },
+    ]);
   });
 });

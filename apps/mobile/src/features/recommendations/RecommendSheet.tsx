@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -29,6 +30,7 @@ interface Props {
 
 export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { acceptedFriends } = useFriends();
   const { items } = useRecommendations();
@@ -69,16 +71,16 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
           >
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
-              {`Recommander ${summary.title}`}
+              {t('recommendSheet.title', { title: summary.title })}
             </Text>
 
             {acceptedFriends.length === 0 ? (
               <>
                 <Text style={[styles.empty, { color: colors.textSecondary }]}>
-                  Ajoute un ami pour lui conseiller ce titre.
+                  {t('recommendSheet.noFriends')}
                 </Text>
                 <Button
-                  label="Ajouter des amis"
+                  label={t('recommendSheet.addFriends')}
                   onPress={() => {
                     onClose();
                     router.push('/friends');
@@ -101,6 +103,7 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                         key={friendship.id}
                         onPress={() => toggle(profile.id)}
                         disabled={sent}
+                        testID={`recommend-friend-${profile.id}`}
                         style={[styles.friend, sent && styles.friendSent]}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked, disabled: sent }}
@@ -115,11 +118,11 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                           style={[styles.name, { color: colors.textPrimary }]}
                           numberOfLines={1}
                         >
-                          {profile.username ?? 'Utilisateur'}
+                          {profile.username ?? t('friends.unknownUser')}
                         </Text>
                         {sent ? (
                           <Text style={[styles.badge, { color: colors.textMeta }]}>
-                            Déjà recommandé
+                            {t('recommendSheet.already')}
                           </Text>
                         ) : (
                           <View
@@ -143,7 +146,7 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                 <TextInput
                   value={message}
                   onChangeText={setMessage}
-                  placeholder="Un mot ? (optionnel)"
+                  placeholder={t('recommendSheet.placeholder')}
                   placeholderTextColor={colors.textMeta}
                   maxLength={MESSAGE_MAX_LENGTH}
                   multiline
@@ -154,7 +157,8 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                   ]}
                 />
                 <Button
-                  label="Envoyer"
+                  label={t('recommendSheet.send')}
+                  testID="recommend-send"
                   onPress={submit}
                   disabled={selected.length === 0}
                   loading={send.isPending}

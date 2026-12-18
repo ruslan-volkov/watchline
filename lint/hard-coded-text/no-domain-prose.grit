@@ -1,0 +1,13 @@
+language js
+
+or {
+  JsStringLiteralExpression() as $s,
+  JsTemplateChunkElement() as $s
+} where {
+  $s <: r"(?s).*\p{L}.*",
+  $s <: or {
+    r"(?s).*\p{L}\s+\p{L}.*",
+    r"(?s).*[^\x00-\x7F].*"
+  },
+  register_diagnostic(span=$s, message="Prose in domain: return a code, and put its text in the messages of @watchline/i18n")
+}

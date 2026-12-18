@@ -5,15 +5,20 @@ appId: com.rvolkov.watchline.dev
 - launchApp:
     clearState: true
     clearKeychain: true
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
 
-- tapOn: Créer un compte
+- tapOn:
+    id: sign-in-create-account
 - tapOn:
     id: sign-up-email
 - inputText: ${output.email}
 - tapOn:
     id: sign-up-password
 - inputText: test-password-123
-- tapOn: Continuer
+- tapOn:
+    id: sign-up-submit
 
 # iOS offers to save the new password and covers the app until it is answered.
 - tapOn:
@@ -21,12 +26,20 @@ appId: com.rvolkov.watchline.dev
     optional: true
 
 # Local Supabase has e-mail confirmation off, so signing up lands straight on onboarding.
-- assertVisible: Comment veux-tu qu’on t’appelle ?
 - tapOn:
     id: onboarding-username
 - inputText: ${output.username}
-- tapOn: Continuer
-- assertVisible: Bienvenue, ${output.username}.*
-- tapOn: Ajouter un titre
+- tapOn:
+    id: onboarding-continue
+- assertVisible:
+    id: onboarding-welcome
+    text: .*${output.username}.*
+- tapOn:
+    id: onboarding-add-title
 
-- assertVisible: Tendances cette semaine
+- assertVisible:
+    id: search-trending
+
+- tapOn:
+    text: Not Now|Pas maintenant
+    optional: true

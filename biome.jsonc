@@ -12,9 +12,40 @@
       "!supabase/.temp",
       "!packages/domain/src/db.ts",
       "!.claude/skills",
-      "!**/*.svg"
+      "!**/*.svg",
+      "!scripts/fixtures/hardCodedText"
     ]
   },
+  // The guard against hard-coded text a person reads (spec #311): it needs a key in the
+  // messages, read through t(). An exception is a biome-ignore comment with its reason,
+  // on the line before: // biome-ignore lint/plugin/no-hard-coded-text: <reason>
+  "plugins": [
+    {
+      "path": "./lint/hard-coded-text/no-hard-coded-text.grit",
+      "includes": [
+        "apps/mobile/**",
+        "apps/web/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/__mocks__/**",
+        "!apps/*/scripts/**",
+        "!apps/web/e2e/**",
+        "!apps/mobile/.maestro/**",
+        "!**/i18n/messages*.ts"
+      ]
+    },
+    {
+      "path": "./lint/hard-coded-text/no-domain-prose.grit",
+      "includes": [
+        "packages/domain/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/__tests__/**",
+        "!**/__mocks__/**"
+      ]
+    }
+  ],
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,

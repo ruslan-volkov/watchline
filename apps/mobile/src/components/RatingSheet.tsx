@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -32,6 +33,7 @@ export function RatingSheet({
   onSkip,
 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [rating, setRating] = useState<number | null>(initialRating ?? null);
   const [notes, setNotes] = useState(initialNotes ?? '');
 
@@ -59,14 +61,16 @@ export function RatingSheet({
           >
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Ta note</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              {t('media.yourRating')}
+            </Text>
             <View style={styles.stars}>
-              <RatingStars value={rating} size={34} onChange={setRating} />
+              <RatingStars value={rating} size={34} onChange={setRating} testID="rating-star" />
             </View>
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder="Une note ? (optionnel)"
+              placeholder={t('ratingSheet.notesPlaceholder')}
               placeholderTextColor={colors.textMeta}
               multiline
               testID="rating-notes"
@@ -76,12 +80,20 @@ export function RatingSheet({
               ]}
             />
             <Button
-              label="Enregistrer"
+              label={t('ratingSheet.save')}
+              testID="rating-save"
               onPress={() => onSubmit(rating, notes.trim() || null)}
               style={{ marginTop: 14 }}
             />
-            <Pressable onPress={onSkip} style={styles.skip} accessibilityRole="button">
-              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Passer</Text>
+            <Pressable
+              onPress={onSkip}
+              style={styles.skip}
+              testID="rating-skip"
+              accessibilityRole="button"
+            >
+              <Text style={[styles.skipText, { color: colors.textSecondary }]}>
+                {t('ratingSheet.skip')}
+              </Text>
             </Pressable>
           </Pressable>
         </KeyboardAvoidingView>

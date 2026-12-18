@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Dimensions,
@@ -19,22 +20,24 @@ import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { watchKeys, useProgressForEntries, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { averageRatingText } from '@/features/watch/ratingCopy';
 import { track } from '@/lib/analytics';
+import { storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 import type { EntryWithMedia, MediaType, WatchStatus } from '@watchline/domain';
 
 type Sort = 'recent' | 'rating' | 'az';
-const SORTS: { key: Sort; label: string }[] = [
-  { key: 'recent', label: 'Récent' },
-  { key: 'rating', label: 'Mieux notés' },
-  { key: 'az', label: 'A-Z' },
-];
+const SORTS = [
+  { key: 'recent', labelKey: 'library.recent' },
+  { key: 'rating', labelKey: 'library.bestRated' },
+  { key: 'az', labelKey: 'library.az' },
+] as const satisfies readonly { key: Sort; labelKey: string }[];
 
 type Shelf = Extract<WatchStatus, 'completed' | 'dropped'>;
-const SHELVES: { key: Shelf; label: string }[] = [
-  { key: 'completed', label: 'Vus' },
-  { key: 'dropped', label: 'Abandonné' },
-];
+const SHELVES = [
+  { key: 'completed', labelKey: 'library.completed' },
+  { key: 'dropped', labelKey: 'library.dropped' },
+] as const satisfies readonly { key: Shelf; labelKey: string }[];
 
 function Counter({ value, label }: { value: number | string; label: string }) {
   const { colors } = useTheme();
@@ -49,6 +52,7 @@ function Counter({ value, label }: { value: number | string; label: string }) {
 export default function Library() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
+  const { t } = useTranslation();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const [sort, setSort] = useState<Sort>('recent');
@@ -70,7 +74,7 @@ export default function Library() {
       watching: list.filter((e) => e.status === 'watching').length,
       planToWatch: list.filter((e) => e.status === 'plan_to_watch').length,
       dropped: list.filter((e) => e.status === 'dropped').length,
-      avg: avg != null ? avg.toFixed(1).replace('.', ',') : '—',
+      avg,
     };
   }, [entries, progressRows]);
 
@@ -101,6 +105,7 @@ export default function Library() {
     <Pressable
       style={{ width: posterW }}
       onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
+      testID={`library-poster-${storedMediaCode(item.media)}`}
       accessibilityRole="button"
     >
       <PosterPlaceholder
@@ -115,7 +120,7 @@ export default function Library() {
       {item.rating ? (
         <RatingStars value={item.rating} size={12} />
       ) : (
-        <Text style={[styles.unrated, { color: colors.textMeta }]}>Non notée</Text>
+        <Text style={[styles.unrated, { color: colors.textMeta }]}>{t('library.unrated')}</Text>
       )}
     </Pressable>
   );
@@ -125,13 +130,13 @@ export default function Library() {
       <View
         style={[styles.counters, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
-        <Counter value={stats.movies} label="films vus" />
-        <Counter value={stats.series} label="séries vues" />
-        <Counter value={stats.episodes} label="épisodes vus" />
-        <Counter value={stats.avg} label="note moy." />
-        <Counter value={stats.watching} label="en cours" />
-        <Counter value={stats.planToWatch} label="à voir" />
-        <Counter value={stats.dropped} label="abandonnés" />
+        <Counter value={stats.movies} label={t('library.counters.movies')} />
+        <Counter value={stats.series} label={t('library.counters.series')} />
+        <Counter value={stats.episodes} label={t('library.counters.episodes')} />
+        <Counter value={averageRatingText(stats.avg)} label={t('library.counters.average')} />
+        <Counter value={stats.watching} label={t('library.counters.watching')} />
+        <Counter value={stats.planToWatch} label={t('library.counters.planToWatch')} />
+        <Counter value={stats.dropped} label={t('library.counters.dropped')} />
       </View>
       <View style={[styles.shelves, { backgroundColor: colors.surfaceAlt }]}>
         {SHELVES.map((s) => {
@@ -140,6 +145,7 @@ export default function Library() {
             <Pressable
               key={s.key}
               onPress={() => setShelf(s.key)}
+              testID={`library-shelf-${s.key}`}
               style={[styles.shelf, active && { backgroundColor: colors.surface }]}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
@@ -150,7 +156,7 @@ export default function Library() {
                   { color: active ? colors.textPrimary : colors.textSecondary },
                 ]}
               >
-                {s.label}
+                {t(s.labelKey)}
               </Text>
             </Pressable>
           );
@@ -172,7 +178,7 @@ export default function Library() {
                   { color: active ? colors.accentText : colors.textSecondary },
                 ]}
               >
-                {s.label}
+                {t(s.labelKey)}
               </Text>
             </Pressable>
           );
@@ -194,14 +200,14 @@ export default function Library() {
             {shelf === 'completed' ? (
               <EmptyState
                 icon="grid-outline"
-                title="Aucun historique pour l'instant"
-                message="Marque un titre comme vu et il rejoindra ta bibliothèque, avec ta note."
+                title={t('library.emptyCompletedTitle')}
+                message={t('library.emptyCompletedBody')}
               />
             ) : (
               <EmptyState
                 icon="archive-outline"
-                title="Rien d'abandonné"
-                message="Un titre que tu abandonnes reste ici, avec ta progression."
+                title={t('library.emptyDroppedTitle')}
+                message={t('library.emptyDroppedBody')}
               />
             )}
           </>

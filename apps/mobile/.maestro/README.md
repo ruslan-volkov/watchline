@@ -26,9 +26,24 @@ stack locale, l'installe sur le simulateur, puis lance les flows de ce dossier.
 L'app est construite avec `APP_VARIANT=development` (id `com.rvolkov.watchline.dev`) pour ne
 pas écraser une vraie installation de « Watchline ».
 
+## En anglais
+
+La suite tourne en anglais. Chaque `launchApp` lance l'app avec les arguments
+`AppleLanguages: (en)` et `AppleLocale: en_US`, qui ne valent que pour l'app et ce lancement :
+l'écran d'inscription parle anglais, et le compte créé démarre en anglais. Un nouveau
+`launchApp` les répète. Les recherches tapent donc le titre anglais des fixtures (`Comet`,
+`The Watchers`, `Office 14`). Seul `onboarding-add-title.yaml` passe en français, à la fin.
+
+Si `expo-localization` ignorait ces arguments, le repli serait d'écrire le même réglage pour
+l'app sur le simulateur (`xcrun simctl spawn booted defaults write com.rvolkov.watchline.dev
+AppleLanguages -array en`), à refaire après chaque `clearState`, qui efface les préférences de
+l'app.
+
 ## Les flows
 
-- `onboarding-add-title.yaml` : inscription, pseudo, ajout d'un titre, présence dans la watchlist.
+- `onboarding-add-title.yaml` : inscription, pseudo, ajout d'un titre, présence dans la watchlist,
+  puis passage en français sur le Profil : l'app change de **Language** tout de suite, et la
+  garde au relancement malgré l'appareil en anglais.
 - `friends.yaml` : demande d'ami, activité visible, puis « Activité masquée ». L'amie est un
   second utilisateur créé et piloté par l'API (`scripts/*.js`, qui reçoivent `API_URL` et
   `ANON_KEY` via `maestro test -e`) : pas besoin d'un second simulateur.
@@ -61,7 +76,35 @@ pas écraser une vraie installation de « Watchline ».
 
 ## Écrire un flow
 
-- Cibler par texte visible ou `accessibilityLabel` d'abord ; `testID` seulement pour les
-  champs de saisie, qui n'ont pas de texte propre (`sign-up-email`, `onboarding-username`…).
+Un flow ne lit jamais le texte de l'app : il survit à un changement de formulation ou de
+**Language**. Un sélecteur est l'une de ces trois choses, et rien d'autre :
+
+1. **Un `testID`** en kebab-case, `<écran>-<élément>[-<qualificatif>]` : `search-input`,
+   `media-back`, `tabs-profile`. Un composant partagé prend son propre nom comme écran
+   (`toast-undo`, `status-sheet-watching`, `rating-save`).
+   - Une ligne de liste est repérée par ses données, jamais par sa position : le type et l'id
+     Catalogue de son **Media** (`search-result-movie-100002-…`, `library-poster-tv-200005`),
+     l'**Episode** si la ligne en parle (`home-catch-up-tv-200005-s1e2`), l'id d'un ami
+     (`friends-send-${output.friendId}`).
+   - Un état visible est un code à la fin du `testID` : `nas-radarr-status-connected`,
+     `media-status-completed-selected`, `search-result-movie-100002-plan-to-watch`,
+     `media-progress-next-s1e2-1-8`, `media-download-downloaded`, et la **Language** que lit le
+     Profil, `profile-language-label-fr`. Le code d'un **Status**
+     est celui du schéma en kebab-case. Les codes sont écrits par
+     `apps/mobile/src/lib/testIds.ts`. Attendre un état, c'est attendre son `testID`.
+2. **Une donnée de fixture**, seulement à l'intérieur d'un élément trouvé par `testID` :
+   une version de `fake-arr.mjs`, le message d'un ami, une note saisie par le flow
+   (`id: media-notes` + `text: ${NOTE}`). Pas de titre de **Media** : il change avec la
+   **Language**, et le code d'id dit déjà de quel Media il s'agit.
+3. **Une regex bilingue** (`Not Now|Pas maintenant`), pour les dialogues système d'iOS
+   seulement. Une alerte native de l'app (`Alert.alert`) est dessinée par iOS et ne peut pas
+   porter de `testID` : elle suit la même règle, ses boutons sont cherchés en français et en
+   anglais (`Annuler|Cancel`), et un titre d'alerte ne s'asserte pas, le bouton suffit.
+
+Un `accessibilityLabel` est du texte : aucun flow ne s'en sert comme sélecteur. Un `testID`
+manquant s'ajoute au composant, sans toucher son texte. Sous un élément accessible (une ligne
+de recherche, une carte), iOS cache les enfants : on vise l'élément par son `testID` et on
+tape à l'endroit de l'enfant avec `point` (`point: 97%,50%` pour le « + » d'une ligne).
+
 - Un compte neuf par exécution (e-mail horodaté) : les flows n'ont pas besoin de remise à zéro
   de la base.

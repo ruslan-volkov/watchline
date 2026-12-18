@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
 import { statusLabel } from '@/lib/i18n';
+import { statusCode } from '@/lib/testIds';
 import type { WatchStatus } from '@watchline/domain';
 
 const STATUS_OPTIONS: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
@@ -17,6 +19,7 @@ interface Props {
 
 export function StatusSheet({ title, onChoose, onClose }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const progress = useRef(new Animated.Value(0)).current;
   const [sheetHeight, setSheetHeight] = useState(400);
   const [shownTitle, setShownTitle] = useState(title);
@@ -55,12 +58,15 @@ export function StatusSheet({ title, onChoose, onClose }: Props) {
         <Text style={[styles.sheetTitle, { color: colors.textPrimary }]} numberOfLines={1}>
           {shownTitle}
         </Text>
-        <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>Ajouter comme…</Text>
+        <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>
+          {t('statusSheet.addAs')}
+        </Text>
         {STATUS_OPTIONS.map((status) => (
           <Pressable
             key={status}
             onPress={() => onChoose(status)}
             disabled={!open}
+            testID={`status-sheet-${statusCode(status)}`}
             style={[styles.statusBtn, { borderColor: colors.border }]}
             accessibilityRole="button"
           >

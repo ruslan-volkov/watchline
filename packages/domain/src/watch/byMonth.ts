@@ -1,9 +1,10 @@
-import { monthYearLabel } from '../time/timeGrouping';
 import type { ByMonthItem } from './timeline';
+
+export type MonthHeader = { kind: 'month'; date: string } | { kind: 'year'; year: number };
 
 export interface ByMonthGroup {
   key: string;
-  label: string;
+  header: MonthHeader;
   items: ByMonthItem[];
 }
 
@@ -16,7 +17,10 @@ export function groupByMonth(items: readonly ByMonthItem[], today: string): ByMo
     const key = monthly ? item.date.slice(0, 7) : year;
     let group = groups.get(key);
     if (!group) {
-      group = { key, label: monthly ? monthYearLabel(item.date) : year, items: [] };
+      const header: MonthHeader = monthly
+        ? { kind: 'month', date: `${key}-01` }
+        : { kind: 'year', year: Number(year) };
+      group = { key, header, items: [] };
       groups.set(key, group);
     }
     group.items.push(item);

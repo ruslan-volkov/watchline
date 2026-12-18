@@ -3,11 +3,14 @@ const VARIANTS = {
   preview: { name: 'Watchline Staging', suffix: '.staging', scheme: 'watchlinestaging' },
 };
 
+const IOS_PROMPTS_BY_DEVICE_LANGUAGE = { en: './locales/en.json', fr: './locales/fr.json' };
+
 const withVariant = ({ config }) => {
+  const localised = { ...config, locales: IOS_PROMPTS_BY_DEVICE_LANGUAGE };
   const variant = VARIANTS[process.env.APP_VARIANT];
-  if (!variant) return config;
+  if (!variant) return localised;
   return {
-    ...config,
+    ...localised,
     name: variant.name,
     scheme: variant.scheme,
     ios: { ...config.ios, bundleIdentifier: config.ios.bundleIdentifier + variant.suffix },

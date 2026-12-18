@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AnimatedCheck } from '@/components/AnimatedCheck';
@@ -15,19 +16,26 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { type MediaType, type NowWatchingCardData, watchlistSubtitle } from '@watchline/domain';
+import {
+  type MediaType,
+  type NowWatchingCardData,
+  seriesProgressLine,
+  watchlistSubtitle,
+} from '@watchline/domain';
 import { watchKeys, useNowWatching, useToday, useWatchEntries } from '@watchline/client';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { alertMarkFailed } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
+import { nowWatchingSubtitleText, statusLabel, watchlistSubtitleText } from '@/lib/i18n';
+import { progressCode, storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
 type Filter = 'all' | 'movie' | 'tv';
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'Tout' },
-  { key: 'movie', label: 'Films' },
-  { key: 'tv', label: 'Séries' },
-];
+const FILTERS = [
+  { key: 'all', labelKey: 'watchlist.all' },
+  { key: 'movie', labelKey: 'watchlist.movies' },
+  { key: 'tv', labelKey: 'watchlist.series' },
+] as const satisfies readonly { key: Filter; labelKey: string }[];
 
 function Section({
   title,
@@ -43,10 +51,11 @@ function Section({
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View>
       <Pressable onPress={onToggle} style={styles.sectionHeader} accessibilityRole="button">
-        <SectionHeader>{`${title} · ${count}`}</SectionHeader>
+        <SectionHeader>{t('lists.section', { title, total: count })}</SectionHeader>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMeta} />
       </Pressable>
       <Collapsible open={open}>{children}</Collapsible>
@@ -55,15 +64,18 @@ function Section({
 }
 
 function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: () => void }) {
+  const { t } = useTranslation();
   const ep = card.nextEpisode;
   const { markNext } = card;
+  const code = `${storedMediaCode(card.entry.media)}-${progressCode(seriesProgressLine(card))}`;
   return (
     <CardRow
+      testID={`watchlist-watching-${code}`}
       seed={`${card.entry.media.tmdb_id}`}
       title={card.entry.media.title}
       posterPath={card.entry.media.poster_path}
       backdropPath={card.entry.media.backdrop_path}
-      subtitle={card.subtitle}
+      subtitle={nowWatchingSubtitleText(card.subtitle)}
       progress={card.progress}
       onPress={onPress}
       right={
@@ -72,7 +84,10 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
             key={`${ep.seasonNumber}-${ep.episodeNumber}`}
             onMark={() => void markNext().catch(alertMarkFailed)}
             completesSeason={card.nextEpisodeCompletesSeason}
-            accessibilityLabel={`Marquer S${ep.seasonNumber}E${ep.episodeNumber} vu`}
+            accessibilityLabel={t('mark.next', {
+              season: ep.seasonNumber,
+              episode: ep.episodeNumber,
+            })}
           />
         ) : undefined
       }
@@ -83,6 +98,7 @@ function WatchingRow({ card, onPress }: { card: NowWatchingCardData; onPress: ()
 export default function Watchlist() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
+  const { t } = useTranslation();
   const router = useRouter();
   const { data: entries, isLoading } = useWatchEntries();
   const today = useToday();
@@ -127,7 +143,7 @@ export default function Watchlist() {
                   { color: active ? colors.accentText : colors.textSecondary },
                 ]}
               >
-                {f.label}
+                {t(f.labelKey)}
               </Text>
             </Pressable>
           );
@@ -142,9 +158,9 @@ export default function Watchlist() {
         ) : (
           <EmptyState
             icon="bookmark-outline"
-            title="Ta watchlist est vide"
-            message="Garde ici les films et séries que tu veux voir — tu les retrouveras au bon moment."
-            actionLabel="Ajouter un titre"
+            title={t('watchlist.emptyTitle')}
+            message={t('watchlist.emptyBody')}
+            actionLabel={t('lists.addTitle')}
             onAction={() => router.push('/search')}
           />
         )
@@ -165,7 +181,7 @@ export default function Watchlist() {
         >
           {watching.length > 0 ? (
             <Section
-              title="En cours"
+              title={statusLabel('watching')}
               count={watching.length}
               open={enCoursOpen}
               onToggle={() => setEnCoursOpen((v) => !v)}
@@ -182,7 +198,7 @@ export default function Watchlist() {
 
           {planToWatch.length > 0 ? (
             <Section
-              title="À voir"
+              title={statusLabel('plan_to_watch')}
               count={planToWatch.length}
               open={aVoirOpen}
               onToggle={() => setAVoirOpen((v) => !v)}
@@ -190,11 +206,12 @@ export default function Watchlist() {
               {planToWatch.map((item) => (
                 <CardRow
                   key={item.id}
+                  testID={`watchlist-planned-${storedMediaCode(item.media)}`}
                   seed={`${item.media.tmdb_id}`}
                   title={item.media.title}
                   posterPath={item.media.poster_path}
                   backdropPath={item.media.backdrop_path}
-                  subtitle={watchlistSubtitle(item.media, today)}
+                  subtitle={watchlistSubtitleText(watchlistSubtitle(item.media, today))}
                   onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
                 />
               ))}
@@ -202,7 +219,11 @@ export default function Watchlist() {
           ) : null}
         </ScrollView>
       )}
-      <Fab onPress={() => router.push('/search')} accessibilityLabel="Rechercher un titre" />
+      <Fab
+        onPress={() => router.push('/search')}
+        testID="watchlist-search"
+        accessibilityLabel={t('lists.searchTitle')}
+      />
       <RatingSheet {...rating.sheet} />
     </Screen>
   );

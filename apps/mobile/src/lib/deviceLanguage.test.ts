@@ -12,7 +12,7 @@ function deviceSpeaks(...languageTags: string[]) {
     );
 }
 
-describe('deviceLanguage: the Language a new User signs up in', () => {
+describe('deviceLanguage: the Language the phone starts in, before the profile loads', () => {
   it.each([
     ['fr-FR', 'fr'],
     ['fr-CA', 'fr'],

@@ -5,7 +5,7 @@ const MAREE_HAUTE = 200001;
 describe('the mock Catalogue, built at a fixed today', () => {
   it('dates the Episodes from that today and splits aired from upcoming on it', async () => {
     // Season 2 of Marée haute airs weekly from six days before today.
-    const catalogue = createMockMediaProvider({ today: '2026-03-10' });
+    const catalogue = createMockMediaProvider({ language: 'fr', today: '2026-03-10' });
 
     const status = await catalogue.getShowStatus(MAREE_HAUTE);
 
@@ -24,11 +24,65 @@ describe('the mock Catalogue, built at a fixed today', () => {
 
   it('dates a Movie’s release from that today, across a month end', async () => {
     // Nord magnétique was released 40 days before today.
-    const catalogue = createMockMediaProvider({ today: '2026-03-10' });
+    const catalogue = createMockMediaProvider({ language: 'fr', today: '2026-03-10' });
 
     const [movie] = await catalogue.search('Nord magnétique');
 
     expect(movie.releaseDate).toBe('2026-01-29');
+  });
+});
+
+describe('the mock Catalogue in a Language', () => {
+  const WITH_SPECIALS = 200006;
+  const PAPIER_MACHE = 100006;
+
+  const MAREE_HAUTE_SERIES = 200001;
+
+  const textsOf = async (language: 'fr' | 'en') => {
+    const catalogue = createMockMediaProvider({ language, today: '2026-03-10' });
+    const details = await catalogue.getDetails(MAREE_HAUTE_SERIES, 'tv');
+    const named = await catalogue.getShowStatus(MAREE_HAUTE_SERIES);
+    const unnamed = await catalogue.getShowStatus(WITH_SPECIALS);
+    return {
+      title: details?.title,
+      nextEpisode: named?.nextEpisodeToAir?.title,
+      unnamedEpisode: unnamed?.lastEpisodeToAir?.title,
+    };
+  };
+
+  it('answers in French from the fixtures’ French texts', async () => {
+    expect(await textsOf('fr')).toEqual({
+      title: 'Marée haute',
+      nextEpisode: 'Brume',
+      unnamedEpisode: 'Épisode 6',
+    });
+  });
+
+  it('answers in English from the fixtures’ English texts, with English generic names', async () => {
+    expect(await textsOf('en')).toEqual({
+      title: 'High Tide',
+      nextEpisode: 'Fog',
+      unnamedEpisode: 'Episode 6',
+    });
+  });
+
+  it('searches the titles of its Language', async () => {
+    const catalogue = createMockMediaProvider({ language: 'en' });
+
+    expect((await catalogue.search('high tide')).map((m) => m.title)).toEqual(['High Tide']);
+    expect(await catalogue.search('marée')).toEqual([]);
+  });
+
+  it('falls back to the French overview where the English one is missing', async () => {
+    const details = await createMockMediaProvider({ language: 'en' }).getDetails(
+      PAPIER_MACHE,
+      'movie',
+    );
+
+    expect(details).toMatchObject({
+      title: 'Papier-Mâché',
+      overview: 'Le portrait d’une artiste au bord de la rupture.',
+    });
   });
 });
 

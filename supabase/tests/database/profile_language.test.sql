@@ -51,7 +51,7 @@ select is(pg_temp.language_of('00000000-0000-0000-0000-00000000000b'), 'en',
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000010', 'gina@test.local', '{"language":"en"}');
 alter table public.profiles drop column language;
-drop type public.app_language;
+drop type public.app_language cascade;
 
 do $$
 declare s text;

@@ -7,23 +7,32 @@ name: Send a friend request, see the friend's activity, then see it hidden
     env:
       USERNAME: maestro
 
-- tapOn: Annuler
-- tapOn: Profil, tab.*
-- tapOn: .*Ajouter des amis.*
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-friends
 
-- tapOn: Ajouter par pseudo
+- tapOn:
+    id: friends-search
 - inputText: ${output.friendName}
-- assertVisible: ${output.friendName}
-- tapOn: Ajouter
-- assertVisible: Envoyée
+- assertVisible:
+    id: friends-result-${output.friendId}-none
+- tapOn:
+    id: friends-send-${output.friendId}
+- assertVisible:
+    id: friends-result-${output.friendId}-outgoing
 
 - runScript: scripts/accept-request.js
 
 - runFlow: subflows/open-friends.yaml
-- assertVisible: .*${output.friendName}.*Regarde ${output.friendTitle}.*
+- assertVisible:
+    id: friends-friend-${output.friendId}-watching
 - takeScreenshot: friend-activity-visible
 
 - runScript: scripts/hide-activity.js
 - runFlow: subflows/open-friends.yaml
-- assertVisible: .*${output.friendName}.*Activité masquée.*
+- assertVisible:
+    id: friends-friend-${output.friendId}-hidden
 - takeScreenshot: friend-activity-hidden

@@ -1,12 +1,15 @@
-import type { PushText } from '../_shared/notify.ts';
+import { inEachLanguage, who } from '../_shared/messages.ts';
+import type { Localised } from '../_shared/notify.ts';
 
-export function friendAcceptedMessage(
-  accepterUsername: string | null | undefined,
-): PushText & { type: 'friend_accepted' } {
-  const who = accepterUsername ? `@${accepterUsername}` : 'Quelqu’un';
+export function friendAcceptedMessage(accepterUsername: string | null | undefined): {
+  text: Localised;
+  type: 'friend_accepted';
+} {
   return {
-    title: 'Demande acceptée',
-    body: `${who} fait maintenant partie de tes amis sur Watchline.`,
+    text: inEachLanguage((copy) => ({
+      title: copy.friendAccepted.title,
+      body: copy.friendAccepted.body(who(copy, accepterUsername)),
+    })),
     type: 'friend_accepted',
   };
 }

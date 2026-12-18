@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type HostInstance, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadIcon } from '@/features/nas/DownloadControls';
-import { airDateLabel, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
+import { airDate, type CopyEpisode, type CopySeason, type MarkRef } from '@watchline/domain';
 import { type DownloadScope, type useDownloads, useNow } from '@watchline/client';
+import { airDateText } from '@/lib/i18n';
+import { episodeCode } from '@/lib/testIds';
 
 interface Props {
   season: CopySeason;
@@ -25,14 +28,14 @@ interface Props {
 
 const episodeKey = (ep: CopyEpisode) => `${ep.seasonNumber}-${ep.episodeNumber}`;
 
-const checkLabel = (special: boolean, allMarked: boolean) =>
+const checkLabelKey = (special: boolean, allMarked: boolean) =>
   special
     ? allMarked
-      ? 'Décocher les épisodes spéciaux'
-      : 'Marquer les épisodes spéciaux vus'
+      ? 'season.unmarkSpecials'
+      : 'season.markSpecials'
     : allMarked
-      ? 'Décocher la saison'
-      : 'Marquer la saison vue';
+      ? 'season.unmark'
+      : 'season.mark';
 
 export function SeasonSection({
   season,
@@ -48,6 +51,7 @@ export function SeasonSection({
   onToggleEpisode,
 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const now = useNow();
   // Progress and the Season's check count Aired Episodes only, so a Season still airing
   // can reach 100% before all of its Episodes exist.
@@ -58,7 +62,12 @@ export function SeasonSection({
   const episodeChecks = useRef(new Map<string, HostInstance>());
   return (
     <View style={styles.season}>
-      <Pressable style={styles.seasonHeader} onPress={onToggleOpen} accessibilityRole="button">
+      <Pressable
+        style={styles.seasonHeader}
+        onPress={onToggleOpen}
+        testID={`media-season-${season.seasonNumber}`}
+        accessibilityRole="button"
+      >
         <Ionicons
           name={open ? 'chevron-down' : 'chevron-forward'}
           size={18}
@@ -87,7 +96,7 @@ export function SeasonSection({
               onPress={() => onToggleSeason(seasonCheck.current)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={checkLabel(season.isSpecial, allMarked)}
+              accessibilityLabel={t(checkLabelKey(season.isSpecial, allMarked))}
               style={[
                 styles.seasonCheck,
                 {
@@ -121,6 +130,7 @@ export function SeasonSection({
             // Aired episodes toggle freely; an unaired one stays tappable
             // only to *unmark* it if it was checked by mistake (self-heal).
             const canToggle = !unaired || isWatched;
+            const markCode = isWatched ? 'watched' : unaired ? 'unaired' : 'unwatched';
             return (
               <Pressable
                 key={episodeKey(ep)}
@@ -130,6 +140,7 @@ export function SeasonSection({
                     : undefined
                 }
                 disabled={!canToggle}
+                testID={`media-episode-${episodeCode(ep)}-${markCode}`}
                 style={styles.episode}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isWatched, disabled: !canToggle }}
@@ -151,7 +162,7 @@ export function SeasonSection({
                 </Text>
                 {unaired && ep.airDate ? (
                   <Text style={[styles.episodeDate, { color: colors.textMeta }]}>
-                    {airDateLabel(ep.airDate, now)}
+                    {airDateText(airDate(ep.airDate, now))}
                   </Text>
                 ) : null}
                 {downloads.enabled && !unaired ? (

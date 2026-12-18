@@ -77,7 +77,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   page.on('request', (request) => {
     if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
   });
-  const banner = page.getByText('You’re trying Watchline as a Guest.');
+  const banner = page.getByText('You’re trying Watchline as a guest.');
 
   await page.goto('/');
   await page.getByRole('searchbox', { name: 'Search' }).fill('high tide');

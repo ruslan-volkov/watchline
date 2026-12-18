@@ -1,8 +1,8 @@
 import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
 import type { Client } from '../createClient';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
+import { inLanguage, type Language, mediaInLanguage } from '../language/inLanguage';
 import {
-  type Enums,
   type EntryWithMedia,
   type MarkRef,
   type MediaCopy,
@@ -14,8 +14,6 @@ import {
   type WatchStatus,
 } from '@watchline/domain';
 
-type Language = Enums<'app_language'>;
-
 const ENTRY_SELECT = '*, media(*), watch_entry_notes(notes)';
 
 type PostgrestEntryRow = WatchEntryRow & {
@@ -23,8 +21,15 @@ type PostgrestEntryRow = WatchEntryRow & {
   watch_entry_notes: { notes: string | null } | null;
 };
 
-function toEntry({ watch_entry_notes, ...entry }: PostgrestEntryRow): EntryWithMedia {
-  return { ...entry, notes: watch_entry_notes?.notes ?? null };
+function toEntry(
+  { watch_entry_notes, media, ...entry }: PostgrestEntryRow,
+  language: Language,
+): EntryWithMedia {
+  return {
+    ...entry,
+    media: mediaInLanguage(media, language),
+    notes: watch_entry_notes?.notes ?? null,
+  };
 }
 
 /** Newest `updated_at` first. PostgREST writes the timestamps as ISO strings in UTC, which sort
@@ -42,6 +47,7 @@ function byNewestUpdate(a: EntryWithMedia, b: EntryWithMedia): number {
 export async function fetchEntries(
   client: Client,
   userId: string,
+  language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<EntryWithMedia[]> {
   const rows = await readInPages(async (from, to) => {
@@ -54,7 +60,7 @@ export async function fetchEntries(
     if (error) throw error;
     return data as PostgrestEntryRow[];
   }, pageSize);
-  return rows.map(toEntry).sort(byNewestUpdate);
+  return rows.map((row) => toEntry(row, language)).sort(byNewestUpdate);
 }
 
 export type EntryPatch = Partial<Pick<EntryWithMedia, 'rating' | 'notes' | 'paused'>>;
@@ -67,6 +73,7 @@ interface UpdateParams {
 export async function updateEntry(
   client: Client,
   { entryId, patch }: UpdateParams,
+  language: Language,
 ): Promise<EntryWithMedia> {
   const { error: updateError } = await client.rpc('update_entry', {
     p_entry_id: entryId,
@@ -79,7 +86,7 @@ export async function updateEntry(
     .eq('id', entryId)
     .single();
   if (error) throw error;
-  return toEntry(data as PostgrestEntryRow);
+  return toEntry(data as PostgrestEntryRow, language);
 }
 
 export type MarkRow = Tables<'episode_progress'>;
@@ -187,10 +194,9 @@ interface PostgrestCopyRow extends MediaRow {
 export async function fetchMediaCopy(
   client: Client,
   ref: CatalogueRef,
-  language: Language = 'fr',
+  language: Language,
 ): Promise<MediaCopy | null> {
-  const read = (french: string, english: string | null) =>
-    language === 'en' ? (english ?? french) : french;
+  const read = (french: string, english: string | null) => inLanguage(language, french, english);
   const { data, error } = await client
     .from('media')
     .select(COPY_SELECT)
@@ -242,10 +248,13 @@ interface TimelineItemRow {
   season_number: number | null;
   episode_number: number | null;
   episode_title: string | null;
+  title_en: string | null;
+  episode_title_en: string | null;
 }
 
 export async function fetchTimelineItems(
   client: Client,
+  language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<TimelineItem[]> {
   const rows = await readInPages(async (from, to) => {
@@ -258,7 +267,7 @@ export async function fetchTimelineItems(
     mediaId: r.media_id,
     tmdbId: r.tmdb_id,
     mediaType: r.media_type,
-    title: r.title,
+    title: inLanguage(language, r.title, r.title_en),
     posterPath: r.poster_path,
     backdropPath: r.backdrop_path,
     kind: r.kind,
@@ -269,7 +278,7 @@ export async function fetchTimelineItems(
         : {
             seasonNumber: r.season_number,
             episodeNumber: r.episode_number,
-            title: r.episode_title ?? '',
+            title: inLanguage(language, r.episode_title ?? '', r.episode_title_en),
           },
   }));
 }

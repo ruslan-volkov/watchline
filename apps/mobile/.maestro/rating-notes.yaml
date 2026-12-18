@@ -1,5 +1,6 @@
 appId: com.rvolkov.watchline.dev
 name: Rate a title with a note, see it on the title, and check a Friend can't read it
+# "Comet" is the fixture Movie 100002.
 env:
   NOTE: Note privee maestro
 ---
@@ -10,38 +11,50 @@ env:
       USERNAME: maestro
 
 - tapOn:
-    text: Rechercher un film ou une série
-- inputText: Comète
+    id: search-input
+- inputText: Comet
 # A result row is one accessibility element, so the "+" cannot be targeted on its own:
-# tap where it sits on the single result's row (as in onboarding-add-title.yaml).
+# tap where it sits, at the row's right edge (as in onboarding-add-title.yaml).
 - tapOn:
-    point: 92%,19%
-- tapOn: Vu.*
+    id: search-result-movie-100002-untracked
+    point: 97%,50%
+- tapOn:
+    id: status-sheet-completed
 # iOS can raise its save-password prompt late, over the Rating sheet, after sign-up's own
 # optional tap has already passed.
 - tapOn:
     text: Not Now|Pas maintenant
     optional: true
-- tapOn: Noter 4 sur 5
+- tapOn:
+    id: rating-star-4
 - tapOn:
     id: rating-notes
 - inputText: ${NOTE}
-- tapOn: Enregistrer
+- tapOn:
+    id: rating-save
 
-# "Comète" alone also matches the search field; the row's subtitle only matches the row.
-- tapOn: .*Film · 2026.*
-- assertVisible: ${NOTE}
+- tapOn:
+    id: search-result-movie-100002-completed
+- assertVisible:
+    id: media-notes
+    text: ${NOTE}
 - takeScreenshot: rating-note-on-title
 
-- tapOn: Retour
-- tapOn: Annuler
-- tapOn: Profil, tab.*
-- tapOn: .*Ajouter des amis.*
-- tapOn: Ajouter par pseudo
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-friends
+- tapOn:
+    id: friends-search
 - inputText: ${output.friendName}
-- assertVisible: ${output.friendName}
-- tapOn: Ajouter
-- assertVisible: Envoyée
+- tapOn:
+    id: friends-send-${output.friendId}
+- assertVisible:
+    id: friends-result-${output.friendId}-outgoing
 - runScript: scripts/accept-request.js
 
 - runScript:

@@ -16,7 +16,7 @@ const severance: MediaDetails = {
 };
 
 const catalogueWith = (details: MediaDetails): MediaProvider => ({
-  ...createMockMediaProvider(),
+  ...createMockMediaProvider({ language: 'fr' }),
   getDetails: async (tmdbId, mediaType) =>
     tmdbId === details.tmdbId && mediaType === details.mediaType ? details : null,
 });

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
@@ -28,6 +29,7 @@ import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { alertTrackFailed } from '@/lib/alerts';
+import { mediaCode, trackCode } from '@/lib/testIds';
 import {
   type HeldRemove,
   useMediaSearch,
@@ -51,6 +53,7 @@ const resultKey = (item: MediaSummary) => `${item.mediaType}-${item.tmdbId}`;
 export default function Search() {
   const { colors } = useTheme();
   const { spacing } = useDensity();
+  const { t } = useTranslation();
   const router = useRouter();
   const removeWithUndo = useRemoveWithUndo('search');
   const rating = useRatingOffer('search');
@@ -120,7 +123,7 @@ export default function Search() {
     tapHaptic();
     const held = removeWithUndo(mediaId);
     heldRemove.current = held;
-    setToast({ message: 'Retiré de ton suivi', onUndo: held.undo });
+    setToast({ message: t('search.removed'), onUndo: held.undo });
   };
   const closeToast = useCallback(() => {
     setToast(null);
@@ -142,14 +145,20 @@ export default function Search() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Rechercher un film ou une série"
+            testID="search-input"
+            placeholder={t('search.placeholder')}
             placeholderTextColor={colors.textMeta}
             style={[styles.input, { color: colors.textPrimary }]}
             returnKeyType="search"
           />
         </View>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button">
-          <Text style={[styles.cancel, { color: colors.accentInk }]}>Annuler</Text>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={8}
+          testID="search-cancel"
+          accessibilityRole="button"
+        >
+          <Text style={[styles.cancel, { color: colors.accentInk }]}>{t('common.cancel')}</Text>
         </Pressable>
       </View>
 
@@ -163,12 +172,8 @@ export default function Search() {
         <Pressable style={styles.fill} onPress={Keyboard.dismiss} accessible={false}>
           <EmptyState
             icon="film-outline"
-            title={showTrending ? 'Cherche un titre' : 'Aucun résultat'}
-            message={
-              showTrending
-                ? 'Tape le nom d’un film ou d’une série pour l’ajouter à ton suivi.'
-                : 'Essaie un autre nom — orthographe ou titre original.'
-            }
+            title={showTrending ? t('search.emptyTitle') : t('search.noResults')}
+            message={showTrending ? t('search.emptyBody') : t('search.noResultsBody')}
           />
         </Pressable>
       ) : (
@@ -178,11 +183,13 @@ export default function Search() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={
-            showTrending ? <SectionHeader>Tendances cette semaine</SectionHeader> : undefined
+            showTrending ? (
+              <SectionHeader testID="search-trending">{t('search.trending')}</SectionHeader>
+            ) : undefined
           }
           contentContainerStyle={{ paddingHorizontal: spacing.screenPadding, paddingBottom: 40 }}
           renderItem={({ item }) => {
-            const typeLabel = item.mediaType === 'tv' ? 'Série' : 'Film';
+            const typeLabel = t(`mediaType.${item.mediaType}`);
             const year = item.releaseDate ? item.releaseDate.slice(0, 4) : null;
             const key = resultKey(item);
             const tracked = trackedEntry.get(key);
@@ -192,15 +199,16 @@ export default function Search() {
                 seed={`${item.tmdbId}`}
                 title={item.title}
                 posterPath={item.posterPath}
-                subtitle={year ? `${typeLabel} · ${year}` : typeLabel}
+                subtitle={year ? t('search.subtitle', { type: typeLabel, year }) : typeLabel}
                 onPress={() => openMedia(item)}
+                testID={`search-result-${mediaCode(item)}-${trackCode(state, tracked?.status)}`}
                 right={
                   state === 'pending' ? (
                     // Swallows the tap so the row doesn't open: a pending Track is sent once.
                     <Pressable
                       onPress={() => {}}
                       hitSlop={8}
-                      accessibilityLabel="Ajout en cours"
+                      accessibilityLabel={t('search.adding')}
                       accessibilityState={{ busy: true }}
                     >
                       <ActivityIndicator color={colors.accentInk} style={styles.pending} />
@@ -210,7 +218,7 @@ export default function Search() {
                       onPress={() => removeEntry(tracked.mediaId)}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel="Retirer de mon suivi"
+                      accessibilityLabel={t('search.remove')}
                     >
                       <StatusBadge status={tracked.status} />
                     </Pressable>
@@ -223,7 +231,7 @@ export default function Search() {
                       }}
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel="Ajouter"
+                      accessibilityLabel={t('search.add')}
                     >
                       <Ionicons name="add-circle-outline" size={24} color={colors.accentInk} />
                     </Pressable>
