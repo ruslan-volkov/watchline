@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@watchline/client';
-import { isLongEnoughUsername } from '@watchline/domain';
+import { isLongEnoughUsername, MAX_USERNAME_LENGTH } from '@watchline/domain';
 import { useTheme } from '@/contexts/ThemeContext';
 import { track } from '@/lib/analytics';
 import { useUsernameField } from '@/features/profile/useUsernameField';
@@ -68,7 +68,7 @@ export default function Onboarding() {
                   autoFocus={usernameField.error !== undefined}
                   autoCapitalize="none"
                   placeholder="ex. marin"
-                  maxLength={24}
+                  maxLength={MAX_USERNAME_LENGTH}
                   returnKeyType="done"
                 />
                 <Button
