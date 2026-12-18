@@ -6,7 +6,7 @@
 --
 -- The Daily Digest names the Media, and the English title has sat beside the French one
 -- since 0045. digest_items now returns it, `title_en` beside `title` and `episode_title_en`
--- beside `episode_title`, the columns private.timeline_items gained in 0055. The Digest
+-- beside `episode_title`, the columns private.timeline_items gained in 0056. The Digest
 -- falls back to the French title when there is no English one.
 --
 -- Neither function takes a Language argument: the answer carries what the sender needs.
