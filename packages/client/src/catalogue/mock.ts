@@ -35,7 +35,7 @@ function makeSeason(
   return { seasonNumber, name: `Saison ${seasonNumber}`, episodes };
 }
 
-export type MockEntry = Omit<MediaDetails, 'seasons'> & { seasons?: SeasonInfo[] };
+export type MockEntry = MediaDetails & { seasons?: SeasonInfo[] };
 
 const mockEntries = (today: string): MockEntry[] =>
   FIXTURES.map((f) => ({
@@ -62,9 +62,9 @@ const mockEntries = (today: string): MockEntry[] =>
       : {}),
   }));
 
-function toSummary(e: MockEntry): MediaSummary {
-  const { seasons, ...summary } = e;
-  return summary;
+function toDetails(e: MockEntry): MediaDetails {
+  const { seasons, ...details } = e;
+  return details;
 }
 
 async function delay<T>(value: T, ms = 250): Promise<T> {
@@ -96,13 +96,14 @@ export function createMockMediaProvider({
   return {
     async search(query: string): Promise<MediaSummary[]> {
       const q = query.trim().toLowerCase();
-      if (!q) return delay(all.map(toSummary));
+      if (!q) return delay(all.map(toDetails));
       const matches = all.filter((e) => e.title.toLowerCase().includes(q));
-      return delay(matches.map(toSummary));
+      return delay(matches.map(toDetails));
     },
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
-      return delay(findDetails(tmdbId, mediaType));
+      const entry = findDetails(tmdbId, mediaType);
+      return delay(entry && toDetails(entry));
     },
 
     async getShowStatus(tmdbId: number) {
@@ -110,7 +111,7 @@ export function createMockMediaProvider({
     },
 
     async trending(): Promise<MediaSummary[]> {
-      return delay(all.map(toSummary));
+      return delay(all.map(toDetails));
     },
 
     // The mock has no TVDB ids; the TMDB id stands in so a fake Sonarr can be tried.

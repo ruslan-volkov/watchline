@@ -30,7 +30,6 @@ export interface SeasonInfo extends SeasonSummary {
 }
 
 export interface MediaDetails extends MediaSummary {
-  seasons?: SeasonSummary[];
   genres?: string[];
   runtimeMinutes?: number | null;
   seasonCount?: number | null;
