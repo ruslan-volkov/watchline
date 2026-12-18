@@ -45,7 +45,6 @@ describe('the mock Catalogue in a Language', () => {
     const unnamed = await catalogue.getShowStatus(WITH_SPECIALS);
     return {
       title: details?.title,
-      seasons: details?.seasons?.map((s) => s.name),
       nextEpisode: named?.nextEpisodeToAir?.title,
       unnamedEpisode: unnamed?.lastEpisodeToAir?.title,
     };
@@ -54,7 +53,6 @@ describe('the mock Catalogue in a Language', () => {
   it('answers in French from the fixtures’ French texts', async () => {
     expect(await textsOf('fr')).toEqual({
       title: 'Marée haute',
-      seasons: ['Saison 1', 'Saison 2'],
       nextEpisode: 'Brume',
       unnamedEpisode: 'Épisode 6',
     });
@@ -63,7 +61,6 @@ describe('the mock Catalogue in a Language', () => {
   it('answers in English from the fixtures’ English texts, with English generic names', async () => {
     expect(await textsOf('en')).toEqual({
       title: 'High Tide',
-      seasons: ['Season 1', 'Season 2'],
       nextEpisode: 'Fog',
       unnamedEpisode: 'Episode 6',
     });

@@ -21,7 +21,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { pickAndUploadAvatar } from '@/features/profile/avatar';
 import { useUsernameField } from '@/features/profile/useUsernameField';
 import { useAuth, useClient } from '@watchline/client';
-import { isLongEnoughUsername } from '@watchline/domain';
+import { isLongEnoughUsername, MAX_USERNAME_LENGTH } from '@watchline/domain';
 
 export default function EditProfile() {
   const { t } = useTranslation();
@@ -121,7 +121,7 @@ export default function EditProfile() {
             error={usernameField.error}
             autoCapitalize="none"
             placeholder={t('usernameField.placeholder')}
-            maxLength={24}
+            maxLength={MAX_USERNAME_LENGTH}
             returnKeyType="done"
             onSubmitEditing={save}
           />

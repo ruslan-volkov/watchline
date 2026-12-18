@@ -68,7 +68,7 @@ name: Set a Status by hand, and undo a Cascade
     id: media-status-completed-selected
 - tapOn:
     id: media-episode-s1e3-unwatched
-- tapOn: Celui-ci \+ les précédents|This one and earlier ones
+- tapOn: Celui-ci \+ les précédents|This one \+ the earlier ones
 - extendedWaitUntil:
     visible:
       id: media-progress-next-s1e4-3-8

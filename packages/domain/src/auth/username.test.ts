@@ -1,4 +1,9 @@
-import { isLongEnoughUsername, isUsernameTaken, storedUsername } from '@watchline/domain';
+import {
+  isLongEnoughUsername,
+  isUsernameTaken,
+  MAX_USERNAME_LENGTH,
+  storedUsername,
+} from '@watchline/domain';
 
 const conflict = {
   message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
@@ -49,5 +54,19 @@ describe('isLongEnoughUsername', () => {
 
   it('refuses a single character', () => {
     expect(isLongEnoughUsername('a')).toBe(false);
+  });
+
+  it('refuses a single emoji, which the database counts as one character', () => {
+    expect(isLongEnoughUsername('🎬')).toBe(false);
+  });
+
+  it('accepts two emoji', () => {
+    expect(isLongEnoughUsername('🎬🍿')).toBe(true);
+  });
+});
+
+describe('MAX_USERNAME_LENGTH', () => {
+  it('is the 24 characters the database allows', () => {
+    expect(MAX_USERNAME_LENGTH).toBe(24);
   });
 });

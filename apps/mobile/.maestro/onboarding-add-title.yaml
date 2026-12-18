@@ -39,6 +39,7 @@ name: Sign up, pick a username, add a title to the watchlist
     element:
       id: profile-language-fr-idle
     direction: DOWN
+    centerElement: true
 - assertVisible:
     id: profile-language-label-en
 - tapOn:
@@ -61,5 +62,6 @@ name: Sign up, pick a username, add a title to the watchlist
     element:
       id: profile-language-fr-selected
     direction: DOWN
+    centerElement: true
 - assertVisible:
     id: profile-language-label-fr

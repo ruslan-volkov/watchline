@@ -39,3 +39,7 @@ appId: com.rvolkov.watchline.dev
 
 - assertVisible:
     id: search-trending
+
+- tapOn:
+    text: Not Now|Pas maintenant
+    optional: true

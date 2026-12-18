@@ -1,11 +1,4 @@
-import type {
-  EpisodeInfo,
-  Enums,
-  MediaDetails,
-  MediaSummary,
-  MediaType,
-  SeasonSummary,
-} from '@watchline/domain';
+import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
 
 import type { MediaProvider } from './mediaProvider';
 
@@ -70,30 +63,18 @@ function episodeFrom(value: unknown): EpisodeInfo {
 const episodeOrNull = (value: unknown) =>
   value === null || value === undefined ? null : episodeFrom(value);
 
-function seasonFrom(value: unknown): SeasonSummary {
-  if (!isObject(value) || !isCount(value.seasonNumber) || !isText(value.name)) {
-    return notMedia('a Season', value);
-  }
-  return { seasonNumber: value.seasonNumber, name: value.name };
-}
-
 function detailsFrom(value: unknown): MediaDetails {
   const summary = summaryFrom(value);
   const details = value as Json;
   if (!isTextOrNull(details.status ?? null)) return notMedia('details', value);
   const status = (details.status ?? null) as string | null;
   if (summary.mediaType === 'movie') return { ...summary, status };
-  if (
-    !Array.isArray(details.seasons) ||
-    !isCount(details.seasonCount) ||
-    !isTextOrNull(details.lastAirDate ?? null)
-  ) {
+  if (!isCount(details.seasonCount) || !isTextOrNull(details.lastAirDate ?? null)) {
     return notMedia('details', value);
   }
   return {
     ...summary,
     status,
-    seasons: details.seasons.map(seasonFrom),
     seasonCount: details.seasonCount,
     lastAirDate: (details.lastAirDate ?? null) as string | null,
     lastEpisodeToAir: episodeOrNull(details.lastEpisodeToAir),

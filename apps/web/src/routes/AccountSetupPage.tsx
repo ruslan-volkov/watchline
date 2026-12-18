@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAnalytics, useAuth } from '@watchline/client';
-import { isLongEnoughUsername, storedUsername } from '@watchline/domain';
+import { isLongEnoughUsername, MAX_USERNAME_LENGTH, storedUsername } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { AccountMenu } from '../account/AccountMenu';
 import { type UsernameErrorKey, usernameErrorKey } from '../account/usernameError';
@@ -49,7 +49,7 @@ export function AccountSetupPage() {
               autoCapitalize="none"
               spellCheck={false}
               required
-              maxLength={24}
+              maxLength={MAX_USERNAME_LENGTH}
               value={typed}
               onChange={(event) => {
                 setTyped(event.target.value);
