@@ -1,6 +1,5 @@
+import type { AppEnv } from '@watchline/client';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
-
-export type AppEnv = 'development' | 'staging' | 'production';
 
 const APP_ENVS: readonly string[] = ['development', 'staging', 'production'] satisfies AppEnv[];
 
