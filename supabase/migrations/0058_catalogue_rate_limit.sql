@@ -8,7 +8,7 @@
 -- upsert, so two requests at once can't both read the old count. It is security definer
 -- because service_role, the function's only caller, has no grant on the table; anon and
 -- authenticated may not run it, so it needs no Guest refusal. The window length is an
--- argument: the cap and its window live in one constant in the function's handler.
+-- argument: the cap and its window live in one constant, CATALOGUE_CAP in the function's cap.ts.
 -- Windows start on the clock (every ten minutes from the epoch), so the handler works out
 -- Retry-After without asking. "Now" reads app.now, as in 0043, so pgTAP can pin the clock.
 --
