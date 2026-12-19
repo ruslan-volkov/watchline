@@ -12,6 +12,7 @@ const withVariant = ({ config }) => {
   return {
     ...localised,
     name: variant.name,
+    extra: { ...config.extra, appVariant: process.env.APP_VARIANT },
     scheme: variant.scheme,
     ios: { ...config.ios, bundleIdentifier: config.ios.bundleIdentifier + variant.suffix },
     android: { ...config.android, package: config.android.package + variant.suffix },
