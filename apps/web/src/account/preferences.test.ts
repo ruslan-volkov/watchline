@@ -1,4 +1,9 @@
-import { themeClass } from './preferences';
+import {
+  createBrowserPreferences,
+  type PreferenceStorage,
+  resolvePreferences,
+  themeClass,
+} from './preferences';
 
 describe('themeClass', () => {
   it('pins the light or dark scheme the User chose', () => {
@@ -12,5 +17,123 @@ describe('themeClass', () => {
 
   it("follows the computer's mode before sign-in", () => {
     expect(themeClass(undefined)).toBeNull();
+  });
+});
+
+describe('resolvePreferences', () => {
+  const browserChoice = { language: 'fr', theme: 'dark' } as const;
+
+  it("uses the profile's Language and theme over the browser's choice", () => {
+    expect(
+      resolvePreferences({
+        profile: { language: 'en', theme_preference: 'light' },
+        browser: browserChoice,
+        browserLanguage: 'fr-FR',
+      }),
+    ).toEqual({ language: 'en', theme: 'light' });
+  });
+
+  it("uses the browser's choice when there is no profile", () => {
+    expect(
+      resolvePreferences({ profile: null, browser: browserChoice, browserLanguage: 'en-US' }),
+    ).toEqual({ language: 'fr', theme: 'dark' });
+  });
+
+  it("falls back to the browser's language and « system » when nothing was chosen", () => {
+    expect(
+      resolvePreferences({
+        profile: null,
+        browser: { language: null, theme: null },
+        browserLanguage: 'fr-CA',
+      }),
+    ).toEqual({ language: 'fr', theme: 'system' });
+    expect(
+      resolvePreferences({
+        profile: null,
+        browser: { language: null, theme: null },
+        browserLanguage: 'de-DE',
+      }),
+    ).toEqual({ language: 'en', theme: 'system' });
+  });
+});
+
+function memoryStorage(): PreferenceStorage & { values: Map<string, string> } {
+  const values = new Map<string, string>();
+  return {
+    values,
+    read: (key) => values.get(key) ?? null,
+    write: (key, value) => {
+      values.set(key, value);
+    },
+  };
+}
+
+const blockedStorage: PreferenceStorage = {
+  read: () => {
+    throw new Error('SecurityError');
+  },
+  write: () => {
+    throw new Error('SecurityError');
+  },
+};
+
+describe('createBrowserPreferences', () => {
+  it('has no choice in a fresh browser', () => {
+    const preferences = createBrowserPreferences(memoryStorage());
+    expect(preferences.language()).toBeNull();
+    expect(preferences.theme()).toBeNull();
+  });
+
+  it('keeps a chosen Language and theme across page loads', () => {
+    const storage = memoryStorage();
+    const firstVisit = createBrowserPreferences(storage);
+    firstVisit.setLanguage('fr');
+    firstVisit.setTheme('dark');
+
+    const reload = createBrowserPreferences(storage);
+    expect(reload.language()).toBe('fr');
+    expect(reload.theme()).toBe('dark');
+  });
+
+  it('ignores a stored value it does not know', () => {
+    const storage = memoryStorage();
+    createBrowserPreferences(storage).setLanguage('fr');
+    createBrowserPreferences(storage).setTheme('dark');
+    for (const key of storage.values.keys()) storage.values.set(key, 'klingon');
+
+    const reload = createBrowserPreferences(storage);
+    expect(reload.language()).toBeNull();
+    expect(reload.theme()).toBeNull();
+  });
+
+  it('tells its subscribers when a choice changes, until they unsubscribe', () => {
+    const preferences = createBrowserPreferences(memoryStorage());
+    const listener = jest.fn();
+    const unsubscribe = preferences.subscribe(listener);
+
+    preferences.setLanguage('fr');
+    preferences.setTheme('light');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    preferences.setTheme('light');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    preferences.setLanguage('en');
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('still applies a choice for the visit when storage is blocked', () => {
+    const preferences = createBrowserPreferences(blockedStorage);
+    const listener = jest.fn();
+    preferences.subscribe(listener);
+
+    expect(preferences.language()).toBeNull();
+    preferences.setLanguage('fr');
+    preferences.setTheme('dark');
+
+    expect(preferences.language()).toBe('fr');
+    expect(preferences.theme()).toBe('dark');
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

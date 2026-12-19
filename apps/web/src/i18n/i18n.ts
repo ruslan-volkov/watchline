@@ -2,12 +2,12 @@ import i18next from 'i18next';
 
 import {
   addSharedFormatters,
-  defaultLanguage,
   type Language,
   SHARED_NAMESPACE,
   type SharedMessages,
   sharedResources,
 } from '@watchline/i18n';
+import { initialLanguage } from '../account/usePreferences';
 import { WEB_NAMESPACE, type WebMessages, webResources } from './messages';
 
 declare module 'i18next' {
@@ -24,7 +24,7 @@ const resourcesIn = (language: Language) => ({
 
 export const i18n = i18next.createInstance();
 void i18n.init({
-  lng: defaultLanguage(navigator.language),
+  lng: initialLanguage(),
   resources: { fr: resourcesIn('fr'), en: resourcesIn('en') },
   ns: [WEB_NAMESPACE, SHARED_NAMESPACE],
   defaultNS: WEB_NAMESPACE,

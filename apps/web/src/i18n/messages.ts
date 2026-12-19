@@ -141,6 +141,7 @@ export type WebMessages = {
     themes: { system: string; light: string; dark: string };
     analytics: string;
     analyticsHint: string;
+    settings: string;
     signOut: string;
   };
   guest: {
@@ -307,6 +308,7 @@ const fr: WebMessages = {
     analytics: 'Partager les statistiques d’usage',
     analyticsHint:
       'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes.',
+    settings: 'Réglages',
     signOut: 'Se déconnecter',
   },
   guest: {
@@ -472,6 +474,7 @@ const en: WebMessages = {
     analytics: 'Share usage statistics',
     analyticsHint:
       'Usage events to improve the app. Never your email, your searches or your notes.',
+    settings: 'Settings',
     signOut: 'Sign out',
   },
   guest: {

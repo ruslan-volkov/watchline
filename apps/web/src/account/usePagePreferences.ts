@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 
 import { useAuth } from '@watchline/client';
-import { appLanguage } from '@watchline/i18n';
 import { i18n } from '../i18n/i18n';
 import { themeClass } from './preferences';
+import { browserPreferences, usePreferences } from './usePreferences';
 
 export function usePagePreferences() {
   const { profile } = useAuth();
-  const language = appLanguage(profile, navigator.language);
-  const scheme = themeClass(profile?.theme_preference);
+  const { language, theme } = usePreferences();
+  const scheme = themeClass(theme);
+  const profileLanguage = profile?.language;
+  const profileTheme = profile?.theme_preference;
 
   useEffect(() => {
     if (i18n.language !== language) void i18n.changeLanguage(language);
@@ -19,4 +21,9 @@ export function usePagePreferences() {
     root.classList.remove('light', 'dark');
     if (scheme) root.classList.add(scheme);
   }, [scheme]);
+
+  useEffect(() => {
+    if (profileLanguage) browserPreferences.setLanguage(profileLanguage);
+    if (profileTheme) browserPreferences.setTheme(profileTheme);
+  }, [profileLanguage, profileTheme]);
 }

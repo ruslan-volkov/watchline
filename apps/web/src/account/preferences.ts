@@ -1,7 +1,103 @@
 import type { Enums } from '@watchline/domain';
+import { appLanguage, LANGUAGES, type Language } from '@watchline/i18n';
 
 export type ThemePreference = Enums<'theme_pref'>;
 
+export const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
+
 export function themeClass(preference: ThemePreference | undefined): 'light' | 'dark' | null {
   return preference === 'light' || preference === 'dark' ? preference : null;
+}
+
+export interface BrowserChoice {
+  language: Language | null;
+  theme: ThemePreference | null;
+}
+
+export interface PagePreferences {
+  language: Language;
+  theme: ThemePreference;
+}
+
+export function resolvePreferences({
+  profile,
+  browser,
+  browserLanguage,
+}: {
+  profile: { language: Language; theme_preference: ThemePreference } | null;
+  browser: BrowserChoice;
+  browserLanguage: string | null | undefined;
+}): PagePreferences {
+  const chosenLanguage = browser.language ? { language: browser.language } : null;
+  return {
+    language: appLanguage(profile ?? chosenLanguage, browserLanguage),
+    theme: profile?.theme_preference ?? browser.theme ?? 'system',
+  };
+}
+
+export interface PreferenceStorage {
+  read(key: string): string | null;
+  write(key: string, value: string): void;
+}
+
+export interface BrowserPreferences {
+  language(): Language | null;
+  theme(): ThemePreference | null;
+  setLanguage(language: Language): void;
+  setTheme(theme: ThemePreference): void;
+  subscribe(listener: () => void): () => void;
+}
+
+const LANGUAGE_KEY = 'watchline-language';
+const THEME_KEY = 'watchline-theme';
+
+function readKnown<T extends string>(
+  storage: PreferenceStorage,
+  key: string,
+  known: readonly T[],
+): T | null {
+  try {
+    const value = storage.read(key);
+    return known.find((candidate) => candidate === value) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeQuietly(storage: PreferenceStorage, key: string, value: string) {
+  try {
+    storage.write(key, value);
+  } catch {}
+}
+
+export function createBrowserPreferences(storage: PreferenceStorage): BrowserPreferences {
+  let language = readKnown(storage, LANGUAGE_KEY, LANGUAGES);
+  let theme = readKnown(storage, THEME_KEY, THEMES);
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+
+  return {
+    language: () => language,
+    theme: () => theme,
+    setLanguage(next) {
+      if (next === language) return;
+      language = next;
+      writeQuietly(storage, LANGUAGE_KEY, next);
+      notify();
+    },
+    setTheme(next) {
+      if (next === theme) return;
+      theme = next;
+      writeQuietly(storage, THEME_KEY, next);
+      notify();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
 }
