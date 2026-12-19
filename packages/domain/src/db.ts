@@ -576,6 +576,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      count_catalogue_request: {
+        Args: { p_ip: string; p_window_seconds: number }
+        Returns: number
+      }
       digest_due_users: {
         Args: { after?: string; page_size?: number }
         Returns: {

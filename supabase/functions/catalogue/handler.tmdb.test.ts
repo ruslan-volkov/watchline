@@ -1,6 +1,7 @@
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import movie693134 from '../sync-media/recordings/movie-693134.json';
 import tv1396 from '../sync-media/recordings/tv-1396.json';
+import { uncapped } from './capTesting';
 import { handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
@@ -24,6 +25,7 @@ function get(path: string, catalogue: ReturnType<typeof recordedTmdb>['catalogue
   return handleCatalogueRequest(new Request(`http://localhost/catalogue${path}`), {
     catalogue,
     today,
+    ...uncapped,
   });
 }
 
