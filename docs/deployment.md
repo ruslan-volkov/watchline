@@ -307,6 +307,36 @@ It runs `private.delete_inactive_guests()` in SQL, so it needs no Vault secret a
 Function: pushing `0043` turns it on in each project, staging first. Whether each run
 succeeded is in `cron.job_run_details`.
 
+## Daily database event
+
+`0059_database_daily.sql` adds `watchline-database-daily` (`59 23 * * *`, UTC), which sends
+PostHog one `database_daily` event a day: storage and database size in bytes, total Users and
+Guests, the day's new ones, the Guests who became Users that day, and `app_env`. Its absence is
+the heartbeat alert's signal, so a missing secret below shows up as a missing event.
+
+It reads two Vault secrets of its own. Set them once per project, in the SQL editor, before
+pushing `0059`:
+
+```sql
+select vault.create_secret('<PostHog project API key>', 'posthog_project_key');
+select vault.create_secret('<staging or production>', 'app_env');
+```
+
+The key is the same project key the apps ship (`EXPO_PUBLIC_POSTHOG_KEY`, `VITE_POSTHOG_KEY`):
+staging and production share one PostHog project, kept apart by `app_env`. When either secret is
+missing the job sends nothing, so the local stack, whose `seed.sql` sets neither, never does.
+
+`0059` mentions `vault.`, so Deploy Supabase stops before staging when it merges. Once both
+secrets are set in both projects, run it by hand:
+
+```sh
+gh workflow run deploy-supabase.yml -f vault_ready=true
+```
+
+To check a project by hand, `select private.database_daily_properties();` shows what would be
+sent, and `select private.send_database_daily();` sends it now, returning `false` when a
+secret is missing. pg_net's answer is in `net._http_response`.
+
 ## EAS environments
 
 Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.
