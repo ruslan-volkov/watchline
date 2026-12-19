@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
+import { AnalyticsField } from '../lib/AnalyticsField';
 import { toasts } from '../toast/appToasts';
 import { MenuPanel } from './MenuPanel';
-import { AnalyticsField, PreferenceFields } from './PreferenceFields';
+import { PreferenceFields } from './PreferenceFields';
 
 const buttonClass = 'rounded border border-border px-md py-sm font-semibold';
 

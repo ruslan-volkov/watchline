@@ -7,6 +7,7 @@ import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/d
 import { confirmationUrl, paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
+import { AnalyticsField } from '../lib/AnalyticsField';
 import { client } from '../lib/supabase';
 
 export function SignUpPage() {
@@ -100,6 +101,9 @@ export function SignUpPage() {
               {submitting ? t('signUp.submitting') : t('signUp.submit')}
             </button>
           </form>
+          <div className="mt-lg">
+            <AnalyticsField />
+          </div>
           <p className="mt-lg flex flex-wrap justify-center gap-x-xs text-sm text-textSecondary">
             {t('signUp.haveAccount')}
             <Link to={paths.signIn} className="font-semibold text-accentInk">

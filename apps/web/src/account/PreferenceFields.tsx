@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { LANGUAGES } from '@watchline/i18n';
-import { analytics, useAnalyticsConsent } from '../lib/webAnalytics';
 import { THEMES } from './preferences';
 import { usePreferences } from './usePreferences';
 
@@ -40,29 +39,5 @@ export function PreferenceFields() {
         ))}
       </fieldset>
     </>
-  );
-}
-
-export function AnalyticsField() {
-  const { t } = useTranslation();
-  const analyticsEnabled = useAnalyticsConsent();
-
-  return (
-    <label className="flex items-start gap-sm">
-      <input
-        type="checkbox"
-        className="mt-xs"
-        checked={analyticsEnabled}
-        onChange={(event) => {
-          const on = event.target.checked;
-          analytics.setEnabled(on);
-          if (on) analytics.track('setting_changed', { setting: 'analytics', value: 'on' });
-        }}
-      />
-      <span className="flex flex-col">
-        {t('accountMenu.analytics')}
-        <span className="text-sm text-textSecondary">{t('accountMenu.analyticsHint')}</span>
-      </span>
-    </label>
   );
 }
