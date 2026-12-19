@@ -35,6 +35,7 @@ module.exports = {
     platformFreePackage('domain'),
     platformFreePackage('client', tsxTransform),
     platformFreePackage('i18n'),
+    platformFreePackage('tokens'),
     {
       displayName: 'web',
       rootDir: '<rootDir>/apps/web',

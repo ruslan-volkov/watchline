@@ -33,7 +33,8 @@ describe('the Tailwind theme, read from @watchline/tokens', () => {
       '--color-textPrimary': '#1F1B16',
       '--color-accentInk': '#8A6A00',
       '--color-status-watching-bg': '#DDF0E6',
-      '--color-status-watching-fg': '#2F7D52',
+      '--color-status-watching-fg': '#2D774E',
+      '--color-controlBorder': '#A58E6D',
     });
   });
 
@@ -44,6 +45,7 @@ describe('the Tailwind theme, read from @watchline/tokens', () => {
       '--color-accentInk': '#F5C518',
       '--color-status-watching-bg': '#1F3A2C',
       '--color-status-watching-fg': '#7FD1A0',
+      '--color-controlBorder': '#70655A',
     });
   });
 

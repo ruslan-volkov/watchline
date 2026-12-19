@@ -23,7 +23,7 @@ export function TextField({ label, error, style, ref, ...rest }: Props) {
           styles.input,
           {
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
+            borderColor: error ? colors.danger : colors.controlBorder,
             color: colors.textPrimary,
           },
           style,
