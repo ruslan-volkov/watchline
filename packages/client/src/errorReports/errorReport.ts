@@ -49,6 +49,9 @@ const DOUBLE_QUOTED = /"[^"]*"/g;
 const BACKTICKED = /`[^`]*`/g;
 const GUILLEMETED = /«(\s*)[^»]*?(\s*)»/g;
 const SINGLE_QUOTED = /(^|[^\p{L}\p{N}])'[^']*'/gu;
+const CURLY_DOUBLE_QUOTED = /“[^”]*”/g;
+const CURLY_SINGLE_QUOTED = /‘[^’]*’/g;
+const ADDRESS_QUERY = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s?#()]*)[?#][^\s()]*?(?=(?::\d+)*(?:[\s)]|$))/gi;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROUTE_SEGMENT = [
   /^[a-z][a-z0-9-]*$/i,
@@ -60,11 +63,14 @@ const REFERENCE_KEY = /^[a-z][a-z0-9_]*_id$/;
 
 export function maskMessage(text: string): string {
   return text
+    .replace(ADDRESS_QUERY, '$1')
     .replace(EMAIL, '<email>')
     .replace(DOUBLE_QUOTED, '"<redacted>"')
     .replace(BACKTICKED, '`<redacted>`')
     .replace(GUILLEMETED, '«$1<redacted>$2»')
-    .replace(SINGLE_QUOTED, "$1'<redacted>'");
+    .replace(SINGLE_QUOTED, "$1'<redacted>'")
+    .replace(CURLY_DOUBLE_QUOTED, '“<redacted>”')
+    .replace(CURLY_SINGLE_QUOTED, '‘<redacted>’');
 }
 
 const isTemplateSegment = (segment: string) =>

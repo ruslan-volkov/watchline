@@ -110,6 +110,35 @@ describe('errorReport', () => {
       excludes: ['Dune', 'Arrakis', 'Paul'],
     },
     {
+      rule: 'masks “curly” and ‘curly’ quoted values but keeps a curly apostrophe',
+      error: failure('l’entrée ‘Dune’ n’existe pas: “Arrakis”'),
+      includes: {
+        $exception_list: [
+          expect.objectContaining({ value: 'l’entrée ‘<redacted>’ n’existe pas: “<redacted>”' }),
+        ],
+      },
+      excludes: ['Dune', 'Arrakis'],
+    },
+    {
+      rule: 'drops the query string and fragment of an address in the message and the stack',
+      error: Object.assign(failure('Failed to load https://watchline.app/search?q=dune#top'), {
+        stack:
+          'TypeError: Failed to load https://watchline.app/search?q=dune#top\n' +
+          '    at loadMedia (https://watchline.app/assets/index-abc.js?token=secret:12:34)\n' +
+          '    at https://watchline.app/assets/index-abc.js?v=1#frag:5:6',
+      }),
+      includes: {
+        $exception_list: [
+          expect.objectContaining({ value: 'Failed to load https://watchline.app/search' }),
+        ],
+        stack:
+          'TypeError: Failed to load https://watchline.app/search\n' +
+          '    at loadMedia (https://watchline.app/assets/index-abc.js:12:34)\n' +
+          '    at https://watchline.app/assets/index-abc.js:5:6',
+      },
+      excludes: ['dune', 'token', 'secret', 'v=1', 'frag'],
+    },
+    {
       rule: 'sends no body, query string or header the error carries',
       error: httpFailure,
       includes: { $exception_list: [expect.objectContaining({ type: 'FunctionsHttpError' })] },
