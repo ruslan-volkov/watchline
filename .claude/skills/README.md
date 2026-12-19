@@ -33,7 +33,7 @@ When you change a copied skill, set "Changed here" to what changed and why.
 
 ### UI and motion skills
 
-Installed with the [`skills` CLI](https://github.com/vercel-labs/skills) as copies (`--copy -a claude-code`), not symlinks, so worktrees and cloud sessions get them. `skills-lock.json` at the repo root pins each one to its upstream commit and content hash. Both upstreams are MIT licensed.
+Installed with the [`skills` CLI](https://github.com/vercel-labs/skills) as copies (`--copy -a claude-code`), not symlinks, so worktrees and cloud sessions get them. `skills-lock.json` at the repo root pins each one to its upstream commit and content hash. All three upstreams are MIT licensed.
 
 | Skill | Upstream | Changed here |
 | --- | --- | --- |
@@ -45,10 +45,11 @@ Installed with the [`skills` CLI](https://github.com/vercel-labs/skills) as copi
 | gestures | emilkowalski/skills `skills/gestures` | no |
 | review-animations | emilkowalski/skills `skills/review-animations` | no (user-invoked only) |
 | impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) `.agents/skills/impeccable` | no |
+| better-accessibility | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) `skills/better-accessibility` | no (WCAG 2.2 review, mainly `apps/web`; its handoffs to `better-colors`, `better-writing` and the other `better-*` skills point to skills we don't have: Impeccable covers contrast and copy) |
 
 Impeccable is installed without its design hook: the hook runs on every edit and checks HTML/CSS only. Its `scripts/impeccable` launcher downloads a checksum-verified engine binary to `~/.impeccable/` on first run. Its `init` command writes `PRODUCT.md`; set `## Platform` there so its commands apply Apple HIG and Material guidance to `apps/mobile`.
 
-Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fix-layout-shift`, `ask-sonner`, `pick-ui-library`, and `prototype`, whose name clashes with ours), and [jakubkrehel/skills](https://github.com/jakubkrehel/skills).
+Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fix-layout-shift`, `ask-sonner`, `pick-ui-library`, and `prototype`, whose name clashes with ours), and the rest of jakubkrehel/skills. A trial review of the web home screen found its other `better-*` skills mostly repeated Impeccable; only `better-accessibility` caught problems Impeccable missed (a 5-second Undo toast, a single-key shortcut that can't be turned off, live regions that mount with their text).
 
 ## Our own
 
