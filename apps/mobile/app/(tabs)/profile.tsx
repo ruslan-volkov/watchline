@@ -22,11 +22,12 @@ import {
 } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
-import { chooseLanguage } from '@/features/profile/chooseLanguage';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
+import { saveSetting } from '@/features/profile/saveSetting';
 import { LANGUAGES, type Language } from '@watchline/i18n';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
+import { alertLanguageNotSaved } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 
@@ -97,10 +98,12 @@ export default function Profile() {
   const notice = digestNotice(pushStatus);
   const tabBarClearance = useTabBarClearance();
 
-  const changeSetting = <T extends string>(setting: string, value: T, apply: (v: T) => void) => {
-    apply(value);
-    track('setting_changed', { setting, value });
-  };
+  const changeSetting = (
+    setting: string,
+    value: string,
+    save: () => Promise<void>,
+    alertNotSaved?: () => void,
+  ) => void saveSetting({ setting, value, save }, { track, alertNotSaved });
 
   const themeOptions: { key: ThemePref; label: string }[] = [
     { key: 'system', label: t('profile.display.system') },
@@ -240,7 +243,7 @@ export default function Profile() {
           <Segmented
             options={themeOptions}
             value={preference}
-            onChange={(v) => changeSetting('theme', v, setPreference)}
+            onChange={(v) => changeSetting('theme', v, () => setPreference(v))}
           />
         </Row>
         <Row>
@@ -250,7 +253,7 @@ export default function Profile() {
           <Segmented
             options={densityOptions}
             value={density}
-            onChange={(v) => changeSetting('density', v, setDensity)}
+            onChange={(v) => changeSetting('density', v, () => setDensity(v))}
           />
         </Row>
         <Row>
@@ -263,7 +266,14 @@ export default function Profile() {
           <Segmented
             options={languageOptions}
             value={language}
-            onChange={(v) => void chooseLanguage(v, { updateProfile, track })}
+            onChange={(v) =>
+              changeSetting(
+                'language',
+                v,
+                () => updateProfile({ language: v }),
+                alertLanguageNotSaved,
+              )
+            }
             testID="profile-language"
           />
         </Row>
@@ -294,7 +304,7 @@ export default function Profile() {
           <Switch
             value={profile?.digest_enabled ?? true}
             onValueChange={(v) =>
-              changeSetting('digest', String(v), () => void updateProfile({ digest_enabled: v }))
+              changeSetting('digest', String(v), () => updateProfile({ digest_enabled: v }))
             }
             trackColor={{ true: notice ? colors.border : colors.accent }}
           />
@@ -311,10 +321,8 @@ export default function Profile() {
           <Switch
             value={profile?.friend_requests_enabled ?? true}
             onValueChange={(v) =>
-              changeSetting(
-                'friend_requests',
-                String(v),
-                () => void updateProfile({ friend_requests_enabled: v }),
+              changeSetting('friend_requests', String(v), () =>
+                updateProfile({ friend_requests_enabled: v }),
               )
             }
             trackColor={{ true: colors.accent }}
@@ -332,10 +340,8 @@ export default function Profile() {
           <Switch
             value={profile?.recommendations_enabled ?? true}
             onValueChange={(v) =>
-              changeSetting(
-                'recommendations',
-                String(v),
-                () => void updateProfile({ recommendations_enabled: v }),
+              changeSetting('recommendations', String(v), () =>
+                updateProfile({ recommendations_enabled: v }),
               )
             }
             trackColor={{ true: colors.accent }}
@@ -353,11 +359,7 @@ export default function Profile() {
           <Switch
             value={profile?.downloads_enabled ?? true}
             onValueChange={(v) =>
-              changeSetting(
-                'downloads',
-                String(v),
-                () => void updateProfile({ downloads_enabled: v }),
-              )
+              changeSetting('downloads', String(v), () => updateProfile({ downloads_enabled: v }))
             }
             trackColor={{ true: colors.accent }}
           />
@@ -374,10 +376,8 @@ export default function Profile() {
           <Switch
             value={profile?.activity_visible ?? true}
             onValueChange={(v) =>
-              changeSetting(
-                'activity_visible',
-                String(v),
-                () => void updateProfile({ activity_visible: v }),
+              changeSetting('activity_visible', String(v), () =>
+                updateProfile({ activity_visible: v }),
               )
             }
             trackColor={{ true: colors.accent }}
