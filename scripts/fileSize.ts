@@ -4,7 +4,7 @@ const checkedExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.sql',
 
 const generatedPaths = ['packages/domain/src/db.ts'];
 
-const workflowDirectories = ['.github/workflows/'];
+const exemptDirectories = ['.github/workflows/', '.claude/skills/'];
 
 export type File = { path: string; content: string };
 export type OversizedFile = { path: string; tokens: number };
@@ -13,7 +13,7 @@ export function isChecked(path: string): boolean {
   return (
     checkedExtensions.some((extension) => path.endsWith(extension)) &&
     !generatedPaths.includes(path) &&
-    !workflowDirectories.some((directory) => path.startsWith(directory))
+    !exemptDirectories.some((directory) => path.startsWith(directory))
   );
 }
 

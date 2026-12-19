@@ -61,3 +61,8 @@ playwright-report/
 
 # vercel pull writes the project settings and env here
 .vercel
+
+# Impeccable skill: per-project working files, and an engine binary its
+# launcher may place next to itself
+.impeccable/
+.claude/skills/impeccable/scripts/bin/
