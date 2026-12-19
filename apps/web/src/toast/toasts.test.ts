@@ -66,16 +66,26 @@ describe('createToasts', () => {
     expect(toasts.getState()).toEqual([]);
   });
 
-  it('lets the Undo go once its toast hides itself', () => {
+  it('keeps a toast with an Undo until the User closes it, so a keyboard user can reach it', () => {
     const toasts = createToasts();
     const undo = jest.fn();
     toasts.removed(undo, jest.fn());
     const [toast] = toasts.getState();
 
-    jest.advanceTimersByTime(6_000);
+    jest.advanceTimersByTime(60 * 60 * 1_000);
+    expect(toasts.getState()).toEqual([toast]);
     toasts.act(toast.id);
 
-    expect(undo).not.toHaveBeenCalled();
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the toast of a Cascade until the User closes it', () => {
+    const toasts = createToasts();
+    toasts.cascaded(4, jest.fn());
+
+    jest.advanceTimersByTime(60 * 60 * 1_000);
+
+    expect(toasts.getState().map((toast) => toast.message)).toEqual(['toast.cascaded']);
   });
 
   it('tells a Remove once its toast closes, after the Undo when the User takes it', () => {
@@ -93,17 +103,14 @@ describe('createToasts', () => {
     expect(calls).toEqual(['undo', 'closed']);
   });
 
-  it('tells a Remove once its toast hides itself', () => {
+  it('holds a Remove while its toast stays open', () => {
     const toasts = createToasts();
     const closed = jest.fn();
     toasts.removed(jest.fn(), closed);
 
-    jest.advanceTimersByTime(4_000);
-    expect(closed).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(2_000);
-    jest.advanceTimersByTime(6_000);
+    jest.advanceTimersByTime(60 * 60 * 1_000);
 
-    expect(closed).toHaveBeenCalledTimes(1);
+    expect(closed).not.toHaveBeenCalled();
   });
 
   it('tells a Remove once the User dismisses its toast', () => {

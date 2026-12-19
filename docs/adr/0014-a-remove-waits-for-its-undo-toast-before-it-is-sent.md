@@ -8,6 +8,8 @@
 - **A Remove the database refuses shows the entry again**, if it is still there; each app shows the failure as it shows any failed change.
 - The lists leave a held entry out when they read the cache (`useWatchEntries`, `useTimelineItems`); the cache itself keeps it, so a refresh during the wait doesn't bring it back, and Undo has nothing to restore.
 
+**Amended (#340): on the web, the Undo toast stays until it is dismissed.** It used to close after 5 seconds, which sent the Remove before a keyboard or screen-reader user could tab past the results to reach Undo (WCAG 2.2.1 Timing Adjustable). Now a web toast with an Undo closes only on its Close button, on Undo, or when the next Remove sends the held one early; toasts without an action still close after 5 seconds. So more Removes are still held when the page closes, and those entries are back next time, as above: better than a Remove becoming final before the User could reach Undo. Mobile is unchanged: its toast goes with its screen.
+
 ## Considered Options
 
 - **Delete at once, re-add on Undo** (what came before): loses everything on the entry but its Status, and re-Marks a Completed **Series** dated today.
