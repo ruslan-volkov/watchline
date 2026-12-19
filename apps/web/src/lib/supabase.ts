@@ -1,5 +1,7 @@
 import { createClient, type SessionStorage } from '@watchline/client';
 
+import { analytics } from './webAnalytics';
+
 const browserStorage: SessionStorage = {
   getItem: async (key) => localStorage.getItem(key),
   setItem: async (key, value) => localStorage.setItem(key, value),
@@ -19,4 +21,8 @@ function supabaseConfig(env: ImportMetaEnv) {
 
 export const supabase = supabaseConfig(import.meta.env);
 
-export const client = createClient({ storage: browserStorage, ...supabase });
+export const client = createClient({
+  storage: browserStorage,
+  analyticsConsent: analytics.enabled,
+  ...supabase,
+});

@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { withCors } from '../_shared/cors.ts';
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import type { Catalogue } from './catalogue.ts';
 import { fixtureCatalogue } from './fixtureCatalogue.ts';
 import { supabaseMediaStore } from './store.ts';
@@ -11,6 +12,7 @@ import {
   readCadence,
   readSyncRequest,
   SyncFailed,
+  type SyncRequest,
 } from './sync.ts';
 import { tmdbCatalogue } from './tmdbCatalogue.ts';
 
@@ -20,6 +22,13 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+const report = errorReporter('sync-media');
+
+const idsOf = (request: SyncRequest) =>
+  'mediaId' in request
+    ? { media_id: request.mediaId }
+    : { tmdb_id: request.ref.tmdbId, media_type: request.ref.mediaType };
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
@@ -51,6 +60,7 @@ async function handle(req: Request): Promise<Response> {
       return json(result);
     } catch (e) {
       console.error('sync-media: scheduled run failed', cadence, e);
+      report(e, { status: 500, properties: { cadence } });
       return json({ error: 'internal' }, 500);
     }
   }
@@ -82,6 +92,7 @@ async function handle(req: Request): Promise<Response> {
       return json({ error: e.kind }, e.kind === 'not_found' ? 404 : 502);
     }
     console.error('sync-media: failed', request, e);
+    report(e, { status: 500, request: req, userId: user.id, properties: idsOf(request) });
     return json({ error: 'internal' }, 500);
   }
 }

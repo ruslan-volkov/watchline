@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import { notifier } from '../_shared/push.ts';
 import { friendAcceptedMessage } from './message.ts';
 
@@ -10,6 +11,8 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+const report = errorReporter('notify-friend-accepted');
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
@@ -48,6 +51,12 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (friendshipError) {
     console.error('notify-friend-accepted: could not read the friendship', friendshipError);
+    report(friendshipError, {
+      status: 500,
+      request: req,
+      userId: user.id,
+      properties: { friendship_id: friendshipId },
+    });
     return json({ error: 'internal error' }, 500);
   }
   if (!friendship) return json({ error: 'no accepted request' }, 403);
@@ -70,6 +79,12 @@ Deno.serve(async (req: Request) => {
     return json(await notifier(admin)([requesterId], 'friend_request', message));
   } catch (error) {
     console.error('notify-friend-accepted: could not read recipients', error);
+    report(error, {
+      status: 500,
+      request: req,
+      userId: user.id,
+      properties: { friendship_id: friendshipId },
+    });
     return json({ error: 'could not read recipients' }, 500);
   }
 });

@@ -24,7 +24,7 @@ import { PushRegistrationProvider } from '@/features/notifications/PushRegistrat
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { alertChangeFailed } from '@/lib/alerts';
-import { track } from '@/lib/analytics';
+import { isAnalyticsEnabled, track } from '@/lib/analytics';
 import { i18n } from '@/lib/i18n';
 import { usePhoneLanguage } from '@/lib/phoneLanguage';
 import {
@@ -50,7 +50,11 @@ const SPLASH_DARK = '#17140C';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 250 });
 
-const client = createClient({ storage: AsyncStorage, ...supabaseConfig });
+const client = createClient({
+  storage: AsyncStorage,
+  analyticsConsent: isAnalyticsEnabled,
+  ...supabaseConfig,
+});
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },

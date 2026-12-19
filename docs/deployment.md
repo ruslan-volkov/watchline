@@ -173,6 +173,22 @@ project's `CRON_SECRET` with the local one, which no longer matches the project'
 (Scheduled digest below). That is how staging's broke on 2026-12-02. Each project's
 `CRON_SECRET` is the value in its own Vault.
 
+Every function reports an unexpected failure to PostHog as an Error Report
+(`_shared/errorReport.ts`, ADR 0030), with two secrets per project:
+
+- `APP_ENV`: `staging` in staging, `production` in production. Each report carries it as
+  `app_env`, so the two projects' reports stay apart in the one PostHog project.
+- `POSTHOG_KEY`: PostHog's public `phc_` project key (Project settings → Project API key), the
+  same one the apps send with. Without it, as when served locally, nothing is sent.
+
+```bash
+supabase secrets set --project-ref <ref> "APP_ENV=staging" "POSTHOG_KEY=phc_…"
+```
+
+A report names the caller only when their app sends `x-analytics-consent: yes`, which both
+apps send on every function call when the person shares usage statistics. The scheduled runs
+(`daily-digest`, `sync-media`'s `{ cadence }` runs) report their job counters and no user.
+
 By hand, only when the workflow can't, after the migrations:
 
 ```bash

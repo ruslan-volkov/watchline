@@ -36,10 +36,12 @@ afterEach(() => {
   global.fetch = realFetch;
 });
 
+const sharing = () => true;
+
 describe('createClient', () => {
   it('builds a client the api functions read through', async () => {
     const fetchMock = replyWith([row]);
-    client = createClient({ storage: memoryStorage(), url, anonKey });
+    client = createClient({ storage: memoryStorage(), url, anonKey, analyticsConsent: sharing });
 
     const entries = await fetchEntries(client, 'u1', 'fr');
 
@@ -56,12 +58,79 @@ describe('createClient', () => {
       storage: memoryStorage({ [sessionKey]: storedSession('stored-token') }),
       url,
       anonKey,
+      analyticsConsent: sharing,
     });
 
     await fetchEntries(client, 'u1', 'fr');
 
     const [, init] = fetchMock.mock.calls.at(-1);
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer stored-token');
+  });
+});
+
+describe("an Edge Function call's analytics consent", () => {
+  function invokeWith(consent: boolean, reply: unknown = { deleted: true }) {
+    const fetchMock = replyWith(reply);
+    client = createClient({
+      storage: memoryStorage(),
+      url,
+      anonKey,
+      analyticsConsent: () => consent,
+    });
+    return fetchMock;
+  }
+
+  const sentHeader = (fetchMock: jest.Mock) =>
+    new Headers(fetchMock.mock.calls.at(-1)[1].headers).get('x-analytics-consent');
+
+  it('says yes when the person shares usage statistics', async () => {
+    const fetchMock = invokeWith(true);
+
+    await client?.functions.invoke('delete-account', { method: 'POST' });
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`${url}/functions/v1/delete-account`);
+    expect(sentHeader(fetchMock)).toBe('yes');
+  });
+
+  it('says no when they turned usage statistics off', async () => {
+    const fetchMock = invokeWith(false);
+
+    await client?.functions.invoke('recommend-media', { body: { mediaId: 'm1' } });
+
+    expect(sentHeader(fetchMock)).toBe('no');
+  });
+
+  it('reads the switch at each call, so a change applies to the next one', async () => {
+    let consent = false;
+    const fetchMock = replyWith({});
+    client = createClient({
+      storage: memoryStorage(),
+      url,
+      anonKey,
+      analyticsConsent: () => consent,
+    });
+
+    consent = true;
+    await client.functions.invoke('sync-media', { body: {} });
+
+    expect(sentHeader(fetchMock)).toBe('yes');
+  });
+
+  it('says no when the app gives no switch, so the report stays anonymous', async () => {
+    const fetchMock = replyWith({});
+    client = createClient({ storage: memoryStorage(), url, anonKey });
+
+    await client.functions.invoke('sync-media', { body: {} });
+
+    expect(sentHeader(fetchMock)).toBe('no');
+  });
+
+  it('leaves the database reads without it', async () => {
+    const fetchMock = invokeWith(true, []);
+
+    await fetchEntries(client as Client, 'u1', 'fr');
+
+    expect(sentHeader(fetchMock)).toBeNull();
   });
 });
 
@@ -114,6 +183,7 @@ describe('createClient in a browser', () => {
       storage: memoryStorage(),
       url: projectUrl('detecting'),
       anonKey,
+      analyticsConsent: sharing,
       detectSessionInUrl: true,
     });
 
@@ -125,7 +195,12 @@ describe('createClient in a browser', () => {
   it('leaves the page address alone by default, as on mobile', async () => {
     openPage(signInLink());
     const requests = answerAuth();
-    client = createClient({ storage: memoryStorage(), url: projectUrl('default'), anonKey });
+    client = createClient({
+      storage: memoryStorage(),
+      url: projectUrl('default'),
+      anonKey,
+      analyticsConsent: sharing,
+    });
 
     const { data } = await client.auth.getSession();
 

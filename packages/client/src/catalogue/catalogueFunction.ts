@@ -1,5 +1,6 @@
 import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
 
+import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../createClient';
 import type { MediaProvider } from './mediaProvider';
 
 type Language = Enums<'app_language'>;
@@ -90,17 +91,23 @@ function listFrom(value: unknown): MediaSummary[] {
 export function createCatalogueFunctionProvider({
   supabaseUrl,
   anonKey,
+  analyticsConsent,
   language,
 }: {
   supabaseUrl: string;
   anonKey: string;
+  analyticsConsent: () => boolean;
   language: Language;
 }): MediaProvider {
   async function get(path: string, params: Record<string, string> = {}): Promise<unknown> {
     const query = new URLSearchParams({ language, ...params });
     const res = await fetch(`${supabaseUrl}/functions/v1/catalogue${path}?${query}`, {
       method: 'GET',
-      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        [ANALYTICS_CONSENT_HEADER]: analyticsConsentValue(analyticsConsent()),
+      },
     });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`The catalogue function answered ${res.status} on ${path}`);

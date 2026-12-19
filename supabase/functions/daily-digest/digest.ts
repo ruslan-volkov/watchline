@@ -14,7 +14,18 @@ export interface DigestStore {
   items(userIds: string[]): Promise<Record<string, DigestItem[]>>;
 }
 
-const NOTHING: NotifyResult = { sent: 0, failed: 0, forgotten: 0 };
+export interface DigestTally extends NotifyResult {
+  pages: number;
+  users: number;
+}
+
+export const digestTally = (): DigestTally => ({
+  pages: 0,
+  users: 0,
+  sent: 0,
+  failed: 0,
+  forgotten: 0,
+});
 
 export function digestMessage(items: DigestItem[]): Localised | null {
   if (items.length === 0) return null;
@@ -41,9 +52,7 @@ export function createDigest({
   notify: Notify;
   pageSize?: number;
 }) {
-  return async function digest(): Promise<NotifyResult> {
-    const total: NotifyResult = { ...NOTHING };
-
+  return async function digest(tally: DigestTally = digestTally()): Promise<NotifyResult> {
     let after: string | null = null;
     for (;;) {
       const page = await store.dueUsers(after, pageSize);
@@ -58,14 +67,16 @@ export function createDigest({
       const recipients = Object.keys(perUser);
       if (recipients.length > 0) {
         const sent = await notify(recipients, 'digest', { perUser });
-        total.sent += sent.sent;
-        total.failed += sent.failed;
-        total.forgotten += sent.forgotten;
+        tally.sent += sent.sent;
+        tally.failed += sent.failed;
+        tally.forgotten += sent.forgotten;
       }
+      tally.pages += 1;
+      tally.users += page.length;
 
       if (page.length < pageSize) break;
       after = page[page.length - 1];
     }
-    return total;
+    return { sent: tally.sent, failed: tally.failed, forgotten: tally.forgotten };
   };
 }

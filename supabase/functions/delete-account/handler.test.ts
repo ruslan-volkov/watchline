@@ -104,6 +104,28 @@ describe('Delete Account', () => {
     expect(res.status).toBe(500);
   });
 
+  it('reports the failure as an Error Report for the caller, with the request that carries their consent', async () => {
+    const accounts = memoryAccounts(seed());
+    const failure = new Error('auth unavailable');
+    accounts.deleteUser = async () => {
+      throw failure;
+    };
+    const report = jest.fn();
+    const req = deleteRequest('token-ada');
+
+    await handleDeleteAccount(req, accounts, report);
+
+    expect(report).toHaveBeenCalledWith(failure, { status: 500, request: req, userId: 'ada' });
+  });
+
+  it('reports nothing when the account is deleted', async () => {
+    const report = jest.fn();
+
+    await handleDeleteAccount(deleteRequest('token-ada'), memoryAccounts(seed()), report);
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it('removes the avatar before the account, so no photo outlives its User', async () => {
     const accounts = memoryAccounts(seed());
     accounts.deleteUser = async () => {

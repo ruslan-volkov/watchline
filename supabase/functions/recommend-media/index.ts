@@ -1,12 +1,15 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import { notifier } from '../_shared/push.ts';
 import { acceptedFriendIds } from './friends.ts';
 import { nudgeCopy, recommendationCopy } from './copy.ts';
 import { cleanMessage, nudgeBlock } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
 import { json, senderOf } from './sender.ts';
+
+const report = errorReporter('recommend-media');
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
@@ -109,7 +112,15 @@ Deno.serve(async (req: Request) => {
       { onConflict: 'sender_id,recipient_id,media_id', ignoreDuplicates: true },
     )
     .select('recipient_id');
-  if (error) return json({ error: error.message }, 500);
+  if (error) {
+    report(error, {
+      status: 500,
+      request: req,
+      userId: user.id,
+      properties: { media_id: mediaId, recipients: targets.length },
+    });
+    return json({ error: error.message }, 500);
+  }
 
   const newRecipients = (created ?? []).map((r) => r.recipient_id as string);
   if (newRecipients.length > 0) {

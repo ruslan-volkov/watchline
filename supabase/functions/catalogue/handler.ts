@@ -49,7 +49,8 @@ const DETAILS_CACHE = 'public, max-age=86400';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
+  'Access-Control-Allow-Headers':
+    'authorization, apikey, x-client-info, content-type, x-analytics-consent',
 };
 
 function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {

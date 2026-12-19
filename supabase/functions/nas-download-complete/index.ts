@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import { notifier } from '../_shared/push.ts';
 import { describeEvent } from './event.ts';
 
@@ -12,6 +13,8 @@ function json(obj: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
+
+const report = errorReporter('nas-download-complete');
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
@@ -37,6 +40,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (ownerError) {
     console.error('nas-download-complete: could not read the webhook token', ownerError);
+    report(ownerError, { status: 500 });
     return json({ error: 'internal error' }, 500);
   }
   if (!owner) return json({ error: 'unauthorized' }, 401);
@@ -48,6 +52,7 @@ Deno.serve(async (req: Request) => {
     return json(await notifier(admin)([owner.user_id], 'download', message));
   } catch (error) {
     console.error('nas-download-complete: could not read recipients', error);
+    report(error, { status: 500 });
     return json({ error: 'could not read recipients' }, 500);
   }
 });
