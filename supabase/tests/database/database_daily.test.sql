@@ -114,10 +114,12 @@ select is(
   (select (a.p->>'storage_bytes')::bigint - (b.p->>'storage_bytes')::bigint from after a, seeded b),
   4600::bigint,
   'storage size adds up the size of every stored object');
-select is(
-  (private.database_daily_properties()->>'database_bytes')::bigint,
-  pg_database_size(current_database()),
-  'database size is the size of the database');
+select cmp_ok(
+  abs((private.database_daily_properties()->>'database_bytes')::bigint
+      - pg_database_size(current_database())),
+  '<',
+  1048576::bigint,
+  'database size is the size of the database, to within 1 MB as the files on disk grow between two reads');
 
 select is((select p->>'app_env' from after), null,
   'with no app_env secret in Vault, as in seed.sql, the event carries none');
