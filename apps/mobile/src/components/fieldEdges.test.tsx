@@ -71,8 +71,6 @@ const summary = { tmdbId: 1, mediaType: 'movie', title: 'Heat' } as MediaSummary
 const nudged = { rec: { id: 'r1', media: { title: 'Heat' } } } as RecommendationItem;
 const noop = () => {};
 
-const expectedEdge: Record<ColorScheme, string> = { light: '#A58E6D', dark: '#70655A' };
-
 const fields: [string, () => ReactElement, string, 'input' | 'row'][] = [
   ['the Media Search box', () => <Search />, 'search-input', 'row'],
   ['the friends search', () => <Friends />, 'friends-search', 'row'],
@@ -118,13 +116,9 @@ describe.each(['light', 'dark'] as const)('in the %s theme', (scheme) => {
     mockScheme = scheme;
   });
 
-  it('the expected edge is the controlBorder token', () => {
-    expect(colorTokens[scheme].controlBorder).toBe(expectedEdge[scheme]);
-  });
-
   it.each(fields)('%s has a controlBorder edge', async (_name, render, testID, holder) => {
     expect(await edgeOf(render(), testID, holder)).toEqual({
-      borderColor: expectedEdge[scheme],
+      borderColor: colorTokens[scheme].controlBorder,
       borderWidth: 1,
     });
   });

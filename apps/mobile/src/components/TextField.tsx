@@ -1,14 +1,10 @@
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { ColorTokens } from '@watchline/tokens';
 
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
-
-export function controlEdge(colors: ColorTokens) {
-  return { borderWidth: 1, borderColor: colors.controlBorder };
-}
 
 interface Props extends TextInputProps {
   label?: string;

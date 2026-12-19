@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
-import { controlEdge } from '@/components/TextField';
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 import { activityCode, activityLine } from '@/features/friends/activityCopy';
 import { friendKeys, useFriendMutations, useFriends, useUserSearch } from '@watchline/client';

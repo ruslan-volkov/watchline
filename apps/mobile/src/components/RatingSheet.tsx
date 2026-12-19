@@ -13,7 +13,7 @@ import {
 
 import { Button } from '@/components/Button';
 import { RatingStars } from '@/components/RatingStars';
-import { controlEdge } from '@/components/TextField';
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface Props {
