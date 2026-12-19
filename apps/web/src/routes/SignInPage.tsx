@@ -7,6 +7,7 @@ import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
+import { AnalyticsField } from '../lib/AnalyticsField';
 import { client } from '../lib/supabase';
 
 export function SignInPage() {
@@ -77,6 +78,9 @@ export function SignInPage() {
           {submitting ? t('signIn.submitting') : t('signIn.submit')}
         </button>
       </form>
+      <div className="mt-lg">
+        <AnalyticsField />
+      </div>
       <p className="mt-lg flex flex-wrap justify-center gap-x-xs text-sm text-textSecondary">
         {t('signIn.noAccount')}
         <Link to={paths.signUp} className="font-semibold text-accentInk">
