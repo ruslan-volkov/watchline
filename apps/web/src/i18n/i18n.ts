@@ -7,7 +7,7 @@ import {
   type SharedMessages,
   sharedResources,
 } from '@watchline/i18n';
-import { initialLanguage } from '../account/usePreferences';
+import { initialLanguage } from '../account/browserPreferences';
 import { WEB_NAMESPACE, type WebMessages, webResources } from './messages';
 
 declare module 'i18next' {

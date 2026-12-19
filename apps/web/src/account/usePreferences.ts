@@ -3,25 +3,14 @@ import { useSyncExternalStore } from 'react';
 import { useAuth } from '@watchline/client';
 import type { Language } from '@watchline/i18n';
 import { toasts } from '../toast/appToasts';
+import { browserPreferences } from './browserPreferences';
 import {
-  createBrowserPreferences,
+  choosePreference,
   type PagePreferences,
+  type PreferenceChoice,
   resolvePreferences,
   type ThemePreference,
 } from './preferences';
-
-export const browserPreferences = createBrowserPreferences({
-  read: (key) => localStorage.getItem(key),
-  write: (key, value) => localStorage.setItem(key, value),
-});
-
-export function initialLanguage(): Language {
-  return resolvePreferences({
-    profile: null,
-    browser: { language: browserPreferences.language(), theme: null },
-    browserLanguage: navigator.language,
-  }).language;
-}
 
 export function usePreferences(): PagePreferences & {
   chooseLanguage(language: Language): void;
@@ -35,16 +24,15 @@ export function usePreferences(): PagePreferences & {
     browser: { language, theme },
     browserLanguage: navigator.language,
   });
+  const choose = (choice: PreferenceChoice) => {
+    choosePreference(browserPreferences, choice, profile ? updateProfile : null).catch(
+      toasts.failed,
+    );
+  };
 
   return {
     ...current,
-    chooseLanguage(next) {
-      if (profile) updateProfile({ language: next }).catch(toasts.failed);
-      else browserPreferences.setLanguage(next);
-    },
-    chooseTheme(next) {
-      if (profile) updateProfile({ theme_preference: next }).catch(toasts.failed);
-      else browserPreferences.setTheme(next);
-    },
+    chooseLanguage: (next) => choose({ language: next }),
+    chooseTheme: (next) => choose({ theme: next }),
   };
 }

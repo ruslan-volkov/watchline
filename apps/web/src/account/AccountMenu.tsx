@@ -55,7 +55,7 @@ export function AccountMenu() {
         onClick={() => {
           signOut().catch(toasts.failed);
         }}
-        className="rounded border border-border px-md py-sm text-left font-semibold text-danger"
+        className={`${buttonClass} text-left text-danger`}
       >
         {guest ? t('guest.endTrial') : t('accountMenu.signOut')}
       </button>

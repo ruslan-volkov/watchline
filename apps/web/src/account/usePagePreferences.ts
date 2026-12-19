@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { useAuth } from '@watchline/client';
 import { i18n } from '../i18n/i18n';
 import { themeClass } from './preferences';
-import { browserPreferences, usePreferences } from './usePreferences';
+import { browserPreferences } from './browserPreferences';
+import { usePreferences } from './usePreferences';
 
 export function usePagePreferences() {
   const { profile } = useAuth();

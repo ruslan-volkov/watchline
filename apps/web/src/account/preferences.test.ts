@@ -1,4 +1,5 @@
 import {
+  choosePreference,
   createBrowserPreferences,
   type PreferenceStorage,
   resolvePreferences,
@@ -135,5 +136,40 @@ describe('createBrowserPreferences', () => {
     expect(preferences.language()).toBe('fr');
     expect(preferences.theme()).toBe('dark');
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('choosePreference', () => {
+  it('saves a choice in the browser when there is no profile', async () => {
+    const browser = createBrowserPreferences(memoryStorage());
+
+    await choosePreference(browser, { language: 'fr' }, null);
+    await choosePreference(browser, { theme: 'dark' }, null);
+
+    expect(browser.language()).toBe('fr');
+    expect(browser.theme()).toBe('dark');
+  });
+
+  it('saves a choice to the profile and in the browser', async () => {
+    const browser = createBrowserPreferences(memoryStorage());
+    const saveToProfile = jest.fn().mockResolvedValue(undefined);
+
+    await choosePreference(browser, { language: 'fr' }, saveToProfile);
+    await choosePreference(browser, { theme: 'dark' }, saveToProfile);
+
+    expect(saveToProfile).toHaveBeenNthCalledWith(1, { language: 'fr' });
+    expect(saveToProfile).toHaveBeenNthCalledWith(2, { theme_preference: 'dark' });
+    expect(browser.language()).toBe('fr');
+    expect(browser.theme()).toBe('dark');
+  });
+
+  it('keeps the choice in the browser when the profile save fails', async () => {
+    const browser = createBrowserPreferences(memoryStorage());
+    const failure = new Error('offline');
+
+    await expect(
+      choosePreference(browser, { language: 'fr' }, () => Promise.reject(failure)),
+    ).rejects.toBe(failure);
+    expect(browser.language()).toBe('fr');
   });
 });

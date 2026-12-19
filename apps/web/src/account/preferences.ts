@@ -1,9 +1,9 @@
-import type { Enums } from '@watchline/domain';
+import { Constants, type Enums } from '@watchline/domain';
 import { appLanguage, LANGUAGES, type Language } from '@watchline/i18n';
 
 export type ThemePreference = Enums<'theme_pref'>;
 
-export const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
+export const THEMES: readonly ThemePreference[] = Constants.public.Enums.theme_pref;
 
 export function themeClass(preference: ThemePreference | undefined): 'light' | 'dark' | null {
   return preference === 'light' || preference === 'dark' ? preference : null;
@@ -100,4 +100,24 @@ export function createBrowserPreferences(storage: PreferenceStorage): BrowserPre
       };
     },
   };
+}
+
+export type PreferenceChoice = { language: Language } | { theme: ThemePreference };
+
+export type SaveToProfile = (
+  patch: { language: Language } | { theme_preference: ThemePreference },
+) => Promise<unknown>;
+
+export async function choosePreference(
+  browser: BrowserPreferences,
+  choice: PreferenceChoice,
+  saveToProfile: SaveToProfile | null,
+): Promise<void> {
+  if ('language' in choice) {
+    browser.setLanguage(choice.language);
+    await saveToProfile?.({ language: choice.language });
+  } else {
+    browser.setTheme(choice.theme);
+    await saveToProfile?.({ theme_preference: choice.theme });
+  }
 }
