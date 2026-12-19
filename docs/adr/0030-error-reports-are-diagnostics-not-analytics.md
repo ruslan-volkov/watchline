@@ -6,6 +6,14 @@ A report carries an allowlist, never the tool's defaults: the error type, the me
 
 `app_env` is `development`, `staging` or `production`, shared with analytics. The mobile app reads it from its build variant, the web app from its Vercel project, and the Edge Functions from a secret set in each Supabase project, so staging builds no longer report as production.
 
+**Amended (#325): native crashes are the exception.** On mobile, a crash in native code (iOS or Android, not JavaScript) is also an Error Report, captured by PostHog's native SDK, and it doesn't follow the two rules above:
+
+- **It is dropped, not sent anonymously, for people who turned off usage statistics.** The native SDK obeys the opt-out, and Watchline doesn't override it. This shares less than the rule, not more. The switch's description mustn't promise that every report is still sent.
+- **It keeps the native SDK's device context:** model, OS, locale, timezone and carrier. None of it names a person, and none of it is what someone wrote.
+- **No report carries an IP**, native or not: the PostHog project discards client IPs for every event, so nothing depends on each sender leaving it out.
+
+Native hooks that apply the allowlist and keep native crashes always sent were rejected: they would mean writing Swift and Kotlin on the privacy path only to report crashes from people who asked not to be counted. Leaving native crashes to App Store Connect and the Play Console was rejected too: that would put them outside the hub, with no alerts. The store consoles remain the place to look for what PostHog doesn't capture, such as hangs (ANRs) and out-of-memory kills.
+
 ## Considered Options
 
 - **One switch for analytics and error reports**: one promise, nothing to explain, but crashes from opted-out people go unseen, and the Edge Functions would need the device's consent copied to the database to keep the promise.

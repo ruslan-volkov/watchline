@@ -295,5 +295,5 @@ What Watchline speaks to a **User**: French or English. A new User starts in the
 _Avoid_: Locale, lang, translation
 
 **Error Report**:
-The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off doesn't stop Error Reports; it makes them anonymous. UI: « Rapport d'erreur » / "Error report".
+The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off makes Error Reports anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
