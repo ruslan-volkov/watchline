@@ -1,11 +1,11 @@
 {
   "adult": false,
-  "backdrop_path": "/l6b9YZEokZl1nt7q0pprrur6btG.jpg",
+  "backdrop_path": "/24Ov8wnusgnzXwjV1eDm0Lzo5da.jpg",
   "belongs_to_collection": {
     "id": 726871,
     "name": "Dune Collection",
-    "poster_path": "/m7xCDl5PTG9A5LH7XLuBjGhgLuO.jpg",
-    "backdrop_path": "/fahk0Fu7VUUfK6IkTt1R3waOD9F.jpg"
+    "poster_path": "/lxIGYkpvYjLtYtZH684AQft0FhD.jpg",
+    "backdrop_path": "/ygVSGv86R0BTOKJIb8RQ1sFxs4q.jpg"
   },
   "budget": 190000000,
   "genres": [
@@ -18,15 +18,15 @@
       "name": "Adventure"
     }
   ],
-  "homepage": "",
+  "homepage": "https://www.warnerbros.com/movies/dune-part-two",
   "id": 693134,
   "imdb_id": "tt15239678",
   "origin_country": ["US"],
   "original_language": "en",
   "original_title": "Dune: Part Two",
   "overview": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, Paul endeavors to prevent a terrible future only he can foresee.",
-  "popularity": 57.6858,
-  "poster_path": "/iRNbRAIGQQr5diGnjpwJFm0dgt4.jpg",
+  "popularity": 116.3978,
+  "poster_path": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
   "production_companies": [
     {
       "id": 923,
@@ -43,7 +43,7 @@
   ],
   "release_date": "2024-02-27",
   "revenue": 714844358,
-  "runtime": 165,
+  "runtime": 167,
   "softcore": false,
   "spoken_languages": [
     {
@@ -56,6 +56,6 @@
   "tagline": "Long live the fighters.",
   "title": "Dune: Part Two",
   "video": false,
-  "vote_average": 8.1,
-  "vote_count": 9103
+  "vote_average": 8.143,
+  "vote_count": 9338
 }
