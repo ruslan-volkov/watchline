@@ -7,19 +7,32 @@ import {
 
 function fakeClient() {
   const sent: { event: string; props?: Record<string, unknown> }[] = [];
+  const calls: unknown[][] = [];
   const client: AnalyticsClient & { optedOut: boolean } = {
     optedOut: false,
     capture: (event, props) => {
       if (!client.optedOut) sent.push({ event, props });
     },
+    identify: (userId, props) => {
+      calls.push(['identify', userId, props]);
+    },
+    reset: () => {
+      calls.push(['reset']);
+      client.optedOut = false;
+    },
+    register: (props) => {
+      calls.push(['register', props]);
+    },
     opt_out_capturing: () => {
+      calls.push(['opt_out_capturing']);
       client.optedOut = true;
     },
     opt_in_capturing: () => {
+      calls.push(['opt_in_capturing']);
       client.optedOut = false;
     },
   };
-  return { client, sent };
+  return { client, sent, calls };
 }
 
 function memoryConsent(initial: string | null = null): ConsentStore & { value: string | null } {
@@ -45,7 +58,11 @@ const unreadable: ConsentStore = {
 describe('createAnalytics', () => {
   it('counts a User who never answered', () => {
     const { client, sent } = fakeClient();
-    const analytics = createAnalytics({ start: () => client, consent: memoryConsent() });
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+    });
 
     analytics.track('signed_up', { method: 'email' });
 
@@ -55,7 +72,11 @@ describe('createAnalytics', () => {
 
   it('counts a User whose stored answer cannot be read', () => {
     const { client, sent } = fakeClient();
-    const analytics = createAnalytics({ start: () => client, consent: unreadable });
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: unreadable,
+      appEnv: 'staging',
+    });
 
     analytics.track('signed_out');
 
@@ -65,7 +86,7 @@ describe('createAnalytics', () => {
 
   it('records nothing, and never starts PostHog, for a User who opted out', () => {
     const start = jest.fn(() => fakeClient().client);
-    const analytics = createAnalytics({ start, consent: memoryConsent('off') });
+    const analytics = createAnalytics({ start, consent: memoryConsent('off'), appEnv: 'staging' });
 
     analytics.track('signed_in', { method: 'email' });
 
@@ -76,7 +97,7 @@ describe('createAnalytics', () => {
   it('stops recording the moment the User opts out, and remembers it', () => {
     const { client, sent } = fakeClient();
     const consent = memoryConsent();
-    const analytics = createAnalytics({ start: () => client, consent });
+    const analytics = createAnalytics({ start: () => client, consent, appEnv: 'staging' });
     analytics.track('signed_in', { method: 'email' });
 
     analytics.setEnabled(false);
@@ -90,7 +111,7 @@ describe('createAnalytics', () => {
   it('records again once the User opts back in, starting with the event that follows', () => {
     const { client, sent } = fakeClient();
     const consent = memoryConsent('off');
-    const analytics = createAnalytics({ start: () => client, consent });
+    const analytics = createAnalytics({ start: () => client, consent, appEnv: 'staging' });
 
     analytics.setEnabled(true);
     analytics.track('setting_changed', { setting: 'analytics', value: 'on' });
@@ -103,7 +124,11 @@ describe('createAnalytics', () => {
 
   it('keeps the choice for this visit when the browser will not store it', () => {
     const { client, sent } = fakeClient();
-    const analytics = createAnalytics({ start: () => client, consent: unreadable });
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: unreadable,
+      appEnv: 'staging',
+    });
 
     analytics.setEnabled(false);
     analytics.track('signed_out');
@@ -113,14 +138,22 @@ describe('createAnalytics', () => {
   });
 
   it('does nothing without a PostHog key', () => {
-    const analytics = createAnalytics({ start: () => null, consent: memoryConsent() });
+    const analytics = createAnalytics({
+      start: () => null,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+    });
 
     expect(() => analytics.track('signed_out')).not.toThrow();
     expect(() => analytics.setEnabled(false)).not.toThrow();
   });
 
   it('tells a subscriber when the choice changes', () => {
-    const analytics = createAnalytics({ start: () => null, consent: memoryConsent() });
+    const analytics = createAnalytics({
+      start: () => null,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+    });
     const listener = jest.fn();
     const unsubscribe = analytics.subscribe(listener);
 
@@ -129,6 +162,133 @@ describe('createAnalytics', () => {
     analytics.setEnabled(true);
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('identifying the signed-in User', () => {
+  const now = () => new Date('2026-12-19T10:00:00.000Z');
+  const user = (id: string) => ({ user: { id, is_anonymous: false } });
+  const guest = { user: { id: 'guest-1', is_anonymous: true } };
+
+  function setup(consentValue: string | null = null) {
+    const fake = fakeClient();
+    const start = jest.fn(() => fake.client);
+    const analytics = createAnalytics({
+      start,
+      consent: memoryConsent(consentValue),
+      appEnv: 'staging',
+      now,
+    });
+    return { ...fake, start, analytics };
+  }
+
+  it('identifies the User by their id and Username only, and again when the Username changes', () => {
+    const { analytics, calls } = setup();
+
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'), 'ada_l');
+
+    expect(calls).toEqual([
+      [
+        'identify',
+        'user-1',
+        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
+      ],
+      [
+        'identify',
+        'user-1',
+        { username: 'ada_l', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
+      ],
+    ]);
+  });
+  it('forgets the User on sign-out, keeping app_env, so the next account starts as someone new', () => {
+    const { analytics, calls } = setup();
+    analytics.setSession(user('user-1'), 'ada');
+    calls.length = 0;
+
+    analytics.setSession(null, null);
+    analytics.setSession(user('user-2'), 'grace');
+
+    expect(calls).toEqual([
+      ['reset'],
+      ['register', { app_env: 'staging' }],
+      [
+        'identify',
+        'user-2',
+        { username: 'grace', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
+      ],
+    ]);
+  });
+
+  it('opts out again after the sign-out reset when the User turned analytics off', () => {
+    const { analytics, calls, client } = setup();
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.setEnabled(false);
+    calls.length = 0;
+
+    analytics.setSession(null, null);
+
+    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }], ['opt_out_capturing']]);
+    expect(client.optedOut).toBe(true);
+  });
+
+  it('does not reset a visitor who was never signed in', () => {
+    const { analytics, calls } = setup();
+
+    analytics.setSession(null, null);
+
+    expect(calls).toEqual([]);
+  });
+  it('neither starts PostHog nor sends anything for a User who opted out', () => {
+    const { analytics, start } = setup('off');
+
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(null, null);
+
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('identifies the signed-in User once they turn analytics back on', () => {
+    const { analytics, calls } = setup('off');
+    analytics.setSession(user('user-1'), 'ada');
+
+    analytics.setEnabled(true);
+
+    expect(calls).toEqual([
+      ['opt_in_capturing'],
+      [
+        'identify',
+        'user-1',
+        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
+      ],
+    ]);
+  });
+
+  it('forgets a User who signed out while analytics was off, once it is turned back on', () => {
+    const { analytics, calls } = setup('off');
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(null, null);
+
+    analytics.setEnabled(true);
+
+    expect(calls).toEqual([['opt_in_capturing'], ['reset'], ['register', { app_env: 'staging' }]]);
+  });
+
+  it('keeps a Guest anonymous, and identifies them once they sign up and confirm', () => {
+    const { analytics, calls } = setup();
+
+    analytics.setSession(guest, null);
+    expect(calls).toEqual([]);
+
+    analytics.setSession({ user: { id: 'guest-1', is_anonymous: false } }, 'ada');
+    expect(calls).toEqual([
+      [
+        'identify',
+        'guest-1',
+        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
+      ],
+    ]);
   });
 });
 
