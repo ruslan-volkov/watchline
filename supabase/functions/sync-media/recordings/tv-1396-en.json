@@ -16,7 +16,7 @@
   "genres": [
     {
       "id": 18,
-      "name": "Drame"
+      "name": "Drama"
     },
     {
       "id": 80,
@@ -31,13 +31,13 @@
   "last_episode_to_air": {
     "id": 62161,
     "name": "Felina",
-    "overview": "Walt revient à Albuquerque pour régler ses dernières affaires et affronter les conséquences finales de son héritage.",
-    "vote_average": 9.266,
-    "vote_count": 342,
+    "overview": "All bad things must come to an end.",
+    "vote_average": 9.2,
+    "vote_count": 345,
     "air_date": "2013-09-29",
     "episode_number": 16,
     "episode_type": "finale",
-    "production_code": "",
+    "production_code": null,
     "runtime": 56,
     "season_number": 5,
     "show_id": 1396,
@@ -59,8 +59,8 @@
   "original_language": "en",
   "original_name": "Breaking Bad",
   "overview": "Walter White, a New Mexico chemistry teacher, is diagnosed with Stage III cancer and given a prognosis of only two years left to live. He becomes filled with a sense of fearlessness and an unrelenting desire to secure his family's financial future at any cost as he enters the dangerous world of drugs and crime.",
-  "popularity": 150.3999,
-  "poster_path": "/hVVxgGZFR3JaXmkstnG1IR9Qbt6.jpg",
+  "popularity": 135.2431,
+  "poster_path": "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
   "production_companies": [
     {
       "id": 11073,
@@ -76,7 +76,7 @@
     },
     {
       "id": 2605,
-      "logo_path": null,
+      "logo_path": "/laozEkjKJlxkbAnhUmqbtTT5z60.png",
       "name": "Gran Via Productions",
       "origin_country": "US"
     }
@@ -103,8 +103,8 @@
       "episode_count": 7,
       "id": 3572,
       "name": "Season 1",
-      "overview": "",
-      "poster_path": "/8heiYdc8oWbPODli86Vv3DvF3ON.jpg",
+      "overview": "High school chemistry teacher Walter White's life is suddenly transformed by a dire medical diagnosis. Street-savvy former student Jesse Pinkman \"teaches\" Walter a new trade.",
+      "poster_path": "/1BP4xYv9ZG4ZVHkL7ocOziBbSYH.jpg",
       "season_number": 1,
       "vote_average": 8.4
     },
@@ -113,8 +113,8 @@
       "episode_count": 13,
       "id": 3573,
       "name": "Season 2",
-      "overview": "",
-      "poster_path": "/7TCinBKR0Q8ZewY11WHMW0mvFoZ.jpg",
+      "overview": "Walt must deal with the chain reaction of his choice, as he and Jesse face new and severe consequences. When danger and suspicion around Walt escalate, he is pushed to new levels of desperation. Just how much higher will the stakes rise? How far is Walt willing to go to ensure his family's security? Will his grand plan spiral out of control?",
+      "poster_path": "/e3oGYpoTUhOFK0BJfloru5ZmGV.jpg",
       "season_number": 2,
       "vote_average": 8.5
     },
@@ -123,8 +123,8 @@
       "episode_count": 13,
       "id": 3575,
       "name": "Season 3",
-      "overview": "",
-      "poster_path": "/w7QzlfQfxmDZPnuclxV4EpIkaGQ.jpg",
+      "overview": "Walt continues to battle dueling identities: a desperate husband and father trying to provide for his family, and a newly appointed key player in the Albuquerque drug trade. As the danger around him escalates, Walt is now entrenched in the complex worlds of an angst-ridden family on the verge of dissolution, and the ruthless and unrelenting drug cartel.",
+      "poster_path": "/ffP8Q8ew048YofHRnFVM18B2fPG.jpg",
       "season_number": 3,
       "vote_average": 8.4
     },
@@ -133,8 +133,8 @@
       "episode_count": 13,
       "id": 3576,
       "name": "Season 4",
-      "overview": "",
-      "poster_path": "/76odHVNxWqnX1OXFKhsglLkt4DM.jpg",
+      "overview": "Walt and Jesse must cope with the fallout of their previous actions, both personally and professionally. Tension mounts as Walt faces a true standoff with his employer, Gus, with neither side willing or able to back down. Walt must also adjust to a new relationship with Skyler, whom while still reconciling her relationship with Walt, is committed to properly laundering Walt’s money and ensuring her sister Marie and an ailing Hank are financially stable.",
+      "poster_path": "/5ewrnKp4TboU4hTLT5cWO350mHj.jpg",
       "season_number": 4,
       "vote_average": 8.6
     },
@@ -143,8 +143,8 @@
       "episode_count": 16,
       "id": 3578,
       "name": "Season 5",
-      "overview": "",
-      "poster_path": "/nAPeXAgtEp195NMjVgtwTjRgXDC.jpg",
+      "overview": "Walt is faced with the prospect of moving on in a world without his enemy. As the pressure of a criminal life starts to build, Skyler struggles to keep Walt’s terrible secrets. Facing resistance from sometime adversary and former Fring lieutenant Mike, Walt tries to keep his world from falling apart even as his DEA Agent brother in law, Hank, finds numerous leads that could blaze a path straight to Walt. ",
+      "poster_path": "/r3z70vunihrAkjILQKWHX0G2xzO.jpg",
       "season_number": 5,
       "vote_average": 8.9
     }
@@ -168,8 +168,8 @@
     }
   ],
   "status": "Ended",
-  "tagline": "Souviens-toi de mon nom.",
+  "tagline": "Change the equation.",
   "type": "Scripted",
-  "vote_average": 8.96,
-  "vote_count": 19223
+  "vote_average": 8.962,
+  "vote_count": 19352
 }
