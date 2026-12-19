@@ -9,6 +9,7 @@ import {
   type MediaRow,
   readSyncRequest,
   SyncFailed,
+  syncReportIds,
 } from './sync';
 
 const NOW = new Date('2026-12-01T12:00:00Z');
@@ -497,5 +498,19 @@ describe('readSyncRequest', () => {
     [{ mediaId: 'not-a-uuid', anyCopy: true }],
   ])('refuses %j', (body) => {
     expect(readSyncRequest(body)).toBeNull();
+  });
+});
+
+describe('syncReportIds', () => {
+  it('names the Media by its id', () => {
+    const mediaId = '0b7c2f1e-4a5d-4e8f-9a1b-2c3d4e5f6a7b';
+    expect(syncReportIds({ mediaId, maxAgeHours: 6 })).toEqual({ media_id: mediaId });
+  });
+
+  it('names a Catalogue ref by its TMDB id and type, and nothing else from the request', () => {
+    expect(syncReportIds({ ref: { mediaType: 'tv', tmdbId: 1399 }, anyCopy: true })).toEqual({
+      tmdb_id: 1399,
+      media_type: 'tv',
+    });
   });
 });

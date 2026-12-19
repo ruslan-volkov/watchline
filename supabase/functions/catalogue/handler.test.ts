@@ -190,6 +190,7 @@ describe('any request', () => {
     );
     expect(res.status).toBe(204);
     expect(res.headers.get('Access-Control-Allow-Headers')).toMatch(/apikey/);
+    expect(res.headers.get('Access-Control-Allow-Headers')).toContain('x-analytics-consent');
   });
 
   it.each([

@@ -7,9 +7,13 @@ import {
 import { usePreferences } from '../account/usePreferences';
 import { webCatalogues } from './catalogue';
 import { client, supabase } from './supabase';
-import { useAnalyticsIdentity } from './webAnalytics';
+import { analytics, useAnalyticsIdentity } from './webAnalytics';
 
-const catalogueIn = webCatalogues({ supabaseUrl: supabase.url, anonKey: supabase.anonKey });
+const catalogueIn = webCatalogues({
+  supabaseUrl: supabase.url,
+  anonKey: supabase.anonKey,
+  analyticsConsent: analytics.enabled,
+});
 
 export function WebClientProvider({
   track,

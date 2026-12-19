@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import { fixtureCatalogue } from '../sync-media/fixtureCatalogue.ts';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue.ts';
 import { type CatalogueSource, handleCatalogueRequest, type RequestCounter } from './handler.ts';
@@ -31,6 +32,8 @@ const requests: RequestCounter = {
   },
 };
 
+const report = errorReporter('catalogue');
+
 const utcToday = () => new Date().toISOString().slice(0, 10);
 
 Deno.serve(async (req: Request) => {
@@ -46,6 +49,7 @@ Deno.serve(async (req: Request) => {
     return res;
   } catch (e) {
     console.error('catalogue: failed', req.url, e);
+    report(e, { status: 500, request: req });
     return new Response(JSON.stringify({ error: 'internal' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },

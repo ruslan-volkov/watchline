@@ -1,3 +1,5 @@
+import type { ReportError } from '../_shared/errorReport.ts';
+
 export interface Accounts {
   callerOf(authorization: string): Promise<string | null>;
   removeAvatars(userId: string): Promise<void>;
@@ -11,7 +13,11 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-export async function handleDeleteAccount(req: Request, accounts: Accounts): Promise<Response> {
+export async function handleDeleteAccount(
+  req: Request,
+  accounts: Accounts,
+  report: ReportError = () => {},
+): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
 
   const authorization = req.headers.get('Authorization') ?? '';
@@ -24,6 +30,7 @@ export async function handleDeleteAccount(req: Request, accounts: Accounts): Pro
     await accounts.deleteUser(userId);
   } catch (error) {
     console.error('delete-account: could not delete the account', error);
+    report(error, { status: 500, request: req, userId });
     return json({ error: 'internal error' }, 500);
   }
   return json({ deleted: true });

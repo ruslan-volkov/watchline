@@ -9,7 +9,11 @@ afterEach(() => {
   global.fetch = realFetch;
 });
 
-const project = { supabaseUrl: 'https://project.supabase.co', anonKey: 'anon-key' };
+const project = {
+  supabaseUrl: 'https://project.supabase.co',
+  anonKey: 'anon-key',
+  analyticsConsent: () => true,
+};
 const inEnglish = createCatalogueFunctionProvider({ ...project, language: 'en' });
 const inFrench = createCatalogueFunctionProvider({ ...project, language: 'fr' });
 
@@ -61,7 +65,24 @@ describe('the Catalogue through the catalogue Edge Function', () => {
       'https://project.supabase.co/functions/v1/catalogue/search?language=en&q=comet',
     );
     expect(init.method).toBe('GET');
-    expect(init.headers).toEqual({ apikey: 'anon-key', Authorization: 'Bearer anon-key' });
+    expect(init.headers).toEqual({
+      apikey: 'anon-key',
+      Authorization: 'Bearer anon-key',
+      'x-analytics-consent': 'yes',
+    });
+  });
+
+  it('says no to the function when the person turned usage statistics off', async () => {
+    const fetchMock = replyWith([]);
+    const optedOut = createCatalogueFunctionProvider({
+      ...project,
+      language: 'fr',
+      analyticsConsent: () => false,
+    });
+
+    await optedOut.trending();
+
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ 'x-analytics-consent': 'no' });
   });
 
   it('asks nothing for a blank search', async () => {

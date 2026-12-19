@@ -1,6 +1,12 @@
 import type { Notify } from '../_shared/notify';
 import { sentToAlice } from '../_shared/notifyTesting';
-import { createDigest, type DigestItem, type DigestStore, digestMessage } from './digest';
+import {
+  createDigest,
+  type DigestItem,
+  type DigestStore,
+  digestMessage,
+  digestTally,
+} from './digest';
 
 const comete: DigestItem = { kind: 'release', title: 'Comète', title_en: 'Comet' };
 const veilleurs: DigestItem = { kind: 'episode', title: 'Les Veilleurs', title_en: 'The Watchers' };
@@ -193,5 +199,24 @@ describe('the Daily Digest', () => {
 
     await expect(createDigest({ store, notify })()).rejects.toThrow('reading digest items failed');
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('leaves the counts of the pages it finished when a later page fails', async () => {
+    const notify = sent();
+    const healthy = fakeStore({ due: ['alice', 'bob', 'carol'], items: { alice: [comete] } });
+    const store: DigestStore = {
+      ...healthy,
+      items: async (userIds) => {
+        if (userIds.includes('carol')) throw new Error('reading digest items failed: timeout');
+        return healthy.items(userIds);
+      },
+    };
+    const tally = digestTally();
+
+    await expect(createDigest({ store, notify, pageSize: 2 })(tally)).rejects.toThrow(
+      'reading digest items failed',
+    );
+
+    expect(tally).toEqual({ pages: 1, users: 2, sent: 1, failed: 0, forgotten: 0 });
   });
 });

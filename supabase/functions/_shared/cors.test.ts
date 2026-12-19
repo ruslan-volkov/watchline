@@ -14,6 +14,7 @@ describe('withCors', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(res.headers.get('Access-Control-Allow-Methods')).toBe('POST, OPTIONS');
     expect(res.headers.get('Access-Control-Allow-Headers')).toMatch(/authorization.*apikey/);
+    expect(res.headers.get('Access-Control-Allow-Headers')).toContain('x-analytics-consent');
     expect(handler).not.toHaveBeenCalled();
   });
 

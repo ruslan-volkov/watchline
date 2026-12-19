@@ -1,6 +1,10 @@
 import { webCatalogues } from './catalogue';
 
-const config = { supabaseUrl: 'https://project.supabase.co', anonKey: 'anon-key' };
+const config = {
+  supabaseUrl: 'https://project.supabase.co',
+  anonKey: 'anon-key',
+  analyticsConsent: () => false,
+};
 
 describe('webCatalogues', () => {
   const fetchMock = jest.fn();
@@ -10,14 +14,18 @@ describe('webCatalogues', () => {
     global.fetch = fetchMock as never;
   });
 
-  it('searches through the Catalogue Edge Function in the User’s Language, with the anon key alone', async () => {
+  it('searches through the Catalogue Edge Function in the User’s Language, with the anon key and the analytics consent', async () => {
     await webCatalogues(config)('en').search('dune');
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
       'https://project.supabase.co/functions/v1/catalogue/search?language=en&q=dune',
     );
-    expect(init.headers).toEqual({ apikey: 'anon-key', Authorization: 'Bearer anon-key' });
+    expect(init.headers).toEqual({
+      apikey: 'anon-key',
+      Authorization: 'Bearer anon-key',
+      'x-analytics-consent': 'no',
+    });
   });
 
   it('reads Trending through the function too', async () => {

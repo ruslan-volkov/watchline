@@ -2,6 +2,8 @@ import { createClient as createSupabaseClient, type SupabaseClient } from '@supa
 
 import type { Database } from '@watchline/domain';
 
+import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from './analyticsConsent';
+
 export type Client = SupabaseClient<Database>;
 
 export interface SessionStorage {
@@ -14,16 +16,31 @@ interface ClientConfig {
   storage: SessionStorage;
   url: string;
   anonKey: string;
+  analyticsConsent?: () => boolean;
   detectSessionInUrl?: boolean;
+}
+
+function withConsentOnFunctions(url: string, analyticsConsent: () => boolean): typeof fetch {
+  const functionsUrl = `${url}/functions/v1/`;
+  return (input, init) => {
+    if (!String(input instanceof Request ? input.url : input).startsWith(functionsUrl)) {
+      return fetch(input, init);
+    }
+    const headers = new Headers(init?.headers);
+    headers.set(ANALYTICS_CONSENT_HEADER, analyticsConsentValue(analyticsConsent()));
+    return fetch(input, { ...init, headers });
+  };
 }
 
 export function createClient({
   storage,
   url,
   anonKey,
+  analyticsConsent = () => false,
   detectSessionInUrl = false,
 }: ClientConfig): Client {
   return createSupabaseClient<Database>(url, anonKey, {
+    global: { fetch: withConsentOnFunctions(url, analyticsConsent) },
     auth: {
       storage,
       autoRefreshToken: true,

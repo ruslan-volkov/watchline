@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requiredEnv } from '../_shared/env.ts';
+import { errorReporter } from '../_shared/errorReport.ts';
 import { type Accounts, handleDeleteAccount } from './handler.ts';
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
@@ -36,4 +37,6 @@ const accounts: Accounts = {
   },
 };
 
-Deno.serve((req: Request) => handleDeleteAccount(req, accounts));
+const report = errorReporter('delete-account');
+
+Deno.serve((req: Request) => handleDeleteAccount(req, accounts, report));
