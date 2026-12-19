@@ -4,4 +4,6 @@ Screens fire mutations without error handling of their own, and the app reports 
 
 This is how each app applies ADR 0006's "hooks return errors; each app decides how to show them".
 
+**Amended (#264): the web toast ignores `callerReportsFailures`.** A web screen explains only one kind of failure itself: a refusal (`EntryError`). It leaves everything else to the toast. So the web toast skips refusals, shows every other failure, and doesn't check `callerReportsFailures`. Mobile needs that flag because its Track and Status screens explain every failure themselves, not only refusals.
+
 **Amended (#329): a Profile setting reports its own failure.** A Profile setting is a write outside react-query: `updateProfile` shows the change at once and puts the old value back when the save fails, so the `MutationCache` never sees it. The phone's Profile screen reports that failure itself, once, through one helper (`saveSetting`) for every setting: the same « Action impossible » alert, or for the Language a message saying which Language the app stayed in. The web catches the same rejection with its toast.
