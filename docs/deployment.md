@@ -310,6 +310,22 @@ own name and bundle ID, so it installs next to the TestFlight app instead of rep
 bundle ID has to run in an interactive terminal: EAS registers the ID with Apple and creates
 its ad hoc profile there.
 
+`APP_VARIANT` also sets the `app_env` every analytics event carries, read through
+`extra.appVariant` in the app config: `development` builds report `development`, `preview`
+builds report `staging`, and production builds, which set no variant, report `production`. A
+Metro run reports `development` whatever its variant.
+
+`EXPO_PUBLIC_POSTHOG_KEY` (PostHog's project key, the same value as production's) is set in
+the `production` and `preview` environments. Preview got it in the same change that made
+preview builds report `staging`, never before, so staging never counted as production (#326):
+
+```sh
+eas env:create --environment preview --name EXPO_PUBLIC_POSTHOG_KEY --value <phc_ key> --visibility plaintext
+```
+
+Without the key a build sends nothing, as the e2e build does. A new key or `app_env` reaches
+Users only with a new build: the app has no EAS Update.
+
 > ⚠️ `eas env:pull` writes to `apps/mobile/.env.local` by default, the file
 > `apps/mobile/scripts/use-local-backend.sh` uses to point at the local stack. Always pass `--path`,
 > otherwise your local dev silently goes back to production.

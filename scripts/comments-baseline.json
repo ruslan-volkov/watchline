@@ -50,7 +50,7 @@
   "apps/mobile/src/features/recommendations/RecommendationRow.tsx": 1,
   "apps/mobile/src/features/watch/SeasonSection.tsx": 5,
   "apps/mobile/src/features/watch/usePendingStatus.ts": 1,
-  "apps/mobile/src/lib/analytics.ts": 8,
+  "apps/mobile/src/lib/analytics.ts": 3,
   "apps/mobile/src/lib/i18n.ts": 2,
   "apps/mobile/src/lib/queryPersist.test.ts": 4,
   "apps/mobile/src/lib/queryPersist.ts": 1,
