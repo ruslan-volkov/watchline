@@ -2,6 +2,8 @@ import { createClient as createSupabaseClient, type SupabaseClient } from '@supa
 
 import type { Database } from '@watchline/domain';
 
+import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from './analyticsConsent';
+
 export type Client = SupabaseClient<Database>;
 
 export interface SessionStorage {
@@ -17,10 +19,6 @@ interface ClientConfig {
   analyticsConsent?: () => boolean;
   detectSessionInUrl?: boolean;
 }
-
-export const ANALYTICS_CONSENT_HEADER = 'x-analytics-consent';
-
-export const analyticsConsentValue = (sharesUsage: boolean) => (sharesUsage ? 'yes' : 'no');
 
 function withConsentOnFunctions(url: string, analyticsConsent: () => boolean): typeof fetch {
   const functionsUrl = `${url}/functions/v1/`;

@@ -1,6 +1,6 @@
 import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
 
-import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../createClient';
+import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../analyticsConsent';
 import type { MediaProvider } from './mediaProvider';
 
 type Language = Enums<'app_language'>;
