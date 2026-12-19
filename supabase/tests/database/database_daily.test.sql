@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(27);
 
 select ok(not has_function_privilege('anon', 'private.database_daily_properties()', 'execute'),
   'anon cannot read the daily database event');
@@ -9,6 +9,8 @@ select ok(not has_function_privilege('anon', 'private.send_database_daily()', 'e
   'anon cannot send the daily database event');
 select ok(not has_function_privilege('authenticated', 'private.send_database_daily()', 'execute'),
   'authenticated cannot send the daily database event');
+select ok(not has_function_privilege('anon', 'private.record_guest_conversion()', 'execute'),
+  'anon cannot run the conversion trigger''s function');
 select ok(not has_function_privilege('authenticated', 'private.record_guest_conversion()', 'execute'),
   'authenticated cannot run the conversion trigger''s function');
 select ok(not has_table_privilege('authenticated', 'private.guest_conversions', 'select'),
