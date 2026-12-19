@@ -32,13 +32,16 @@ describe('AnalyticsCheckbox', () => {
     expect(checkbox(markup)).not.toContain('checked');
   });
 
-  it('labels the box with the analytics text and its hint', () => {
+  it('names the box with the analytics text, and describes it with the hint', () => {
     const { analytics } = setup();
 
     const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
 
-    expect(markup).toContain('analytics.share');
-    expect(markup).toContain('analytics.hint');
+    const label = /<label[^>]*>[\s\S]*?<\/label>/.exec(markup)?.[0] ?? '';
+    expect(label).toContain('analytics.share');
+    expect(label).not.toContain('analytics.hint');
+    const describedBy = /aria-describedby="([^"]+)"/.exec(checkbox(markup))?.[1];
+    expect(markup).toMatch(new RegExp(`id="${describedBy}"[^>]*>analytics\\.hint<`));
   });
 });
 
