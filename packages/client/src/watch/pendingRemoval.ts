@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 interface Held {
   mediaId: string;
   send: () => void;
+  cancelled: (() => void) | null;
 }
 
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
@@ -11,6 +12,7 @@ const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 export interface HeldRemoval {
   cancel(): void;
   send(): void;
+  whenCancelled(listener: () => void): void;
 }
 
 export interface PendingRemoval {
@@ -45,7 +47,7 @@ function createPendingRemoval(): PendingRemoval {
   return {
     hold(mediaId, send) {
       const before = held;
-      const mine: Held = { mediaId, send };
+      const mine: Held = { mediaId, send, cancelled: null };
       held = mine;
       setHidden(new Set(hidden).add(mediaId));
       if (before && before.mediaId !== mediaId) before.send();
@@ -54,10 +56,17 @@ function createPendingRemoval(): PendingRemoval {
           if (release(mine)) show(mediaId);
         },
         send: () => release(mine)?.send(),
+        whenCancelled: (listener) => {
+          mine.cancelled = listener;
+        },
       };
     },
     cancel(mediaId) {
-      if (held?.mediaId === mediaId && release(held)) show(mediaId);
+      if (held?.mediaId !== mediaId) return;
+      const cancelled = release(held);
+      if (!cancelled) return;
+      show(mediaId);
+      cancelled.cancelled?.();
     },
     settled: show,
     hidden: () => hidden,

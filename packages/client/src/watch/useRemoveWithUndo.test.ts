@@ -279,6 +279,37 @@ test('setting a Status on the Media while its toast shows cancels the Remove', a
   expect(app.screen().entries?.find((e) => e.media_id === 'media-1')?.status).toBe('watching');
 });
 
+test('a Status set on the Media while its toast shows closes that toast', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  const closeToast = jest.fn();
+
+  const held = await app.remove('media-1');
+  held.whenCancelled(closeToast);
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-2', status: 'watching' });
+  });
+  expect(closeToast).not.toHaveBeenCalled();
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
+  });
+
+  expect(closeToast).toHaveBeenCalledTimes(1);
+});
+
+test('Undo leaves closing the toast to the toast itself', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  const closeToast = jest.fn();
+
+  const held = await app.remove('media-1');
+  held.whenCancelled(closeToast);
+  await act(async () => held.undo());
+  await act(async () => {
+    await app.screen().track.setStatus({ mediaId: 'media-1', status: 'watching' });
+  });
+
+  expect(closeToast).not.toHaveBeenCalled();
+});
+
 test('the toast of an earlier Remove of the Media leaves a later one held', async () => {
   const app = await renderSearch([DUNE, HEAT]);
 

@@ -54,7 +54,8 @@ export function ResultRow({
 
   const removeTracked = ({ mediaId }: TrackedMedia) => {
     const held = removeWithUndo(mediaId);
-    toasts.removed(held.undo, held.toastClosed);
+    const closeToast = toasts.removed(held.undo, held.toastClosed);
+    held.whenCancelled(closeToast);
   };
 
   return (

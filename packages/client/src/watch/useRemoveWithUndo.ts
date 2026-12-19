@@ -11,6 +11,7 @@ import type { EntryWithMedia, TimelineItem } from '@watchline/domain';
 export interface HeldRemove {
   undo(): void;
   toastClosed(): void;
+  whenCancelled(listener: () => void): void;
 }
 
 export function useRemoveWithUndo(surface: Surface): (mediaId: string) => HeldRemove {
@@ -38,7 +39,7 @@ export function useRemoveWithUndo(surface: Surface): (mediaId: string) => HeldRe
   return useCallback(
     (mediaId: string) => {
       const held = pendingRemoval(qc).hold(mediaId, () => mutate(mediaId));
-      return { undo: held.cancel, toastClosed: held.send };
+      return { undo: held.cancel, toastClosed: held.send, whenCancelled: held.whenCancelled };
     },
     [qc, mutate],
   );
