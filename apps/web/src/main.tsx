@@ -4,19 +4,20 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
-import { AuthProvider, type Track } from '@watchline/client';
+import { AuthProvider } from '@watchline/client';
 import './index.css';
 import { i18n, keepDocumentLanguage } from './i18n/i18n';
 import { queryClient } from './lib/queryClient';
 import { client } from './lib/supabase';
 import { WebClientProvider } from './lib/WebClientProvider';
+import { analytics } from './lib/webAnalytics';
 import { router } from './router';
 
 keepDocumentLanguage(document);
 
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const track: Track = () => undefined;
+const { track } = analytics;
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');

@@ -6,6 +6,8 @@ What is recorded is behaviour, never the person or what they wrote. No email, se
 
 Consent is opt-out: a User who never answered, or whose stored answer can't be read, is counted. Opting out records nothing, not even the opt-out itself. Development builds send to the production project, tagged `app_env: development`, so instrumentation can be checked before release and filtered out of the numbers.
 
+**Amended (#244): the web app records analytics with `posthog-js` under the same rules.** It sends to PostHog's EU cloud, the one host its Content-Security-Policies allow. Its key and `app_env` come from `VITE_POSTHOG_KEY` and `VITE_APP_ENV`, which Deploy web writes from the GitHub environment it deploys to; a build that names no environment records nothing, so it is never counted as production. The choice is a checkbox in the account menu, kept in the browser's `localStorage`. The web sends only what `track()` records: no autocapture, page views, recordings or remote scripts. PostHog attaches the page address to every event, so the web strips its query string and fragment before sending, because `/search?q=` holds what the User typed and `/confirm?token_hash=` holds a sign-in token.
+
 ## Considered Options
 
 - **Opt-in consent**: the stricter default, but most people never answer, and a funnel of the few who do says little about the others.

@@ -96,14 +96,15 @@ The addresses are `https://watchline-app-staging.vercel.app` and `https://watchl
 The workflow reads them from the GitHub environment of the job: `staging` for previews and
 the staging site, `production` for production.
 
-| Name                     | Kind     | Value                                                                                                                        |
-| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `VERCEL_TOKEN`           | secret   | A Vercel token (Account Settings → Tokens) scoped to the team that owns the projects. One token can serve both environments. |
-| `VERCEL_ORG_ID`          | variable | The team's ID (Team Settings → General), or the user's ID for a personal account.                                            |
-| `VERCEL_PROJECT_ID`      | variable | The environment's project ID (Project Settings → General).                                                                   |
-| `VITE_SUPABASE_URL`      | variable | The environment's Supabase project URL, `https://<ref>.supabase.co`.                                                         |
-| `VITE_SUPABASE_ANON_KEY` | variable | Its anon (publishable) key. It ships in the bundle, so it's a variable, not a secret.                                        |
-| `WEB_URL`                | variable | The site's address, as above. The job checks it sends the Content-Security-Policy after each deploy.                         |
+| Name                     | Kind     | Value                                                                                                                                                                                                                       |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERCEL_TOKEN`           | secret   | A Vercel token (Account Settings → Tokens) scoped to the team that owns the projects. One token can serve both environments.                                                                                                |
+| `VERCEL_ORG_ID`          | variable | The team's ID (Team Settings → General), or the user's ID for a personal account.                                                                                                                                           |
+| `VERCEL_PROJECT_ID`      | variable | The environment's project ID (Project Settings → General).                                                                                                                                                                  |
+| `VITE_SUPABASE_URL`      | variable | The environment's Supabase project URL, `https://<ref>.supabase.co`.                                                                                                                                                        |
+| `VITE_SUPABASE_ANON_KEY` | variable | Its anon (publishable) key. It ships in the bundle, so it's a variable, not a secret.                                                                                                                                       |
+| `VITE_POSTHOG_KEY`       | variable | PostHog's project key (Project settings → Project API key), the mobile app's project. It ships in the bundle. The job also writes `VITE_APP_ENV` from the environment's name, so previews and staging are tagged `staging`. |
+| `WEB_URL`                | variable | The site's address, as above. The job checks it sends the Content-Security-Policy after each deploy.                                                                                                                        |
 
 ```bash
 gh secret set VERCEL_TOKEN --env staging      # then --env production

@@ -139,6 +139,8 @@ export type WebMessages = {
     languages: Record<Language, string>;
     theme: string;
     themes: { system: string; light: string; dark: string };
+    analytics: string;
+    analyticsHint: string;
     signOut: string;
   };
   guest: {
@@ -302,6 +304,9 @@ const fr: WebMessages = {
     languages: { fr: 'Français', en: 'English' },
     theme: 'Thème',
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
+    analytics: 'Partager les statistiques d’usage',
+    analyticsHint:
+      'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes.',
     signOut: 'Se déconnecter',
   },
   guest: {
@@ -464,6 +469,9 @@ const en: WebMessages = {
     languages: { fr: 'Français', en: 'English' },
     theme: 'Theme',
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
+    analytics: 'Share usage statistics',
+    analyticsHint:
+      'Usage events to improve the app. Never your email, your searches or your notes.',
     signOut: 'Sign out',
   },
   guest: {
