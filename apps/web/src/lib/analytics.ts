@@ -1,6 +1,5 @@
-import type { Track } from '@watchline/client';
+import type { AppEnv, Track } from '@watchline/client';
 import { type GuardSession, isGuest } from '@watchline/domain';
-import type { AppEnv } from './posthogConfig';
 
 export interface IdentifyProperties {
   username?: string;

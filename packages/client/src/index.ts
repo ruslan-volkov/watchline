@@ -70,3 +70,4 @@ export * from './watch/mutationFailures';
 export * from './watch/useWatchEntries';
 export * from './watch/useWatchingSeries';
 export * from './watch/watchKeys';
+export * from './errorReports/errorReport';

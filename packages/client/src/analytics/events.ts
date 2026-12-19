@@ -63,6 +63,34 @@ export interface EventProps {
 
 export type AnalyticsEvent = keyof EventProps;
 
+const EVENT_NAMES = {
+  signed_up: true,
+  signed_in: true,
+  signed_out: true,
+  onboarding_completed: true,
+  entry_added: true,
+  entry_status_changed: true,
+  entry_rated: true,
+  entry_pause_toggled: true,
+  entry_removed: true,
+  episode_marked: true,
+  episode_unmarked: true,
+  media_opened: true,
+  search_performed: true,
+  friend_request_sent: true,
+  friend_request_accepted: true,
+  recommendation_sent: true,
+  recommendation_nudged: true,
+  recommendation_dismissed: true,
+  download_requested: true,
+  download_failed: true,
+  push_registration: true,
+  setting_changed: true,
+} satisfies Record<AnalyticsEvent, true>;
+
+export const isAnalyticsEvent = (name: unknown): name is AnalyticsEvent =>
+  typeof name === 'string' && Object.hasOwn(EVENT_NAMES, name);
+
 export type Track = <E extends AnalyticsEvent>(
   ...args: EventProps[E] extends undefined ? [event: E] : [event: E, props: EventProps[E]]
 ) => void;
