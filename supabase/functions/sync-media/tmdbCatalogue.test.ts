@@ -3,6 +3,8 @@ import { tmdbCatalogue } from './tmdbCatalogue';
 
 const series = { mediaType: 'tv', tmdbId: 1 } as const;
 
+const noWait = async () => {};
+
 function answering(status: number, body: unknown = {}) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const fetch = (async (url: string, init?: RequestInit) => {
@@ -83,7 +85,7 @@ describe('the TMDB Catalogue', () => {
 
   it.each([500, 503, 429])('raises "unavailable" when TMDB answers %p', async (status) => {
     const { fetch } = answering(status);
-    const failure = tmdbCatalogue({ token: 't', fetch }).fetch(series);
+    const failure = tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series);
     await expect(failure).rejects.toBeInstanceOf(CatalogueError);
     await expect(failure).rejects.toMatchObject({ kind: 'unavailable' });
   });
@@ -92,7 +94,9 @@ describe('the TMDB Catalogue', () => {
     const fetch = (async () => {
       throw new TypeError('network down');
     }) as typeof globalThis.fetch;
-    await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
+    await expect(
+      tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series),
+    ).rejects.toMatchObject({
       kind: 'unavailable',
     });
   });
@@ -184,19 +188,22 @@ describe('the TMDB Catalogue', () => {
       ['TMDB sends no Episodes for it', { name: 'Saison 1' }],
     ])('fails the whole fetch as "unavailable" when one Season does: %s', async (_case, answer) => {
       const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': answer });
-      await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
-        kind: 'unavailable',
-      });
+      await expect(
+        tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series),
+      ).rejects.toMatchObject({ kind: 'unavailable' });
     });
 
-    it('fails the whole fetch as "unavailable" when a Season fails in English only', async () => {
+    it.each([
+      ['TMDB says it does not exist in English only', one, 404],
+      ['TMDB says it does not exist in French and fails in English', 404, undefined],
+    ])('fails the whole fetch as "unavailable" when %s', async (_case, fr, en) => {
       const fetch = routes(
-        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': one },
-        { '/tv/1/season/1': 404 },
+        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': fr },
+        { '/tv/1/season/1': en },
       );
-      await expect(tmdbCatalogue({ token: 't', fetch }).fetch(series)).rejects.toMatchObject({
-        kind: 'unavailable',
-      });
+      await expect(
+        tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series),
+      ).rejects.toMatchObject({ kind: 'unavailable' });
     });
   });
 });
