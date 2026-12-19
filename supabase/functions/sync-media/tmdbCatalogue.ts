@@ -239,25 +239,18 @@ export function tmdbCatalogue(deps: {
     });
   }
 
-  async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot | null> {
+  async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot> {
     const path = `/tv/${tmdbId}/season/${seasonNumber}`;
-    const [frRead, enRead] = await Promise.allSettled([
-      get<TmdbSeason>(path, 'fr'),
-      get<TmdbSeason>(path, 'en'),
-    ]);
-    if (frRead.status === 'rejected' || enRead.status === 'rejected') {
-      const failures = [frRead, enRead].flatMap((read) =>
-        read.status === 'rejected' ? [read.reason] : [],
-      );
-      const outage = failures.find((e) => !(e instanceof CatalogueError && e.kind === 'not_found'));
-      if (outage === undefined) return null;
-      const message = outage instanceof Error ? outage.message : String(outage);
+    let fr: TmdbSeason;
+    let en: TmdbSeason;
+    try {
+      [fr, en] = await inBoth<TmdbSeason>(path);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
       throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`, {
-        cause: causeOf(outage),
+        cause: causeOf(e),
       });
     }
-    const fr = frRead.value;
-    const en = enRead.value;
     if (!Array.isArray(fr.episodes) || !Array.isArray(en.episodes)) {
       throw new CatalogueError('unavailable', `TMDB sent no Episodes on ${path}`);
     }
@@ -340,11 +333,9 @@ export function tmdbCatalogue(deps: {
         seasons:
           ref.mediaType === 'movie'
             ? []
-            : (
-                await mapInPool(fr.seasons ?? [], SEASONS_IN_FLIGHT, (s) =>
-                  season(ref.tmdbId, s.season_number),
-                )
-              ).filter((s) => s !== null),
+            : await mapInPool(fr.seasons ?? [], SEASONS_IN_FLIGHT, (s) =>
+                season(ref.tmdbId, s.season_number),
+              ),
       };
     },
 

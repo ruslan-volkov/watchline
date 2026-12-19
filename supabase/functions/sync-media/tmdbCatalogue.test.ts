@@ -184,6 +184,7 @@ describe('the TMDB Catalogue', () => {
 
     it.each([
       ['TMDB fails on it', undefined],
+      ['TMDB says it does not exist', 404],
       ['TMDB sends no Episodes for it', { name: 'Saison 1' }],
     ])('fails the whole fetch as "unavailable" when one Season does: %s', async (_case, answer) => {
       const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': answer });
@@ -193,23 +194,12 @@ describe('the TMDB Catalogue', () => {
     });
 
     it.each([
-      ['in both Languages', { '/tv/1/season/1': 404 }, { '/tv/1/season/1': 404 }],
-      ['in English only', { '/tv/1/season/1': one }, { '/tv/1/season/1': 404 }],
-    ])(
-      'leaves out a Season the Series lists but TMDB says does not exist %s',
-      async (_case, fr, en) => {
-        const fetch = routes({ '/tv/1': show, '/tv/1/season/0': specials, ...fr }, en);
-        const snapshot = await tmdbCatalogue({ token: 't', fetch }).fetch(series);
-        expect(snapshot.seasons.map((s) => s.seasonNumber)).toEqual([0]);
-      },
-    );
-
-    it('fails the whole fetch as "unavailable" when one Language of a Season is missing and the other fails', async () => {
+      ['TMDB says it does not exist in English only', one, 404],
+      ['TMDB says it does not exist in French and fails in English', 404, undefined],
+    ])('fails the whole fetch as "unavailable" when %s', async (_case, fr, en) => {
       const fetch = routes(
-        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': 404 },
-        {
-          '/tv/1/season/1': undefined,
-        },
+        { '/tv/1': show, '/tv/1/season/0': specials, '/tv/1/season/1': fr },
+        { '/tv/1/season/1': en },
       );
       await expect(
         tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series),
