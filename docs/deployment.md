@@ -24,6 +24,10 @@ migrations first, then its functions, which call database functions the migratio
   projects' Vault, then `gh workflow run deploy-supabase.yml -f vault_ready=true`.
 - A free project pauses after 7 days of low activity, and the staging job then fails: restore
   it and re-run the job.
+- A run on `master` that fails opens one issue, labelled `deploy-failed`, quoting each failed
+  job's error lines; a later failure comments on it instead of opening another. The next run
+  that ships closes it. Until then, merges that touch no database file still deploy the web
+  (Deploy order below), so the web can call functions or tables the project lacks.
 - The token is a scoped one per environment (`gh secret set SUPABASE_ACCESS_TOKEN --env <env>`),
   limited to that project, with Project settings, API keys, API key secrets, Connection
   pooling and Edge function secrets at Read, and Database and Edge Functions at Read and write. Without
@@ -221,7 +225,8 @@ passes it to the function otherwise, so the function has to answer it. The local
 answers preflights itself, so no local test or Playwright journey can catch a missing one
 (#184). After deploying the functions, each job of Deploy Supabase sends that preflight to
 every function the web calls, from the environment's `WEB_URL`, and fails if the browser would
-block it. Add a function to the list in that step when the web starts calling it.
+block it. Add a function to the list in that step when the web starts calling it, and a header
+when the web starts sending one (as `x-analytics-consent`, on every request).
 
 ## Scheduled digest
 

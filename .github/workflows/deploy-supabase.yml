@@ -147,10 +147,11 @@ jobs:
           fi
           origin="${WEB_URL%/}"
           # Every Edge Function the web calls, with the method and headers its
-          # request sends. Add a function here when the web starts calling it.
+          # request sends. Add a function here when the web starts calling it,
+          # and a header when the web starts sending it.
           functions=(
-            "catalogue GET authorization,apikey"
-            "sync-media POST authorization,apikey,content-type,x-client-info"
+            "catalogue GET authorization,apikey,x-analytics-consent"
+            "sync-media POST authorization,apikey,content-type,x-client-info,x-analytics-consent"
           )
           failed=0
           for entry in "${functions[@]}"; do
@@ -263,3 +264,63 @@ jobs:
           PENDING: ${{ needs.staging.outputs.pending }}
           FUNCTIONS: ${{ needs.staging.outputs.functions }}
         run: *summary
+
+  report:
+    # A failed run is otherwise only a red run in Actions, while later pushes
+    # that touch no database file keep deploying the web against the old
+    # functions: on 2026-12-19 two runs stopped on a Vault check, and staging's
+    # web hit a CORS error before anyone looked. One open issue holds the
+    # failure; the next run that ships closes it.
+    needs: [staging, production]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STAGING: ${{ needs.staging.result }}
+      PRODUCTION: ${{ needs.production.result }}
+    steps:
+      - name: Open or close the deploy issue
+        run: |
+          set -euo pipefail
+          label=deploy-failed
+          title="Deploy Supabase is failing on master"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+
+          if [ "$STAGING" = success ] && { [ "$PRODUCTION" = success ] || [ "$PRODUCTION" = skipped ]; }; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "[Run $GITHUB_RUN_ID]($run_url) shipped \`${GITHUB_SHA:0:7}\`."
+            fi
+            exit 0
+          fi
+
+          {
+            echo "[Deploy Supabase run $GITHUB_RUN_ID]($run_url) (attempt $GITHUB_RUN_ATTEMPT) failed on \`${GITHUB_SHA:0:7}\`: staging $STAGING, production $PRODUCTION."
+            echo
+            echo "Nothing after the failing step shipped, so the web may already be calling functions or tables this project lacks. Later merges that touch \`supabase/\` fail the same way until this is fixed."
+            echo
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.conclusion == "failure") | [.name, .check_run_url] | @tsv' \
+              | while IFS=$'\t' read -r name check_run; do
+                  echo "**$name**"
+                  errors=$(gh api "$check_run/annotations" \
+                    --jq '.[] | select(.annotation_level == "failure") | select(.message | startswith("Process completed") | not) | "- " + .message')
+                  echo "${errors:-- no error line: open the run.}"
+                  echo
+                done
+            echo "Fix what the error says (\`docs/deployment.md\`), then re-run the failed jobs. The next run that ships closes this issue."
+          } > /tmp/body.md
+          cat /tmp/body.md
+
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file /tmp/body.md
+          else
+            gh label create "$label" --color B60205 \
+              --description "Deploy Supabase failed on master" 2>/dev/null || true
+            gh issue create --title "$title" --label "$label" --body-file /tmp/body.md
+          fi

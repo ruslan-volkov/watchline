@@ -48,6 +48,7 @@ Every migration that changes who can read or write what gets a pgTAP test in `su
 - Fixtures inserted as the owner (RLS bypassed), then `set local role authenticated` plus the JWT claim for each user under test, `reset role` between actors.
 - Test the refusals, not only the happy path: the stranger, the hidden friend, the column a user must not update, the over-long value the check constraint rejects.
 - A backfill's test replays the migration over a row written before it (run the statements the CLI recorded in `supabase_migrations.schema_migrations` for that migration's name) and asserts both sides: the filled column holds the right value, and the columns the backfill leaves alone, `updated_at` included, hold exactly what they held before.
+- Assert exactly only what the test controls. A value read from shared state that other sessions also change (`pg_database_size`, a table's row count, `clock_timestamp()`) differs between two reads: assert the delta from a reading taken before the fixtures, as `database_daily.test.sql` does for the User counts, or a range. Comparing two such reads with `is()` fails now and then in CI, by however much the database moved between them.
 
 Run locally with `supabase start` then `npm run test:db`. CI runs the same.
 
