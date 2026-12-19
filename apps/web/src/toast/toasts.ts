@@ -17,7 +17,7 @@ const TOAST_WITHOUT_ACTION_SHOWN_FOR_MS = 5_000;
 
 export interface Toasts {
   failed(error: unknown): void;
-  removed(undo: () => void, closed: () => void): void;
+  removed(undo: () => void, closed: () => void): () => void;
   cascaded(count: number, undo: () => void): void;
   undoFailed(error: unknown): void;
   act(id: number): void;
@@ -62,6 +62,11 @@ export function createToasts(): Toasts {
     if (closed) closeHandlers.set(toast.id, closed);
     set([...toasts, toast]);
     if (!action) setTimeout(() => dismiss(toast.id), TOAST_WITHOUT_ACTION_SHOWN_FOR_MS);
+    return toast.id;
+  }
+
+  function closeEvery(message: ToastMessage) {
+    for (const toast of toasts) if (toast.message === message) dismiss(toast.id);
   }
 
   return {
@@ -71,10 +76,12 @@ export function createToasts(): Toasts {
       show('toast.changeFailed');
     },
     removed(undo, closed) {
-      for (const toast of toasts) if (toast.message === 'toast.removed') dismiss(toast.id);
-      show('toast.removed', undo, undefined, closed);
+      closeEvery('toast.removed');
+      const id = show('toast.removed', undo, undefined, closed);
+      return () => dismiss(id);
     },
     cascaded(count, undo) {
+      closeEvery('toast.cascaded');
       show('toast.cascaded', undo, { count });
     },
     undoFailed(error) {

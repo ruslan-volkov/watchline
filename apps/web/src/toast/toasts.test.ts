@@ -103,6 +103,28 @@ describe('createToasts', () => {
     expect(calls).toEqual(['undo', 'closed']);
   });
 
+  it('closes the toast of a Remove when its closer is called, telling the Remove', () => {
+    const toasts = createToasts();
+    const closed = jest.fn();
+    const close = toasts.removed(jest.fn(), closed);
+
+    close();
+
+    expect(toasts.getState()).toEqual([]);
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the toast of an earlier Cascade when a new one shows, so they do not pile up', () => {
+    const toasts = createToasts();
+    const earlierUndo = jest.fn();
+    toasts.cascaded(4, earlierUndo);
+    toasts.cascaded(2, jest.fn());
+    const shown = toasts.getState();
+
+    expect(shown.map((toast) => toast.values)).toEqual([{ count: 2 }]);
+    expect(earlierUndo).not.toHaveBeenCalled();
+  });
+
   it('holds a Remove while its toast stays open', () => {
     const toasts = createToasts();
     const closed = jest.fn();
