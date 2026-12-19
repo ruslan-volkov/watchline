@@ -103,8 +103,8 @@ afterEach(() => jest.restoreAllMocks());
 describe('Profile, offline', () => {
   it('raises one « Action impossible » alert for each of the five switches', async () => {
     const screen = await renderProfile();
-    const analyticsIsOff = (s: TestInstance) => s.props.value === true;
-    const profileSwitches = switches(screen).filter(analyticsIsOff);
+    const isOn = (s: TestInstance) => s.props.value === true;
+    const profileSwitches = switches(screen).filter(isOn);
     expect(profileSwitches).toHaveLength(5);
 
     for (const [i, toggle] of profileSwitches.entries()) {
