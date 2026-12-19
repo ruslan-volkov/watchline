@@ -142,6 +142,11 @@ export function createScheduledSync(deps: {
   };
 }
 
+export const syncReportIds = (request: SyncRequest) =>
+  'mediaId' in request
+    ? { media_id: request.mediaId }
+    : { tmdb_id: request.ref.tmdbId, media_type: request.ref.mediaType };
+
 export function readCadence(body: unknown): Cadence | null {
   if (typeof body !== 'object' || body === null) return null;
   const { cadence } = body as Record<string, unknown>;

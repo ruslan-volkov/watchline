@@ -12,7 +12,7 @@ import {
   readCadence,
   readSyncRequest,
   SyncFailed,
-  type SyncRequest,
+  syncReportIds,
 } from './sync.ts';
 import { tmdbCatalogue } from './tmdbCatalogue.ts';
 
@@ -24,11 +24,6 @@ function json(obj: unknown, status = 200): Response {
 }
 
 const report = errorReporter('sync-media');
-
-const idsOf = (request: SyncRequest) =>
-  'mediaId' in request
-    ? { media_id: request.mediaId }
-    : { tmdb_id: request.ref.tmdbId, media_type: request.ref.mediaType };
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
 const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
@@ -92,7 +87,7 @@ async function handle(req: Request): Promise<Response> {
       return json({ error: e.kind }, e.kind === 'not_found' ? 404 : 502);
     }
     console.error('sync-media: failed', request, e);
-    report(e, { status: 500, request: req, userId: user.id, properties: idsOf(request) });
+    report(e, { status: 500, request: req, userId: user.id, properties: syncReportIds(request) });
     return json({ error: 'internal' }, 500);
   }
 }
