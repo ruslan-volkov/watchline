@@ -8,6 +8,7 @@ import {
   type MediaType,
   type Run,
 } from './catalogue.ts';
+import type { ReportProperties } from '../_shared/errorReport.ts';
 import { mapInPool } from '../_shared/pool.ts';
 import { isFresh } from './freshness.ts';
 
@@ -142,7 +143,7 @@ export function createScheduledSync(deps: {
   };
 }
 
-export const syncReportIds = (request: SyncRequest) =>
+export const syncReportIds = (request: SyncRequest): ReportProperties =>
   'mediaId' in request
     ? { media_id: request.mediaId }
     : { tmdb_id: request.ref.tmdbId, media_type: request.ref.mediaType };
