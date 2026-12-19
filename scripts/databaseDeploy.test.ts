@@ -1,4 +1,9 @@
-import { type DatabaseRun, databaseVerdict, shipsDatabase } from './databaseDeploy';
+import {
+  type DatabaseRun,
+  databaseVerdict,
+  latestDatabaseRun,
+  shipsDatabase,
+} from './databaseDeploy';
 
 describe('shipsDatabase', () => {
   it('is true when a push adds a migration', () => {
@@ -101,5 +106,38 @@ describe('databaseVerdict for production', () => {
       jobs: [job('staging', 'completed', 'success'), job('production', 'completed', 'failure')],
     };
     expect(databaseVerdict(run, 'production').kind).toBe('fail');
+  });
+});
+
+describe('latestDatabaseRun, for a push that ships no database change', () => {
+  const run = (id: number, status: string, conclusion: string | null = null) => ({
+    id,
+    status,
+    conclusion,
+  });
+
+  it('is the newest run, so a later run by hand that shipped replaces a failed push', () => {
+    const runs = [run(3, 'completed', 'success'), run(2, 'completed', 'failure')];
+    expect(latestDatabaseRun(runs)).toEqual(run(3, 'completed', 'success'));
+  });
+
+  it('is a failed run while no newer run has shipped', () => {
+    const runs = [run(2, 'completed', 'failure'), run(1, 'completed', 'success')];
+    expect(latestDatabaseRun(runs)?.id).toBe(2);
+  });
+
+  it('is a run still in progress, so the web waits for it', () => {
+    const runs = [run(4, 'waiting'), run(3, 'completed', 'success')];
+    expect(latestDatabaseRun(runs)?.id).toBe(4);
+  });
+
+  it('skips a cancelled run: cancelling decides nothing about the database', () => {
+    const runs = [run(5, 'completed', 'cancelled'), run(4, 'completed', 'failure')];
+    expect(latestDatabaseRun(runs)?.id).toBe(4);
+  });
+
+  it('is undefined when Deploy Supabase never ran, or every run was cancelled', () => {
+    expect(latestDatabaseRun([])).toBeUndefined();
+    expect(latestDatabaseRun([run(1, 'completed', 'cancelled')])).toBeUndefined();
   });
 });

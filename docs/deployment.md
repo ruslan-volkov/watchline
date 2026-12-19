@@ -24,10 +24,6 @@ migrations first, then its functions, which call database functions the migratio
   projects' Vault, then `gh workflow run deploy-supabase.yml -f vault_ready=true`.
 - A free project pauses after 7 days of low activity, and the staging job then fails: restore
   it and re-run the job.
-- A run on `master` that fails opens one issue, labelled `deploy-failed`, quoting each failed
-  job's error lines; a later failure comments on it instead of opening another. The next run
-  that ships closes it. Until then, merges that touch no database file still deploy the web
-  (Deploy order below), so the web can call functions or tables the project lacks.
 - The token is a scoped one per environment (`gh secret set SUPABASE_ACCESS_TOKEN --env <env>`),
   limited to that project, with Project settings, API keys, API key secrets, Connection
   pooling and Edge function secrets at Read, and Database and Edge Functions at Read and write. Without
@@ -57,19 +53,28 @@ A build on Vercel's side would not have the environment the job picked.
 
 ### Deploy order
 
-The web never runs ahead of the database it calls. When the push also starts Deploy Supabase
-(a migration, an Edge Function or `supabase/config.toml`), each web job builds, then waits
-(`scripts/waitForDatabaseDeploy.ts`):
+The web never runs ahead of the database it calls. Each web job builds, then waits for a
+Deploy Supabase run (`scripts/waitForDatabaseDeploy.ts`):
 
-- staging waits for Deploy Supabase's `staging` job, and fails if that job failed;
-- production waits for the whole Deploy Supabase run, and fails if any of it failed (a failed
-  `staging` job only skips the database `production` job).
+- When the push also starts Deploy Supabase (a migration, an Edge Function or
+  `supabase/config.toml`), that push's own run.
+- Otherwise, the latest Deploy Supabase run on `master`, whatever started it; a cancelled run
+  doesn't count. A failed run therefore stops every later web deploy, not only its own, until a
+  newer run ships or the failed one is re-run and goes green. That is the point: on 2026-12-19
+  two runs failed on the Vault check, later web-only merges deployed anyway, and staging's web
+  sent a header its functions didn't accept yet.
+
+Against that run:
+
+- staging waits for its `staging` job, and fails if that job failed;
+- production waits for the whole run, and fails if any of it failed (a failed `staging` job
+  only skips the database `production` job).
 
 Both workflows wait for the `production` approval: approve them together. The web's
 production job waits up to 2 hours for the database's; past that it fails, and re-running it
 after the database shipped deploys it. A failed web job after a failed database job is
-expected: fix the database, then re-run both. A push that ships no database change deploys
-the web at once.
+expected: fix the database, re-run it, then re-run the web job. To ship a web-only fix while the
+database is still red, run Deploy web by hand, which waits for nothing.
 
 ### The Vercel projects
 
