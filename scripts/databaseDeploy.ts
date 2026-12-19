@@ -37,3 +37,9 @@ export function databaseVerdict(run: DatabaseRun | undefined, stage: Stage): Ver
     ? { kind: 'go' }
     : { kind: 'fail', why: `Deploy Supabase ended in ${run.conclusion}.` };
 }
+
+export type ListedRun = { id: number; status: string; conclusion: string | null };
+
+export function latestDatabaseRun<Run extends ListedRun>(newestFirst: Run[]): Run | undefined {
+  return newestFirst.find((run) => run.conclusion !== 'cancelled');
+}
