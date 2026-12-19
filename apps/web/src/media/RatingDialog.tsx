@@ -50,7 +50,7 @@ export function RatingDialog({
             onChange={(event) =>
               setRating(event.target.value === '' ? null : Number(event.target.value))
             }
-            className="rounded border border-border border-b-controlBorder bg-bg px-sm py-sm"
+            className="rounded border border-controlBorder bg-bg px-sm py-sm"
           >
             <option value="">{t('media.noRating')}</option>
             {RATINGS.map((value) => (
@@ -69,7 +69,7 @@ export function RatingDialog({
             value={notes}
             rows={3}
             onChange={(event) => setNotes(event.target.value)}
-            className="rounded border border-border border-b-controlBorder bg-bg px-sm py-sm"
+            className="rounded border border-controlBorder bg-bg px-sm py-sm"
           />
         </div>
       </div>
