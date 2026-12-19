@@ -16,6 +16,7 @@ import {
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { controlEdge } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { alreadyRecommendedTo, type MediaSummary } from '@watchline/domain';
 import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
@@ -153,7 +154,11 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                   testID="recommend-message"
                   style={[
                     styles.message,
-                    { backgroundColor: colors.surfaceAlt, color: colors.textPrimary },
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      color: colors.textPrimary,
+                      ...controlEdge(colors),
+                    },
                   ]}
                 />
                 <Button

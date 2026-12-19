@@ -22,6 +22,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { StatusSheet } from '@/components/StatusSheet';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useDensity } from '@/contexts/DensityContext';
+import { controlEdge } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { MediaSummary, WatchStatus } from '@watchline/domain';
 import { usePendingTracks } from '@/features/watch/usePendingTracks';
@@ -140,7 +141,9 @@ export default function Search() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={[styles.header, { paddingHorizontal: spacing.screenPadding }]}>
-        <View style={[styles.searchBox, { backgroundColor: colors.surfaceAlt }]}>
+        <View
+          style={[styles.searchBox, { backgroundColor: colors.surfaceAlt, ...controlEdge(colors) }]}
+        >
           <Ionicons name="search" size={18} color={colors.textMeta} />
           <TextInput
             value={query}

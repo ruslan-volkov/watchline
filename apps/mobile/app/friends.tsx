@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { SectionHeader } from '@/components/SectionHeader';
+import { controlEdge } from '@/components/TextField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { activityCode, activityLine } from '@/features/friends/activityCopy';
 import { friendKeys, useFriendMutations, useFriends, useUserSearch } from '@watchline/client';
@@ -46,7 +47,9 @@ export default function Friends() {
         <View style={{ width: 26 }} />
       </View>
 
-      <View style={[styles.searchBox, { backgroundColor: colors.surfaceAlt }]}>
+      <View
+        style={[styles.searchBox, { backgroundColor: colors.surfaceAlt, ...controlEdge(colors) }]}
+      >
         <Ionicons name="search" size={18} color={colors.textMeta} />
         <TextInput
           value={query}
