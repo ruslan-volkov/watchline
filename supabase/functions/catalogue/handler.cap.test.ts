@@ -1,5 +1,6 @@
 import type { CatalogueRef } from '../sync-media/catalogue';
 import { fixtureCatalogue } from '../sync-media/fixtureCatalogue';
+import { uncapped } from './capTesting';
 import { type CatalogueSource, handleCatalogueRequest, type RequestCounter } from './handler';
 
 const today = () => '2026-12-01';
@@ -104,13 +105,7 @@ describe('the per-IP cap', () => {
         method: 'OPTIONS',
         headers: FROM_AN_IP,
       }),
-      {
-        catalogue: countingCatalogue().catalogue,
-        today,
-        requests: counter.requests,
-        now: () => new Date(),
-        log: () => {},
-      },
+      { catalogue: countingCatalogue().catalogue, today, ...uncapped, requests: counter.requests },
     );
     expect(counter.seen).toEqual([]);
   });

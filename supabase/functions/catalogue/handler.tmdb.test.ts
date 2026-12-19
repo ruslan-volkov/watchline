@@ -1,10 +1,10 @@
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import movie693134 from '../sync-media/recordings/movie-693134.json';
 import tv1396 from '../sync-media/recordings/tv-1396.json';
+import { uncapped } from './capTesting';
 import { handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
-const uncapped = { requests: { count: async () => 1 }, now: () => new Date(), log: () => {} };
 
 function recordedTmdb() {
   const recorded: Record<string, unknown> = { '/tv/1396': tv1396, '/movie/693134': movie693134 };

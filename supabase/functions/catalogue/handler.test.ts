@@ -1,9 +1,9 @@
 import { CatalogueError, type CatalogueRef } from '../sync-media/catalogue';
 import { fixtureCatalogue } from '../sync-media/fixtureCatalogue';
+import { uncapped } from './capTesting';
 import { type CatalogueSource, handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
-const uncapped = { requests: { count: async () => 1 }, now: () => new Date(), log: () => {} };
 const fixtures = fixtureCatalogue({ today });
 
 function get(path: string, source: CatalogueSource = fixtures): Promise<Response> {
