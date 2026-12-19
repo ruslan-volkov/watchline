@@ -46,6 +46,14 @@ describe('oversizedFiles', () => {
     expect(oversizedFiles(files)).toEqual([]);
   });
 
+  it('ignores third-party agent skills, which are copied from upstream as-is', () => {
+    const files = [
+      { path: '.claude/skills/impeccable/scripts/live-browser.js', content: 'x'.repeat(40_000) },
+    ];
+
+    expect(oversizedFiles(files)).toEqual([]);
+  });
+
   it('ignores the generated database types', () => {
     const files = [{ path: 'packages/domain/src/db.ts', content: 'x'.repeat(60_000) }];
 
