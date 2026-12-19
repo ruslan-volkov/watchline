@@ -59,7 +59,7 @@ describe('withoutPersonalData', () => {
 });
 
 describe('appEnvFrom', () => {
-  it('takes the environment the Vercel project names', () => {
+  it('takes the environment the deploy names', () => {
     expect(appEnvFrom('staging', false)).toBe('staging');
     expect(appEnvFrom('production', false)).toBe('production');
   });
@@ -69,9 +69,9 @@ describe('appEnvFrom', () => {
     expect(appEnvFrom(undefined, true)).toBe('development');
   });
 
-  it('counts a build with no or an unknown environment as production', () => {
-    expect(appEnvFrom(undefined, false)).toBe('production');
-    expect(appEnvFrom('prod', false)).toBe('production');
+  it('names no environment for a build with no or an unknown one', () => {
+    expect(appEnvFrom(undefined, false)).toBeNull();
+    expect(appEnvFrom('prod', false)).toBeNull();
   });
 });
 
@@ -81,21 +81,26 @@ describe('postHogConfig', () => {
     expect(postHogConfig({ DEV: false, VITE_POSTHOG_KEY: '' })).toBeNull();
   });
 
-  it("sends to PostHog's EU cloud unless a host is set", () => {
-    expect(postHogConfig({ DEV: false, VITE_POSTHOG_KEY: 'phc_1' })?.options.api_host).toBe(
-      'https://eu.i.posthog.com',
-    );
+  it('turns analytics off for a build that names no environment, so it is never counted as production', () => {
+    expect(postHogConfig({ DEV: false, VITE_POSTHOG_KEY: 'phc_1' })).toBeNull();
     expect(
-      postHogConfig({
-        DEV: false,
-        VITE_POSTHOG_KEY: 'phc_1',
-        VITE_POSTHOG_HOST: 'https://ph.example.com',
-      })?.options.api_host,
-    ).toBe('https://ph.example.com');
+      postHogConfig({ DEV: false, VITE_POSTHOG_KEY: 'phc_1', VITE_APP_ENV: 'prod' }),
+    ).toBeNull();
+  });
+
+  it("sends to PostHog's EU cloud, the one host both Content-Security-Policies allow", () => {
+    expect(
+      postHogConfig({ DEV: false, VITE_POSTHOG_KEY: 'phc_1', VITE_APP_ENV: 'production' })?.options
+        .api_host,
+    ).toBe('https://eu.i.posthog.com');
   });
 
   it('records only the events the app tracks: no clicks, page views or recordings', () => {
-    const options = postHogConfig({ DEV: false, VITE_POSTHOG_KEY: 'phc_1' })?.options;
+    const options = postHogConfig({
+      DEV: false,
+      VITE_POSTHOG_KEY: 'phc_1',
+      VITE_APP_ENV: 'production',
+    })?.options;
 
     expect(options).toMatchObject({
       autocapture: false,

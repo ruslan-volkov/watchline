@@ -9,13 +9,12 @@ const EU_HOST = 'https://eu.i.posthog.com';
 export interface AnalyticsEnv {
   DEV: boolean;
   VITE_POSTHOG_KEY?: string;
-  VITE_POSTHOG_HOST?: string;
   VITE_APP_ENV?: string;
 }
 
-export function appEnvFrom(value: string | undefined, dev: boolean): AppEnv {
+export function appEnvFrom(value: string | undefined, dev: boolean): AppEnv | null {
   if (dev) return 'development';
-  return value && APP_ENVS.includes(value) ? (value as AppEnv) : 'production';
+  return value && APP_ENVS.includes(value) ? (value as AppEnv) : null;
 }
 
 const isAddressKey = (key: string) => /(url|referrer)$/i.test(key);
@@ -58,12 +57,13 @@ export function postHogConfig(env: AnalyticsEnv): {
   options: Partial<PostHogConfig>;
 } | null {
   const key = env.VITE_POSTHOG_KEY;
-  if (!key) return null;
+  const appEnv = appEnvFrom(env.VITE_APP_ENV, env.DEV);
+  if (!key || !appEnv) return null;
   return {
     key,
-    appEnv: appEnvFrom(env.VITE_APP_ENV, env.DEV),
+    appEnv,
     options: {
-      api_host: env.VITE_POSTHOG_HOST || EU_HOST,
+      api_host: EU_HOST,
       autocapture: false,
       rageclick: false,
       capture_pageview: false,

@@ -49,6 +49,7 @@ jobs:
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,14 +67,16 @@ jobs:
         # Vite reads .env.production.local in `vite build`, whatever Vercel passes the build.
         run: &vite-env |
           set -euo pipefail
-          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY VITE_POSTHOG_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set in the $ENVIRONMENT_NAME environment (docs/deployment.md)."
               exit 1
             fi
           done
-          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' \
-            "$VITE_SUPABASE_URL" "$VITE_SUPABASE_ANON_KEY" > apps/web/.env.production.local
+          # VITE_APP_ENV is the app_env tag (ADR 0030): previews deploy to staging, so they count as staging.
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\nVITE_POSTHOG_KEY=%s\nVITE_APP_ENV=%s\n' \
+            "$VITE_SUPABASE_URL" "$VITE_SUPABASE_ANON_KEY" "$VITE_POSTHOG_KEY" "$ENVIRONMENT_NAME" \
+            > apps/web/.env.production.local
         env:
           ENVIRONMENT_NAME: staging
 
@@ -107,6 +110,7 @@ jobs:
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
       WEB_URL: ${{ vars.WEB_URL }}
       GH_TOKEN: ${{ github.token }}
       BEFORE: ${{ github.event.before }}
