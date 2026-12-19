@@ -14,6 +14,7 @@ export interface ColorTokens {
    *  unreadable. Same hue, darkened in light mode. */
   accentInk: string;
   border: string;
+  controlBorder: string;
   overlay: string;
   star: string;
   starEmpty: string;
@@ -27,16 +28,17 @@ const light: ColorTokens = {
   surfaceAlt: '#F2EFEA',
   textPrimary: '#1F1B16',
   textSecondary: '#5E574E',
-  textMeta: '#9A9187',
+  textMeta: '#736B61',
   accent: '#F5C518',
   accentText: '#3D2F00',
   accentInk: '#8A6A00',
   border: '#ECE7E0',
+  controlBorder: '#A58E6D',
   overlay: 'rgba(0,0,0,0.45)',
   star: '#E8A33D',
   starEmpty: '#D9D3CA',
-  danger: '#C0563E',
-  success: '#2E9E5B',
+  danger: '#B14F39',
+  success: '#26824B',
 };
 
 const dark: ColorTokens = {
@@ -45,11 +47,12 @@ const dark: ColorTokens = {
   surfaceAlt: '#282420',
   textPrimary: '#F5F1EB',
   textSecondary: '#B8B0A6',
-  textMeta: '#7E766C',
+  textMeta: '#928A80',
   accent: '#F5C518',
   accentText: '#3D2F00',
   accentInk: '#F5C518',
   border: '#332E29',
+  controlBorder: '#70655A',
   overlay: 'rgba(0,0,0,0.6)',
   star: '#F0B44E',
   starEmpty: '#4A443D',
@@ -69,8 +72,8 @@ export type StatusKey = 'plan_to_watch' | 'watching' | 'completed' | 'dropped';
 export const statusColors: Record<ColorScheme, Record<StatusKey, StatusColor>> = {
   light: {
     plan_to_watch: { bg: '#E2EAF4', fg: '#3D6491' },
-    watching: { bg: '#DDF0E6', fg: '#2F7D52' },
-    completed: { bg: '#F1E7DA', fg: '#8A6A3E' },
+    watching: { bg: '#DDF0E6', fg: '#2D774E' },
+    completed: { bg: '#F1E7DA', fg: '#81633A' },
     dropped: { bg: '#ECE9E5', fg: '#6B645C' },
   },
   dark: {

@@ -129,7 +129,7 @@ export function RecommendSheet({ visible, summary, onClose, onSent }: Props) {
                             style={[
                               styles.check,
                               {
-                                borderColor: checked ? colors.accent : colors.border,
+                                borderColor: checked ? colors.accent : colors.controlBorder,
                                 backgroundColor: checked ? colors.accent : 'transparent',
                               },
                             ]}
