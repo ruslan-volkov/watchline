@@ -7,12 +7,12 @@ select ok(not has_function_privilege('authenticated', 'public.count_catalogue_re
   'authenticated (a User or a Guest) cannot count a catalogue request');
 select ok(has_function_privilege('service_role', 'public.count_catalogue_request(text, integer)', 'execute'),
   'service_role, the catalogue function, counts its requests');
-select ok(not has_table_privilege('anon', 'private.catalogue_requests', 'select'),
-  'anon cannot read the request counts');
-select ok(not has_table_privilege('authenticated', 'private.catalogue_requests', 'select'),
-  'authenticated cannot read the request counts');
-select ok(not has_table_privilege('authenticated', 'private.catalogue_requests', 'insert'),
-  'authenticated cannot write the request counts');
+select ok(not has_table_privilege('anon', 'private.catalogue_requests', 'select, insert, update, delete'),
+  'anon can neither read nor write the request counts');
+select ok(not has_table_privilege('authenticated', 'private.catalogue_requests', 'select, insert, update, delete'),
+  'authenticated can neither read nor write the request counts');
+select ok(not has_table_privilege('service_role', 'private.catalogue_requests', 'select, insert, update, delete'),
+  'service_role reaches the counts only through count_catalogue_request');
 
 select set_config('app.now', '2026-12-19 10:00:30+00', true);
 
