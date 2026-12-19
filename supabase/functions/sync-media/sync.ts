@@ -8,6 +8,7 @@ import {
   type MediaType,
   type Run,
 } from './catalogue.ts';
+import { mapInPool } from '../_shared/pool.ts';
 import { isFresh } from './freshness.ts';
 
 export interface MediaRow {
@@ -110,7 +111,7 @@ export interface ScheduledRunResult {
 const SCHEDULED_MAX_AGE_HOURS = 6;
 
 /** Media synced at once: enough to finish within the function's time limit, few enough to
- * stay well under TMDB's rate limit (a Series is one call per Season). */
+ * stay under TMDB's rate limit with each Media's own Seasons in flight too. */
 const SCHEDULED_CONCURRENCY = 4;
 
 export function createScheduledSync(deps: {
@@ -135,11 +136,7 @@ export function createScheduledSync(deps: {
       }
     };
 
-    const queue = [...ids];
-    const worker = async () => {
-      for (let id = queue.shift(); id !== undefined; id = queue.shift()) await syncOne(id);
-    };
-    await Promise.all(Array.from({ length: SCHEDULED_CONCURRENCY }, worker));
+    await mapInPool(ids, SCHEDULED_CONCURRENCY, syncOne);
     result.failed.sort((a, b) => ids.indexOf(a.mediaId) - ids.indexOf(b.mediaId));
     return result;
   };

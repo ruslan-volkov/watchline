@@ -15,12 +15,19 @@ import {
   type Run,
   type SeasonSnapshot,
 } from './catalogue.ts';
+import { mapInPool } from '../_shared/pool.ts';
 
 const BASE = 'https://api.themoviedb.org/3';
 const POSTER = 'https://image.tmdb.org/t/p/w500';
 const BACKDROP = 'https://image.tmdb.org/t/p/w780';
 
 const TMDB_TIMEOUT_MS = 10_000;
+
+const SEASONS_IN_FLIGHT = 4;
+
+const RETRY_BACKOFF_MS = [500, 1500];
+
+const RETRY_AFTER_CEILING_MS = 5_000;
 
 /** TMDB's Series `status` (always English) to the Run. Anything else is no Run. */
 const RUNS: Record<string, Run> = {
@@ -142,9 +149,13 @@ export function tmdbCatalogue(deps: {
   token: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
 }): Catalogue & CatalogueSearch & CatalogueDetails {
   const doFetch = deps.fetch ?? fetch;
   const timeoutMs = deps.timeoutMs ?? TMDB_TIMEOUT_MS;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const random = deps.random ?? Math.random;
 
   async function get<T>(
     path: string,
@@ -152,30 +163,54 @@ export function tmdbCatalogue(deps: {
     params: Record<string, string> = {},
   ): Promise<T> {
     const query = new URLSearchParams({ language: LOCALES[language], ...params });
-    const signal = AbortSignal.timeout(timeoutMs);
-    let res: Response;
-    try {
-      res = await doFetch(`${BASE}${path}?${query}`, {
-        headers: { Authorization: `Bearer ${deps.token}`, accept: 'application/json' },
-        signal,
-      });
-    } catch (e) {
-      throw new CatalogueError('unavailable', `TMDB unreachable on ${path}: ${String(e)}`, {
-        cause: e,
-      });
-    }
-    if (res.status === 404) throw new CatalogueError('not_found', `TMDB 404 on ${path}`);
-    if (!res.ok) throw new CatalogueError('unavailable', `TMDB ${res.status} on ${path}`);
-    try {
-      return (await res.json()) as T;
-    } catch (e) {
-      if (signal.aborted) {
-        throw new CatalogueError('unavailable', `TMDB timed out sending ${path}`, {
-          cause: signal.reason,
+    for (let attempt = 0; ; attempt++) {
+      const signal = AbortSignal.timeout(timeoutMs);
+      let res: Response;
+      try {
+        res = await doFetch(`${BASE}${path}?${query}`, {
+          headers: { Authorization: `Bearer ${deps.token}`, accept: 'application/json' },
+          signal,
         });
+      } catch (e) {
+        const failure = new CatalogueError(
+          'unavailable',
+          `TMDB unreachable on ${path}: ${String(e)}`,
+          { cause: e },
+        );
+        if (signal.aborted || attempt >= RETRY_BACKOFF_MS.length) throw failure;
+        await sleep(backoff(attempt));
+        continue;
       }
-      throw new CatalogueError('unavailable', `TMDB sent an unreadable body on ${path}: ${e}`);
+      if (res.status === 404) throw new CatalogueError('not_found', `TMDB 404 on ${path}`);
+      if (!res.ok) {
+        const failure = new CatalogueError('unavailable', `TMDB ${res.status} on ${path}`);
+        const wait = res.status === 429 || res.status >= 500 ? waitBefore(res, attempt) : null;
+        if (wait === null || attempt >= RETRY_BACKOFF_MS.length) throw failure;
+        await sleep(wait);
+        continue;
+      }
+      try {
+        return (await res.json()) as T;
+      } catch (e) {
+        if (signal.aborted) {
+          throw new CatalogueError('unavailable', `TMDB timed out sending ${path}`, {
+            cause: signal.reason,
+          });
+        }
+        throw new CatalogueError('unavailable', `TMDB sent an unreadable body on ${path}: ${e}`);
+      }
     }
+  }
+
+  function backoff(attempt: number) {
+    return Math.round(RETRY_BACKOFF_MS[attempt] * (0.5 + random()));
+  }
+
+  function waitBefore(res: Response, attempt: number): number | null {
+    const retryAfter = res.headers?.get('Retry-After')?.trim();
+    if (!retryAfter || !/^\d+$/.test(retryAfter)) return backoff(attempt);
+    const ms = Number(retryAfter) * 1000;
+    return ms <= RETRY_AFTER_CEILING_MS ? ms : null;
   }
 
   const inBoth = <T>(path: string, params?: Record<string, string>) =>
@@ -204,18 +239,25 @@ export function tmdbCatalogue(deps: {
     });
   }
 
-  async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot> {
+  async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot | null> {
     const path = `/tv/${tmdbId}/season/${seasonNumber}`;
-    let fr: TmdbSeason;
-    let en: TmdbSeason;
-    try {
-      [fr, en] = await inBoth<TmdbSeason>(path);
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
+    const [frRead, enRead] = await Promise.allSettled([
+      get<TmdbSeason>(path, 'fr'),
+      get<TmdbSeason>(path, 'en'),
+    ]);
+    if (frRead.status === 'rejected' || enRead.status === 'rejected') {
+      const failures = [frRead, enRead].flatMap((read) =>
+        read.status === 'rejected' ? [read.reason] : [],
+      );
+      const outage = failures.find((e) => !(e instanceof CatalogueError && e.kind === 'not_found'));
+      if (outage === undefined) return null;
+      const message = outage instanceof Error ? outage.message : String(outage);
       throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`, {
-        cause: causeOf(e),
+        cause: causeOf(outage),
       });
     }
+    const fr = frRead.value;
+    const en = enRead.value;
     if (!Array.isArray(fr.episodes) || !Array.isArray(en.episodes)) {
       throw new CatalogueError('unavailable', `TMDB sent no Episodes on ${path}`);
     }
@@ -298,7 +340,11 @@ export function tmdbCatalogue(deps: {
         seasons:
           ref.mediaType === 'movie'
             ? []
-            : await Promise.all((fr.seasons ?? []).map((s) => season(ref.tmdbId, s.season_number))),
+            : (
+                await mapInPool(fr.seasons ?? [], SEASONS_IN_FLIGHT, (s) =>
+                  season(ref.tmdbId, s.season_number),
+                )
+              ).filter((s) => s !== null),
       };
     },
 
