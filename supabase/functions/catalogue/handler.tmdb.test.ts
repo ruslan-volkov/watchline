@@ -4,6 +4,7 @@ import tv1396 from '../sync-media/recordings/tv-1396.json';
 import { handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
+const uncapped = { requests: { count: async () => 1 }, now: () => new Date(), log: () => {} };
 
 function recordedTmdb() {
   const recorded: Record<string, unknown> = { '/tv/1396': tv1396, '/movie/693134': movie693134 };
@@ -24,6 +25,7 @@ function get(path: string, catalogue: ReturnType<typeof recordedTmdb>['catalogue
   return handleCatalogueRequest(new Request(`http://localhost/catalogue${path}`), {
     catalogue,
     today,
+    ...uncapped,
   });
 }
 

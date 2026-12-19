@@ -10,6 +10,9 @@ import {
   type MediaType,
   type Run,
 } from '../sync-media/catalogue.ts';
+import { type CapDeps, checkCap } from './cap.ts';
+
+export type { RequestCounter } from './cap.ts';
 
 export type CatalogueSource = CatalogueSearch & CatalogueDetails;
 
@@ -39,6 +42,7 @@ export interface MediaDetailsResult extends MediaResult {
   nextEpisodeToAir?: EpisodeResult | null;
 }
 
+const SEARCH_CACHE = 'public, max-age=300';
 const TRENDING_CACHE = 'public, max-age=3600';
 const DETAILS_CACHE = 'public, max-age=86400';
 
@@ -48,10 +52,13 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, apikey, x-client-info, content-type',
 };
 
-function json(body: unknown, status = 200, cacheControl?: string): Response {
-  const headers: Record<string, string> = { ...CORS, 'Content-Type': 'application/json' };
-  if (cacheControl) headers['Cache-Control'] = cacheControl;
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
+  const headers = { ...CORS, 'Content-Type': 'application/json', ...extraHeaders };
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function cached(body: unknown, cacheControl: string): Response {
+  return json(body, 200, { 'Cache-Control': cacheControl });
 }
 
 const TMDB_STATUS_OF_RUN: Record<Run, string> = {
@@ -153,27 +160,29 @@ async function answer(route: Route, catalogue: CatalogueSource, today: string) {
   switch (route.endpoint) {
     case 'search': {
       const found = await catalogue.search(route.query);
-      return json(found.map((m) => result(m, language)));
+      return cached(
+        found.map((m) => result(m, language)),
+        SEARCH_CACHE,
+      );
     }
     case 'trending': {
       const found = await catalogue.trending();
-      return json(
+      return cached(
         found.map((m) => result(m, language)),
-        200,
         TRENDING_CACHE,
       );
     }
     case 'details': {
       const { mediaType, tmdbId } = route;
       const media = await catalogue.details({ mediaType, tmdbId }, language);
-      return json(details(media, language, today), 200, DETAILS_CACHE);
+      return cached(details(media, language, today), DETAILS_CACHE);
     }
   }
 }
 
 export async function handleCatalogueRequest(
   req: Request,
-  deps: { catalogue: CatalogueSource; today: () => string },
+  deps: { catalogue: CatalogueSource; today: () => string } & CapDeps,
 ): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
@@ -181,6 +190,13 @@ export async function handleCatalogueRequest(
   const route = readRoute(new URL(req.url));
   if (route === null) return json({ error: 'not_found' }, 404);
   if (route === 'bad_request') return json({ error: 'bad_request' }, 400);
+
+  const cap = await checkCap(req, deps);
+  if (cap.over) {
+    return json({ error: 'too_many_requests' }, 429, {
+      'Retry-After': String(cap.retryAfterSeconds),
+    });
+  }
 
   try {
     return await answer(route, deps.catalogue, deps.today());

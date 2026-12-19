@@ -3,12 +3,14 @@ import { fixtureCatalogue } from '../sync-media/fixtureCatalogue';
 import { type CatalogueSource, handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
+const uncapped = { requests: { count: async () => 1 }, now: () => new Date(), log: () => {} };
 const fixtures = fixtureCatalogue({ today });
 
 function get(path: string, source: CatalogueSource = fixtures): Promise<Response> {
   return handleCatalogueRequest(new Request(`http://localhost/catalogue${path}`), {
     catalogue: source,
     today,
+    ...uncapped,
   });
 }
 
@@ -63,9 +65,9 @@ describe('Media Search', () => {
     expect(await res.json()).toEqual([]);
   });
 
-  it('carries no Cache-Control header', async () => {
+  it('is cached for five minutes', async () => {
     const res = await get('/search?language=fr&q=signal');
-    expect(res.headers.get('Cache-Control')).toBeNull();
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=300');
   });
 });
 
@@ -184,7 +186,7 @@ describe('any request', () => {
   it('answers a browser’s preflight without asking the Catalogue', async () => {
     const res = await handleCatalogueRequest(
       new Request('http://localhost/catalogue/trending?language=fr', { method: 'OPTIONS' }),
-      { catalogue: failing(new CatalogueError('unavailable', 'no')), today },
+      { catalogue: failing(new CatalogueError('unavailable', 'no')), today, ...uncapped },
     );
     expect(res.status).toBe(204);
     expect(res.headers.get('Access-Control-Allow-Headers')).toMatch(/apikey/);
@@ -211,7 +213,7 @@ describe('any request', () => {
   it('refuses anything but GET with 405', async () => {
     const res = await handleCatalogueRequest(
       new Request('http://localhost/catalogue/trending?language=fr', { method: 'POST' }),
-      { catalogue: fixtures, today },
+      { catalogue: fixtures, today, ...uncapped },
     );
     expect(res.status).toBe(405);
   });
