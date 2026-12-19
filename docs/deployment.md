@@ -198,6 +198,15 @@ with no session, and a browser's CORS preflight carries no token. It reads the s
 All four are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
 applies.
 
+Every Edge Function the web calls must be wrapped in `withCors`
+(`supabase/functions/_shared/cors.ts`) and skip JWT verification. The browser sends a CORS
+preflight first, with no token: the hosted gateway refuses it when JWT verification is on, and
+passes it to the function otherwise, so the function has to answer it. The local gateway
+answers preflights itself, so no local test or Playwright journey can catch a missing one
+(#184). After deploying the functions, each job of Deploy Supabase sends that preflight to
+every function the web calls, from the environment's `WEB_URL`, and fails if the browser would
+block it. Add a function to the list in that step when the web starts calling it.
+
 ## Scheduled digest
 
 `0018_digest_schedule.sql` declares the `pg_cron` job, which reads two values from Vault at

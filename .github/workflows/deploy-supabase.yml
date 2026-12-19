@@ -132,6 +132,48 @@ jobs:
         # Bundled by Supabase, so the runner needs no Docker.
         run: &deploy-functions supabase functions deploy --use-api
 
+      - name: Check the web's CORS preflights
+        # The local gateway answers preflights itself, so only a hosted project
+        # shows a function the browser can't call (#184). A preflight carries no
+        # session and changes nothing, so it's safe on production.
+        if: steps.changed.outputs.functions == 'true'
+        env:
+          WEB_URL: ${{ vars.WEB_URL }}
+        run: &check-cors |
+          set -euo pipefail
+          if [ -z "$WEB_URL" ]; then
+            echo "::error::WEB_URL is not set in this environment: it's the web's origin, the same variable Deploy web uses (docs/deployment.md)."
+            exit 1
+          fi
+          origin="${WEB_URL%/}"
+          # Every Edge Function the web calls, with the method and headers its
+          # request sends. Add a function here when the web starts calling it.
+          functions=(
+            "catalogue GET authorization,apikey"
+            "sync-media POST authorization,apikey,content-type,x-client-info"
+          )
+          failed=0
+          for entry in "${functions[@]}"; do
+            read -r fn method headers <<< "$entry"
+            url="https://$PROJECT_REF.supabase.co/functions/v1/$fn"
+            response=$(curl -sS -o /dev/null -D - -X OPTIONS "$url" \
+              -H "Origin: $origin" \
+              -H "Access-Control-Request-Method: $method" \
+              -H "Access-Control-Request-Headers: $headers" | tr -d '\r')
+            status=$(head -n1 <<< "$response" | awk '{print $2}')
+            missing=""
+            for header in Access-Control-Allow-Origin Access-Control-Allow-Methods Access-Control-Allow-Headers; do
+              grep -qi "^$header:" <<< "$response" || missing="$missing $header"
+            done
+            if [[ "$status" != 2* ]] || [ -n "$missing" ]; then
+              echo "::error::$fn answered the preflight from $origin with $status${missing:+, missing$missing}. The browser will block it: wrap the function in withCors (supabase/functions/_shared/cors.ts) and set verify_jwt = false for it in supabase/config.toml."
+              failed=1
+            else
+              echo "$fn answers the preflight from $origin ($status)."
+            fi
+          done
+          exit "$failed"
+
       - name: Summary
         env:
           PENDING: ${{ steps.dry.outputs.pending }}
@@ -209,6 +251,12 @@ jobs:
       - name: Deploy functions
         if: needs.staging.outputs.functions == 'true'
         run: *deploy-functions
+
+      - name: Check the web's CORS preflights
+        if: needs.staging.outputs.functions == 'true'
+        env:
+          WEB_URL: ${{ vars.WEB_URL }}
+        run: *check-cors
 
       - name: Summary
         env:
