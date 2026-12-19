@@ -1,0 +1,115 @@
+# Feature map
+
+Every user-facing feature of Watchline, grouped by area, with the end-to-end flow that covers it. Terms follow `GLOSSARY.md`.
+
+- **Mobile e2e**: a Maestro flow in `apps/mobile/.maestro/`, run by `npm run test:e2e`.
+- **Web e2e**: a test in `apps/web/e2e/journey.e2e.ts` (Playwright).
+- **none**: no end-to-end test. The feature may still have unit tests next to its code.
+
+When a change adds a feature, add its row. When it adds or removes a flow, update the rows that flow covers.
+
+## Account
+
+| Feature                                      | Mobile e2e                           | Web e2e                          |
+| -------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Sign up with email and password              | `subflows/sign-up.yaml` (every flow) | none                             |
+| Confirm the email from its link              | none                                 | none                             |
+| Sign in to an existing account               | none                                 | journey: sign in, search, Track… |
+| Onboarding: welcome, pick a username         | `subflows/sign-up.yaml`              | none                             |
+| Try Watchline as a Guest (anonymous sign-in) | —                                    | journey: search with no session… |
+| Edit the profile: username and photo         | none                                 | none                             |
+| Sign out                                     | none                                 | none                             |
+| Delete the account                           | none                                 | none                             |
+
+## Search and Track
+
+| Feature                                           | Mobile e2e                                                            | Web e2e                   |
+| ------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
+| Trending titles on an empty search                | `subflows/sign-up.yaml` (waits for it)                                | none                      |
+| Search the Catalogue                              | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
+| Track a Media from a search result, with a Status | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | both journeys             |
+
+## Media detail
+
+| Feature                                                                     | Mobile e2e                             | Web e2e                            |
+| --------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------- |
+| Change the Status with the segments                                         | `status-by-hand.yaml`, `dropped.yaml`  | none                               |
+| Series: Seasons, Episodes and Progress from the Catalogue copy              | `series-progress.yaml`                 | journey: sign in…                  |
+| Mark an Episode, and skip ahead to one                                      | `series-progress.yaml`, `dropped.yaml` | journey: sign in…                  |
+| Mark with a Cascade ("this one + the earlier ones")                         | `status-by-hand.yaml`                  | journey: sign in… (with a Special) |
+| Undo a Cascade from the toast                                               | `status-by-hand.yaml`                  | none                               |
+| Completed by hand Marks every Episode; refused while Episodes haven't Aired | `status-by-hand.yaml`                  | none                               |
+| Rate a title, with a note                                                   | `rating-notes.yaml`                    | none                               |
+| Skip the rating offer                                                       | `status-by-hand.yaml`                  | none                               |
+| Edit an existing rating                                                     | none                                   | none                               |
+| Pause and resume a Series                                                   | none                                   | none                               |
+| Remove a Media, with its undo toast                                         | none                                   | none                               |
+| Movie check (Mark a Movie watched)                                          | none                                   | none                               |
+| Mark celebrations (confetti, spray)                                         | none                                   | none                               |
+| Media not found                                                             | none                                   | none                               |
+
+## Home, Watchlist, Library
+
+| Feature                                               | Mobile e2e                                       | Web e2e                    |
+| ----------------------------------------------------- | ------------------------------------------------ | -------------------------- |
+| Home: Catch-up list, Mark the next Episode from it    | `now-watching.yaml`                              | none                       |
+| Home: calendar view                                   | none                                             | none                       |
+| Watchlist: Watching and Planned sections              | `onboarding-add-title.yaml`, `now-watching.yaml` | none                       |
+| Dropped leaves the Watchlist and Catch-up             | `dropped.yaml`                                   | none                       |
+| Library: shelves, Dropped shelf                       | `dropped.yaml`                                   | none                       |
+| Library: counters (movies, series, episodes, average) | none                                             | none                       |
+| Paused list, resume from it                           | none                                             | none                       |
+| State survives a reload                               | none                                             | journey: sign in… (reload) |
+
+## Friends
+
+| Feature                                   | Mobile e2e                                                  | Web e2e |
+| ----------------------------------------- | ----------------------------------------------------------- | ------- |
+| Search users and send a friend request    | `friends.yaml`, `rating-notes.yaml`, `recommendations.yaml` | —       |
+| Accept an incoming request in the app     | none (the friend accepts through the API)                   | —       |
+| See a Friend's activity                   | `friends.yaml`                                              | —       |
+| Hidden activity shows as hidden           | `friends.yaml`                                              | —       |
+| A Friend never reads your rating note     | `rating-notes.yaml`                                         | —       |
+| A Friend's profile screen (`friend/[id]`) | none                                                        | —       |
+
+## Recommendations
+
+| Feature                                            | Mobile e2e             | Web e2e |
+| -------------------------------------------------- | ---------------------- | ------- |
+| Receive a recommendation, read its message, add it | `recommendations.yaml` | —       |
+| Recommend a Media to a Friend, with a message      | `recommendations.yaml` | —       |
+| Nudge about a sent recommendation, then cooldown   | `recommendations.yaml` | —       |
+| Dismiss a received recommendation                  | none                   | —       |
+| Empty recommendations screen                       | `deep-link.yaml`       | —       |
+
+## NAS (Radarr and Sonarr)
+
+| Feature                                                  | Mobile e2e          | Web e2e |
+| -------------------------------------------------------- | ------------------- | ------- |
+| Connect Radarr and Sonarr                                | `nas-download.yaml` | —       |
+| Connection errors (bad URL, missing key)                 | none                | —       |
+| Regenerate the webhook address                           | `nas-download.yaml` | —       |
+| Download a Movie or a Series, choosing a Quality Profile | `nas-download.yaml` | —       |
+| Download complete push (`nas-download-complete`)         | none                | —       |
+
+## Profile settings
+
+| Feature                                        | Mobile e2e                  | Web e2e |
+| ---------------------------------------------- | --------------------------- | ------- |
+| Language, applied at once and kept on relaunch | `onboarding-add-title.yaml` | none    |
+| Theme (system, light, dark)                    | none                        | none    |
+| Density (comfortable, compact)                 | none                        | none    |
+| Notification preferences                       | none                        | —       |
+| Analytics opt-out                              | none                        | none    |
+
+## Notifications and links
+
+| Feature                                         | Mobile e2e       | Web e2e |
+| ----------------------------------------------- | ---------------- | ------- |
+| `watchlinedev://` links, running and cold start | `deep-link.yaml` | —       |
+| Push registration                               | none             | —       |
+| A tapped push opens its screen                  | none             | —       |
+| Friend request and accepted pushes              | none             | —       |
+| Daily digest                                    | none             | —       |
+
+A dash (—) means the web app doesn't have the feature. The web column was read from the test names and the route list, not from each page, so check it before relying on a dash.
