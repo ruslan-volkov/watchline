@@ -7,7 +7,7 @@ import {
 import { appLanguage } from '@watchline/i18n';
 import { webCatalogues } from './catalogue';
 import { client, supabase } from './supabase';
-import { useIdentifyUser } from './webAnalytics';
+import { useAnalyticsIdentity } from './webAnalytics';
 
 const catalogueIn = webCatalogues({ supabaseUrl: supabase.url, anonKey: supabase.anonKey });
 
@@ -19,7 +19,7 @@ export function WebClientProvider({
   children: React.ReactNode;
 }) {
   const { profile, user } = useAuth();
-  useIdentifyUser();
+  useAnalyticsIdentity();
   const language = appLanguage(profile, navigator.language);
   useResetCatalogueTextOnLanguageChange(language);
 

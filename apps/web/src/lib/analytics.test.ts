@@ -233,12 +233,23 @@ describe('identifying the signed-in User', () => {
     expect(client.optedOut).toBe(true);
   });
 
-  it('does not reset a visitor who was never signed in', () => {
+  it('forgets whoever this browser last identified when the visit starts signed out', () => {
     const { analytics, calls } = setup();
 
     analytics.setSession(null, null);
 
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
+  });
+
+  it('forgets a User whose session ended in an earlier visit with analytics off, once it is turned back on', () => {
+    const { analytics, calls, start } = setup('off');
+
+    analytics.setSession(null, null);
+    expect(start).not.toHaveBeenCalled();
+
+    analytics.setEnabled(true);
+
+    expect(calls).toEqual([['opt_in_capturing'], ['reset'], ['register', { app_env: 'staging' }]]);
   });
   it('neither starts PostHog nor sends anything for a User who opted out', () => {
     const { analytics, start } = setup('off');

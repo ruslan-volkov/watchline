@@ -19,7 +19,9 @@ async function startPostHog(
       posthog.capture(event, props);
     },
     identify: (userId, { $set_once, ...set }) => posthog.identify(userId, set, $set_once),
-    reset: () => posthog.reset(),
+    reset: () => {
+      if (posthog.get_property('$user_state') === 'identified') posthog.reset();
+    },
     register: (props) => posthog.register(props),
     opt_out_capturing: () => posthog.opt_out_capturing(),
     opt_in_capturing: () => posthog.opt_in_capturing({ captureEventName: false }),
@@ -41,10 +43,10 @@ export function useAnalyticsConsent(): boolean {
   return useSyncExternalStore(analytics.subscribe, analytics.enabled);
 }
 
-export function useIdentifyUser(): void {
-  const { session, profile } = useAuth();
+export function useAnalyticsIdentity(): void {
+  const { session, profile, initializing } = useAuth();
   const username = profile?.username ?? null;
   useEffect(() => {
-    analytics.setSession(session, username);
-  }, [session, username]);
+    if (!initializing) analytics.setSession(session, username);
+  }, [initializing, session, username]);
 }

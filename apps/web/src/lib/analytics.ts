@@ -1,5 +1,6 @@
 import type { Track } from '@watchline/client';
 import { type GuardSession, isGuest } from '@watchline/domain';
+import type { AppEnv } from './posthogConfig';
 
 export interface IdentifyProperties {
   username?: string;
@@ -57,14 +58,13 @@ export function createAnalytics({
 }: {
   start: () => AnalyticsClient | null;
   consent: ConsentStore;
-  appEnv: string;
+  appEnv: AppEnv;
   now?: () => Date;
 }): Analytics {
   let enabled = readConsent(consent);
   let client: AnalyticsClient | null | undefined;
   let person: Person | null = null;
   let identified: Person | null = null;
-  let hadSession = false;
   let resetOwed = false;
   const listeners = new Set<() => void>();
 
@@ -105,8 +105,7 @@ export function createAnalytics({
     track,
     setSession(session, username) {
       person = personFrom(session, username);
-      if (hadSession && !session) reset();
-      hadSession = session !== null;
+      if (!session) reset();
       identify();
     },
     enabled: () => enabled,
