@@ -7,7 +7,7 @@ import { useAuth } from '@watchline/client';
 interface DensityContextValue {
   density: Density;
   spacing: Spacing;
-  setDensity: (density: Density) => void;
+  setDensity: (density: Density) => Promise<void>;
 }
 
 const DensityContext = createContext<DensityContextValue | undefined>(undefined);
@@ -20,9 +20,7 @@ export function DensityProvider({ children }: { children: React.ReactNode }) {
     () => ({
       density,
       spacing: spacingByDensity[density],
-      setDensity: (next) => {
-        void updateProfile({ density_preference: next });
-      },
+      setDensity: (next) => updateProfile({ density_preference: next }),
     }),
     [density, updateProfile],
   );

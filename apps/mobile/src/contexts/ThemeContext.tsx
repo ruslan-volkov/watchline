@@ -20,7 +20,7 @@ interface ThemeContextValue {
   colors: ColorTokens;
   status: (typeof statusColors)[ColorScheme];
   typography: typeof typography;
-  setPreference: (pref: ThemePreference) => void;
+  setPreference: (pref: ThemePreference) => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -39,9 +39,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors: colorTokens[scheme],
       status: statusColors[scheme],
       typography,
-      setPreference: (pref) => {
-        void updateProfile({ theme_preference: pref });
-      },
+      setPreference: (pref) => updateProfile({ theme_preference: pref }),
     }),
     [scheme, preference, updateProfile],
   );

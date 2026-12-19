@@ -31,6 +31,25 @@ Copied from [mattpocock/skills](https://github.com/mattpocock/skills) at commit 
 
 When you change a copied skill, set "Changed here" to what changed and why.
 
+### UI and motion skills
+
+Installed with the [`skills` CLI](https://github.com/vercel-labs/skills) as copies (`--copy -a claude-code`), not symlinks, so worktrees and cloud sessions get them. `skills-lock.json` at the repo root pins each one to its upstream commit and content hash. Both upstreams are MIT licensed.
+
+| Skill | Upstream | Changed here |
+| --- | --- | --- |
+| animate | [emilkowalski/skills](https://github.com/emilkowalski/skills) `skills/animate` | no (web motion, `apps/web`) |
+| animate-expo | emilkowalski/skills `skills/animate-expo` | no (motion in `apps/mobile`) |
+| animation-performance | emilkowalski/skills `skills/animation-performance` | no (referenced by apple-design and gestures) |
+| apple-design | emilkowalski/skills `skills/apple-design` | no |
+| emil-design-eng | emilkowalski/skills `skills/emil-design-eng` | no |
+| gestures | emilkowalski/skills `skills/gestures` | no |
+| review-animations | emilkowalski/skills `skills/review-animations` | no (user-invoked only) |
+| impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) `.agents/skills/impeccable` | no |
+
+Impeccable is installed without its design hook: the hook runs on every edit and checks HTML/CSS only. Its `scripts/impeccable` launcher downloads a checksum-verified engine binary to `~/.impeccable/` on first run. Its `init` command writes `PRODUCT.md`; set `## Platform` there so its commands apply Apple HIG and Material guidance to `apps/mobile`.
+
+Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fix-layout-shift`, `ask-sonner`, `pick-ui-library`, and `prototype`, whose name clashes with ours), and [jakubkrehel/skills](https://github.com/jakubkrehel/skills).
+
 ## Our own
 
 - **delete-comment**: triaging the comments the ratchet still allows, then deleting them, writing ADRs and filing issues.
@@ -39,4 +58,5 @@ When you change a copied skill, set "Changed here" to what changed and why.
 
 ## Updating from upstream
 
-Clone upstream, `diff -r` each folder against the copy here, take what you want, then update the commit SHA above.
+- mattpocock skills: clone upstream, `diff -r` each folder against the copy here, take what you want, then update the commit SHA above.
+- UI and motion skills: `npx skills check` reports upstream updates and local edits; `npx skills update <name>` takes them and rewrites `skills-lock.json`. It overwrites the folder, so record any local change in the table first.
