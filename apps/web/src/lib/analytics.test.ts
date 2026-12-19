@@ -168,4 +168,15 @@ describe('loadingClient', () => {
 
     expect(() => loading.capture('signed_out')).not.toThrow();
   });
+
+  it('warns in the console when PostHog fails to load, so the failure is not silent', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = new Error('blocked by an ad blocker');
+
+    loadingClient(() => Promise.reject(error));
+    await flush();
+
+    expect(warn).toHaveBeenCalledWith('[analytics failed to load]', error);
+    warn.mockRestore();
+  });
 });

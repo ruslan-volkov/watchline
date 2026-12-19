@@ -83,8 +83,9 @@ export function loadingClient(load: () => Promise<AnalyticsClient>): AnalyticsCl
       for (const call of pending ?? []) call(client);
       pending = null;
     },
-    () => {
+    (error: unknown) => {
       pending = null;
+      console.warn('[analytics failed to load]', error);
     },
   );
   return {
