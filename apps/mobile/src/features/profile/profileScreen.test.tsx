@@ -93,6 +93,14 @@ function ignoreSwitchNativeResets() {
   });
 }
 
+const FIRST_RENDER_LOADS_REACT_NATIVE_MS = 30_000;
+
+beforeAll(async () => {
+  ignoreSwitchNativeResets();
+  await renderProfile();
+  jest.restoreAllMocks();
+}, FIRST_RENDER_LOADS_REACT_NATIVE_MS);
+
 beforeEach(() => {
   jest.clearAllMocks();
   ignoreSwitchNativeResets();
