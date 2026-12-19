@@ -6,6 +6,7 @@ import { useAuth } from '@watchline/client';
 import { isGuest, type TablesUpdate } from '@watchline/domain';
 import { LANGUAGES } from '@watchline/i18n';
 import { paths } from '../auth/guard';
+import { analytics, useAnalyticsConsent } from '../lib/webAnalytics';
 import { toasts } from '../toast/appToasts';
 import type { ThemePreference } from './preferences';
 
@@ -18,6 +19,7 @@ export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const analyticsEnabled = useAnalyticsConsent();
 
   useEffect(() => {
     if (!open) return;
@@ -118,6 +120,22 @@ export function AccountMenu() {
               </fieldset>
             </>
           )}
+          <label className="flex items-start gap-sm">
+            <input
+              type="checkbox"
+              className="mt-xs"
+              checked={analyticsEnabled}
+              onChange={(event) => {
+                const on = event.target.checked;
+                analytics.setEnabled(on);
+                if (on) analytics.track('setting_changed', { setting: 'analytics', value: 'on' });
+              }}
+            />
+            <span className="flex flex-col">
+              {t('accountMenu.analytics')}
+              <span className="text-sm text-textSecondary">{t('accountMenu.analyticsHint')}</span>
+            </span>
+          </label>
           <button
             type="button"
             onClick={() => {
