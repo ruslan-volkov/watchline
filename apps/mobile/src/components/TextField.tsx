@@ -1,6 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
@@ -23,7 +24,8 @@ export function TextField({ label, error, style, ref, ...rest }: Props) {
           styles.input,
           {
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.controlBorder,
+            ...controlEdge(colors),
+            ...(error ? { borderColor: colors.danger } : null),
             color: colors.textPrimary,
           },
           style,
@@ -45,7 +47,6 @@ const styles = StyleSheet.create({
   input: {
     height: 50,
     borderRadius: 14,
-    borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16,
   },

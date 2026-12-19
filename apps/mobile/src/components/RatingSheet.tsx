@@ -13,6 +13,7 @@ import {
 
 import { Button } from '@/components/Button';
 import { RatingStars } from '@/components/RatingStars';
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface Props {
@@ -76,7 +77,11 @@ export function RatingSheet({
               testID="rating-notes"
               style={[
                 styles.notes,
-                { backgroundColor: colors.surfaceAlt, color: colors.textPrimary },
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  color: colors.textPrimary,
+                  ...controlEdge(colors),
+                },
               ]}
             />
             <Button

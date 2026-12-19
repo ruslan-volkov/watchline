@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
 import type { RecommendationItem } from '@watchline/domain';
@@ -65,7 +66,11 @@ export function NudgeSheet({ item, onClose, onSent }: Props) {
               testID="nudge-message"
               style={[
                 styles.message,
-                { backgroundColor: colors.surfaceAlt, color: colors.textPrimary },
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  color: colors.textPrimary,
+                  ...controlEdge(colors),
+                },
               ]}
             />
             <Button
