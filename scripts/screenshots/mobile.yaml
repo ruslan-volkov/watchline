@@ -1,0 +1,90 @@
+appId: com.rvolkov.watchline.dev
+name: Screenshots of the screens a visual change touches
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
+- takeScreenshot: 01-sign-in
+- tapOn:
+    id: sign-in-create-account
+- takeScreenshot: 02-sign-up
+
+- runFlow:
+    file: ../../apps/mobile/.maestro/subflows/sign-up.yaml
+    env:
+      USERNAME: shots
+- takeScreenshot: 03-search-trending
+
+- tapOn:
+    id: search-input
+- inputText: Comet
+- tapOn:
+    id: search-result-movie-100002-untracked
+    point: 97%,50%
+- tapOn:
+    id: status-sheet-plan-to-watch
+- extendedWaitUntil:
+    visible:
+      id: search-result-movie-100002-plan-to-watch
+    timeout: 15000
+
+- tapOn:
+    id: search-input
+- eraseText
+- inputText: The Watchers
+- tapOn:
+    id: search-result-tv-200005-untracked
+    point: 97%,50%
+- tapOn:
+    id: status-sheet-watching
+- extendedWaitUntil:
+    visible:
+      id: search-result-tv-200005-watching
+    timeout: 15000
+- takeScreenshot: 04-search-watching
+
+- tapOn:
+    id: search-input
+- eraseText
+- inputText: Office 14
+- tapOn:
+    id: search-result-tv-200002-untracked
+- extendedWaitUntil:
+    visible:
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-status-completed-idle
+- tapOn:
+    text: Not Now|Pas maintenant
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: rating-skip
+    timeout: 10000
+- takeScreenshot: 05-rating-sheet
+- tapOn:
+    id: rating-skip
+- extendedWaitUntil:
+    visible:
+      id: media-status-completed-selected
+    timeout: 10000
+- takeScreenshot: 06-media-completed
+- tapOn:
+    id: media-back
+- takeScreenshot: 07-search-completed
+
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-watchlist
+- takeScreenshot: 08-watchlist
+- tapOn:
+    id: tabs-library
+- takeScreenshot: 09-library
+- tapOn:
+    id: tabs-home
+- takeScreenshot: 10-home

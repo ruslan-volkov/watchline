@@ -55,6 +55,7 @@ Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fi
 
 - **delete-comment**: triaging the comments the ratchet still allows, then deleting them, writing ADRs and filing issues.
 - **database-migrations**: writing, testing and shipping Supabase migrations in this repo.
+- **screenshots**: before/after screenshots of a visual change, both apps and both themes, posted on its pull request. Scripts in `scripts/screenshots/`; images on the `screenshots` branch.
 - **mutation-testing**: reading a Stryker JSON report and acting on surviving mutants. Assumes `npm run test:mutation` and a `reports/` folder ignored by git; neither exists until Stryker is set up.
 
 ## Updating from upstream
