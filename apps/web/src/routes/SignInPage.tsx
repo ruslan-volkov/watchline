@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { signIn, useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
+import { AnalyticsCheckbox } from '../account/AnalyticsCheckbox';
 import { paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
@@ -83,6 +84,9 @@ export function SignInPage() {
           {t('signIn.signUp')}
         </Link>
       </p>
+      <div className="mt-xl">
+        <AnalyticsCheckbox />
+      </div>
     </main>
   );
 }

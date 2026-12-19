@@ -16,6 +16,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   const user = await seedUser(request, `web${testInfo.project.name}`);
 
   await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
@@ -72,6 +73,22 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expect(page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ })).toBeChecked();
 });
 
+test('turn analytics off with no session, and see the choice on the sign-up page', async ({
+  page,
+}) => {
+  const analyticsChoice = page.getByRole('checkbox', { name: 'Share usage statistics' });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(analyticsChoice).toBeChecked();
+  await analyticsChoice.uncheck();
+  await page.keyboard.press('Escape');
+  await expect(analyticsChoice).toBeHidden();
+
+  await page.goto('/sign-up');
+  await expect(analyticsChoice).not.toBeChecked();
+});
+
 test('search with no session, Track as a Guest, then clear the storage', async ({ page }) => {
   const guests: string[] = [];
   page.on('request', (request) => {
@@ -120,5 +137,5 @@ test('search with no session, Track as a Guest, then clear the storage', async (
     'false',
   );
   await expect(banner).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

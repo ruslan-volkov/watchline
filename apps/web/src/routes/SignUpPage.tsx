@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { signUp, useAnalytics, useAuth, useLanguage } from '@watchline/client';
 import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/domain';
+import { AnalyticsCheckbox } from '../account/AnalyticsCheckbox';
 import { confirmationUrl, paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
@@ -108,6 +109,9 @@ export function SignUpPage() {
           </p>
         </>
       )}
+      <div className="mt-xl">
+        <AnalyticsCheckbox />
+      </div>
     </main>
   );
 }

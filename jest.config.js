@@ -39,6 +39,14 @@ module.exports = {
       displayName: 'web',
       rootDir: '<rootDir>/apps/web',
       testEnvironment: 'node',
+      testMatch: ['**/*.test.ts'],
+      transform: tsxTransform,
+    },
+    {
+      displayName: 'web-dom',
+      rootDir: '<rootDir>/apps/web',
+      testEnvironment: 'jsdom',
+      testMatch: ['**/*.test.tsx'],
       transform: tsxTransform,
     },
     {

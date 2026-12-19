@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 
 import { useAuth } from '@watchline/client';
 
@@ -38,10 +38,6 @@ export const analytics = createAnalytics({
     write: (value) => localStorage.setItem(CONSENT_KEY, value),
   },
 });
-
-export function useAnalyticsConsent(): boolean {
-  return useSyncExternalStore(analytics.subscribe, analytics.enabled);
-}
 
 export function useAnalyticsIdentity(): void {
   const { session, profile, initializing } = useAuth();
