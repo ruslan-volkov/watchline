@@ -28,8 +28,10 @@
 -- (0059) is not recorded either: it also posts to PostHog, and its absence is its alert.
 --
 -- The events are built by private.scheduled_job_failures(), apart from the send, so pgTAP
--- checks them. The send reuses 0059's `posthog_project_key` and `app_env` Vault secrets and
--- sends nothing when either is missing, so the local stack never does. Each run also
+-- checks them. The send is 0059's, moved into private.send_posthog_event() so both events
+-- share it: it reads the `posthog_project_key` and `app_env` Vault secrets, adds app_env to
+-- the properties, and sends nothing when either is missing, so the local stack never does.
+-- private.send_database_daily() now calls it, and sends what it sent before. Each run also
 -- deletes the request records older than the 6 hours pg_net keeps responses: past that
 -- there is nothing left to join them to.
 --
@@ -119,6 +121,53 @@ $$;
 
 revoke execute on function private.scheduled_job_failures() from public, anon, authenticated, service_role;
 
+create or replace function private.send_posthog_event(p_event text, p_properties jsonb)
+returns boolean
+language plpgsql
+volatile
+security invoker
+set search_path = public
+as $$
+declare
+  v_key text := (select decrypted_secret from vault.decrypted_secrets
+                  where name = 'posthog_project_key');
+  v_app_env text := (select decrypted_secret from vault.decrypted_secrets where name = 'app_env');
+begin
+  if coalesce(v_key, '') = '' or coalesce(v_app_env, '') = '' then
+    return false;
+  end if;
+  perform net.http_post(
+    url := 'https://eu.i.posthog.com/i/v0/e/',
+    headers := jsonb_build_object('Content-Type', 'application/json'),
+    body := jsonb_build_object(
+      'api_key', v_key,
+      'event', p_event,
+      'distinct_id', 'watchline-database',
+      'properties', p_properties
+        || jsonb_build_object('app_env', v_app_env, '$process_person_profile', false)
+    )
+  );
+  return true;
+end;
+$$;
+
+revoke execute on function private.send_posthog_event(text, jsonb)
+  from public, anon, authenticated, service_role;
+
+create or replace function private.send_database_daily()
+returns boolean
+language plpgsql
+volatile
+security invoker
+set search_path = public
+as $$
+begin
+  return private.send_posthog_event('database_daily', private.database_daily_properties());
+end;
+$$;
+
+revoke execute on function private.send_database_daily() from public, anon, authenticated, service_role;
+
 create or replace function private.send_scheduled_job_failures()
 returns integer
 language plpgsql
@@ -128,34 +177,18 @@ set search_path = public
 as $$
 declare
   v_now timestamptz := coalesce(nullif(current_setting('app.now', true), '')::timestamptz, now());
-  v_key text := (select decrypted_secret from vault.decrypted_secrets
-                  where name = 'posthog_project_key');
-  v_app_env text := (select decrypted_secret from vault.decrypted_secrets where name = 'app_env');
   v_sent integer := 0;
   v_failure record;
 begin
   delete from private.scheduled_requests where requested_at < v_now - interval '6 hours';
 
-  if coalesce(v_key, '') = '' or coalesce(v_app_env, '') = '' then
-    return 0;
-  end if;
-
   for v_failure in select * from private.scheduled_job_failures() loop
-    perform net.http_post(
-      url := 'https://eu.i.posthog.com/i/v0/e/',
-      headers := jsonb_build_object('Content-Type', 'application/json'),
-      body := jsonb_build_object(
-        'api_key', v_key,
-        'event', 'scheduled_job_failed',
-        'distinct_id', 'watchline-database',
-        'properties', jsonb_build_object(
-          'job_name', v_failure.job_name,
-          'failures', v_failure.failures,
-          'app_env', v_app_env,
-          '$process_person_profile', false
-        )
-      )
-    );
+    if not private.send_posthog_event('scheduled_job_failed', jsonb_build_object(
+      'job_name', v_failure.job_name,
+      'failures', v_failure.failures
+    )) then
+      return 0;
+    end if;
     v_sent := v_sent + 1;
   end loop;
   return v_sent;

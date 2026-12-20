@@ -360,7 +360,8 @@ The jobs that call Edge Functions (`watchline-daily-digest`, `watchline-sync-nig
 id against the job name in `private.scheduled_requests`. A new job that calls an Edge Function
 must use it too, or its failed answers go unreported.
 
-It reuses `0059`'s `posthog_project_key` and `app_env` secrets and sends nothing without them.
+It sends through `private.send_posthog_event()`, which `0059`'s daily event now uses too: it reads the
+`posthog_project_key` and `app_env` secrets and sends nothing without them.
 `0060` mentions `vault.`, so once it merges, run Deploy Supabase by hand with
 `-f vault_ready=true`, as for `0059`. To check a project by hand, run
 `select * from private.scheduled_job_failures();`.

@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(28);
 
 select ok(not has_function_privilege('anon', 'private.call_edge_function(text, text, jsonb, integer)', 'execute'),
   'anon cannot call an Edge Function through the wrapper');
@@ -13,6 +13,10 @@ select ok(not has_function_privilege('anon', 'private.send_scheduled_job_failure
   'anon cannot send the scheduled_job_failed events');
 select ok(not has_function_privilege('authenticated', 'private.send_scheduled_job_failures()', 'execute'),
   'authenticated cannot send the scheduled_job_failed events');
+select ok(not has_function_privilege('anon', 'private.send_posthog_event(text, jsonb)', 'execute'),
+  'anon cannot send a PostHog event');
+select ok(not has_function_privilege('authenticated', 'private.send_posthog_event(text, jsonb)', 'execute'),
+  'authenticated cannot send a PostHog event');
 select ok(not has_table_privilege('authenticated', 'private.scheduled_requests', 'select'),
   'authenticated cannot read the request-to-job records');
 select ok(not has_table_privilege('anon', 'private.scheduled_requests', 'insert'),
@@ -121,6 +125,8 @@ select is((select count(*)::int from net.http_request_queue), (select n from que
   'and no request is queued');
 
 select vault.create_secret('staging', 'app_env');
+select is(private.send_posthog_event('scheduled_job_failed', '{}'), false,
+  'with app_env but no PostHog key, the shared send sends nothing');
 select vault.create_secret('phc_test_key', 'posthog_project_key');
 select private.send_scheduled_job_failures();
 select results_eq(
@@ -133,6 +139,16 @@ select results_eq(
         and convert_from(body, 'UTF8')::jsonb #>> '{properties,job_name}' = 'watchline-daily-digest' $$,
   $$ values ('scheduled_job_failed'::text, 'watchline-daily-digest'::text, 3, 'staging'::text) $$,
   'one scheduled_job_failed event per failing job is queued for PostHog, with its count and app_env');
+select results_eq(
+  $$ select convert_from(body, 'UTF8')::jsonb #>> '{api_key}',
+            convert_from(body, 'UTF8')::jsonb #>> '{distinct_id}',
+            convert_from(body, 'UTF8')::jsonb #>> '{properties,$process_person_profile}'
+       from net.http_request_queue
+      where url = 'https://eu.i.posthog.com/i/v0/e/'
+        and convert_from(body, 'UTF8')::jsonb #>> '{event}' = 'scheduled_job_failed'
+      limit 1 $$,
+  $$ values ('phc_test_key'::text, 'watchline-database'::text, 'false'::text) $$,
+  'the events go through the shared PostHog send, with the project key and no person profile');
 
 select is(
   (select array_agg(request_id order by request_id) from private.scheduled_requests
