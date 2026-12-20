@@ -351,6 +351,11 @@ secret is missing. pg_net's answer is in `net._http_response`.
 
 Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.
 
+Before a `preview` or `production` build, run `npm run test:e2e` on an up-to-date `master`, and
+build only on a green run: pull requests go ready without the full suite (ADR 0035), so this
+run is where a break between them shows up. Open an issue for a failing flow and fix it
+forward before building.
+
 An EAS build doesn't read `.env`: its `EXPO_PUBLIC_*` values come from EAS environments, and
 `apps/mobile/eas.json` maps each profile to its own (`development`, `preview`, `production`). Switching
 environment is therefore a build change, not a file change.
