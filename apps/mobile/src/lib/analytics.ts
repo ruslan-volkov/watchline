@@ -8,6 +8,8 @@ import {
   appEnvFromVariant,
   createAnalytics,
 } from './analyticsCore';
+import { postHogErrorReports } from './errorReportsClient';
+import { createErrorReports } from './errorReportsCore';
 
 export type { AnalyticsProperties } from './analyticsCore';
 
@@ -41,13 +43,24 @@ function startPostHog(): AnalyticsClient | null {
   });
 }
 
+const appEnv = appEnvFromVariant(appVariant, __DEV__);
+
+const errorReports = createErrorReports({
+  start: postHogErrorReports({ apiKey, host, storage: AsyncStorage }),
+  appEnv,
+  release: Constants.expoConfig?.version ?? 'unknown',
+});
+
+export const errorReportClient = errorReports.client;
+
 const analytics = createAnalytics({
   start: startPostHog,
   consent: {
     read: () => AsyncStorage.getItem(CONSENT_KEY),
     write: (value) => AsyncStorage.setItem(CONSENT_KEY, value),
   },
-  appEnv: appEnvFromVariant(appVariant, __DEV__),
+  appEnv,
+  errorReports,
 });
 
 export const initAnalytics = analytics.init;

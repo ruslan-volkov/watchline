@@ -51,6 +51,19 @@ describe('the mobile messages of the phone screens, in both Languages', () => {
       'Invalid address. Example: 192.168.1.20:7878',
     ],
     ['nas.clearTitle', { service: 'Sonarr' }, 'Supprimer Sonarr ?', 'Remove Sonarr?'],
+    [
+      'profile.privacy.analyticsHint',
+      {},
+      'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Désactivé, les rapports d’erreur partent encore, sans ton nom, mais les plantages ne sont pas envoyés du tout.',
+      'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent without your name, but crashes aren’t sent at all.',
+    ],
+    ['errorFallback.title', {}, 'Cet écran n’a pas pu s’afficher', 'This screen couldn’t be shown'],
+    [
+      'errorFallback.body',
+      {},
+      'Quelque chose s’est mal passé. Réessaie, ou reviens plus tard.',
+      'Something went wrong. Try again, or come back later.',
+    ],
   ] as const)('renders %s with %j', async (key, values, french, english) => {
     expect(i18n.t(key, values)).toBe(french);
     await i18n.changeLanguage('en');
