@@ -66,7 +66,7 @@ export function createAnalytics({
   let enabled = readConsent(consent);
   let client: AnalyticsClient | null | undefined;
   let session: GuardSession | null = null;
-  let person: Person | null = null;
+  let username: string | null = null;
   let identified: Person | null = null;
   let resetOwed = false;
   const listeners = new Set<() => void>();
@@ -83,6 +83,7 @@ export function createAnalytics({
   };
 
   const identify = () => {
+    const person = personFrom(session, username);
     if (!enabled || !person || samePerson(person, identified)) return;
     ensureClient()?.identify(person.id, {
       ...(person.username ? { username: person.username } : {}),
@@ -107,9 +108,9 @@ export function createAnalytics({
 
   return {
     track,
-    setSession(next, username) {
+    setSession(next, nextUsername) {
       session = next;
-      person = personFrom(next, username);
+      username = nextUsername;
       if (!next) reset();
       identify();
     },
