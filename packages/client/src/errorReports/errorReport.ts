@@ -93,13 +93,13 @@ function idReferences(references: ErrorReportContext['references'] = {}) {
   );
 }
 
+export function sharedIdentityId(identity: ErrorReportIdentity): string | null {
+  if (identity.kind === 'signed_out' || !identity.sharesUsage) return null;
+  return identity.kind === 'user' ? identity.userId : identity.guestId;
+}
+
 function identityProperties({ identity, anonymousId }: ErrorReportContext) {
-  const sharedId =
-    identity.kind === 'user' && identity.sharesUsage
-      ? identity.userId
-      : identity.kind === 'guest' && identity.sharesUsage
-        ? identity.guestId
-        : null;
+  const sharedId = sharedIdentityId(identity);
   return {
     ...(sharedId
       ? { distinct_id: sharedId }

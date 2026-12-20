@@ -3,6 +3,7 @@ import {
   cleanException,
   type ErrorReportIdentity,
   type ErrorReportProperties,
+  sharedIdentityId,
 } from '@watchline/client';
 
 export interface ErrorReportEvent {
@@ -67,8 +68,7 @@ export function createErrorReports<Client extends ErrorReportClient>({
 
   const client = appEnv === 'development' ? null : start(beforeSend);
 
-  const sharedId = () =>
-    identity.kind === 'user' && identity.sharesUsage ? identity.userId : null;
+  const sharedId = () => sharedIdentityId(identity);
 
   void client?.ready().then(() => {
     if (!sharedId()) client.reset();
