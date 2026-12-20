@@ -36,7 +36,12 @@ export function postHogErrorReports({
       before_send: (event) => {
         const report = beforeSend(event);
         return report
-          ? { ...event, properties: Object.fromEntries(Object.entries(report.properties)) }
+          ? {
+              uuid: event.uuid,
+              timestamp: event.timestamp,
+              event: report.event,
+              properties: Object.fromEntries(Object.entries(report.properties)),
+            }
           : null;
       },
     });
