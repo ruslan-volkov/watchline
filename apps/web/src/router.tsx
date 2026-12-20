@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
 import { CONFIRM_PATH, MEDIA_PATH, paths } from './auth/guard';
+import { reportRenderErrors } from './lib/renderErrors';
 import { analytics, followRoute } from './lib/webAnalytics';
 import { AccountSetupPage } from './routes/AccountSetupPage';
 import { ConfirmPage } from './routes/ConfirmPage';
@@ -13,7 +14,10 @@ import { SignInPage } from './routes/SignInPage';
 import { SignUpPage } from './routes/SignUpPage';
 import { readSearch, SEARCH_PATH, searchParams, writeSearch } from './search/searchParams';
 
-const rootRoute = createRootRoute({ component: Root });
+const rootRoute = createRootRoute({
+  component: Root,
+  ...reportRenderErrors((error) => analytics.reportError(error)),
+});
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -74,7 +78,6 @@ export const router = createRouter({
   ]),
   parseSearch: readSearch,
   stringifySearch: writeSearch,
-  defaultOnCatch: (error) => analytics.reportError(error),
 });
 
 router.subscribe('onResolved', () => {

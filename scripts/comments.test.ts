@@ -39,10 +39,11 @@ describe('findComments', () => {
       '// @ts-check',
       '/// <reference types="jest" />',
       '// Stryker disable next-line all',
+      '/** @jest-environment jsdom */',
       '// a real comment',
     ].join('\n');
 
-    expect(lines('packages/domain/src/a.ts', content)).toEqual([6]);
+    expect(lines('packages/domain/src/a.ts', content)).toEqual([7]);
   });
 
   it('finds SQL comments, function bodies included, and leaves strings and quoted names alone', () => {

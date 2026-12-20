@@ -14,7 +14,7 @@ const skillsCopiedFromUpstream = '.claude/';
 const workflows = '.github/workflows/';
 
 const directive =
-  /^(\/\/\/?|\/\*+|#|--)\s*(biome-ignore|@ts-expect-error|@ts-check|@ts-nocheck|<reference |Stryker (disable|restore)|yaml-language-server:|shellcheck )/;
+  /^(\/\/\/?|\/\*+|#|--)\s*(biome-ignore|@jest-environment |@ts-expect-error|@ts-check|@ts-nocheck|<reference |Stryker (disable|restore)|yaml-language-server:|shellcheck )/;
 
 const hasExtension = (path: string, extensions: string[]) =>
   extensions.some((extension) => path.endsWith(extension));
