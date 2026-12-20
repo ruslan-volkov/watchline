@@ -58,10 +58,10 @@ function sdkException(error: Error, handled: boolean) {
   };
 }
 
-function fakeErrorClient() {
+function fakeErrorClient({ storedId = 'anonymous-1' }: { storedId?: string } = {}) {
   const sent: { distinct_id: string; event: string; properties: Record<string, unknown> }[] = [];
   let beforeSend: BeforeSend | null = null;
-  let distinctId = 'anonymous-1';
+  let distinctId = storedId;
   let anonymous = 1;
   const emit = (event: string, properties: Record<string, unknown>) => {
     const out = beforeSend?.({ event, properties });
@@ -77,6 +77,7 @@ function fakeErrorClient() {
       distinctId = `anonymous-${anonymous}`;
     },
     getDistinctId: () => distinctId,
+    ready: () => Promise.resolve(),
   };
   const start = jest.fn((hook: BeforeSend) => {
     beforeSend = hook;
@@ -98,12 +99,14 @@ function memoryConsent(value: string | null = null): ConsentStore {
 async function setup({
   consent = memoryConsent(),
   appEnv = 'production',
+  storedId,
 }: {
   consent?: ConsentStore;
   appEnv?: 'development' | 'staging' | 'production';
+  storedId?: string;
 } = {}) {
   const analyticsClient = fakeAnalyticsClient();
-  const errors = fakeErrorClient();
+  const errors = fakeErrorClient({ storedId });
   const errorReports = createErrorReports({ start: errors.start, appEnv, release: '1.4.0' });
   const analytics = createAnalytics({
     start: () => analyticsClient.client,
@@ -125,9 +128,9 @@ describe('JavaScript Error Reports', () => {
 
     expect(events).toEqual([]);
     expect(errors.sent).toHaveLength(1);
-    expect(errors.sent[0]?.distinct_id).toBe('anonymous-1');
+    expect(errors.sent[0]?.distinct_id).toBe('anonymous-2');
     expect(errors.sent[0]?.properties).toMatchObject({
-      distinct_id: 'anonymous-1',
+      distinct_id: 'anonymous-2',
       $process_person_profile: false,
     });
     expect(JSON.stringify(errors.sent)).not.toContain('user-1');
@@ -156,7 +159,30 @@ describe('Error Report identity', () => {
     await analytics.setEnabled(true);
     errors.crash(new Error('after opting back in'));
 
-    expect(errors.sent.map(({ distinct_id }) => distinct_id)).toEqual(['anonymous-2', 'user-1']);
+    expect(errors.sent.map(({ distinct_id }) => distinct_id)).toEqual(['anonymous-3', 'user-1']);
+  });
+
+  it('forgets a User the client remembered from an earlier launch once they stop sharing', async () => {
+    const { analytics, errors } = await setup({
+      consent: memoryConsent('off'),
+      storedId: 'user-1',
+    });
+    analytics.identify('user-1', { username: 'ada' });
+
+    errors.crash(new Error('after relaunch'));
+
+    expect(errors.sent).toHaveLength(1);
+    expect(JSON.stringify(errors.sent)).not.toContain('user-1');
+  });
+
+  it('forgets a User the client remembered from an earlier launch once they are signed out', async () => {
+    const { analytics, errors } = await setup({ storedId: 'user-1' });
+    analytics.resetIdentity();
+
+    errors.crash(new Error('after relaunch'));
+
+    expect(errors.sent).toHaveLength(1);
+    expect(JSON.stringify(errors.sent)).not.toContain('user-1');
   });
 
   it('forgets the User on sign-out', async () => {
@@ -166,7 +192,7 @@ describe('Error Report identity', () => {
     analytics.resetIdentity();
     errors.crash(new Error('signed out'));
 
-    expect(errors.sent[0]?.distinct_id).toBe('anonymous-2');
+    expect(errors.sent[0]?.distinct_id).toBe('anonymous-3');
     expect(JSON.stringify(errors.sent)).not.toContain('user-1');
   });
 

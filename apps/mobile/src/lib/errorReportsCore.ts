@@ -21,6 +21,7 @@ export interface ErrorReportClient {
   identify(userId: string): void;
   reset(): void;
   getDistinctId(): string;
+  ready(): Promise<void>;
 }
 
 export interface ErrorReports {
@@ -68,6 +69,10 @@ export function createErrorReports<Client extends ErrorReportClient>({
 
   const sharedId = () =>
     identity.kind === 'user' && identity.sharesUsage ? identity.userId : null;
+
+  void client?.ready().then(() => {
+    if (!sharedId()) client.reset();
+  });
 
   return {
     client,
