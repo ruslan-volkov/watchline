@@ -30,6 +30,7 @@ async function startPostHog(config: Config, source: ErrorReportSource): Promise<
 }
 
 const config = postHogConfig(import.meta.env);
+const reportsErrors = Boolean(config?.options.capture_exceptions);
 
 const anonymousId = crypto.randomUUID();
 let route: string | null = null;
@@ -37,7 +38,7 @@ let route: string | null = null;
 const errorReports: ErrorReportSource = {
   analyticsOn: () => analytics.enabled(),
   errorReportContext: () =>
-    config?.options.capture_exceptions
+    config && reportsErrors
       ? {
           release: import.meta.env.VITE_RELEASE ?? 'unknown',
           appEnv: config.appEnv,
@@ -51,7 +52,7 @@ const errorReports: ErrorReportSource = {
 export const analytics = createAnalytics({
   start: () => (config ? loadingClient(() => startPostHog(config, errorReports)) : null),
   appEnv: config?.appEnv ?? 'development',
-  reportsErrors: Boolean(config?.options.capture_exceptions),
+  reportsErrors,
   consent: {
     read: () => localStorage.getItem(CONSENT_KEY),
     write: (value) => localStorage.setItem(CONSENT_KEY, value),
