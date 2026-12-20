@@ -65,6 +65,8 @@ Both hosted projects' migration histories match these files (repaired 2026-11-26
 2. Check the change on staging. A free project pauses after 7 days of low activity, so restore it first if it's paused; the staging job fails on a paused project.
 3. Approve the `production` environment on the run. Production is pushed only if its dry run lists exactly what staging took.
 
+Before marking the PR ready, run the full `npm run test:e2e` on its branch. Other pull requests skip it (ADR 0035), but a merged migration changes staging's data at once and can't be fixed forward like code.
+
 A migration that reads a Vault secret (as `0018` and `0027` do) needs that secret in each project's Vault before it's pushed; say so in the PR description. The workflow stops before staging on such a migration: set the secrets, then run it by hand (`gh workflow run deploy-supabase.yml -f vault_ready=true`).
 
 Never change the schema from the dashboard or the SQL editor: a change that bypasses the files is exactly the drift the repair removed. If a hotfix had to go in that way, write it as a migration file and mark it applied with `supabase migration repair`.
