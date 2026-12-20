@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
 import { CONFIRM_PATH, MEDIA_PATH, paths } from './auth/guard';
+import { analytics, followRoute } from './lib/webAnalytics';
 import { AccountSetupPage } from './routes/AccountSetupPage';
 import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './routes/HomePage';
@@ -73,6 +74,11 @@ export const router = createRouter({
   ]),
   parseSearch: readSearch,
   stringifySearch: writeSearch,
+  defaultOnCatch: (error) => analytics.reportError(error),
+});
+
+router.subscribe('onResolved', () => {
+  followRoute(router.state.matches.at(-1)?.fullPath ?? null);
 });
 
 declare module '@tanstack/react-router' {

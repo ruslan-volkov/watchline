@@ -10,6 +10,8 @@ Consent is opt-out: a User who never answered, or whose stored answer can't be r
 
 **Amended (#347): the web identifies the signed-in User like the mobile app.** `identify` sends the user id and Username, with `first_seen_at` set once, so PostHog joins the browser's earlier anonymous events to that person, and the same User is one person on both apps. Whenever the browser is signed out, including a visit that starts signed out after a session ended elsewhere, a PostHog that still holds an identified person is reset, then registers `app_env` again and opts out again for a User who turned analytics off, since `reset()` clears both. A User who opted out is never identified or reset, and PostHog is not loaded for it; turning analytics back on identifies them. Guests stay anonymous: a Guest is identified only once they sign up and confirm, which joins their trial's events to the new User.
 
+**Amended (#359): the web loads PostHog for Error Reports even with analytics off.** ADR 0030 sends Error Reports from people who turned analytics off, without their id, so in staging and production builds the web starts PostHog at once and no longer opts it out. The checkbox still holds analytics back twice: `track()` and `identify` send nothing while it is off, and `before_send` drops every event that isn't an `$exception`. The opted-out person is still never identified.
+
 ## Considered Options
 
 - **Opt-in consent**: the stricter default, but most people never answer, and a funnel of the few who do says little about the others.

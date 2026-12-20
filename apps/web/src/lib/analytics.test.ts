@@ -39,7 +39,7 @@ describe('createAnalytics', () => {
     expect(sent).toEqual([{ event: 'signed_out', props: undefined }]);
   });
 
-  it('records nothing, and never starts PostHog, for a User who opted out', () => {
+  it('records nothing, and never starts PostHog, for a User who opted out where errors go unreported', () => {
     const start = jest.fn(() => fakeClient().client);
     const analytics = createAnalytics({ start, consent: memoryConsent('off'), appEnv: 'staging' });
 
@@ -176,16 +176,17 @@ describe('identifying the signed-in User', () => {
     ]);
   });
 
-  it('opts out again after the sign-out reset when the User turned analytics off', () => {
-    const { analytics, calls, client } = setup();
+  it('forgets the User on sign-out after they turned analytics off, and still records nothing', () => {
+    const { analytics, calls, sent } = setup();
     analytics.setSession(user('user-1'), 'ada');
     analytics.setEnabled(false);
     calls.length = 0;
 
     analytics.setSession(null, null);
+    analytics.track('signed_out');
 
-    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }], ['opt_out_capturing']]);
-    expect(client.optedOut).toBe(true);
+    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
+    expect(sent).toEqual([]);
   });
 
   it('forgets whoever this browser last identified when the visit starts signed out', () => {
@@ -204,9 +205,9 @@ describe('identifying the signed-in User', () => {
 
     analytics.setEnabled(true);
 
-    expect(calls).toEqual([['opt_in_capturing'], ['reset'], ['register', { app_env: 'staging' }]]);
+    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
   });
-  it('neither starts PostHog nor sends anything for a User who opted out', () => {
+  it('neither starts PostHog nor sends anything for a User who opted out where errors go unreported', () => {
     const { analytics, start } = setup('off');
 
     analytics.setSession(user('user-1'), 'ada');
@@ -222,7 +223,6 @@ describe('identifying the signed-in User', () => {
     analytics.setEnabled(true);
 
     expect(calls).toEqual([
-      ['opt_in_capturing'],
       [
         'identify',
         'user-1',
@@ -238,7 +238,7 @@ describe('identifying the signed-in User', () => {
 
     analytics.setEnabled(true);
 
-    expect(calls).toEqual([['opt_in_capturing'], ['reset'], ['register', { app_env: 'staging' }]]);
+    expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
   });
 
   it('keeps a Guest anonymous, and identifies them once they sign up and confirm', () => {
@@ -258,6 +258,105 @@ describe('identifying the signed-in User', () => {
   });
 });
 
+describe('Error Reports', () => {
+  const user = (id: string) => ({ user: { id, is_anonymous: false } });
+  const guest = { user: { id: 'guest-1', is_anonymous: true } };
+
+  function setup(consentValue: string | null = null) {
+    const fake = fakeClient();
+    const start = jest.fn(() => fake.client);
+    const analytics = createAnalytics({
+      start,
+      consent: memoryConsent(consentValue),
+      appEnv: 'production',
+      reportsErrors: true,
+    });
+    return { ...fake, start, analytics };
+  }
+
+  it('starts PostHog at once, so an error thrown before any event is still reported', () => {
+    const { start } = setup();
+
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts PostHog for a User who turned analytics off, but still records nothing', () => {
+    const { analytics, start, sent, calls } = setup('off');
+
+    analytics.setSession(user('user-1'), 'ada');
+    analytics.track('signed_in', { method: 'email' });
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it('reports a render error whether analytics is on or off', () => {
+    const { analytics, reported } = setup('off');
+    const error = new Error('render failed');
+
+    analytics.reportError(error);
+
+    expect(reported).toEqual([error]);
+  });
+
+  it('reports nothing where it does not report errors, as on a dev server', () => {
+    const { client, reported } = fakeClient();
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(),
+      appEnv: 'development',
+    });
+
+    analytics.reportError(new Error('render failed'));
+
+    expect(reported).toEqual([]);
+  });
+
+  it('names nobody before a session', () => {
+    expect(setup().analytics.errorIdentity()).toEqual({ kind: 'signed_out' });
+  });
+
+  it('names the signed-in User, and whether they share usage, as it changes', () => {
+    const { analytics } = setup();
+    analytics.setSession(user('user-1'), 'ada');
+
+    expect(analytics.errorIdentity()).toEqual({
+      kind: 'user',
+      userId: 'user-1',
+      sharesUsage: true,
+    });
+
+    analytics.setEnabled(false);
+
+    expect(analytics.errorIdentity()).toEqual({
+      kind: 'user',
+      userId: 'user-1',
+      sharesUsage: false,
+    });
+  });
+
+  it('names a Guest as a Guest', () => {
+    const { analytics } = setup('off');
+    analytics.setSession(guest, null);
+
+    expect(analytics.errorIdentity()).toEqual({
+      kind: 'guest',
+      guestId: 'guest-1',
+      sharesUsage: false,
+    });
+  });
+
+  it('names nobody once the session ends', () => {
+    const { analytics } = setup();
+    analytics.setSession(user('user-1'), 'ada');
+
+    analytics.setSession(null, null);
+
+    expect(analytics.errorIdentity()).toEqual({ kind: 'signed_out' });
+  });
+});
+
 describe('loadingClient', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -273,17 +372,15 @@ describe('loadingClient', () => {
     expect(sent.map(({ event }) => event)).toEqual(['signed_in', 'signed_out', 'signed_up']);
   });
 
-  it('keeps an opt-out made while PostHog loaded', async () => {
-    const { client, sent } = fakeClient();
+  it('reports an error caught while PostHog loaded, once it arrives', async () => {
+    const { client, reported } = fakeClient();
     const loading = loadingClient(() => Promise.resolve(client));
+    const error = new Error('render failed');
 
-    loading.capture('signed_in', { method: 'email' });
-    loading.opt_out_capturing();
-    loading.capture('signed_out');
+    loading.captureException(error);
     await flush();
 
-    expect(sent.map(({ event }) => event)).toEqual(['signed_in']);
-    expect(client.optedOut).toBe(true);
+    expect(reported).toEqual([error]);
   });
 
   it('drops what was recorded when PostHog fails to load', async () => {

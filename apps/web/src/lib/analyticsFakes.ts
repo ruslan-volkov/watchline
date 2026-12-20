@@ -3,31 +3,25 @@ import type { AnalyticsClient, ConsentStore } from './analytics';
 export function fakeClient() {
   const sent: { event: string; props?: Record<string, unknown> }[] = [];
   const calls: unknown[][] = [];
-  const client: AnalyticsClient & { optedOut: boolean } = {
-    optedOut: false,
+  const reported: unknown[] = [];
+  const client: AnalyticsClient = {
     capture: (event, props) => {
-      if (!client.optedOut) sent.push({ event, props });
+      sent.push({ event, props });
+    },
+    captureException: (error) => {
+      reported.push(error);
     },
     identify: (userId, props) => {
       calls.push(['identify', userId, props]);
     },
     reset: () => {
       calls.push(['reset']);
-      client.optedOut = false;
     },
     register: (props) => {
       calls.push(['register', props]);
     },
-    opt_out_capturing: () => {
-      calls.push(['opt_out_capturing']);
-      client.optedOut = true;
-    },
-    opt_in_capturing: () => {
-      calls.push(['opt_in_capturing']);
-      client.optedOut = false;
-    },
   };
-  return { client, sent, calls };
+  return { client, sent, calls, reported };
 }
 
 export function memoryConsent(

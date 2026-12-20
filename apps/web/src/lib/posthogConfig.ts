@@ -1,4 +1,4 @@
-import type { AppEnv } from '@watchline/client';
+import { type AppEnv, cleanException, type ErrorReportContext } from '@watchline/client';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
 const APP_ENVS: readonly string[] = ['development', 'staging', 'production'] satisfies AppEnv[];
@@ -50,6 +50,31 @@ export function withoutPersonalData<E extends Omit<CaptureResult, 'event'> & { e
   };
 }
 
+export interface ErrorReportSource {
+  analyticsOn(): boolean;
+  errorReportContext(): ErrorReportContext | null;
+}
+
+type SentEvent = Omit<CaptureResult, 'event'> & { event: string };
+
+export function beforeSend(source: ErrorReportSource) {
+  return (event: SentEvent | null): SentEvent | null => {
+    if (!event) return null;
+    if (event.event === '$exception') {
+      const context = source.errorReportContext();
+      if (!context) return null;
+      const { uuid, event: name, timestamp, properties } = event;
+      return {
+        uuid,
+        event: name,
+        ...(timestamp ? { timestamp } : {}),
+        properties: cleanException(properties, context),
+      };
+    }
+    return source.analyticsOn() ? withoutPersonalData(event) : null;
+  };
+}
+
 export function postHogConfig(env: AnalyticsEnv): {
   key: string;
   appEnv: AppEnv;
@@ -69,7 +94,11 @@ export function postHogConfig(env: AnalyticsEnv): {
       capture_pageleave: false,
       capture_dead_clicks: false,
       capture_heatmaps: false,
-      capture_exceptions: false,
+      capture_exceptions: appEnv !== 'development' && {
+        capture_unhandled_errors: true,
+        capture_unhandled_rejections: true,
+        capture_console_errors: false,
+      },
       capture_performance: false,
       disable_session_recording: true,
       disable_surveys: true,
@@ -81,7 +110,6 @@ export function postHogConfig(env: AnalyticsEnv): {
       save_referrer: false,
       mask_personal_data_properties: true,
       person_profiles: 'identified_only',
-      before_send: withoutPersonalData,
     },
   };
 }
