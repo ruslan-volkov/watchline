@@ -9,7 +9,8 @@ hand, so being on `master` doesn't mean being deployed.
 
 `.github/workflows/deploy-supabase.yml` runs on a merge to `master` that adds a migration or
 changes an Edge Function (or `supabase/config.toml`). It ships staging, then waits: check the
-change on staging, then approve the run's `production` environment. Each project gets its
+change on staging, and its Error Reports ([Before approving production](#before-approving-production)),
+then approve the run's `production` environment. Each project gets its
 migrations first, then its functions, which call database functions the migrations add.
 
 - Migrations: staging is pushed after a dry run that must list exactly the files the merge
@@ -485,3 +486,285 @@ have. Its default text reads "Confirm Change of Email". Paste `supabase/template
 and the subject from `supabase/config.toml` (`[auth.email.template.email_change]`) into
 **Authentication → Emails → Change Email Address**, in each project. The local stack reads
 the file itself.
+
+## Observability
+
+PostHog is the hub and Grafana watches the database (ADR 0033). Everything below is set by
+hand in the two tools; this section is what to rebuild them from, and what to renew. The
+repo keeps only Grafana's dashboard and alert rules, in `supabase/grafana/`. Every alert emails
+the account address, and only production alerts: staging is watched by looking.
+
+Already covered by the tools' own emails, with nothing to set: Supabase's quota exceeded, pause
+warning and paused; PostHog's 80% and 100% of its free allowance and data pipeline failures;
+Vercel's failed deploys. Egress, MAU and Edge Function invocations have no usage API, so they're
+known only once exceeded.
+
+### Secrets per surface
+
+| Surface                   | Names                                                                                                                                     | Where they're set                                                                                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EAS                       | `EXPO_PUBLIC_POSTHOG_KEY`, `HOG_PERSONAL_API_KEY`, `HOG_PROJECT_ID`, `HOG_HOST`                                                           | [EAS environments](#eas-environments) and [Source maps and native symbols](#source-maps-and-native-symbols), in `preview` and `production`                       |
+| GitHub                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_*`, `VITE_*`, `WEB_URL` per environment; `POSTHOG_PROJECT_ID` for the repository | [The deploy workflow](#the-deploy-workflow), [Secrets and variables](#secrets-and-variables) and [Error Reports and source maps](#error-reports-and-source-maps) |
+| Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`                                                                              | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
+| Supabase Vault            | `project_url`, `digest_cron_secret`, `posthog_project_key`, `app_env`                                                                     | [Scheduled digest](#scheduled-digest) and [Daily database event](#daily-database-event), per project                                                             |
+| Grafana scrape jobs       | One Supabase access token per project                                                                                                     | [Scrape tokens](#scrape-tokens)                                                                                                                                  |
+
+### PostHog project settings
+
+One PostHog project (EU) holds staging and production, kept apart by `app_env`.
+
+- Project settings → **Discard client IP data**: on (ADR 0030).
+- Project settings → **Timezone**: Europe/Paris. The Weekly Report's week and the daily alerts'
+  days are Paris days.
+
+### Error Report alerts
+
+One email per Error Report issue created or reopened in production, through a Workflow, because
+an issue notification can't send email itself.
+
+1. **Workflow** (Workflows → New workflow): a **Webhook** trigger → **Email** → **Exit**.
+   - To: the account address, typed out. From: PostHog's test sender; there's no sending domain.
+   - Subject: `New Error Report issue in production`. Put the issue's name and link in it if the
+     trigger's fields offer them; otherwise the body links to
+     `https://eu.posthog.com/project/<project id>/error_tracking`.
+   - Copy the trigger's webhook URL.
+2. **Notifications** (Error tracking → Configuration → Alerting), two of them, both
+   **HTTP Webhook** to that URL, POST, filtered to `app_env` = `production`:
+   - _Issue created_, with this body:
+
+     ```json
+     {
+       "distinct_id": "watchline-error-alerts",
+       "event": "$error_tracking_issue_created",
+       "properties": "{event.properties}"
+     }
+     ```
+   - _Issue reopened_, with the same body and `"event": "$error_tracking_issue_reopened"`.
+
+   The default body fails; this one was tested in #308.
+
+A bug first seen on staging opens its issue there, so production won't alert for it: see
+[Before approving production](#before-approving-production).
+
+### PostHog alerts
+
+Three alerts, each on a Trends insight filtered to `app_env` = `production` with a **Day**
+interval, checked daily and emailed to the account address. That's 3 of the free plan's 5.
+
+| Alert                  | Insight                                                   | Fires when                                                  |
+| ---------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| Scheduled job failed   | `scheduled_job_failed`, Total count                       | the last complete day's count is above 0                    |
+| Daily database missing | `database_daily`, Total count                             | the last complete day's count is below 1                    |
+| Storage above 800 MB   | `database_daily`, Maximum of the property `storage_bytes` | the last complete day's value is above `838860800` (800 MB) |
+
+The daily database event leaves at 23:59 UTC, which is 00:59 or 01:59 in Paris, so each Paris day
+holds exactly one: a day without one means more than 24 hours, and at most about 26, without
+the event. That makes it the heartbeat for the jobs and for a paused project.
+
+Leave **Check ongoing interval** off, so each check reads yesterday. Check once, in Billing or
+the alerts list, whether the two Error Report notifications count toward the 5 alerts.
+
+### Weekly Report
+
+A dashboard named **Weekly Report**, filtered to `app_env` = `production`, with one subscription
+(Dashboard → Subscribe → Email): the account address, weekly, Monday 08:00 (Europe/Paris, the
+project's timezone). The AI summary stays off. It covers the previous Monday to Sunday.
+
+Each insight below is an SQL insight; they carry their own production filter, since a
+dashboard's filter doesn't reach SQL. `toStartOfWeek(now(), 1)` is this Monday 00:00 in Paris,
+so last week runs from 7 days before it until it.
+
+**Errors: occurrences against the previous week**
+
+```sql
+select
+  countIf(timestamp >= toStartOfWeek(now(), 1) - interval 7 day) as last_week,
+  countIf(timestamp < toStartOfWeek(now(), 1) - interval 7 day) as week_before
+from events
+where event = '$exception'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 14 day
+  and timestamp < toStartOfWeek(now(), 1)
+```
+
+**Errors: top 5 issues.** An issue first seen during the week is new; any other is recurring.
+The surface is Edge Functions when the report names a function, Web for `posthog-js`, and Mobile
+otherwise.
+
+```sql
+select
+  i.name as issue,
+  if(i.created_at >= toStartOfWeek(now(), 1) - interval 7 day, 'new', 'recurring') as status,
+  arrayStringConcat(groupUniqArray(multiIf(
+    e.properties.function_name is not null, 'Edge Functions',
+    e.properties.$lib = 'web', 'Web',
+    'Mobile')), ', ') as surfaces,
+  count() as occurrences
+from events e
+join system.error_tracking_issues i on i.id = e.issue_id
+where e.event = '$exception'
+  and e.properties.app_env = 'production'
+  and e.timestamp >= toStartOfWeek(now(), 1) - interval 7 day
+  and e.timestamp < toStartOfWeek(now(), 1)
+group by i.id, i.name, i.created_at
+order by occurrences desc
+limit 5
+```
+
+**Limits: storage (of 1 GB) and database size (of 500 MB).** The latest value, the percentage
+used and the change since the week before's last value.
+
+```sql
+select
+  round(argMaxIf(toFloat(properties.storage_bytes), timestamp,
+    timestamp >= toStartOfWeek(now(), 1) - interval 7 day) / 1048576, 1) as storage_mb,
+  round(100 * storage_mb / 1024, 1) as storage_percent,
+  round(storage_mb - argMaxIf(toFloat(properties.storage_bytes), timestamp,
+    timestamp < toStartOfWeek(now(), 1) - interval 7 day) / 1048576, 1) as storage_change_mb,
+  round(argMaxIf(toFloat(properties.database_bytes), timestamp,
+    timestamp >= toStartOfWeek(now(), 1) - interval 7 day) / 1048576, 1) as database_mb,
+  round(100 * database_mb / 500, 1) as database_percent,
+  round(database_mb - argMaxIf(toFloat(properties.database_bytes), timestamp,
+    timestamp < toStartOfWeek(now(), 1) - interval 7 day) / 1048576, 1) as database_change_mb
+from events
+where event = 'database_daily'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 14 day
+  and timestamp < toStartOfWeek(now(), 1)
+```
+
+**Jobs: failures by job**
+
+```sql
+select properties.job_name as job, sum(toInt(properties.failures)) as failures
+from events
+where event = 'scheduled_job_failed'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 7 day
+  and timestamp < toStartOfWeek(now(), 1)
+group by job
+order by failures desc
+```
+
+**Jobs: days with the daily database event, out of 7**
+
+```sql
+select uniq(toDate(timestamp)) as days_with_database_daily
+from events
+where event = 'database_daily'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 7 day
+  and timestamp < toStartOfWeek(now(), 1)
+```
+
+**Usage: active Users and Guests against the week before.** Active means any event the apps
+send, from a person the app identified (`first_seen_at`, set at identify). A User has a
+`username`; a Guest doesn't. People who turned off usage statistics send no events, only
+anonymous Error Reports, so they aren't counted.
+
+```sql
+select
+  if(person.properties.username is null, 'Guests', 'Users') as people,
+  uniqIf(person_id, timestamp >= toStartOfWeek(now(), 1) - interval 7 day) as last_week,
+  uniqIf(person_id, timestamp < toStartOfWeek(now(), 1) - interval 7 day) as week_before
+from events
+where properties.app_env = 'production'
+  and event not in ('$exception', 'database_daily', 'scheduled_job_failed')
+  and person.properties.first_seen_at is not null
+  and timestamp >= toStartOfWeek(now(), 1) - interval 14 day
+  and timestamp < toStartOfWeek(now(), 1)
+group by people
+```
+
+**Usage: totals, the week's new ones, and Guests who became Users.** From the daily database
+event, so the totals count everyone, opted out or not.
+
+```sql
+select
+  argMax(toInt(properties.total_users), timestamp) as total_users,
+  argMax(toInt(properties.total_guests), timestamp) as total_guests,
+  sum(toInt(properties.new_users)) as new_users,
+  sum(toInt(properties.new_guests)) as new_guests,
+  sum(toInt(properties.converted_guests)) as guests_who_became_users
+from events
+where event = 'database_daily'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 7 day
+  and timestamp < toStartOfWeek(now(), 1)
+```
+
+The event leaves at 23:59 UTC, so the week's latest one is Saturday's, sent early on Sunday
+in Paris.
+
+### Grafana
+
+One Grafana Cloud Free stack, in the EU, scrapes both projects through the Supabase Management
+API's metrics route with a project-scoped access token, not the one-click Supabase integration,
+which needs the Secret API key (ADR 0033).
+
+**Scrape jobs** (Connections → Metrics Endpoint), one per project, next to each other:
+
+| Job name              | Project    | Interval | Auth                                |
+| --------------------- | ---------- | -------- | ----------------------------------- |
+| `supabase_production` | production | 1 minute | Bearer, the production scrape token |
+| `supabase_staging`    | staging    | 1 minute | Bearer, the staging scrape token    |
+
+The URL is the metrics route of the Management API for the project's ref: copy staging's and
+change the ref. The job name becomes the metrics' `job` label, which the dashboard and the alert
+rules select on: check it in Explore (`pg_up`) after creating a job.
+
+**Dashboard:** import `supabase/grafana/dashboard.json` (Dashboards → New → Import). Its
+**Scrape job** dropdown switches between production and staging; the project and identifier
+dropdowns follow it. It reads the `grafanacloud-prom` data source, which Supabase's published
+copy doesn't. When Supabase changes its dashboard, fix the copy here by hand.
+
+**Contact point:** email, named `Watchline account address`, to the account address. Since
+2026-04-20 Grafana Free emails only users of the stack, so that address must be one
+(Administration → Users and access).
+
+**Alert rules:** six, on production's job only, in the folder `Watchline`.
+`supabase/grafana/alert-rules.json` is their export; there's no provisioning script, so recreate
+them by hand from it (Alerting → Alert rules → New alert rule).
+
+| Rule                       | Query                                                         | Fires when                     |
+| -------------------------- | ------------------------------------------------------------- | ------------------------------ |
+| Database down              | `pg_up`                                                       | below 1 for 5 min              |
+| Database size above 400 MB | `sum(pg_database_size_mb)`                                    | above 400, checked every 5 min |
+| Scrape stopped             | `count(pg_up)`                                                | no data for 30 min             |
+| CPU above 80%              | `1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))`      | above 0.8 for 15 min           |
+| Memory under 10%           | `node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes` | below 0.1 for 15 min           |
+| Connections above 48       | `sum(pg_stat_database_num_backends)`                          | above 48 (of 60) for 10 min    |
+
+Every query selects `job="supabase_production"`. Only Scrape stopped maps No data to Alerting;
+the others map it to OK, so an expired token sends one email, not six. Each rule sends through
+the contact point with a repeat interval of 5 days, so it emails when a problem starts and not
+on every check; it emails again only when a resolved problem comes back. Grafana also emails
+when a problem resolves. The pooler's
+200-connection limit isn't watched. After changing a rule in Grafana, export the folder again
+(Alert rules → Export, JSON) over `supabase/grafana/alert-rules.json`.
+
+### Scrape tokens
+
+Each scrape job reads its project with a Supabase access token (Account → Access Tokens), limited
+to that one project with **Logs: Read only**, expiring after 1 year. When a token expires, the
+scrape returns no data: production's emails through Scrape stopped; staging's doesn't alert at
+all, so its date is the only warning.
+
+| Token      | Expires                          |
+| ---------- | -------------------------------- |
+| Production | _the date it's created + 1 year_ |
+| Staging    | _the date on its token page_     |
+
+Write the date here when a token is created. To renew one, a few days before it expires:
+
+1. Create a new token the same way: the one project, Logs: Read only, 1 year.
+2. Paste it into the scrape job's Bearer token (Connections → Metrics Endpoint → the job).
+3. Check `pg_up{job="<job name>"}` in Explore returns data a couple of minutes later.
+4. Revoke the old token, and update the date above.
+
+### Before approving production
+
+Staging and production share one PostHog project, so an Error Report issue first seen on staging
+won't alert again when production meets it. Before approving a `production` deploy, open Error
+tracking → Issues with the filter set to **All** (not only _Active_) and `app_env` =
+`staging`, and look at what the change opened or reopened.
