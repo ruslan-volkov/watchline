@@ -22,7 +22,7 @@ export function postHogErrorReports({
 }) {
   return (beforeSend: BeforeSend): PostHog | null => {
     if (!apiKey) return null;
-    return new PostHog(apiKey, {
+    const client = new PostHog(apiKey, {
       host,
       ...(storage
         ? { customStorage: separateStorage(storage) }
@@ -30,6 +30,8 @@ export function postHogErrorReports({
       captureAppLifecycleEvents: false,
       preloadFeatureFlags: false,
       disableSurveys: true,
+      capturePushNotificationSubscriptions: false,
+      capturePushNotificationOpened: false,
       errorTracking: {
         autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: false },
       },
@@ -45,5 +47,11 @@ export function postHogErrorReports({
           : null;
       },
     });
+    sendFatalErrorsWithoutTheNativeSdk(client);
+    return client;
   };
+}
+
+function sendFatalErrorsWithoutTheNativeSdk(client: PostHog) {
+  Object.defineProperty(client, '_isFatalJsCaptureNativeEnabled', { value: () => false });
 }

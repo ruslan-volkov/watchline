@@ -5,8 +5,18 @@ const VARIANTS = {
 
 const IOS_PROMPTS_BY_DEVICE_LANGUAGE = { en: './locales/en.json', fr: './locales/fr.json' };
 
+const POSTHOG_UPLOADS = [
+  'posthog-react-native/expo',
+  { uploadNativeSymbols: true, skipOnConflict: true, patchMainActivityNewIntent: false },
+];
+
+const withPostHogUploads = (config) =>
+  process.env.HOG_PERSONAL_API_KEY
+    ? { ...config, plugins: [...(config.plugins ?? []), POSTHOG_UPLOADS] }
+    : config;
+
 const withVariant = ({ config }) => {
-  const localised = { ...config, locales: IOS_PROMPTS_BY_DEVICE_LANGUAGE };
+  const localised = withPostHogUploads({ ...config, locales: IOS_PROMPTS_BY_DEVICE_LANGUAGE });
   const variant = VARIANTS[process.env.APP_VARIANT];
   if (!variant) return localised;
   return {

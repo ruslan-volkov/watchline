@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import PostHog from 'posthog-react-native';
 import type { Track } from '@watchline/client';
+import { postHogAnalytics } from './analyticsClient';
 import { type AnalyticsClient, type AnalyticsProperties, createAnalytics } from './analyticsCore';
 import { apiKey, appEnv, errorReports, host } from './errorReports';
 
@@ -20,15 +20,7 @@ const metroConsoleClient: AnalyticsClient = {
 
 function startPostHog(): AnalyticsClient | null {
   if (!apiKey) return __DEV__ ? metroConsoleClient : null;
-  return new PostHog(apiKey, {
-    host,
-    // Defaults, spelled out because they matter here: events batch up to 20 or
-    // 10s, and queue to disk in between, so a kill or a tunnel doesn't lose a
-    // session's worth of actions.
-    flushAt: 20,
-    flushInterval: 10_000,
-    captureAppLifecycleEvents: true,
-  });
+  return postHogAnalytics({ apiKey, host, appEnv });
 }
 
 const analytics = createAnalytics({
