@@ -20,10 +20,16 @@ appId: com.rvolkov.watchline.dev
 - tapOn:
     id: sign-up-submit
 
-# iOS offers to save the new password and covers the app until it is answered.
-- tapOn:
-    text: Not Now|Pas maintenant
-    optional: true
+# iOS offers to save the new password, sometimes late, and covers the app until it is answered.
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: onboarding-username
+    commands:
+      - tapOn:
+          text: Not Now|Pas maintenant
+          optional: true
 
 # Local Supabase has e-mail confirmation off, so signing up lands straight on onboarding.
 - tapOn:
