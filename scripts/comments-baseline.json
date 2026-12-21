@@ -90,8 +90,6 @@
   "packages/client/src/watch/pendingRemoval.ts": 1,
   "packages/client/src/watch/track.ts": 1,
   "packages/client/src/watch/useMedia.ts": 2,
-  "packages/client/src/watch/useRemoveWithUndo.test.ts": 1,
-  "packages/client/src/watch/useTrack.guest.test.ts": 1,
   "packages/client/src/watch/useWatchingSeries.ts": 2,
   "packages/domain/src/auth/password.ts": 1,
   "packages/domain/src/auth/whereTo.ts": 2,

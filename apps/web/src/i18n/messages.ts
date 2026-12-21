@@ -312,7 +312,7 @@ const fr: WebMessages = {
   },
   analytics: {
     share: 'Partager les statistiques d’usage',
-    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes.',
+    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Décoché, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
   },
   guest: {
     name: 'Invité',
@@ -479,7 +479,7 @@ const en: WebMessages = {
   },
   analytics: {
     share: 'Share usage statistics',
-    hint: 'Usage events to improve the app. Never your email, your searches or your notes.',
+    hint: 'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent, but without your name.',
   },
   guest: {
     name: 'Guest',

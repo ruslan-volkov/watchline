@@ -1,4 +1,4 @@
-import type { AppEnv, Track } from '@watchline/client';
+import type { AppEnv, ErrorReportIdentity, Track } from '@watchline/client';
 import { type GuardSession, isGuest } from '@watchline/domain';
 
 export interface IdentifyProperties {
@@ -8,11 +8,10 @@ export interface IdentifyProperties {
 
 export interface AnalyticsClient {
   capture(event: string, props?: Record<string, unknown>): void;
+  captureException(error: unknown): void;
   identify(userId: string, props: IdentifyProperties): void;
   reset(): void;
   register(props: Record<string, unknown>): void;
-  opt_out_capturing(): void;
-  opt_in_capturing(): void;
 }
 
 export interface ConsentStore {
@@ -26,6 +25,8 @@ export interface Analytics {
   setEnabled(next: boolean): void;
   subscribe(listener: () => void): () => void;
   setSession(session: GuardSession | null, username: string | null): void;
+  errorIdentity(): ErrorReportIdentity;
+  reportError(error: unknown): void;
 }
 
 interface Person {
@@ -53,16 +54,19 @@ export function createAnalytics({
   start,
   consent,
   appEnv,
+  reportsErrors = false,
   now = () => new Date(),
 }: {
   start: () => AnalyticsClient | null;
   consent: ConsentStore;
   appEnv: AppEnv;
+  reportsErrors?: boolean;
   now?: () => Date;
 }): Analytics {
   let enabled = readConsent(consent);
   let client: AnalyticsClient | null | undefined;
-  let person: Person | null = null;
+  let session: GuardSession | null = null;
+  let username: string | null = null;
   let identified: Person | null = null;
   let resetOwed = false;
   const listeners = new Set<() => void>();
@@ -79,6 +83,7 @@ export function createAnalytics({
   };
 
   const identify = () => {
+    const person = personFrom(session, username);
     if (!enabled || !person || samePerson(person, identified)) return;
     ensureClient()?.identify(person.id, {
       ...(person.username ? { username: person.username } : {}),
@@ -97,25 +102,36 @@ export function createAnalytics({
     identified = null;
     started.reset();
     started.register({ app_env: appEnv });
-    if (!enabled) started.opt_out_capturing();
   };
+
+  if (reportsErrors) ensureClient();
 
   return {
     track,
-    setSession(session, username) {
-      person = personFrom(session, username);
-      if (!session) reset();
+    setSession(next, nextUsername) {
+      session = next;
+      username = nextUsername;
+      if (!next) reset();
       identify();
+    },
+    errorIdentity() {
+      if (!session) return { kind: 'signed_out' };
+      return isGuest(session)
+        ? { kind: 'guest', guestId: session.user.id, sharesUsage: enabled }
+        : { kind: 'user', userId: session.user.id, sharesUsage: enabled };
+    },
+    reportError(error) {
+      if (reportsErrors) ensureClient()?.captureException(error);
     },
     enabled: () => enabled,
     setEnabled(next) {
       if (next === enabled) return;
       enabled = next;
       if (next) {
-        ensureClient()?.opt_in_capturing();
+        ensureClient();
         if (resetOwed) reset();
         identify();
-      } else client?.opt_out_capturing();
+      }
       try {
         consent.write(next ? 'on' : 'off');
       } catch {}
@@ -150,10 +166,9 @@ export function loadingClient(load: () => Promise<AnalyticsClient>): AnalyticsCl
   );
   return {
     capture: (event, props) => run((client) => client.capture(event, props)),
+    captureException: (error) => run((client) => client.captureException(error)),
     identify: (userId, props) => run((client) => client.identify(userId, props)),
     reset: () => run((client) => client.reset()),
     register: (props) => run((client) => client.register(props)),
-    opt_out_capturing: () => run((client) => client.opt_out_capturing()),
-    opt_in_capturing: () => run((client) => client.opt_in_capturing()),
   };
 }

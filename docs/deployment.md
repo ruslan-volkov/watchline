@@ -125,6 +125,35 @@ Deployment branches: No restriction), or previews wait forever. `production` kee
 required reviewers. Pull requests from forks and Dependabot get no environment secrets, so
 they get no preview.
 
+### Error Reports and source maps
+
+The web reports its uncaught errors, unhandled rejections and the render errors the router
+catches to PostHog as Error Reports (ADR 0030), in staging and production builds, not from
+`vite dev`. Every report leaves through `before_send` in `apps/web/src/lib/posthogConfig.ts`,
+which keeps only the allowlist and names the User or Guest only while the analytics checkbox
+is on. With the checkbox off, PostHog still loads, for the reports, and sends no analytics.
+
+Vite writes source maps next to the bundle. The staging and production jobs upload them to
+PostHog with `PostHog/upload-source-maps` between `vercel build` and `vercel deploy --prebuilt`,
+then delete every `.map` under `.vercel/output`, so the maps never reach the site.
+Previews skip the upload but delete the maps too. The release is the commit built (`GITHUB_SHA`, which
+`apps/web/vite.config.ts` bakes in as `VITE_RELEASE`), the action's default release version.
+
+The action signs in with GitHub OIDC, so there is no PostHog secret in GitHub: the staging and
+production jobs have `id-token: write`. The action and the `hog` version it installs are pinned,
+with the Linux checksum, because what `hog` injects ships with the site. Set it up once:
+
+1. Trust the repository in PostHog, from a machine with the `hog` CLI signed in to the project:
+   `hog ci setup --scope error_tracking:write`, then approve the request.
+2. Set `POSTHOG_PROJECT_ID`, PostHog's numeric project id (Project settings → General), as a
+   repository variable: `gh variable set POSTHOG_PROJECT_ID --body <id>`. The host is
+   `https://eu.posthog.com`, written in the workflow.
+
+Without either, the staging deploy stops at _Upload source maps_.
+
+A report whose stack stays minified means the upload didn't run for that build: check the
+job's _Upload source maps_ step.
+
 ### Supabase URLs
 
 Each Supabase project's Authentication → URL Configuration sets where the e-mails Supabase
