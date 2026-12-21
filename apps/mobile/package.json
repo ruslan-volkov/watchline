@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@posthog/react-native-plugin": "^3.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.110.1",
     "@tanstack/query-async-storage-persister": "^5.108.7",
@@ -61,7 +62,8 @@
     "ios": "APP_VARIANT=development expo run:ios",
     "ios:device": "APP_VARIANT=development expo run:ios --device",
     "web": "expo start --web",
-    "test:e2e": "scripts/e2e-ios.sh"
+    "test:e2e": "scripts/e2e-ios.sh",
+    "eas-build-post-install": "scripts/install-hog.sh"
   },
   "private": true
 }

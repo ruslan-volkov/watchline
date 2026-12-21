@@ -439,6 +439,37 @@ Users only with a new build: the app has no EAS Update.
 > `apps/mobile/scripts/use-local-backend.sh` uses to point at the local stack. Always pass `--path`,
 > otherwise your local dev silently goes back to production.
 
+### Source maps and native symbols
+
+Preview and production builds upload their Hermes source maps and native symbols (iOS dSYMs,
+Android R8 mappings and `.so` symbols) to PostHog, so JavaScript Error Reports and native crashes
+show readable stacks. The upload runs during the EAS build, through the
+`posthog-react-native/expo` config plugin and PostHog's `hog` CLI, which
+`apps/mobile/scripts/install-hog.sh` installs on the EAS worker (the `eas-build-post-install`
+hook). Set these in both the `preview` and the `production` environment:
+
+| Variable               | Visibility | Value                                                                                                         |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `HOG_PERSONAL_API_KEY` | secret     | A PostHog personal API key with only the `error_tracking:write` scope (Account settings → Personal API keys). |
+| `HOG_PROJECT_ID`       | plaintext  | PostHog's numeric project id (Project settings → General), the same project for both environments.            |
+| `HOG_HOST`             | plaintext  | `https://eu.posthog.com`                                                                                      |
+
+```sh
+eas env:create --environment preview --name HOG_PERSONAL_API_KEY --value <phx_ key> --visibility secret
+eas env:create --environment preview --name HOG_PROJECT_ID --value <project id> --visibility plaintext
+eas env:create --environment preview --name HOG_HOST --value https://eu.posthog.com --visibility plaintext
+```
+
+Repeat with `--environment production`. Leave the `development` environment without them: the
+app config adds the upload plugin only when `HOG_PERSONAL_API_KEY` is set, because its upload steps
+fail a build that has no `hog` or no key. A development build and the e2e build therefore build as
+before, and upload nothing. A build with the key but without `HOG_PROJECT_ID` fails at the upload.
+
+Native crash capture comes from `@posthog/react-native-plugin`, a native module: the first build
+after it was added needs Xcode 26.3 or later, and a development build needs a new dev client
+(`eas build --profile development`). Native crashes are dropped for people who turned off usage
+statistics (ADR 0030).
+
 ## E-mail confirmation
 
 By default, Supabase requires e-mail confirmation at sign-up (no immediate session). For

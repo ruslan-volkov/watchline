@@ -12,6 +12,8 @@ A report carries an allowlist, never the tool's defaults: the error type, the me
 - **It keeps the native SDK's device context:** model, OS, locale, timezone and carrier. None of it names a person, and none of it is what someone wrote.
 - **No report carries an IP**, native or not: the PostHog project discards client IPs for every event, so nothing depends on each sender leaving it out.
 
+The native SDK is one per device, so only the analytics client sets it up, and it opts out when that client does (#361). The JavaScript Error Report client, which never opts out, is kept off the native SDK: setting it up would opt the device back in to native crashes, and a fatal JavaScript error handed to it would leave with the native SDK's device context. `posthog-react-native` has no option for that, so `apps/mobile/src/lib/errorReportsClient.ts` answers the one private check that decides it, and a test with the native plugin mocked fails if an SDK upgrade moves it. Fatal JavaScript errors then leave from the Error Report client's own disk queue, through the allowlist. The SDK still marks them for the native SDK, which drops React Native's own native copy of the same crash.
+
 Native hooks that apply the allowlist and keep native crashes always sent were rejected: they would mean writing Swift and Kotlin on the privacy path only to report crashes from people who asked not to be counted. Leaving native crashes to App Store Connect and the Play Console was rejected too: that would put them outside the hub, with no alerts. The store consoles remain the place to look for what PostHog doesn't capture, such as hangs (ANRs) and out-of-memory kills.
 
 ## Considered Options

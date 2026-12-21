@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.rvolkov.watchline",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED": false,
         "NSLocalNetworkUsageDescription": "Watchline contacts your NAS (Radarr, Sonarr) to start downloads.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
