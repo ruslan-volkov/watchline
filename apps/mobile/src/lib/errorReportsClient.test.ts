@@ -1,16 +1,16 @@
-import type PostHog from 'posthog-react-native';
 import { createErrorReports } from './errorReportsCore';
 import { postHogErrorReports } from './errorReportsClient';
+import {
+  memoryStorage,
+  postHogAccepts,
+  settled,
+  shutDownAfterTheTest,
+  shutDownStartedClients,
+} from './fakePostHog';
 
-jest.mock('@posthog/react-native-plugin', () => ({
-  setup: jest.fn(() => Promise.resolve()),
-  setOptOut: jest.fn(() => Promise.resolve()),
-  isEnabled: jest.fn(() => Promise.resolve(false)),
-  reset: jest.fn(() => Promise.resolve()),
-  identify: jest.fn(() => Promise.resolve()),
-  captureFatalException: jest.fn(() => Promise.resolve()),
-  markFatalExceptionHandled: jest.fn(() => Promise.resolve()),
-}));
+jest.mock('@posthog/react-native-plugin', () =>
+  jest.requireActual('./fakePostHog').fakeNativePlugin(),
+);
 
 const nativeSdk = jest.requireMock('@posthog/react-native-plugin') as Record<string, jest.Mock>;
 
@@ -23,29 +23,13 @@ const errorUtils = {
   },
 };
 
-const postHogAccepts = jest.fn(async () => new Response('{}', { status: 200 }));
-
 beforeEach(() => {
   globalThis.fetch = postHogAccepts;
   Object.assign(globalThis, { ErrorUtils: errorUtils });
   jest.clearAllMocks();
 });
 
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      values.set(key, value);
-    },
-  };
-}
-
-const started: PostHog[] = [];
-
-afterEach(async () => {
-  await Promise.all(started.splice(0).map((client) => client.shutdown(0)));
-});
+afterEach(shutDownStartedClients);
 
 function postHogErrorReportsSending(storage: ReturnType<typeof memoryStorage> | null = null) {
   const errorReports = createErrorReports({
@@ -61,11 +45,9 @@ function postHogErrorReportsSending(storage: ReturnType<typeof memoryStorage> | 
   errorReports.client?.on('capture', (message: { properties?: Record<string, unknown> }) =>
     sent.push(message),
   );
-  if (errorReports.client) started.push(errorReports.client);
+  if (errorReports.client) shutDownAfterTheTest(errorReports.client);
   return { errorReports, client: errorReports.client, sent };
 }
-
-const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe('the PostHog Error Report client', () => {
   it('drops person properties an exception was captured with', () => {

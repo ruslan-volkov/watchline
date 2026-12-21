@@ -12,6 +12,8 @@ Consent is opt-out: a User who never answered, or whose stored answer can't be r
 
 **Amended (#359): the web loads PostHog for Error Reports even with analytics off.** ADR 0030 sends Error Reports from people who turned analytics off, without their id, so in staging and production builds the web starts PostHog at once and no longer opts it out. The checkbox still holds analytics back twice: `track()` and `identify` send nothing while it is off, and `before_send` drops every event that isn't an `$exception`. The opted-out person is still never identified.
 
+**Amended (#361): the mobile app batches events and queues them on disk.** It sends them 20 at a time or every 10 seconds, and keeps the queue on disk in between, so killing the app or losing the network in a tunnel does not lose a session's actions. These are PostHog's defaults, but `apps/mobile/src/lib/analyticsClient.ts` spells them out so an SDK upgrade that changes them doesn't change this.
+
 ## Considered Options
 
 - **Opt-in consent**: the stricter default, but most people never answer, and a funnel of the few who do says little about the others.

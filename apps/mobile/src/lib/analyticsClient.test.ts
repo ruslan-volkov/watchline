@@ -1,16 +1,16 @@
-import type PostHog from 'posthog-react-native';
 import { type ConsentStore, createAnalytics } from './analyticsCore';
 import { postHogAnalytics } from './analyticsClient';
+import {
+  memoryStorage,
+  postHogAccepts,
+  settled,
+  shutDownAfterTheTest,
+  shutDownStartedClients,
+} from './fakePostHog';
 
-jest.mock('@posthog/react-native-plugin', () => ({
-  setup: jest.fn(() => Promise.resolve()),
-  setOptOut: jest.fn(() => Promise.resolve()),
-  isEnabled: jest.fn(() => Promise.resolve(false)),
-  reset: jest.fn(() => Promise.resolve()),
-  identify: jest.fn(() => Promise.resolve()),
-  captureFatalException: jest.fn(() => Promise.resolve()),
-  markFatalExceptionHandled: jest.fn(() => Promise.resolve()),
-}));
+jest.mock('@posthog/react-native-plugin', () =>
+  jest.requireActual('./fakePostHog').fakeNativePlugin(),
+);
 
 type NativeSetupCall = [
   sessionId: string,
@@ -26,16 +26,6 @@ const nativeSdk = jest.requireMock('@posthog/react-native-plugin') as {
   setOptOut: jest.Mock<Promise<void>, [boolean]>;
 };
 
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      values.set(key, value);
-    },
-  };
-}
-
 function memoryConsent(initial: string | null): ConsentStore {
   let value = initial;
   return {
@@ -46,10 +36,6 @@ function memoryConsent(initial: string | null): ConsentStore {
   };
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
-
-const started: PostHog[] = [];
-
 function launch({
   consent = null,
   appEnv = 'staging',
@@ -59,14 +45,14 @@ function launch({
 } = {}) {
   return createAnalytics({
     start: () => {
-      const client = postHogAnalytics({
-        apiKey: 'phc_test',
-        host: 'https://eu.i.posthog.com',
-        appEnv,
-        storage: memoryStorage(),
-      });
-      started.push(client);
-      return client;
+      return shutDownAfterTheTest(
+        postHogAnalytics({
+          apiKey: 'phc_test',
+          host: 'https://eu.i.posthog.com',
+          appEnv,
+          storage: memoryStorage(),
+        }),
+      );
     },
     consent: memoryConsent(consent),
     appEnv,
@@ -76,16 +62,12 @@ function launch({
 const nativeSetup = () => nativeSdk.setup.mock.calls.at(-1);
 const nativeOptedOut = () => nativeSdk.setOptOut.mock.calls.at(-1)?.[0];
 
-const postHogAccepts = jest.fn(async () => new Response('{}', { status: 200 }));
-
 beforeEach(() => {
   globalThis.fetch = postHogAccepts;
   jest.clearAllMocks();
 });
 
-afterEach(async () => {
-  await Promise.all(started.splice(0).map((client) => client.shutdown(0)));
-});
+afterEach(shutDownStartedClients);
 
 describe('native crashes, on the analytics client', () => {
   it('are captured for a person who shares usage statistics', async () => {
