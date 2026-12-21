@@ -78,6 +78,8 @@ function fakeErrorClient({ storedId = 'anonymous-1' }: { storedId?: string } = {
     },
     getDistinctId: () => distinctId,
     ready: () => Promise.resolve(),
+    captureException: (error, properties) =>
+      emit('$exception', { ...sdkException(error as Error, true), ...properties }),
   };
   const start = jest.fn((hook: BeforeSend) => {
     beforeSend = hook;
@@ -115,7 +117,7 @@ async function setup({
     errorReports,
   });
   await analytics.init();
-  return { analytics, errors, events: analyticsClient.sent };
+  return { analytics, errorReports, errors, events: analyticsClient.sent };
 }
 
 describe('JavaScript Error Reports', () => {
@@ -303,6 +305,36 @@ describe('what an Error Report carries', () => {
         },
       },
     ]);
+  });
+
+  it('sends an Auth failure as one handled Error Report fingerprinted by its Auth code', async () => {
+    const { analytics, errorReports, errors } = await setup();
+    analytics.trackScreen('/(auth)/sign-in');
+    const error = new Error('unexpected_failure (status 500)');
+    error.name = 'AuthFailure';
+
+    errorReports.reportAuthFailure({ error, fingerprint: 'auth:unexpected_failure' });
+
+    expect(errors.sent).toHaveLength(1);
+    expect(errors.sent[0]?.properties).toMatchObject({
+      $exception_fingerprint: 'auth:unexpected_failure',
+      $exception_list: [
+        {
+          type: 'AuthFailure',
+          value: 'unexpected_failure (status 500)',
+          mechanism: { handled: true },
+        },
+      ],
+      route: '/(auth)/sign-in',
+    });
+  });
+
+  it('sends no Auth failure from a development build', async () => {
+    const { errorReports, errors } = await setup({ appEnv: 'development' });
+
+    errorReports.reportAuthFailure({ error: new Error('no_code'), fingerprint: 'auth:no_code' });
+
+    expect(errors.sent).toEqual([]);
   });
 
   it('keeps only the last 20 breadcrumbs', async () => {

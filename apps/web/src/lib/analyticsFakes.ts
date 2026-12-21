@@ -4,12 +4,14 @@ export function fakeClient() {
   const sent: { event: string; props?: Record<string, unknown> }[] = [];
   const calls: unknown[][] = [];
   const reported: unknown[] = [];
+  const reportedWith: (Record<string, unknown> | undefined)[] = [];
   const client: AnalyticsClient = {
     capture: (event, props) => {
       sent.push({ event, props });
     },
-    captureException: (error) => {
+    captureException: (error, properties) => {
       reported.push(error);
+      reportedWith.push(properties);
     },
     identify: (userId, props) => {
       calls.push(['identify', userId, props]);
@@ -21,7 +23,7 @@ export function fakeClient() {
       calls.push(['register', props]);
     },
   };
-  return { client, sent, calls, reported };
+  return { client, sent, calls, reported, reportedWith };
 }
 
 export function memoryConsent(

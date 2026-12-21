@@ -8,6 +8,7 @@ import { paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
 import { AnalyticsField } from '../lib/AnalyticsField';
+import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
 
 export function SignInPage() {
@@ -25,7 +26,7 @@ export function SignInPage() {
     try {
       await signIn(client, email, password);
     } catch (failure) {
-      setError(signInErrorKey(failure));
+      setError(signInErrorKey(failure, analytics.reportAuthFailure));
     }
     setSubmitting(false);
   };

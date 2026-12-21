@@ -300,6 +300,29 @@ describe('Error Reports', () => {
     expect(reported).toEqual([error]);
   });
 
+  it('reports an Auth failure as a handled Error Report fingerprinted by its Auth code', () => {
+    const { analytics, reported, reportedWith } = setup('off');
+    const error = new Error('unexpected_failure (status 500)');
+
+    analytics.reportAuthFailure({ error, fingerprint: 'auth:unexpected_failure' });
+
+    expect(reported).toEqual([error]);
+    expect(reportedWith).toEqual([{ $exception_fingerprint: 'auth:unexpected_failure' }]);
+  });
+
+  it('reports no Auth failure where it does not report errors', () => {
+    const { client, reported } = fakeClient();
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(),
+      appEnv: 'development',
+    });
+
+    analytics.reportAuthFailure({ error: new Error('no_code'), fingerprint: 'auth:no_code' });
+
+    expect(reported).toEqual([]);
+  });
+
   it('reports nothing where it does not report errors, as on a dev server', () => {
     const { client, reported } = fakeClient();
     const analytics = createAnalytics({
