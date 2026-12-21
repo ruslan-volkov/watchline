@@ -1,92 +1,73 @@
-import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
+import * as v from 'valibot';
+import type { Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
 
 import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../analyticsConsent';
 import type { MediaProvider } from './mediaProvider';
 
 type Language = Enums<'app_language'>;
 
-type Json = Record<string, unknown>;
+const Text = v.string();
+const TextOrNull = v.nullable(v.string());
+const Count = v.pipe(v.number(), v.integer());
 
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isText = (value: unknown): value is string => typeof value === 'string';
-const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
-const isCount = (value: unknown): value is number => Number.isInteger(value);
+const Episode = v.object({
+  seasonNumber: Count,
+  episodeNumber: Count,
+  title: Text,
+  airDate: TextOrNull,
+});
 
-function notMedia(what: string, value: unknown): never {
-  throw new Error(
-    `The catalogue function sent ${what} that is not a Media: ${JSON.stringify(value)}`,
-  );
-}
+const summaryEntries = {
+  tmdbId: Count,
+  mediaType: v.picklist(['movie', 'tv']),
+  title: Text,
+  posterPath: TextOrNull,
+  backdropPath: TextOrNull,
+  releaseDate: TextOrNull,
+  overview: v.optional(Text),
+};
 
-function summaryFrom(value: unknown): MediaSummary {
-  if (
-    !isObject(value) ||
-    !isCount(value.tmdbId) ||
-    (value.mediaType !== 'movie' && value.mediaType !== 'tv') ||
-    !isText(value.title) ||
-    !isTextOrNull(value.posterPath) ||
-    !isTextOrNull(value.backdropPath) ||
-    !isTextOrNull(value.releaseDate) ||
-    (value.overview !== undefined && !isText(value.overview))
-  ) {
-    return notMedia('a result', value);
+const Summary = v.object(summaryEntries);
+
+const nullWhenAbsent = <S extends v.GenericSchema>(schema: S) => v.nullish(schema, null);
+
+const MovieDetails = v.object({
+  ...summaryEntries,
+  mediaType: v.literal('movie'),
+  status: nullWhenAbsent(Text),
+});
+
+const SeriesDetails = v.object({
+  ...summaryEntries,
+  mediaType: v.literal('tv'),
+  status: nullWhenAbsent(Text),
+  seasonCount: Count,
+  lastAirDate: nullWhenAbsent(Text),
+  lastEpisodeToAir: nullWhenAbsent(Episode),
+  nextEpisodeToAir: nullWhenAbsent(Episode),
+});
+
+const Details = v.variant('mediaType', [MovieDetails, SeriesDetails]);
+
+const List = v.array(Summary);
+
+function decode<S extends v.GenericSchema>(
+  schema: S,
+  what: string,
+  value: unknown,
+): v.InferOutput<S> {
+  const result = v.safeParse(schema, value);
+  if (!result.success) {
+    throw new Error(
+      `The catalogue function sent ${what} that is not a Media: ${JSON.stringify(value)}`,
+    );
   }
-  return {
-    tmdbId: value.tmdbId,
-    mediaType: value.mediaType,
-    title: value.title,
-    posterPath: value.posterPath,
-    backdropPath: value.backdropPath,
-    releaseDate: value.releaseDate,
-    ...(value.overview === undefined ? {} : { overview: value.overview }),
-  };
+  return result.output;
 }
 
-function episodeFrom(value: unknown): EpisodeInfo {
-  if (
-    !isObject(value) ||
-    !isCount(value.seasonNumber) ||
-    !isCount(value.episodeNumber) ||
-    !isText(value.title) ||
-    !isTextOrNull(value.airDate)
-  ) {
-    return notMedia('an Episode', value);
-  }
-  return {
-    seasonNumber: value.seasonNumber,
-    episodeNumber: value.episodeNumber,
-    title: value.title,
-    airDate: value.airDate,
-  };
-}
+const detailsFrom = (value: unknown): MediaDetails => decode(Details, 'details', value);
 
-const episodeOrNull = (value: unknown) =>
-  value === null || value === undefined ? null : episodeFrom(value);
-
-function detailsFrom(value: unknown): MediaDetails {
-  const summary = summaryFrom(value);
-  const details = value as Json;
-  if (!isTextOrNull(details.status ?? null)) return notMedia('details', value);
-  const status = (details.status ?? null) as string | null;
-  if (summary.mediaType === 'movie') return { ...summary, status };
-  if (!isCount(details.seasonCount) || !isTextOrNull(details.lastAirDate ?? null)) {
-    return notMedia('details', value);
-  }
-  return {
-    ...summary,
-    status,
-    seasonCount: details.seasonCount,
-    lastAirDate: (details.lastAirDate ?? null) as string | null,
-    lastEpisodeToAir: episodeOrNull(details.lastEpisodeToAir),
-    nextEpisodeToAir: episodeOrNull(details.nextEpisodeToAir),
-  };
-}
-
-function listFrom(value: unknown): MediaSummary[] {
-  if (!Array.isArray(value)) return notMedia('a list', value);
-  return value.map(summaryFrom);
-}
+const listFrom = (value: unknown): MediaSummary[] => decode(List, 'a list', value);
 
 export function createCatalogueFunctionProvider({
   supabaseUrl,

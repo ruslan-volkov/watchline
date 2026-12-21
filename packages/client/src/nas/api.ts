@@ -1,3 +1,5 @@
+import * as v from 'valibot';
+
 import type { ArrConfig, ArrService } from './arrConfig';
 
 export type ArrErrorKind =
@@ -24,11 +26,12 @@ const WRITE_TIMEOUT_MS = 30_000;
 export type Target = Pick<ArrConfig, 'url' | 'apiKey'>;
 
 // Radarr v5 and Sonarr v4 both serve their API under /api/v3.
-export async function arrFetch<T>(
+export async function arrFetch<S extends v.GenericSchema>(
   { url, apiKey }: Target,
   path: string,
+  schema: S,
   write?: { method: 'POST' | 'PUT'; body: unknown },
-): Promise<T> {
+): Promise<v.InferOutput<S>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
   let res: Response;
@@ -58,12 +61,15 @@ export async function arrFetch<T>(
   } finally {
     clearTimeout(timer);
   }
-  if (!text) return undefined as T;
+  let body: unknown;
   try {
-    return JSON.parse(text) as T;
+    body = text ? JSON.parse(text) : undefined;
   } catch {
     throw new ArrError('http', res.status);
   }
+  const decoded = v.safeParse(schema, body);
+  if (!decoded.success) throw new ArrError('http', res.status);
+  return decoded.output;
 }
 
 export function resolveTargets(config: ArrConfig, profileId?: number) {
@@ -74,28 +80,27 @@ export function resolveTargets(config: ArrConfig, profileId?: number) {
   return { qualityProfileId, rootFolderPath: config.rootFolderPath };
 }
 
+const SystemStatus = v.object({ appName: v.optional(v.string()), version: v.optional(v.string()) });
+
 export async function testConnection(service: ArrService, target: Target): Promise<string> {
-  const status = await arrFetch<{ appName?: string; version?: string }>(target, '/system/status');
+  const status = await arrFetch(target, '/system/status', SystemStatus);
   const appName = status.appName ?? '';
   if (appName.toLowerCase() !== service) throw new ArrError('wrong-app', appName || '?');
   return status.version ?? '';
 }
 
-export interface QualityProfile {
-  id: number;
-  name: string;
+const QualityProfiles = v.array(v.object({ id: v.number(), name: v.string() }));
+
+export type QualityProfile = v.InferOutput<typeof QualityProfiles>[number];
+
+export function fetchQualityProfiles(target: Target): Promise<QualityProfile[]> {
+  return arrFetch(target, '/qualityprofile', QualityProfiles);
 }
 
-export async function fetchQualityProfiles(target: Target): Promise<QualityProfile[]> {
-  const profiles = await arrFetch<QualityProfile[]>(target, '/qualityprofile');
-  return profiles.map(({ id, name }) => ({ id, name }));
-}
+const RootFolders = v.array(v.object({ path: v.string() }));
 
-export interface RootFolder {
-  path: string;
-}
+export type RootFolder = v.InferOutput<typeof RootFolders>[number];
 
-export async function fetchRootFolders(target: Target): Promise<RootFolder[]> {
-  const folders = await arrFetch<RootFolder[]>(target, '/rootfolder');
-  return folders.map(({ path }) => ({ path }));
+export function fetchRootFolders(target: Target): Promise<RootFolder[]> {
+  return arrFetch(target, '/rootfolder', RootFolders);
 }

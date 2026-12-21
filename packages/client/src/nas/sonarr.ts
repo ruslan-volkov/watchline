@@ -1,33 +1,34 @@
+import * as v from 'valibot';
+
 import { ArrError, arrFetch, resolveTargets } from './api';
 import type { ArrConfig } from './arrConfig';
+import { LookupAsIs, QueueItems, UnreadReply } from './replies';
 import type { RequestResult } from './radarr';
-import {
-  type DownloadState,
-  episodeStateKey,
-  NONE,
-  type QueueItem,
-  stateFromQueueItem,
-} from '@watchline/domain';
+import { type DownloadState, episodeStateKey, NONE, stateFromQueueItem } from '@watchline/domain';
 
 export type SeriesScope =
   | { type: 'series' }
   | { type: 'season'; seasonNumber: number }
   | { type: 'episode'; seasonNumber: number; episodeNumber: number };
 
-interface SonarrSeries {
-  id: number;
-}
+const SonarrSeries = v.object({ id: v.number() });
 
-interface SonarrEpisode {
-  id: number;
-  seasonNumber: number;
-  episodeNumber: number;
-  monitored: boolean;
-  hasFile: boolean;
-}
+type SonarrSeries = v.InferOutput<typeof SonarrSeries>;
+
+const SonarrEpisodes = v.array(
+  v.object({
+    id: v.number(),
+    seasonNumber: v.number(),
+    episodeNumber: v.number(),
+    monitored: v.boolean(),
+    hasFile: v.boolean(),
+  }),
+);
+
+type SonarrEpisode = v.InferOutput<typeof SonarrEpisodes>[number];
 
 async function findSeries(config: ArrConfig, tvdbId: number): Promise<SonarrSeries | undefined> {
-  const [series] = await arrFetch<SonarrSeries[]>(config, `/series?tvdbId=${tvdbId}`);
+  const [series] = await arrFetch(config, `/series?tvdbId=${tvdbId}`, v.array(SonarrSeries));
   return series;
 }
 
@@ -44,7 +45,7 @@ async function ensureSeries(
   const existing = await findSeries(config, tvdbId);
   if (existing) {
     if (profileId !== undefined) {
-      await arrFetch(config, '/series/editor', {
+      await arrFetch(config, '/series/editor', UnreadReply, {
         method: 'PUT',
         body: { seriesIds: [existing.id], qualityProfileId },
       });
@@ -52,9 +53,9 @@ async function ensureSeries(
     return existing;
   }
 
-  const [found] = await arrFetch<object[]>(config, `/series/lookup?term=tvdb:${tvdbId}`);
+  const [found] = await arrFetch(config, `/series/lookup?term=tvdb:${tvdbId}`, LookupAsIs);
   if (!found) throw new ArrError('http', 404);
-  return arrFetch<SonarrSeries>(config, '/series', {
+  return arrFetch(config, '/series', SonarrSeries, {
     method: 'POST',
     body: {
       ...found,
@@ -77,7 +78,7 @@ const EPISODES_POLL_TRIES = 10;
 /** A series just added has no episodes until Sonarr's first refresh finishes. */
 async function waitForEpisodes(config: ArrConfig, seriesId: number): Promise<SonarrEpisode[]> {
   for (let attempt = 0; attempt < EPISODES_POLL_TRIES; attempt++) {
-    const episodes = await arrFetch<SonarrEpisode[]>(config, `/episode?seriesId=${seriesId}`);
+    const episodes = await arrFetch(config, `/episode?seriesId=${seriesId}`, SonarrEpisodes);
     if (episodes.length > 0) return episodes;
     await new Promise((resolve) => setTimeout(resolve, EPISODES_POLL_MS));
   }
@@ -110,7 +111,7 @@ export async function requestSeries(
   const missing = episodes.filter((e) => !e.hasFile);
   if (missing.length === 0) return 'already-downloaded';
 
-  await arrFetch(config, '/episode/monitor', {
+  await arrFetch(config, '/episode/monitor', UnreadReply, {
     method: 'PUT',
     body: { episodeIds: missing.map((e) => e.id), monitored: true },
   });
@@ -120,7 +121,7 @@ export async function requestSeries(
       : scope.type === 'season'
         ? { name: 'SeasonSearch', seriesId: series.id, seasonNumber: scope.seasonNumber }
         : { name: 'EpisodeSearch', episodeIds: [missing[0].id] };
-  await arrFetch(config, '/command', { method: 'POST', body: command });
+  await arrFetch(config, '/command', UnreadReply, { method: 'POST', body: command });
   return 'requested';
 }
 
@@ -132,11 +133,8 @@ export async function getSeriesStates(
   if (!series) return null;
 
   const [episodes, queue] = await Promise.all([
-    arrFetch<SonarrEpisode[]>(config, `/episode?seriesId=${series.id}`),
-    arrFetch<(QueueItem & { episodeId?: number })[]>(
-      config,
-      `/queue/details?seriesId=${series.id}`,
-    ),
+    arrFetch(config, `/episode?seriesId=${series.id}`, SonarrEpisodes),
+    arrFetch(config, `/queue/details?seriesId=${series.id}`, QueueItems),
   ]);
   const queued = new Map(queue.map((item) => [item.episodeId, item]));
 

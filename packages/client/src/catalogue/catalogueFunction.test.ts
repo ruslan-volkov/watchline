@@ -128,6 +128,60 @@ describe('the Catalogue through the catalogue Edge Function', () => {
     await expect(inFrench.trending()).rejects.toThrow(/not a Media/);
   });
 
+  it('ignores fields it does not read', async () => {
+    answerWith(() => ({ body: [{ ...comet, popularity: 12.5, genreIds: [878] }] }));
+
+    expect(await inFrench.trending()).toEqual([comet]);
+  });
+
+  it('leaves out an overview the function left out', async () => {
+    const { overview, ...withoutOverview } = comet;
+    answerWith(() => ({ body: [withoutOverview] }));
+
+    const [result] = await inFrench.trending();
+
+    expect(result).not.toHaveProperty('overview');
+  });
+
+  it('fails on a field of the wrong type', async () => {
+    answerWith(() => ({ body: [{ ...comet, posterPath: 42 }] }));
+
+    await expect(inFrench.trending()).rejects.toThrow(/not a Media/);
+  });
+
+  it('reads a Movie’s details with no status as a null status', async () => {
+    answerWith(() => ({ body: { ...comet, seasonCount: 3 } }));
+
+    expect(await inFrench.getDetails(100002, 'movie')).toEqual({ ...comet, status: null });
+  });
+
+  it('reads a Series with no last air date or Episodes as nulls', async () => {
+    const { lastAirDate, lastEpisodeToAir, nextEpisodeToAir, seasons, ...bare } = highTide;
+    answerWith(() => ({ body: bare }));
+
+    expect(await inFrench.getDetails(200001, 'tv')).toEqual({
+      ...bare,
+      lastAirDate: null,
+      lastEpisodeToAir: null,
+      nextEpisodeToAir: null,
+    });
+  });
+
+  it('fails on a Series without its Season count', async () => {
+    const { seasonCount, ...withoutCount } = highTide;
+    answerWith(() => ({ body: withoutCount }));
+
+    await expect(inFrench.getDetails(200001, 'tv')).rejects.toThrow(/not a Media/);
+  });
+
+  it('fails on an Episode with a Season number that is not a whole number', async () => {
+    answerWith(() => ({
+      body: { ...highTide, nextEpisodeToAir: { ...highTide.nextEpisodeToAir, seasonNumber: 1.5 } },
+    }));
+
+    await expect(inFrench.getDetails(200001, 'tv')).rejects.toThrow(/not a Media/);
+  });
+
   it('takes a Series’ status from its details', async () => {
     answerWith(() => ({ body: highTide }));
 

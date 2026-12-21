@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.1",
-    "@watchline/domain": "*"
+    "@watchline/domain": "*",
+    "valibot": "^1.6.0"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.7",

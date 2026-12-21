@@ -50,6 +50,26 @@ describe('requestMovie', () => {
     });
   });
 
+  it('reads a movie whatever else this Radarr version sends with it', async () => {
+    fakeArr(() => [{ id: 7, hasFile: true, monitored: true, title: 'Dune', statistics: {} }]);
+    expect(await requestMovie(config, 1)).toBe('already-downloaded');
+  });
+
+  it('refuses a movie whose fields are not what Radarr sends', async () => {
+    fakeArr(() => [{ id: 7, hasFile: 'yes', monitored: true }]);
+    await expect(requestMovie(config, 1)).rejects.toMatchObject({ kind: 'http' });
+  });
+
+  it('sends back everything the lookup gave, fields Watchline does not read included', async () => {
+    const calls = fakeArr(({ path }) => {
+      if (path.startsWith('/movie?tmdbId=')) return [];
+      if (path.startsWith('/movie/lookup')) return [{ title: 'Dune', images: [{ url: 'x' }] }];
+      return {};
+    });
+    await requestMovie(config, 438631);
+    expect(calls[2].body).toMatchObject({ title: 'Dune', images: [{ url: 'x' }] });
+  });
+
   it('keeps the profile when none is picked', async () => {
     const calls = fakeArr(({ path }) =>
       path.startsWith('/movie?tmdbId=') ? [{ id: 7, hasFile: false, monitored: true }] : undefined,

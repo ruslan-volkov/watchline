@@ -1,17 +1,20 @@
+import * as v from 'valibot';
+
 import { ArrError, arrFetch, resolveTargets } from './api';
 import type { ArrConfig } from './arrConfig';
-import { type DownloadState, NONE, type QueueItem, stateFromQueueItem } from '@watchline/domain';
+import { LookupAsIs, QueueItems, UnreadReply } from './replies';
+import { type DownloadState, NONE, stateFromQueueItem } from '@watchline/domain';
 
 export type RequestResult = 'requested' | 'already-downloaded';
 
-interface RadarrMovie {
-  id: number;
-  hasFile: boolean;
-  monitored: boolean;
-}
+const RadarrMovies = v.array(
+  v.object({ id: v.number(), hasFile: v.boolean(), monitored: v.boolean() }),
+);
+
+type RadarrMovie = v.InferOutput<typeof RadarrMovies>[number];
 
 async function findMovie(config: ArrConfig, tmdbId: number): Promise<RadarrMovie | undefined> {
-  const [movie] = await arrFetch<RadarrMovie[]>(config, `/movie?tmdbId=${tmdbId}`);
+  const [movie] = await arrFetch(config, `/movie?tmdbId=${tmdbId}`, RadarrMovies);
   return movie;
 }
 
@@ -25,7 +28,7 @@ export async function requestMovie(
 
   if (existing) {
     if (existing.hasFile) return 'already-downloaded';
-    await arrFetch(config, '/movie/editor', {
+    await arrFetch(config, '/movie/editor', UnreadReply, {
       method: 'PUT',
       body: {
         movieIds: [existing.id],
@@ -33,7 +36,7 @@ export async function requestMovie(
         ...(profileId !== undefined ? { qualityProfileId } : null),
       },
     });
-    await arrFetch(config, '/command', {
+    await arrFetch(config, '/command', UnreadReply, {
       method: 'POST',
       body: { name: 'MoviesSearch', movieIds: [existing.id] },
     });
@@ -42,9 +45,9 @@ export async function requestMovie(
 
   // Add the way the Radarr UI does: take what its own lookup returns and fill in
   // where it goes. Radarr starts the search itself once it is added.
-  const [found] = await arrFetch<object[]>(config, `/movie/lookup?term=tmdb:${tmdbId}`);
+  const [found] = await arrFetch(config, `/movie/lookup?term=tmdb:${tmdbId}`, LookupAsIs);
   if (!found) throw new ArrError('http', 404);
-  await arrFetch(config, '/movie', {
+  await arrFetch(config, '/movie', UnreadReply, {
     method: 'POST',
     body: {
       ...found,
@@ -62,7 +65,7 @@ export async function getMovieState(config: ArrConfig, tmdbId: number): Promise<
   const movie = await findMovie(config, tmdbId);
   if (!movie) return NONE;
   if (movie.hasFile) return { kind: 'downloaded' };
-  const [queued] = await arrFetch<QueueItem[]>(config, `/queue/details?movieId=${movie.id}`);
+  const [queued] = await arrFetch(config, `/queue/details?movieId=${movie.id}`, QueueItems);
   if (queued) return stateFromQueueItem(queued);
   return movie.monitored ? { kind: 'wanted' } : NONE;
 }

@@ -89,6 +89,11 @@ describe('lookups', () => {
     expect(await fetchQualityProfiles(target)).toEqual([{ id: 4, name: 'HD-1080p' }]);
   });
 
+  it('treats a reply of the wrong shape as an unexpected response', async () => {
+    reply({ body: [{ id: '4', name: 'HD-1080p' }] });
+    await expect(fetchQualityProfiles(target)).rejects.toMatchObject({ kind: 'http', detail: 200 });
+  });
+
   it('keeps only the path of root folders', async () => {
     reply({ body: [{ id: 1, path: '/data/media/movies', freeSpace: 123 }] });
     expect(await fetchRootFolders(target)).toEqual([{ path: '/data/media/movies' }]);
