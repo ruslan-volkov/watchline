@@ -135,19 +135,21 @@ is on. With the checkbox off, PostHog still loads, for the reports, and sends no
 
 Vite writes source maps next to the bundle. The staging and production jobs upload them to
 PostHog with `PostHog/upload-source-maps` between `vercel build` and `vercel deploy --prebuilt`,
-then delete every `.map` under `.vercel/output/static`, so the maps never reach the site.
-Previews skip the upload. The release is the commit built (`GITHUB_SHA`, which
+then delete every `.map` under `.vercel/output`, so the maps never reach the site.
+Previews skip the upload but delete the maps too. The release is the commit built (`GITHUB_SHA`, which
 `apps/web/vite.config.ts` bakes in as `VITE_RELEASE`), the action's default release version.
 
-The action signs in with GitHub OIDC, so there is no PostHog secret in GitHub. Set it up once:
+The action signs in with GitHub OIDC, so there is no PostHog secret in GitHub: the staging and
+production jobs have `id-token: write`. The action and the `hog` version it installs are pinned,
+with the Linux checksum, because what `hog` injects ships with the site. Set it up once:
 
-1. Give both jobs `permissions: id-token: write` (on top of the workflow's `contents: read`
-   and `actions: read`).
-2. Trust the repository in PostHog, from a machine with the `hog` CLI signed in to the project:
+1. Trust the repository in PostHog, from a machine with the `hog` CLI signed in to the project:
    `hog ci setup --scope error_tracking:write`, then approve the request.
-3. Set `POSTHOG_PROJECT_ID`, PostHog's numeric project id (Project settings → General), as a
+2. Set `POSTHOG_PROJECT_ID`, PostHog's numeric project id (Project settings → General), as a
    repository variable: `gh variable set POSTHOG_PROJECT_ID --body <id>`. The host is
    `https://eu.posthog.com`, written in the workflow.
+
+Without either, the staging deploy stops at _Upload source maps_.
 
 A report whose stack stays minified means the upload didn't run for that build: check the
 job's _Upload source maps_ step.
