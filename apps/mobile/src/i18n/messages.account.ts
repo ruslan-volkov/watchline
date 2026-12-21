@@ -324,7 +324,7 @@ export const accountFr: AccountMessages = {
       section: 'Confidentialité',
       analytics: 'Partager les statistiques d’usage',
       analyticsHint:
-        'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Désactivé, les rapports d’erreur partent encore, sans ton nom, mais les plantages ne sont pas envoyés du tout.',
+        'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Désactivé, les rapports d’erreur partent encore, sans ton nom, mais certains rapports de plantage ne sont pas envoyés du tout.',
     },
     account: {
       section: 'Compte',
@@ -510,7 +510,7 @@ export const accountEn: AccountMessages = {
       section: 'Privacy',
       analytics: 'Share usage statistics',
       analyticsHint:
-        'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent without your name, but crashes aren’t sent at all.',
+        'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent without your name, but some crash reports aren’t sent at all.',
     },
     account: {
       section: 'Account',

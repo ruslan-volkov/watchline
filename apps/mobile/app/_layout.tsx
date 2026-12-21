@@ -25,7 +25,8 @@ import { PushRegistrationProvider } from '@/features/notifications/PushRegistrat
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { alertChangeFailed } from '@/lib/alerts';
-import { errorReportClient, isAnalyticsEnabled, track } from '@/lib/analytics';
+import { isAnalyticsEnabled, track } from '@/lib/analytics';
+import { errorReportClient } from '@/lib/errorReports';
 import { i18n } from '@/lib/i18n';
 import { usePhoneLanguage } from '@/lib/phoneLanguage';
 import {
