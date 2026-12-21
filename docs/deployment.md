@@ -347,6 +347,25 @@ To check a project by hand, `select private.database_daily_properties();` shows 
 sent, and `select private.send_database_daily();` sends it now, returning `false` when a
 secret is missing. pg_net's answer is in `net._http_response`.
 
+## Scheduled job failures
+
+`0060_scheduled_job_failures.sql` adds `watchline-scheduled-job-failures` (`5 * * * *`, UTC).
+Each run sends PostHog one `scheduled_job_failed` event per job that failed in the previous
+clock hour, with `job_name`, `failures` (the count) and `app_env`. A failure is a non-2xx,
+timed-out or unreachable answer to a job's Edge Function request, or a `failed` row in
+`cron.job_run_details`. pg_net keeps answers for 6 hours, so the hourly run catches each one.
+
+The jobs that call Edge Functions (`watchline-daily-digest`, `watchline-sync-nightly`,
+`watchline-sync-weekly`) now go through `private.call_edge_function()`. It records each request
+id against the job name in `private.scheduled_requests`. A new job that calls an Edge Function
+must use it too, or its failed answers go unreported.
+
+It sends through `private.send_posthog_event()`, which `0059`'s daily event now uses too: it reads the
+`posthog_project_key` and `app_env` secrets and sends nothing without them.
+`0060` mentions `vault.`, so once it merges, run Deploy Supabase by hand with
+`-f vault_ready=true`, as for `0059`. To check a project by hand, run
+`select * from private.scheduled_job_failures();`.
+
 ## EAS environments
 
 Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.
