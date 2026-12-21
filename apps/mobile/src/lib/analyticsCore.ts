@@ -1,3 +1,5 @@
+import type { ErrorReports } from './errorReportsCore';
+
 export type AppEnv = 'development' | 'staging' | 'production';
 
 export function appEnvFromVariant(variant: string | undefined, dev: boolean): AppEnv {
@@ -50,15 +52,18 @@ export function createAnalytics({
   start,
   consent: store,
   appEnv,
+  errorReports,
   now = () => new Date(),
 }: {
   start: () => AnalyticsClient | null;
   consent: ConsentStore;
   appEnv: AppEnv;
+  errorReports?: ErrorReports;
   now?: () => Date;
 }): Analytics {
   let client: AnalyticsClient | null = null;
   let consent: boolean | null = null;
+  let person: string | null = null;
   let reading: Promise<void> | null = null;
 
   const ensureClient = () => {
@@ -85,6 +90,7 @@ export function createAnalytics({
     enabled: () => consent !== false,
     async setEnabled(next) {
       consent = next;
+      errorReports?.setPerson(person, next);
       if (next) ensureClient()?.optIn();
       else client?.optOut();
       try {
@@ -92,18 +98,24 @@ export function createAnalytics({
       } catch {}
     },
     track(event, props) {
+      errorReports?.tracked(event);
       sending()?.capture(event, props);
     },
     trackScreen(name, props) {
+      errorReports?.navigated(name);
       sending()?.screen(name, props);
     },
     identify(userId, props) {
+      person = userId;
+      errorReports?.setPerson(userId, consent === true);
       sending()?.identify(userId, {
         ...(props?.username ? { username: props.username } : {}),
         $set_once: { first_seen_at: now().toISOString() },
       });
     },
     resetIdentity() {
+      person = null;
+      errorReports?.setPerson(null, consent === true);
       if (!client) return;
       client.reset();
       client.register({ app_env: appEnv });

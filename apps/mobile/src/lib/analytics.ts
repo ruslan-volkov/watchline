@@ -1,22 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import PostHog from 'posthog-react-native';
 import type { Track } from '@watchline/client';
-import {
-  type AnalyticsClient,
-  type AnalyticsProperties,
-  appEnvFromVariant,
-  createAnalytics,
-} from './analyticsCore';
+import { type AnalyticsClient, type AnalyticsProperties, createAnalytics } from './analyticsCore';
+import { apiKey, appEnv, errorReports, host } from './errorReports';
 
 export type { AnalyticsProperties } from './analyticsCore';
 
-const apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY;
-const host = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://eu.i.posthog.com';
-
 const CONSENT_KEY = 'watchline-analytics-consent';
-
-const appVariant = Constants.expoConfig?.extra?.appVariant as string | undefined;
 
 const metroConsoleClient: AnalyticsClient = {
   capture: (event, props) => console.log('[analytics]', event, props ?? ''),
@@ -47,7 +37,8 @@ const analytics = createAnalytics({
     read: () => AsyncStorage.getItem(CONSENT_KEY),
     write: (value) => AsyncStorage.setItem(CONSENT_KEY, value),
   },
-  appEnv: appEnvFromVariant(appVariant, __DEV__),
+  appEnv,
+  errorReports,
 });
 
 export const initAnalytics = analytics.init;
