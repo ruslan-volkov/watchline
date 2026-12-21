@@ -8,6 +8,7 @@ import { confirmationUrl, paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
 import { AnalyticsField } from '../lib/AnalyticsField';
+import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
 
 export function SignUpPage() {
@@ -34,7 +35,7 @@ export function SignUpPage() {
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setSent(true);
     } catch (failure) {
-      setError(signUpErrorKey(failure));
+      setError(signUpErrorKey(failure, analytics.reportAuthFailure));
     }
     setSubmitting(false);
   };

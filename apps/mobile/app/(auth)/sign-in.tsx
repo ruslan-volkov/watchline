@@ -10,6 +10,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { signIn, useClient } from '@watchline/client';
 import { signInErrorMessage } from '@/features/auth/authError';
 import { track } from '@/lib/analytics';
+import { errorReports } from '@/lib/errorReports';
 
 export default function SignIn() {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export default function SignIn() {
       await signIn(client, email, password);
       track('signed_in', { method: 'email' });
     } catch (err) {
-      setError(signInErrorMessage(err));
+      setError(signInErrorMessage(err, errorReports.reportAuthFailure));
     }
     setLoading(false);
   };

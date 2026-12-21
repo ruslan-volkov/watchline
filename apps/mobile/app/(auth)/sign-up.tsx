@@ -12,6 +12,7 @@ import { isLongEnoughPassword } from '@watchline/domain';
 import { confirmationUrl } from '@/features/auth/confirmationUrl';
 import { signUpErrorMessage } from '@/features/auth/authError';
 import { track } from '@/lib/analytics';
+import { errorReports } from '@/lib/errorReports';
 
 export default function SignUp() {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ export default function SignUp() {
       track('signed_up', { method: 'email' });
       if (needsConfirmation) setNeedsConfirm(true);
     } catch (err) {
-      setError(signUpErrorMessage(err));
+      setError(signUpErrorMessage(err, errorReports.reportAuthFailure));
     } finally {
       setLoading(false);
     }

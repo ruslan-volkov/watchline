@@ -1,4 +1,4 @@
-import type { AppEnv, ErrorReportIdentity, Track } from '@watchline/client';
+import type { AppEnv, AuthFailureReport, ErrorReportIdentity, Track } from '@watchline/client';
 import { type GuardSession, isGuest } from '@watchline/domain';
 
 export interface IdentifyProperties {
@@ -8,7 +8,7 @@ export interface IdentifyProperties {
 
 export interface AnalyticsClient {
   capture(event: string, props?: Record<string, unknown>): void;
-  captureException(error: unknown): void;
+  captureException(error: unknown, properties?: Record<string, unknown>): void;
   identify(userId: string, props: IdentifyProperties): void;
   reset(): void;
   register(props: Record<string, unknown>): void;
@@ -27,6 +27,7 @@ export interface Analytics {
   setSession(session: GuardSession | null, username: string | null): void;
   errorIdentity(): ErrorReportIdentity;
   reportError(error: unknown): void;
+  reportAuthFailure(failure: AuthFailureReport): void;
 }
 
 interface Person {
@@ -123,6 +124,10 @@ export function createAnalytics({
     reportError(error) {
       if (reportsErrors) ensureClient()?.captureException(error);
     },
+    reportAuthFailure({ error, fingerprint }) {
+      if (reportsErrors)
+        ensureClient()?.captureException(error, { $exception_fingerprint: fingerprint });
+    },
     enabled: () => enabled,
     setEnabled(next) {
       if (next === enabled) return;
@@ -166,7 +171,8 @@ export function loadingClient(load: () => Promise<AnalyticsClient>): AnalyticsCl
   );
   return {
     capture: (event, props) => run((client) => client.capture(event, props)),
-    captureException: (error) => run((client) => client.captureException(error)),
+    captureException: (error, properties) =>
+      run((client) => client.captureException(error, properties)),
     identify: (userId, props) => run((client) => client.identify(userId, props)),
     reset: () => run((client) => client.reset()),
     register: (props) => run((client) => client.register(props)),

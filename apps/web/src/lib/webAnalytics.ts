@@ -18,8 +18,8 @@ async function startPostHog(config: Config, source: ErrorReportSource): Promise<
     capture: (event, props) => {
       posthog.capture(event, props);
     },
-    captureException: (error) => {
-      posthog.captureException(error);
+    captureException: (error, properties) => {
+      posthog.captureException(error, properties);
     },
     identify: (userId, { $set_once, ...set }) => posthog.identify(userId, set, $set_once),
     reset: () => {

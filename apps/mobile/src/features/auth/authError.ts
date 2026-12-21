@@ -1,4 +1,5 @@
 import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { authFailureReport, type ReportAuthFailure } from '@watchline/client';
 
 import { i18n } from '@/lib/i18n';
 
@@ -15,7 +16,7 @@ const signUpByCode = {
   tooManyAttempts: ['over_request_rate_limit', 'over_email_send_rate_limit'],
 } as const;
 
-function failure<Case extends string>(
+function failureCase<Case extends string>(
   error: unknown,
   byCode: Record<Case, readonly string[]>,
 ): Case | 'unreachable' | 'unknown' {
@@ -26,10 +27,21 @@ function failure<Case extends string>(
   return cases.find((key) => byCode[key].includes(code)) ?? 'unknown';
 }
 
-export function signInErrorMessage(error: unknown): string {
-  return i18n.t(`signIn.error.${failure(error, signInByCode)}`);
+function failure<Case extends string>(
+  error: unknown,
+  byCode: Record<Case, readonly string[]>,
+  report: ReportAuthFailure,
+): Case | 'unreachable' | 'unknown' {
+  const found = failureCase(error, byCode);
+  const reported = authFailureReport(error, found !== 'unknown');
+  if (reported) report(reported);
+  return found;
 }
 
-export function signUpErrorMessage(error: unknown): string {
-  return i18n.t(`signUp.error.${failure(error, signUpByCode)}`);
+export function signInErrorMessage(error: unknown, report: ReportAuthFailure): string {
+  return i18n.t(`signIn.error.${failure(error, signInByCode, report)}`);
+}
+
+export function signUpErrorMessage(error: unknown, report: ReportAuthFailure): string {
+  return i18n.t(`signUp.error.${failure(error, signUpByCode, report)}`);
 }

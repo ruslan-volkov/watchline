@@ -1,5 +1,6 @@
 import {
   type AppEnv,
+  type AuthFailureReport,
   cleanException,
   type ErrorReportIdentity,
   type ErrorReportProperties,
@@ -23,12 +24,14 @@ export interface ErrorReportClient {
   reset(): void;
   getDistinctId(): string;
   ready(): Promise<void>;
+  captureException(error: unknown, properties?: Record<string, unknown>): void;
 }
 
 export interface ErrorReports {
   setPerson(userId: string | null, sharesUsage: boolean): void;
   navigated(route: string): void;
   tracked(event: string): void;
+  reportAuthFailure(failure: AuthFailureReport): void;
 }
 
 const EXCEPTION = '$exception';
@@ -90,6 +93,9 @@ export function createErrorReports<Client extends ErrorReportClient>({
     },
     tracked(event) {
       remember({ kind: 'track', event });
+    },
+    reportAuthFailure({ error, fingerprint }) {
+      client?.captureException(error, { $exception_fingerprint: fingerprint });
     },
   };
 }
