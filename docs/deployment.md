@@ -700,7 +700,10 @@ in Paris.
 
 One Grafana Cloud Free stack, in the EU, scrapes both projects through the Supabase Management
 API's metrics route with a project-scoped access token, not the one-click Supabase integration,
-which needs the Secret API key (ADR 0033).
+which needs the Secret API key (ADR 0033). That holds only while the token route works on the Free
+plan once the trial ends (#298). If it doesn't, scrape with the one-click integration instead,
+ADR 0033's fallback, point the dashboard and alert rules at the `job` label it gives, and record
+the switch in ADR 0033.
 
 **Scrape jobs** (Connections → Metrics Endpoint), one per project, next to each other:
 
@@ -737,9 +740,10 @@ them by hand from it (Alerting → Alert rules → New alert rule).
 
 Every query selects `job="supabase_production"`. Only Scrape stopped maps No data to Alerting;
 the others map it to OK, so an expired token sends one email, not six. Each rule sends through
-the contact point with a repeat interval of 5 days, so it emails when a problem starts and not
-on every check; it emails again only when a resolved problem comes back. Grafana also emails
-when a problem resolves. The pooler's
+the contact point with a repeat interval of 5 days, so it emails when a problem starts and when
+a resolved problem comes back, not on every check. Grafana can't turn repeats off, and 5 days is
+as long as its notification log keeps a sent email, so a problem that lasts longer than that
+emails again every 5 days. Grafana also emails when a problem resolves. The pooler's
 200-connection limit isn't watched. After changing a rule in Grafana, export the folder again
 (Alert rules → Export, JSON) over `supabase/grafana/alert-rules.json`.
 
