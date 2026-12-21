@@ -1,5 +1,5 @@
 import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { authFailureReport, type ReportAuthFailure } from '@watchline/client';
+import { type ReportAuthFailure, sendAuthFailure } from '@watchline/client';
 
 import { i18n } from '@/lib/i18n';
 
@@ -33,8 +33,7 @@ function failure<Case extends string>(
   report: ReportAuthFailure,
 ): Case | 'unreachable' | 'unknown' {
   const found = failureCase(error, byCode);
-  const reported = authFailureReport(error, found !== 'unknown');
-  if (reported) report(reported);
+  sendAuthFailure(error, found !== 'unknown', report);
   return found;
 }
 

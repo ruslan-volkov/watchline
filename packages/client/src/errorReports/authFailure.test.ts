@@ -1,5 +1,5 @@
 import { AuthApiError, AuthRetryableFetchError, AuthUnknownError } from '@supabase/supabase-js';
-import { authFailureReport } from '@watchline/client';
+import { authFailureReport, sendAuthFailure } from '@watchline/client';
 
 const EMAIL = 'ada@example.com';
 
@@ -54,5 +54,23 @@ describe('authFailureReport', () => {
     expect(JSON.stringify([report?.error.message, report?.error.stack])).not.toMatch(
       /ada|raw server text/,
     );
+  });
+});
+
+describe('sendAuthFailure', () => {
+  it('passes on the report for a failure worth reporting', () => {
+    const sent: unknown[] = [];
+
+    sendAuthFailure(refused('unexpected_failure', 500), false, (report) => sent.push(report));
+
+    expect(sent).toEqual([authFailureReport(refused('unexpected_failure', 500), false)]);
+  });
+
+  it('sends nothing for a recognised outcome', () => {
+    const sent: unknown[] = [];
+
+    sendAuthFailure(refused('invalid_credentials'), true, (report) => sent.push(report));
+
+    expect(sent).toEqual([]);
   });
 });

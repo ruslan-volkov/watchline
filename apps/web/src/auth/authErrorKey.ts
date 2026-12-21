@@ -1,5 +1,5 @@
 import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { authFailureReport, type ReportAuthFailure } from '@watchline/client';
+import { type ReportAuthFailure, sendAuthFailure } from '@watchline/client';
 
 export interface AuthErrorKeys<Key extends string> {
   byCode: Partial<Record<string, Key>>;
@@ -22,7 +22,6 @@ export function authErrorKey<Key extends string>(
   report: ReportAuthFailure,
 ): Key {
   const key = keyFor(error, keys);
-  const failure = authFailureReport(error, key !== keys.unknown);
-  if (failure) report(failure);
+  sendAuthFailure(error, key !== keys.unknown, report);
   return key;
 }

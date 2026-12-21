@@ -20,3 +20,8 @@ export function authFailureReport(error: unknown, recognised: boolean): AuthFail
   reported.name = 'AuthFailure';
   return { error: reported, fingerprint: `auth:${code}` };
 }
+
+export function sendAuthFailure(error: unknown, recognised: boolean, report: ReportAuthFailure) {
+  const failure = authFailureReport(error, recognised);
+  if (failure) report(failure);
+}

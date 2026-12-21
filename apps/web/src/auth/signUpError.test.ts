@@ -61,10 +61,17 @@ describe('signUpErrorKey', () => {
     );
 
     expect(reports.map(({ fingerprint }) => fingerprint)).toEqual(['auth:signup_disabled']);
-    expect(JSON.stringify(reports[0]?.error.message)).not.toContain('ada');
+    expect(reports[0]?.error.message).toBe('signup_disabled (status 400)');
   });
 
-  it('sends one Error Report for a server error', () => {
+  it('sends one Error Report for a server error, even with a code it knows', () => {
+    const { key, reports } = mapped(new AuthApiError('Boom', 500, 'weak_password'));
+
+    expect(key).toBe('signUp.error.weakPassword');
+    expect(reports.map(({ fingerprint }) => fingerprint)).toEqual(['auth:weak_password']);
+  });
+
+  it('sends one Error Report for a server error with a code it does not know', () => {
     const { reports } = mapped(new AuthApiError('Database error', 500, 'unexpected_failure'));
 
     expect(reports.map(({ fingerprint }) => fingerprint)).toEqual(['auth:unexpected_failure']);
