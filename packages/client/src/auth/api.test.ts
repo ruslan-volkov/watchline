@@ -1,5 +1,5 @@
-import { becomeGuest, signUp } from './api';
-import { createClient } from '../createClient';
+import { signUp, createClient } from '@watchline/client';
+import { becomeGuest } from './api';
 import {
   answerWith,
   memoryStorage,

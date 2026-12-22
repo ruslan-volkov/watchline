@@ -78,6 +78,9 @@
         },
         "useExhaustiveDependencies": "error"
       },
+      "performance": {
+        "noReExportAll": "error"
+      },
       "style": {
         "noNonNullAssertion": "error",
         "useTemplate": "error"

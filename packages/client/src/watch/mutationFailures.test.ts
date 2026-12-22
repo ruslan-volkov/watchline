@@ -1,6 +1,7 @@
 import { EntryError } from '@watchline/domain';
 
-import { callerReportsFailures, raisesGlobalAlert } from './mutationFailures';
+import { raisesGlobalAlert } from '@watchline/client';
+import { callerReportsFailures } from './mutationFailures';
 
 describe('raisesGlobalAlert', () => {
   it('raises the global alert for a failed change nobody reports', () => {

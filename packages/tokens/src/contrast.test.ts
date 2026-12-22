@@ -1,4 +1,4 @@
-import { type ColorScheme, type ColorTokens, colorTokens, statusColors } from './index';
+import { type ColorScheme, type ColorTokens, colorTokens, statusColors } from '@watchline/tokens';
 
 const channel = (value: number) => {
   const c = value / 255;

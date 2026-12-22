@@ -1,6 +1,5 @@
 import type { Language } from '../language/inLanguage';
-import type { MediaProvider } from './mediaProvider';
-import { oneCataloguePerLanguage } from './oneCataloguePerLanguage';
+import { type MediaProvider, oneCataloguePerLanguage } from '@watchline/client';
 
 const fakeCatalogue = (language: Language) => ({ language }) as unknown as MediaProvider;
 

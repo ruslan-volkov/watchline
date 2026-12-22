@@ -1,4 +1,4 @@
-import { createMediaProvider } from './provider';
+import { createMediaProvider } from '@watchline/client';
 
 const realFetch = global.fetch;
 afterEach(() => {

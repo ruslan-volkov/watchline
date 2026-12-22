@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { friendKeys } from './friendKeys';
+import { friendKeys } from '@watchline/client';
 
 let qc: QueryClient;
 beforeEach(() => {

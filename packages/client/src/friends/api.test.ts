@@ -1,5 +1,5 @@
 import { fetchFriendships, notifySentFriendRequest, sendFriendRequest } from './api';
-import { createClient } from '../createClient';
+import { createClient } from '@watchline/client';
 import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
 
 const client = () =>

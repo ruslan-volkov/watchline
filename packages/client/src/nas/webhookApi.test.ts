@@ -1,4 +1,4 @@
-import { type Client, createClient } from '../createClient';
+import { type Client, createClient } from '@watchline/client';
 import { memoryStorage, replyWith } from '../fakeSupabase';
 import { fetchNasWebhookUrl } from './webhookApi';
 

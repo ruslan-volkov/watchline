@@ -1,4 +1,4 @@
-import { type Client, createClient } from '../createClient';
+import { type Client, createClient } from '@watchline/client';
 import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
 import { fetchEntries } from './api';
 

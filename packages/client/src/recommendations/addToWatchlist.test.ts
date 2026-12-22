@@ -1,6 +1,7 @@
 import { EntryError } from '@watchline/domain';
 
-import { AddedButNotMarked, addToWatchlist } from './addToWatchlist';
+import { AddedButNotMarked } from '@watchline/client';
+import { addToWatchlist } from './addToWatchlist';
 
 function steps(fail: { track?: unknown; mark?: unknown } = {}) {
   const calls: string[] = [];

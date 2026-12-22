@@ -7,70 +7,116 @@ export type {
   TablesInsert,
   TablesUpdate,
 } from '@watchline/domain';
-export * from './analytics/events';
-export * from './auth/api';
-export * from './auth/AuthContext';
-export * from './auth/authSession';
-export * from './auth/confirmationLink';
-export * from './catalogue/catalogueFunction';
-export * from './catalogue/catalogueReplyError';
-export * from './catalogue/mediaProvider';
-export * from './catalogue/oneCataloguePerLanguage';
-export * from './catalogue/provider';
-export * from './clientContext';
+export type { Surface, MarkMode, EventProps, AnalyticsEvent, Track } from './analytics/events';
+export { AuthProvider, useAuth } from './auth/AuthContext';
+export { signIn, signUp, type SignUpOptions } from './auth/api';
+export { signInFromLink } from './auth/confirmationLink';
+export { createCatalogueFunctionProvider } from './catalogue/catalogueFunction';
+export type { MediaProvider } from './catalogue/mediaProvider';
+export { oneCataloguePerLanguage } from './catalogue/oneCataloguePerLanguage';
+export { createMediaProvider } from './catalogue/provider';
+export {
+  ClientProvider,
+  useClient,
+  useAnalytics,
+  useSession,
+  useLanguage,
+  useNow,
+  type SignedInUser,
+} from './clientContext';
+export { createClient, type Client, type SessionStorage } from './createClient';
+export {
+  authFailureReport,
+  sendAuthFailure,
+  type AuthFailureReport,
+  type ReportAuthFailure,
+} from './errorReports/authFailure';
+export {
+  sharedIdentityId,
+  errorReport,
+  cleanException,
+  type AppEnv,
+  type ErrorReportIdentity,
+  type ErrorReportContext,
+  type Breadcrumb,
+  type ErrorReportProperties,
+} from './errorReports/errorReport';
+export type { ReportedException, StackFrame } from './errorReports/exceptionList';
+export type {
+  FriendProfile,
+  FriendshipRow,
+  FriendshipWithProfiles,
+  FriendRequestOutcome,
+  SentFriendRequest,
+} from './friends/api';
+export { friendKeys } from './friends/friendKeys';
+export { useFriendEntries } from './friends/useFriendEntries';
+export { useFriendMutations } from './friends/useFriendMutations';
+export {
+  useFriends,
+  type AcceptedFriend,
+  type FriendRelation,
+  type FriendLink,
+} from './friends/useFriends';
+export { useUserSearch } from './friends/useUserSearch';
 export {
   resetCatalogueText,
   useResetCatalogueTextOnLanguageChange,
 } from './language/resetCatalogueText';
-export * from './createClient';
-export * from './episodes/api';
-export * from './friends/api';
-export * from './friends/friendKeys';
-export * from './friends/useFriendEntries';
-export * from './friends/useFriendMutations';
-export * from './friends/useFriends';
-export * from './friends/useUserSearch';
-export * from './media/mediaKeys';
-export * from './media/searchKeys';
-export * from './media/syncMedia';
-export * from './media/mediaDetails';
-export * from './media/useMediaDetails';
-export * from './media/useMediaSearch';
-export * from './nas/api';
-export * from './nas/arrError';
-export * from './nas/arrConfig';
-export * from './nas/downloadError';
-export * from './nas/nasKeys';
-export * from './nas/radarr';
-export * from './nas/settingsApi';
-export * from './nas/sonarr';
-export * from './nas/useDownloads';
-export * from './nas/useNasSettings';
-export * from './nas/useNasWebhook';
-export * from './nas/webhook';
-export * from './nas/webhookApi';
-export * from './readInPages';
-export * from './recommendations/addToWatchlist';
-export * from './recommendations/api';
-export * from './recommendations/recommendationKeys';
-export * from './recommendations/useRecommendationMutations';
-export * from './recommendations/useRecommendations';
-export * from './watch/api';
-export * from './watch/markFlow';
-export * from './watch/useEntryMutations';
-export * from './watch/useMarkEpisodes';
-export * from './watch/useMedia';
-export * from './watch/useNowWatching';
-export * from './watch/useProgressForEntries';
-export * from './watch/useRemoveWithUndo';
-export * from './watch/useRevalidateCopy';
-export * from './watch/useTimelineItems';
-export * from './watch/useSettleEntryChange';
-export * from './watch/useToday';
-export * from './watch/useTrack';
-export * from './watch/mutationFailures';
-export * from './watch/useWatchEntries';
-export * from './watch/useWatchingSeries';
-export * from './watch/watchKeys';
-export * from './errorReports/authFailure';
-export * from './errorReports/errorReport';
+export { MediaSyncError } from './media/syncMedia';
+export { useMediaDetails } from './media/useMediaDetails';
+export { useMediaSearch, useTrending } from './media/useMediaSearch';
+export {
+  testConnection,
+  fetchQualityProfiles,
+  fetchRootFolders,
+  type QualityProfile,
+  type RootFolder,
+} from './nas/api';
+export {
+  type ArrService,
+  SERVICES,
+  type ArrSettings,
+  type ArrConfig,
+  type NasSettings,
+  type NasConfig,
+} from './nas/arrConfig';
+export { type ArrErrorKind, ArrError } from './nas/arrError';
+export type { Target } from './nas/arrRequest';
+export { type DownloadProblem, DownloadError } from './nas/downloadError';
+export { nasKeys } from './nas/nasKeys';
+export type { RequestResult } from './nas/radarr';
+export type { SeriesScope } from './nas/sonarr';
+export {
+  useDownloads,
+  type DownloadScope,
+  type ProfileChoice,
+  type ChooseProfile,
+  type DownloadOutcome,
+} from './nas/useDownloads';
+export { useNasSettings } from './nas/useNasSettings';
+export { useNasWebhook } from './nas/useNasWebhook';
+export { AddedButNotMarked } from './recommendations/addToWatchlist';
+export { recommendationKeys } from './recommendations/recommendationKeys';
+export { useRecommendationMutations } from './recommendations/useRecommendationMutations';
+export { useRecommendations } from './recommendations/useRecommendations';
+export type { MarkRow, EntryChange } from './watch/api';
+export {
+  useMarkFlow,
+  type MarkTap,
+  type MarkResult,
+  type MarkFlowSource,
+  type MarkFlow,
+} from './watch/markFlow';
+export { raisesGlobalAlert } from './watch/mutationFailures';
+export { useEntryMutations } from './watch/useEntryMutations';
+export { useMarkEpisodes, type MarkVars, type UnmarkVars } from './watch/useMarkEpisodes';
+export { useMedia } from './watch/useMedia';
+export { useNowWatching } from './watch/useNowWatching';
+export { useProgressForEntries } from './watch/useProgressForEntries';
+export { useRemoveWithUndo, type HeldRemove } from './watch/useRemoveWithUndo';
+export { useTimelineItems } from './watch/useTimelineItems';
+export { useToday } from './watch/useToday';
+export { useTrack } from './watch/useTrack';
+export { useWatchEntries } from './watch/useWatchEntries';
+export { watchKeys } from './watch/watchKeys';
