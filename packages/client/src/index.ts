@@ -37,6 +37,7 @@ export * from './media/mediaDetails';
 export * from './media/useMediaDetails';
 export * from './media/useMediaSearch';
 export * from './nas/api';
+export * from './nas/arrError';
 export * from './nas/arrConfig';
 export * from './nas/downloadError';
 export * from './nas/nasKeys';

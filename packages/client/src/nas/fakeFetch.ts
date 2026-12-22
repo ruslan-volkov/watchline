@@ -4,6 +4,10 @@ export interface Call {
   body?: unknown;
 }
 
+export class NotJson {
+  constructor(readonly text: string) {}
+}
+
 export function fakeArr(handler: (call: Call) => unknown): Call[] {
   const calls: Call[] = [];
   global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
@@ -17,7 +21,12 @@ export function fakeArr(handler: (call: Call) => unknown): Call[] {
     return {
       ok: true,
       status: 200,
-      text: async () => (answer === undefined ? '' : JSON.stringify(answer)),
+      text: async () =>
+        answer instanceof NotJson
+          ? answer.text
+          : answer === undefined
+            ? ''
+            : JSON.stringify(answer),
     };
   }) as unknown as typeof fetch;
   return calls;

@@ -31,6 +31,7 @@ export type NasMessages = {
     unauthorized: string;
     wrongApp: string;
     http: string;
+    unexpectedReply: string;
     notConfigured: string;
     notReady: string;
     nasNotConfigured: string;
@@ -88,6 +89,8 @@ export const nasFr: NasMessages = {
     unauthorized: 'Clé API refusée par {{service}}. Elle se trouve dans Réglages → Général.',
     wrongApp: 'Cette adresse répond comme {{app}}, pas comme {{service}}.',
     http: 'Réponse inattendue ({{status}}). Vérifie que l’adresse est bien celle de {{service}}.',
+    unexpectedReply:
+      '{{service}} a envoyé une réponse que Watchline ne peut pas lire. Vérifie que l’adresse est bien celle de {{service}} et que {{service}} est à jour.',
     notConfigured: 'Choisis un profil de qualité et un dossier pour {{service}} dans Profil → NAS.',
     notReady: '{{service}} n’a pas encore chargé cette série. Réessaie dans un instant.',
     nasNotConfigured: 'Le NAS n’est pas configuré.',
@@ -145,6 +148,8 @@ export const nasEn: NasMessages = {
     unauthorized: '{{service}} refused the API key. You’ll find it in Settings → General.',
     wrongApp: 'This address answers as {{app}}, not as {{service}}.',
     http: 'Unexpected response ({{status}}). Check that the address is {{service}}’s.',
+    unexpectedReply:
+      '{{service}} sent a reply Watchline can’t read. Check that the address is {{service}}’s and that {{service}} is up to date.',
     notConfigured: 'Choose a quality profile and a folder for {{service}} in Profile → NAS.',
     notReady: '{{service}} hasn’t loaded this series yet. Try again in a moment.',
     nasNotConfigured: 'The NAS isn’t set up.',

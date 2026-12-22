@@ -78,7 +78,6 @@
   "packages/client/src/friends/api.ts": 1,
   "packages/client/src/friends/friendKeys.ts": 1,
   "packages/client/src/media/syncMedia.ts": 2,
-  "packages/client/src/nas/api.ts": 2,
   "packages/client/src/nas/radarr.ts": 2,
   "packages/client/src/nas/settingsApi.ts": 1,
   "packages/client/src/nas/sonarr.ts": 2,
