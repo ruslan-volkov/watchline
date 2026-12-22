@@ -205,3 +205,27 @@ describe.each(adapters)('the $name Catalogue', (adapter) => {
     await expect(failure).rejects.toMatchObject({ kind: 'not_found' });
   });
 });
+
+describe('the TMDB recordings', () => {
+  it('all decode, each in both Languages', async () => {
+    const asked = new Set<string>();
+    const trackingFetch: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      asked.add(`${url.pathname.replace(/^\/3/, '')} ${url.searchParams.get('language')}`);
+      return recordedFetch(input, init);
+    };
+    const catalogue = tmdbCatalogue({ token: 'test-token', fetch: trackingFetch });
+
+    for (const path of Object.keys(recorded)) {
+      if (path.includes('/season/')) continue;
+      const [, mediaType, tmdbId] = path.split('/');
+      const ref = { mediaType: mediaType as CatalogueRef['mediaType'], tmdbId: Number(tmdbId) };
+      if (recorded[path].status === 200) await catalogue.fetch(ref);
+    }
+
+    const recordedReplies = Object.entries(recorded)
+      .filter(([, answer]) => answer.status === 200)
+      .flatMap(([path]) => [`${path} fr-FR`, `${path} en-US`]);
+    expect([...asked].sort()).toEqual(recordedReplies.sort());
+  });
+});
