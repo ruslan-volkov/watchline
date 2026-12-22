@@ -33,6 +33,9 @@ jobs:
       - name: Comment ratchet
         run: npm run check:comments
 
+      - name: Package exports
+        run: npm run check:exports
+
       - name: Typecheck
         run: npm run typecheck
 

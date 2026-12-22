@@ -1,12 +1,15 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { friendKeys } from '../friends/friendKeys';
+import {
+  friendKeys,
+  nasKeys,
+  recommendationKeys,
+  watchKeys,
+  resetCatalogueText,
+} from '@watchline/client';
 import { mediaKeys } from '../media/mediaKeys';
 import { searchKeys } from '../media/searchKeys';
-import { nasKeys } from '../nas/nasKeys';
-import { recommendationKeys } from '../recommendations/recommendationKeys';
-import { watchKeys } from '../watch/watchKeys';
-import { catalogueTextResetter, resetCatalogueText } from './resetCatalogueText';
+import { catalogueTextResetter } from './resetCatalogueText';
 
 const holdingCatalogueText = [
   searchKeys.media('bureau'),

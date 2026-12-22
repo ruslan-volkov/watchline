@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { isUsernameTaken, type Tables } from '@watchline/domain';
 import { type AuthSession, type AuthState, createAuthSession } from './authSession';
-import { type Client, createClient } from '../createClient';
+import { type Client, createClient } from '@watchline/client';
 import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
 
 const url = 'http://127.0.0.1:54321';

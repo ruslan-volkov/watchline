@@ -1,6 +1,5 @@
-import { createClient } from '../createClient';
+import { createClient, signInFromLink } from '@watchline/client';
 import { answerWith, memoryStorage, type SupabaseReply } from '../fakeSupabase';
-import { signInFromLink } from './confirmationLink';
 
 const client = () =>
   createClient({ url: 'http://127.0.0.1:54321', anonKey: 'anon-key', storage: memoryStorage() });

@@ -1,4 +1,4 @@
-import { createClient } from '../createClient';
+import { createClient } from '@watchline/client';
 import { answerWith, memoryStorage } from '../fakeSupabase';
 import { fetchMediaCopy } from './api';
 

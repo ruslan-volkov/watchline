@@ -1,4 +1,4 @@
-import { isLongEnoughPassword, MIN_PASSWORD_LENGTH } from './password';
+import { isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/domain';
 
 describe('isLongEnoughPassword', () => {
   it('accepts a password of the project’s minimum length', () => {

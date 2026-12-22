@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { answerWith, replyWith } from '../fakeSupabase';
 import { mediaDetailsQuery } from '../media/mediaDetails';
-import { createCatalogueFunctionProvider } from './catalogueFunction';
+import { createCatalogueFunctionProvider } from '@watchline/client';
 import { CatalogueReplyError } from './catalogueReplyError';
 
 const realFetch = global.fetch;

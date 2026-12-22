@@ -1,10 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { EntryWithMedia, MediaRow } from '@watchline/domain';
 
-import type { Client } from '../createClient';
+import { type Client, watchKeys } from '@watchline/client';
 import type { MediaSync } from '../media/syncMedia';
 import { refreshCopy, refreshCopyInBackground } from './refreshCopy';
-import { watchKeys } from './watchKeys';
 
 const comete: MediaRow = {
   id: 'media-1',

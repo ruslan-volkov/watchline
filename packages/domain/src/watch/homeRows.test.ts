@@ -1,7 +1,10 @@
-import { rowCompletesSeason } from './homeRows';
-import type { CopyEpisode, SeriesCopy } from './mediaCopy';
-import { nowWatchingCard } from './nowWatchingCard';
-import type { MarkRef } from './seriesProgress';
+import {
+  rowCompletesSeason,
+  type CopyEpisode,
+  type SeriesCopy,
+  nowWatchingCard,
+  type MarkRef,
+} from '@watchline/domain';
 
 const TODAY = '2026-12-01';
 

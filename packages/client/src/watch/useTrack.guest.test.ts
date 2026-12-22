@@ -4,10 +4,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import type { MediaRow, MediaSummary } from '@watchline/domain';
-import type { MediaProvider } from '../catalogue/mediaProvider';
-import { ClientProvider } from '../clientContext';
-import type { Client } from '../createClient';
-import { useTrack } from './useTrack';
+import { type MediaProvider, ClientProvider, type Client, useTrack } from '@watchline/client';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -3,15 +3,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import type { Track } from '../analytics/events';
-import { ClientProvider } from '../clientContext';
-import type { Client } from '../createClient';
-import type { MediaProvider } from '../catalogue/mediaProvider';
+import {
+  type Track,
+  ClientProvider,
+  type Client,
+  type MediaProvider,
+  type HeldRemove,
+  useRemoveWithUndo,
+  useTimelineItems,
+  useTrack,
+  useWatchEntries,
+} from '@watchline/client';
 import type { MediaRow, TimelineItem, WatchEntryRow, WatchStatus } from '@watchline/domain';
-import { type HeldRemove, useRemoveWithUndo } from './useRemoveWithUndo';
-import { useTimelineItems } from './useTimelineItems';
-import { useTrack } from './useTrack';
-import { useWatchEntries } from './useWatchEntries';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -1,5 +1,9 @@
-import { fetchQualityProfiles, fetchRootFolders, testConnection } from './api';
-import { ArrError } from './arrError';
+import {
+  ArrError,
+  fetchQualityProfiles,
+  fetchRootFolders,
+  testConnection,
+} from '@watchline/client';
 
 const target = { url: 'http://192.168.1.20:7878', apiKey: 'key' };
 

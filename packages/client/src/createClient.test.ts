@@ -1,5 +1,5 @@
 import { fetchEntries } from './watch/api';
-import { type Client, createClient } from './createClient';
+import { type Client, createClient } from '@watchline/client';
 import { answerWith, memoryStorage, replyWith } from './fakeSupabase';
 
 const url = 'http://127.0.0.1:54321';
