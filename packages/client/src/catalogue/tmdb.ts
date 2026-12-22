@@ -7,8 +7,8 @@ import type {
 } from '@watchline/domain';
 import * as v from 'valibot';
 
-import { decode } from '../decode';
 import type { Language } from '../language/inLanguage';
+import { decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
 import { CatalogueReplyError } from './catalogueReplyError';
 import type { MediaProvider } from './mediaProvider';
 
@@ -42,9 +42,11 @@ const searchItemEntries = {
   overview: MaybeText,
 };
 
-type TmdbSearchItem = v.InferOutput<v.ObjectSchema<typeof searchItemEntries, undefined>>;
+const TmdbSearchItem = v.object(searchItemEntries);
 
-const Results = v.object({ results: v.array(v.object(searchItemEntries)) });
+type TmdbSearchItem = v.InferOutput<typeof TmdbSearchItem>;
+
+const Results = v.object({ results: v.array(TmdbSearchItem) });
 
 const TmdbEpisode = v.object({
   season_number: v.number(),
@@ -82,8 +84,6 @@ const Show = v.object({
 });
 
 const ExternalIds = v.object({ tvdb_id: MaybeCount });
-
-const unexpectedReply = (problem: string) => new CatalogueReplyError('unexpected-reply', problem);
 
 function toSummary(
   item: TmdbSearchItem,
@@ -135,13 +135,7 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
       headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
     });
     if (!res.ok) throw new CatalogueReplyError('http', `TMDB ${res.status} on ${path}`, res.status);
-    let reply: unknown;
-    try {
-      reply = await res.json();
-    } catch {
-      throw unexpectedReply(`${path}: not JSON`);
-    }
-    return decode(schema, reply, unexpectedReply);
+    return decodeCatalogueReply(schema, await readCatalogueReply(res, path));
   }
 
   return {

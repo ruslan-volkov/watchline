@@ -2,7 +2,7 @@ import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '
 import * as v from 'valibot';
 
 import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../analyticsConsent';
-import { decode } from '../decode';
+import { decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
 import { CatalogueReplyError } from './catalogueReplyError';
 import type { MediaProvider } from './mediaProvider';
 
@@ -10,7 +10,7 @@ type Language = Enums<'app_language'>;
 
 const Text = v.string();
 const TextOrNull = v.nullable(Text);
-const NullWhenMissing = <S extends v.GenericSchema>(schema: S) => v.nullish(schema, null);
+const nullWhenMissing = <S extends v.GenericSchema>(schema: S) => v.nullish(schema, null);
 const Count = v.pipe(v.number(), v.integer());
 
 const Episode = v.object({
@@ -33,24 +33,22 @@ const summaryEntries = {
 const MovieDetails = v.object({
   ...summaryEntries,
   mediaType: v.literal('movie'),
-  status: NullWhenMissing(Text),
+  status: nullWhenMissing(Text),
 } satisfies Record<keyof MediaSummary | 'status', v.GenericSchema>);
 
 const SeriesDetails = v.object({
   ...summaryEntries,
   mediaType: v.literal('tv'),
-  status: NullWhenMissing(Text),
+  status: nullWhenMissing(Text),
   seasonCount: Count,
-  lastAirDate: NullWhenMissing(Text),
-  lastEpisodeToAir: NullWhenMissing(Episode),
-  nextEpisodeToAir: NullWhenMissing(Episode),
+  lastAirDate: nullWhenMissing(Text),
+  lastEpisodeToAir: nullWhenMissing(Episode),
+  nextEpisodeToAir: nullWhenMissing(Episode),
 } satisfies Record<Exclude<keyof MediaDetails, 'genres' | 'runtimeMinutes'>, v.GenericSchema>);
 
 const Details = v.variant('mediaType', [MovieDetails, SeriesDetails]);
 
 const List = v.array(v.object(summaryEntries));
-
-const unexpectedReply = (problem: string) => new CatalogueReplyError('unexpected-reply', problem);
 
 export function createCatalogueFunctionProvider({
   supabaseUrl,
@@ -81,27 +79,23 @@ export function createCatalogueFunctionProvider({
         res.status,
       );
     }
-    try {
-      return await res.json();
-    } catch {
-      throw unexpectedReply(`${path}: not JSON`);
-    }
+    return readCatalogueReply(res, path);
   }
 
   async function getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
     const body = await get(`/media/${mediaType}/${tmdbId}`);
-    return body === null ? null : decode(Details, body, unexpectedReply);
+    return body === null ? null : decodeCatalogueReply(Details, body);
   }
 
   return {
     async search(query) {
       const q = query.trim();
       if (!q) return [];
-      return decode(List, await get('/search', { q }), unexpectedReply);
+      return decodeCatalogueReply(List, await get('/search', { q }));
     },
 
     async trending() {
-      return decode(List, await get('/trending'), unexpectedReply);
+      return decodeCatalogueReply(List, await get('/trending'));
     },
 
     getDetails,
