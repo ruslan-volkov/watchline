@@ -11,7 +11,7 @@ The evidence is in the map [Pick a schema library for untrusted JSON at the clie
 - **Hand-written guards, no library**: free in bundle size, but most of these replies have no guards yet, so it means writing many more. In a trial port, about 90 lines of catalogue guards became about 50 lines of schemas. A failure must also name the path to the bad field, which Valibot gives and guards would have to track by hand.
 - **Zod Mini (v4)**: about 98 kB gzipped on mobile, because `zod/mini` re-exports every locale and has no deeper path to import. That is three times what Effect cost when ADR 0032 rejected it.
 - **Effect Schema**: about 29 kB gzipped, rejected in ADR 0032.
-- **Inline `npm:valibot@1.6.0` imports in the Edge Functions**, as `supabase-js` is imported today: the version is written once, but Supabase recommends a `deno.json` per function, and Jest would need a mapping for the `npm:` form.
+- **Inline `npm:valibot@1.6.0` imports in the Edge Functions**, as `supabase-js` was imported until #394: the version is written once, but Supabase recommends a `deno.json` per function, and Jest would need a mapping for the `npm:` form.
 
 ## Consequences
 
@@ -20,6 +20,7 @@ The evidence is in the map [Pick a schema library for untrusted JSON at the clie
 - **A failure carries the path and the expected type, never the value** (ADR 0030). Valibot's own issues and messages contain the value, so they are never passed on as they are. The NAS client throws an `ArrError` and the catalogue a `CatalogueReplyError`, both with the kind `unexpected-reply`. The name `CatalogueError` already belongs to `sync-media`.
 - **In the Edge Functions, a failed decode throws `sync-media`'s existing `CatalogueError('unavailable')`**, so `sync-media` keeps the older copy, as it does when TMDB is down.
 - **`sync-media` and `catalogue` each have a `deno.json` pinning the same exact version of Valibot** as `packages/client/package.json`. They keep their own schemas and share nothing with `packages/client` (ADR 0009). A Jest test compares the pins, because Deno and Jest would otherwise use different versions without a warning.
+- **Every Edge Function pins `supabase-js` in its `deno.json` too** (amended, #394), at the exact version `package-lock.json` installs for the apps and the client. The same Jest test compares them, so an upgrade changes both together.
 
 ## Not covered
 

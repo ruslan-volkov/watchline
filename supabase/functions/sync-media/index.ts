@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '@supabase/supabase-js';
 
 import { withCors } from '../_shared/cors.ts';
 import { requiredEnv } from '../_shared/env.ts';

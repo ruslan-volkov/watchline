@@ -1,4 +1,4 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { CatalogueRef } from './catalogue.ts';
 import { snapshotJson } from './snapshotJson.ts';

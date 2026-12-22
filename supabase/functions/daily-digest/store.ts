@@ -1,4 +1,4 @@
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { readInPages } from '../_shared/pages.ts';
 import type { DigestItem, DigestStore } from './digest.ts';
