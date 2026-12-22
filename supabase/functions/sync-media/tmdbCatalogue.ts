@@ -16,6 +16,8 @@ import {
   type SeasonSnapshot,
 } from './catalogue.ts';
 import { mapInPool } from '../_shared/pool.ts';
+import * as v from 'valibot';
+import { decode } from './decode.ts';
 
 const BASE = 'https://api.themoviedb.org/3';
 const POSTER = 'https://image.tmdb.org/t/p/w500';
@@ -39,62 +41,81 @@ const RUNS: Record<string, Run> = {
   Canceled: 'canceled',
 };
 
-interface TmdbMedia {
-  title?: string;
-  name?: string;
-  original_title?: string;
-  original_name?: string;
-  overview?: string;
-  poster_path?: string | null;
-  backdrop_path?: string | null;
-  release_date?: string;
-  first_air_date?: string;
-  status?: string;
-  seasons?: TmdbSeasonSummary[];
-  last_episode_to_air?: TmdbEpisode | null;
-  next_episode_to_air?: TmdbEpisode | null;
-  translations?: { translations?: TmdbTranslation[] };
-}
+const MaybeText = v.nullish(v.string());
+const MaybeCount = v.nullish(v.number());
 
-interface TmdbSeasonSummary {
-  season_number: number;
-  name?: string;
-  episode_count?: number;
-  air_date?: string | null;
-}
+const TmdbEpisode = v.object({
+  season_number: v.number(),
+  episode_number: v.number(),
+  name: MaybeText,
+  air_date: MaybeText,
+});
 
-interface TmdbEpisode {
-  season_number: number;
-  episode_number: number;
-  name?: string;
-  air_date?: string | null;
-}
+type TmdbEpisode = v.InferOutput<typeof TmdbEpisode>;
 
-interface TmdbTranslation {
-  iso_639_1?: string;
-  iso_3166_1?: string;
-  data?: Pick<TmdbMedia, 'title' | 'name' | 'overview'>;
-}
+const TmdbSeasonSummary = v.object({
+  season_number: v.number(),
+  name: MaybeText,
+  episode_count: MaybeCount,
+  air_date: MaybeText,
+});
 
-type TmdbListItem = TmdbMedia & { id: number; media_type?: string };
+type TmdbSeasonSummary = v.InferOutput<typeof TmdbSeasonSummary>;
 
-interface TmdbList {
-  results?: TmdbListItem[];
-}
+const textEntries = { title: MaybeText, name: MaybeText, overview: MaybeText };
 
-interface TmdbSeason {
-  name?: string;
-  episodes?: { episode_number: number; name?: string; air_date?: string | null }[];
-}
+const TmdbTranslations = v.object({
+  translations: v.nullish(
+    v.array(
+      v.object({
+        iso_639_1: MaybeText,
+        iso_3166_1: MaybeText,
+        data: v.nullish(v.object(textEntries)),
+      }),
+    ),
+  ),
+});
+
+const mediaEntries = {
+  ...textEntries,
+  original_title: MaybeText,
+  original_name: MaybeText,
+  poster_path: MaybeText,
+  backdrop_path: MaybeText,
+  release_date: MaybeText,
+  first_air_date: MaybeText,
+  status: MaybeText,
+  seasons: v.nullish(v.array(TmdbSeasonSummary)),
+  last_episode_to_air: v.nullish(TmdbEpisode),
+  next_episode_to_air: v.nullish(TmdbEpisode),
+  translations: v.nullish(TmdbTranslations),
+};
+
+const TmdbMedia = v.object(mediaEntries);
+
+type TmdbMedia = v.InferOutput<typeof TmdbMedia>;
+
+const TmdbList = v.object({
+  results: v.array(v.object({ ...mediaEntries, id: v.number(), media_type: MaybeText })),
+});
+
+type TmdbListItem = v.InferOutput<typeof TmdbList>['results'][number];
+
+const TmdbSeason = v.object({
+  name: MaybeText,
+  episodes: v.nullish(
+    v.array(v.object({ episode_number: v.number(), name: MaybeText, air_date: MaybeText })),
+  ),
+});
 
 const LOCALES: Record<Language, string> = { fr: 'fr-FR', en: 'en-US' };
 
 const image = (base: string, path: string | null | undefined) => (path ? `${base}${path}` : null);
 
 /** TMDB sends "" for a text it has no translation for. */
-const text = (value: string | undefined): string | null => value || null;
+const text = (value: string | null | undefined): string | null => value || null;
 
-const readIn = (language: Language, value: string | undefined): InEachLanguage => ({
+const readIn = (language: Language, value: string | null | undefined): InEachLanguage => ({
   fr: null,
   en: null,
   [language]: text(value),
@@ -157,11 +178,12 @@ export function tmdbCatalogue(deps: {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const random = deps.random ?? Math.random;
 
-  async function get<T>(
+  async function get<S extends v.GenericSchema>(
+    schema: S,
     path: string,
     language: Language,
     params: Record<string, string> = {},
-  ): Promise<T> {
+  ): Promise<v.InferOutput<S>> {
     const query = new URLSearchParams({ language: LOCALES[language], ...params });
     for (let attempt = 0; ; attempt++) {
       const signal = AbortSignal.timeout(timeoutMs);
@@ -189,8 +211,9 @@ export function tmdbCatalogue(deps: {
         await sleep(wait);
         continue;
       }
+      let reply: unknown;
       try {
-        return (await res.json()) as T;
+        reply = await res.json();
       } catch (e) {
         if (signal.aborted) {
           throw new CatalogueError('unavailable', `TMDB timed out sending ${path}`, {
@@ -199,6 +222,15 @@ export function tmdbCatalogue(deps: {
         }
         throw new CatalogueError('unavailable', `TMDB sent an unreadable body on ${path}: ${e}`);
       }
+      return decode(
+        schema,
+        reply,
+        (problem) =>
+          new CatalogueError(
+            'unavailable',
+            `TMDB sent a reply it can't read on ${path}: ${problem}`,
+          ),
+      );
     }
   }
 
@@ -213,20 +245,20 @@ export function tmdbCatalogue(deps: {
     return ms <= RETRY_AFTER_CEILING_MS ? ms : null;
   }
 
-  const inBoth = <T>(path: string, params?: Record<string, string>) =>
-    Promise.all([get<T>(path, 'fr', params), get<T>(path, 'en', params)]);
+  const inBoth = <S extends v.GenericSchema>(
+    schema: S,
+    path: string,
+    params?: Record<string, string>,
+  ) => Promise.all([get(schema, path, 'fr', params), get(schema, path, 'en', params)]);
 
   async function list(path: string, params?: Record<string, string>) {
-    let fr: TmdbList;
-    let en: TmdbList;
+    let fr: v.InferOutput<typeof TmdbList>;
+    let en: v.InferOutput<typeof TmdbList>;
     try {
-      [fr, en] = await inBoth<TmdbList>(path, params);
+      [fr, en] = await inBoth(TmdbList, path, params);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       throw new CatalogueError('unavailable', message, { cause: causeOf(e) });
-    }
-    if (!Array.isArray(fr.results) || !Array.isArray(en.results)) {
-      throw new CatalogueError('unavailable', `TMDB sent no results on ${path}`);
     }
     const key = (item: TmdbListItem) => `${item.media_type}/${item.id}`;
     const english = new Map(en.results.map((item) => [key(item), item]));
@@ -241,17 +273,17 @@ export function tmdbCatalogue(deps: {
 
   async function season(tmdbId: number, seasonNumber: number): Promise<SeasonSnapshot> {
     const path = `/tv/${tmdbId}/season/${seasonNumber}`;
-    let fr: TmdbSeason;
-    let en: TmdbSeason;
+    let fr: v.InferOutput<typeof TmdbSeason>;
+    let en: v.InferOutput<typeof TmdbSeason>;
     try {
-      [fr, en] = await inBoth<TmdbSeason>(path);
+      [fr, en] = await inBoth(TmdbSeason, path);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       throw new CatalogueError('unavailable', `Season ${seasonNumber} failed: ${message}`, {
         cause: causeOf(e),
       });
     }
-    if (!Array.isArray(fr.episodes) || !Array.isArray(en.episodes)) {
+    if (!fr.episodes || !en.episodes) {
       throw new CatalogueError('unavailable', `TMDB sent no Episodes on ${path}`);
     }
     const english = new Map(en.episodes.map((e) => [e.episode_number, e.name]));
@@ -275,7 +307,7 @@ export function tmdbCatalogue(deps: {
   ): Promise<EpisodeRefSnapshot | null> {
     if (!season) return null;
     const path = `/tv/${tmdbId}/season/${season.season_number}`;
-    const read = await get<TmdbSeason>(path, language);
+    const read = await get(TmdbSeason, path, language);
     const episodes = (read.episodes ?? []).map((e) => ({
       ...e,
       season_number: season.season_number,
@@ -324,7 +356,7 @@ export function tmdbCatalogue(deps: {
   return {
     async fetch(ref: CatalogueRef): Promise<MediaSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
-      const [fr, en] = await inBoth<TmdbMedia>(path);
+      const [fr, en] = await inBoth(TmdbMedia, path);
       const summary = summaryOf(ref, fr, { fr, en });
       if (!summary) throw new CatalogueError('unavailable', `TMDB sent no title on ${path}`);
       return {
@@ -341,7 +373,7 @@ export function tmdbCatalogue(deps: {
 
     async details(ref: CatalogueRef, language: Language): Promise<MediaDetailsSnapshot> {
       const path = `/${ref.mediaType}/${ref.tmdbId}`;
-      const media = await get<TmdbMedia>(path, language, { append_to_response: 'translations' });
+      const media = await get(TmdbMedia, path, language, { append_to_response: 'translations' });
       const other = otherLanguage(language);
       const texts = { [language]: media, [other]: translated(media, other) } as Record<
         Language,

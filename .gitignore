@@ -66,3 +66,6 @@ playwright-report/
 # launcher may place next to itself
 .impeccable/
 .claude/skills/impeccable/scripts/bin/
+
+# Deno writes a lock beside each Edge Function deno.json; the pins live in deno.json
+deno.lock

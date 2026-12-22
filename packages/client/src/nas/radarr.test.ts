@@ -1,4 +1,4 @@
-import { config, fakeArr } from './fakeFetch';
+import { config, fakeArr, NotJson } from './fakeFetch';
 import { getMovieState, requestMovie } from './radarr';
 
 describe('requestMovie', () => {
@@ -23,6 +23,34 @@ describe('requestMovie', () => {
       monitored: true,
       addOptions: { searchForMovie: true },
     });
+  });
+
+  it('sends Radarr back every field its lookup returned, the ones Watchline doesn’t read included', async () => {
+    const found = {
+      title: 'Dune',
+      tmdbId: 438631,
+      images: [{ coverType: 'poster', url: '/poster.jpg' }],
+      fieldFromANewerRadarr: { kept: true },
+    };
+    const calls = fakeArr(({ path }) => {
+      if (path.startsWith('/movie?tmdbId=')) return [];
+      if (path.startsWith('/movie/lookup')) return [found];
+      return {};
+    });
+
+    await requestMovie(config, 438631);
+
+    expect(calls[2].body).toMatchObject(found);
+  });
+
+  it('does not count a request as sent when a proxy answers it with a login page', async () => {
+    fakeArr(({ path }) =>
+      path.startsWith('/movie?tmdbId=')
+        ? [{ id: 7, hasFile: false, monitored: true }]
+        : new NotJson('<html>Please sign in</html>'),
+    );
+
+    await expect(requestMovie(config, 1)).rejects.toMatchObject({ kind: 'unexpected-reply' });
   });
 
   it('leaves a movie that is already on the NAS alone', async () => {
@@ -85,6 +113,25 @@ describe('getMovieState', () => {
         : [{ status: 'downloading', size: 100, sizeleft: 40 }],
     );
     expect(await getMovieState(config, 1)).toEqual({ kind: 'downloading', progress: 0.6 });
+  });
+
+  it('reads a queued download whose size is missing or null, and ignores fields it doesn’t read', async () => {
+    fakeArr(({ path }) =>
+      path.startsWith('/movie?')
+        ? [{ id: 7, hasFile: false, monitored: true, title: 'Dune' }]
+        : [{ status: 'downloading', size: null, trackedDownloadState: 'downloading' }],
+    );
+    expect(await getMovieState(config, 1)).toEqual({ kind: 'downloading', progress: 0 });
+  });
+
+  it('names the bad field of a movie and its expected type, never its value', async () => {
+    fakeArr(() => [{ id: 7, hasFile: 'yes-secret', monitored: true }]);
+    const failure = getMovieState(config, 1);
+    await expect(failure).rejects.toMatchObject({
+      kind: 'unexpected-reply',
+      detail: '[0].hasFile: expected boolean',
+    });
+    await expect(failure).rejects.not.toThrow(/secret/);
   });
 
   it('is wanted when monitored with nothing queued', async () => {

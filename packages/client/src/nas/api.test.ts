@@ -1,4 +1,5 @@
 import { fetchQualityProfiles, fetchRootFolders, testConnection } from './api';
+import { ArrError } from './arrError';
 
 const target = { url: 'http://192.168.1.20:7878', apiKey: 'key' };
 
@@ -66,12 +67,25 @@ describe('testConnection', () => {
     });
   });
 
-  it('treats a non-JSON reply (a proxy login page) as an unexpected response', async () => {
+  it('treats a non-JSON reply (a proxy login page) as a reply it cannot read', async () => {
     reply({ badJson: true });
     await expect(testConnection('radarr', target)).rejects.toMatchObject({
-      kind: 'http',
-      detail: 200,
+      kind: 'unexpected-reply',
     });
+  });
+
+  it('treats an empty reply as a reply it cannot read', async () => {
+    reply({});
+    await expect(testConnection('radarr', target)).rejects.toMatchObject({
+      kind: 'unexpected-reply',
+    });
+  });
+
+  it('reads a missing or null version as none', async () => {
+    reply({ body: { appName: 'Radarr', version: null } });
+    expect(await testConnection('radarr', target)).toBe('');
+    reply({ body: { appName: 'Radarr' } });
+    expect(await testConnection('radarr', target)).toBe('');
   });
 
   it('reports a server error with its status', async () => {
@@ -87,6 +101,22 @@ describe('lookups', () => {
   it('keeps only id and name of quality profiles', async () => {
     reply({ body: [{ id: 4, name: 'HD-1080p', cutoff: 7, items: [] }] });
     expect(await fetchQualityProfiles(target)).toEqual([{ id: 4, name: 'HD-1080p' }]);
+  });
+
+  it('names the bad field of a profile and its expected type, never its value', async () => {
+    reply({
+      body: [
+        { id: 4, name: 'HD-1080p' },
+        { id: 'four-secret', name: 'Any' },
+      ],
+    });
+    const failure = fetchQualityProfiles(target);
+    await expect(failure).rejects.toBeInstanceOf(ArrError);
+    await expect(failure).rejects.toMatchObject({
+      kind: 'unexpected-reply',
+      detail: '[1].id: expected number',
+    });
+    await expect(failure).rejects.not.toThrow(/secret/);
   });
 
   it('keeps only the path of root folders', async () => {

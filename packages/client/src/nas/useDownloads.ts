@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { mediaKeys } from '../media/mediaKeys';
-import { ArrError, fetchQualityProfiles, type QualityProfile } from './api';
+import { fetchQualityProfiles, type QualityProfile } from './api';
+import { ArrError } from './arrError';
 import type { NasConfig } from './arrConfig';
 import { DownloadError } from './downloadError';
 import { nasKeys } from './nasKeys';

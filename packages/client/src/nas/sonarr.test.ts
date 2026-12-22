@@ -1,4 +1,4 @@
-import { config, fakeArr, type Call } from './fakeFetch';
+import { config, fakeArr, NotJson, type Call } from './fakeFetch';
 import { stateOfEpisodes } from '@watchline/domain';
 import { getSeriesStates, requestSeries } from './sonarr';
 
@@ -49,6 +49,38 @@ describe('requestSeries', () => {
       path: '/command',
       body: { name: 'EpisodeSearch', episodeIds: [3] },
     });
+  });
+
+  it('sends Sonarr back every field its lookup returned, the ones Watchline doesn’t read included', async () => {
+    const found = {
+      title: 'Severance',
+      tvdbId: 371980,
+      seasons: [{ seasonNumber: 1, monitored: false }],
+      fieldFromANewerSonarr: { kept: true },
+    };
+    const calls = fakeArr(({ path, method }) => {
+      if (path.startsWith('/series?tvdbId=')) return [];
+      if (path.startsWith('/series/lookup')) return [found];
+      if (method === 'POST' && path === '/series') return { id: 10, title: 'Severance' };
+      if (path.startsWith('/episode?')) return episodes;
+      return undefined;
+    });
+
+    await requestSeries(config, 371980, { type: 'series' });
+
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/series')?.body).toMatchObject(
+      found,
+    );
+  });
+
+  it('does not count a request as sent when a proxy answers it with a login page', async () => {
+    fakeArr((call) =>
+      call.method === 'GET' ? knowsSeries10(call) : new NotJson('<html>Please sign in</html>'),
+    );
+
+    await expect(
+      requestSeries(config, 1, { type: 'season', seasonNumber: 1 }),
+    ).rejects.toMatchObject({ kind: 'unexpected-reply' });
   });
 
   it('monitors only the missing episodes of a season', async () => {
@@ -118,6 +150,39 @@ describe('getSeriesStates', () => {
   it('is null for a series Sonarr does not know', async () => {
     fakeArr(() => []);
     expect(await getSeriesStates(config, 1)).toBeNull();
+  });
+
+  it('reads queued downloads whose size or status is missing or null', async () => {
+    fakeArr(({ path }) => {
+      if (path.startsWith('/series?')) return [{ id: 10 }];
+      if (path.startsWith('/episode?')) return [ep(3, 1, 2), ep(4, 1, 3)];
+      return [
+        { episodeId: 3, status: null, size: null, sizeleft: null },
+        { episodeId: 4, downloadClient: 'qBittorrent' },
+      ];
+    });
+
+    expect(await getSeriesStates(config, 1)).toEqual({
+      '1x2': { kind: 'downloading', progress: 0 },
+      '1x3': { kind: 'downloading', progress: 0 },
+    });
+  });
+
+  it('names the bad field of an Episode and its expected type, never its value', async () => {
+    fakeArr(({ path }) => {
+      if (path.startsWith('/series?')) return [{ id: 10 }];
+      if (path.startsWith('/episode?'))
+        return [ep(3, 1, 2), { ...ep(4, 1, 3), seasonNumber: 'S01-secret' }];
+      return [];
+    });
+
+    const failure = getSeriesStates(config, 1);
+
+    await expect(failure).rejects.toMatchObject({
+      kind: 'unexpected-reply',
+      detail: '[1].seasonNumber: expected number',
+    });
+    await expect(failure).rejects.not.toThrow(/secret/);
   });
 
   it('combines files, queue and monitoring per episode', async () => {

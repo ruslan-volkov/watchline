@@ -15,6 +15,7 @@ const arrErrorKeys = {
   unauthorized: 'nasError.unauthorized',
   'wrong-app': 'nasError.wrongApp',
   http: 'nasError.http',
+  'unexpected-reply': 'nasError.unexpectedReply',
   'not-configured': 'nasError.notConfigured',
   'not-ready': 'nasError.notReady',
 } as const satisfies Record<ArrErrorKind, string>;

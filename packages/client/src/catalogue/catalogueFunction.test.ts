@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { answerWith, replyWith } from '../fakeSupabase';
 import { mediaDetailsQuery } from '../media/mediaDetails';
 import { createCatalogueFunctionProvider } from './catalogueFunction';
+import { CatalogueReplyError } from './catalogueReplyError';
 
 const realFetch = global.fetch;
 afterEach(() => {
@@ -115,17 +116,70 @@ describe('the Catalogue through the catalogue Edge Function', () => {
     expect(await inFrench.getDetails(999999999, 'movie')).toBeNull();
   });
 
-  it('fails when the Catalogue cannot answer', async () => {
+  it('fails with the status when the Catalogue cannot answer', async () => {
     answerWith(() => ({ status: 502, body: { error: 'unavailable' } }));
 
-    await expect(inFrench.getDetails(1, 'tv')).rejects.toThrow(/502/);
-    await expect(inFrench.search('dune')).rejects.toThrow(/502/);
+    await expect(inFrench.getDetails(1, 'tv')).rejects.toEqual(
+      new CatalogueReplyError('http', 'The catalogue function answered 502 on /media/tv/1', 502),
+    );
+    await expect(inFrench.search('dune')).rejects.toMatchObject({ kind: 'http', status: 502 });
   });
 
-  it('fails on an answer that is not a list of Media', async () => {
-    answerWith(() => ({ body: [{ tmdbId: '100002', title: 'Comet' }] }));
+  it('names the bad field of a result and its expected type, never its value', async () => {
+    answerWith(() => ({ body: [comet, { ...comet, tmdbId: '100002-secret' }] }));
 
-    await expect(inFrench.trending()).rejects.toThrow(/not a Media/);
+    const failure = inFrench.trending();
+
+    await expect(failure).rejects.toBeInstanceOf(CatalogueReplyError);
+    await expect(failure).rejects.toMatchObject({ kind: 'unexpected-reply' });
+    await expect(failure).rejects.toThrow('[1].tmdbId: expected number');
+    await expect(failure).rejects.not.toThrow(/secret/);
+  });
+
+  it('fails on a result that is missing a field it has no fallback for', async () => {
+    const { title, ...untitled } = comet;
+    answerWith(() => ({ body: [untitled] }));
+
+    await expect(inFrench.search('comet')).rejects.toThrow('[0].title: missing');
+  });
+
+  it('fails on a count that is not a whole number', async () => {
+    answerWith(() => ({ body: { ...highTide, seasonCount: 1.5 } }));
+
+    await expect(inFrench.getDetails(200001, 'tv')).rejects.toThrow(
+      'seasonCount: expected integer',
+    );
+  });
+
+  it('fails on an answer that is not a list', async () => {
+    answerWith(() => ({ body: { results: [comet] } }));
+
+    await expect(inFrench.trending()).rejects.toThrow('reply: expected Array');
+  });
+
+  it('fails on an answer that is not JSON, as a reply it cannot read', async () => {
+    global.fetch = jest.fn(
+      async () => new Response('<html>Sign in</html>', { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    await expect(inFrench.trending()).rejects.toMatchObject({
+      name: 'CatalogueReplyError',
+      kind: 'unexpected-reply',
+    });
+  });
+
+  it('reads a Series whose status, dates and Episodes are missing or null as having none', async () => {
+    const { status, lastAirDate, lastEpisodeToAir, nextEpisodeToAir, seasons, overview, ...bare } =
+      highTide;
+    answerWith(() => ({ body: { ...bare, status: null, lastEpisodeToAir: null } }));
+
+    expect(await inFrench.getDetails(200001, 'tv')).toEqual({
+      ...bare,
+      status: null,
+      lastAirDate: null,
+      lastEpisodeToAir: null,
+      nextEpisodeToAir: null,
+    });
   });
 
   it('takes a Series’ status from its details', async () => {

@@ -5,7 +5,11 @@ import type {
   MediaType,
   ShowStatus,
 } from '@watchline/domain';
+import * as v from 'valibot';
+
 import type { Language } from '../language/inLanguage';
+import { decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
+import { CatalogueReplyError } from './catalogueReplyError';
 import type { MediaProvider } from './mediaProvider';
 
 const BASE = 'https://api.themoviedb.org/3';
@@ -23,17 +27,63 @@ function posterUrl(path: string | null | undefined): string | null {
   return path ? `${IMG}${path}` : null;
 }
 
-interface TmdbSearchItem {
-  id: number;
-  media_type?: string;
-  title?: string;
-  name?: string;
-  poster_path?: string | null;
-  backdrop_path?: string | null;
-  release_date?: string;
-  first_air_date?: string;
-  overview?: string;
-}
+const MaybeText = v.nullish(v.string());
+const MaybeCount = v.nullish(v.number());
+
+const searchItemEntries = {
+  id: v.number(),
+  media_type: MaybeText,
+  title: MaybeText,
+  name: MaybeText,
+  poster_path: MaybeText,
+  backdrop_path: MaybeText,
+  release_date: MaybeText,
+  first_air_date: MaybeText,
+  overview: MaybeText,
+};
+
+const TmdbSearchItem = v.object(searchItemEntries);
+
+type TmdbSearchItem = v.InferOutput<typeof TmdbSearchItem>;
+
+const Results = v.object({ results: v.array(TmdbSearchItem) });
+
+const TmdbEpisode = v.object({
+  season_number: v.number(),
+  episode_number: v.number(),
+  name: MaybeText,
+  air_date: MaybeText,
+});
+
+type TmdbEpisode = v.InferOutput<typeof TmdbEpisode>;
+
+const showStatusEntries = {
+  status: MaybeText,
+  last_air_date: MaybeText,
+  next_episode_to_air: v.nullish(TmdbEpisode),
+  last_episode_to_air: v.nullish(TmdbEpisode),
+};
+
+const TmdbShowStatus = v.object(showStatusEntries);
+
+const Genres = v.nullish(v.array(v.object({ name: v.string() })));
+
+const Movie = v.object({
+  ...searchItemEntries,
+  runtime: MaybeCount,
+  genres: Genres,
+  status: MaybeText,
+});
+
+const Show = v.object({
+  ...searchItemEntries,
+  ...showStatusEntries,
+  seasons: v.nullish(v.array(v.object({ season_number: v.number() }))),
+  genres: Genres,
+  number_of_seasons: MaybeCount,
+});
+
+const ExternalIds = v.object({ tvdb_id: MaybeCount });
 
 function toSummary(
   item: TmdbSearchItem,
@@ -59,17 +109,6 @@ function toSummary(
   };
 }
 
-interface TmdbSeasonSummary {
-  season_number: number;
-}
-
-interface TmdbEpisode {
-  season_number: number;
-  episode_number: number;
-  name: string;
-  air_date: string | null;
-}
-
 function toEpisode(e: TmdbEpisode, language: Language): EpisodeInfo {
   return {
     seasonNumber: e.season_number,
@@ -83,7 +122,11 @@ const toEpisodeOrNull = (e: TmdbEpisode | null | undefined, language: Language) 
   e ? toEpisode(e, language) : null;
 
 export function createTmdbMediaProvider(token: string, language: Language): MediaProvider {
-  async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  async function tmdb<S extends v.GenericSchema>(
+    schema: S,
+    path: string,
+    params: Record<string, string> = {},
+  ): Promise<v.InferOutput<S>> {
     const url = new URL(`${BASE}${path}`);
     url.searchParams.set('language', TMDB_LANGUAGE[language]);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -91,15 +134,15 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
     const res = await fetch(url.toString(), {
       headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
     });
-    if (!res.ok) throw new Error(`TMDB ${res.status} on ${path}`);
-    return res.json() as Promise<T>;
+    if (!res.ok) throw new CatalogueReplyError('http', `TMDB ${res.status} on ${path}`, res.status);
+    return decodeCatalogueReply(schema, await readCatalogueReply(res, path));
   }
 
   return {
     async search(query: string): Promise<MediaSummary[]> {
       const q = query.trim();
       if (!q) return [];
-      const data = await tmdb<{ results: TmdbSearchItem[] }>('/search/multi', {
+      const data = await tmdb(Results, '/search/multi', {
         query: q,
         include_adult: 'false',
         page: '1',
@@ -110,24 +153,19 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
     },
 
     async trending(): Promise<MediaSummary[]> {
-      const data = await tmdb<{ results: TmdbSearchItem[] }>('/trending/all/week');
+      const data = await tmdb(Results, '/trending/all/week');
       return data.results
         .map((r) => toSummary(r, language))
         .filter((s): s is MediaSummary => s !== null);
     },
 
     async getTvdbId(tmdbId: number): Promise<number | null> {
-      const ids = await tmdb<{ tvdb_id?: number | null }>(`/tv/${tmdbId}/external_ids`);
+      const ids = await tmdb(ExternalIds, `/tv/${tmdbId}/external_ids`);
       return ids.tvdb_id ?? null;
     },
 
     async getShowStatus(tmdbId: number): Promise<ShowStatus | null> {
-      const show = await tmdb<{
-        status?: string;
-        last_air_date?: string | null;
-        next_episode_to_air?: TmdbEpisode | null;
-        last_episode_to_air?: TmdbEpisode | null;
-      }>(`/tv/${tmdbId}`);
+      const show = await tmdb(TmdbShowStatus, `/tv/${tmdbId}`);
       return {
         status: show.status ?? null,
         lastAirDate: show.last_air_date || null,
@@ -138,9 +176,7 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
       if (mediaType === 'movie') {
-        const m = await tmdb<
-          TmdbSearchItem & { runtime?: number; genres?: { name: string }[]; status?: string }
-        >(`/movie/${tmdbId}`);
+        const m = await tmdb(Movie, `/movie/${tmdbId}`);
         const summary = toSummary(m, language, 'movie');
         if (!summary) return null;
         return {
@@ -151,17 +187,7 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
         };
       }
 
-      const show = await tmdb<
-        TmdbSearchItem & {
-          seasons?: TmdbSeasonSummary[];
-          genres?: { name: string }[];
-          number_of_seasons?: number;
-          status?: string;
-          last_air_date?: string | null;
-          next_episode_to_air?: TmdbEpisode | null;
-          last_episode_to_air?: TmdbEpisode | null;
-        }
-      >(`/tv/${tmdbId}`);
+      const show = await tmdb(Show, `/tv/${tmdbId}`);
       const summary = toSummary(show, language, 'tv');
       if (!summary) return null;
 

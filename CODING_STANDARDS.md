@@ -23,6 +23,12 @@ a type and you do not check it again. Turn strings into numbers in that
 function, and reject what doesn't parse: `Number("")` is `0`, so an empty
 `id` param becomes a real-looking id.
 
+External replies are decoded with Valibot (ADR 0036). The schema sits unexported beside the request that uses it, and names only the fields the code reads. In `packages/client`, only `decode.ts` calls `safeParse`: a failure carries the path and the expected type, never the value.
+
+- A field the code has a fallback for may be missing or `null`. One bad item fails the whole reply.
+- A schema that produces a domain type lists all its fields with `satisfies Record<keyof T, v.GenericSchema>`. A type that only describes a reply is inferred with `v.InferOutput`.
+- A reply sent back as a request body uses `looseObject`, and a round-trip test proves an unknown field survives. `object` drops it without a type error.
+
 ## Check permission in the database, not only in the UI
 
 Hiding a button protects nothing: anyone signed in can call the Supabase API

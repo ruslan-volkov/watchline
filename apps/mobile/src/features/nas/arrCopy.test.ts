@@ -29,6 +29,11 @@ describe('describeArrError', () => {
       'Unexpected response (500). Check that the address is Radarr’s.',
     ],
     [
+      new ArrError('unexpected-reply', '[0].size: expected number'),
+      'Radarr a envoyé une réponse que Watchline ne peut pas lire. Vérifie que l’adresse est bien celle de Radarr et que Radarr est à jour.',
+      'Radarr sent a reply Watchline can’t read. Check that the address is Radarr’s and that Radarr is up to date.',
+    ],
+    [
       new ArrError('not-configured'),
       'Choisis un profil de qualité et un dossier pour Radarr dans Profil → NAS.',
       'Choose a quality profile and a folder for Radarr in Profile → NAS.',
