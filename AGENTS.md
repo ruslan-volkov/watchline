@@ -15,6 +15,10 @@ A pull request goes ready without a full `npm run test:e2e`: the full suite runs
 
 A pull request that changes what a screen looks like also gets before/after screenshots, posted on it with the `screenshots` skill, before it is marked ready.
 
+## Packages
+
+Packages are deep modules: read `packages/README.md` before you add a package, import one, or export something new from one.
+
 ## Agent skills
 
 ### Issue tracker

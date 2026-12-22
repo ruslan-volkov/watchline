@@ -4,6 +4,7 @@ const reactNative = ['react-native', 'react-native-[^/]+', '@react-native[^/]*/[
 const expo = ['expo', 'expo-[^/]+', '@expo/[^/]+'];
 const analytics = ['posthog-react-native', 'posthog-js'];
 const denoOnlySpecifiers = '^(npm|jsr|https?):';
+const fakes = '^(apps|packages)/.*/(fake[A-Z][^/]*|[^/]+Fakes)[.]tsx?$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -110,6 +111,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^((apps|packages)/[^/]+)/' },
       to: { path: '^packages/[^/]+/', pathNot: '^($1/|packages/[^/]+/src/index[.]ts$)' },
+    },
+    {
+      name: 'only-tests-import-fakes',
+      comment:
+        'A fake (fakeX.ts, xFakes.ts) stands in for a real service in tests: production code never imports it.',
+      severity: 'error',
+      from: { path: '^(apps|packages)/', pathNot: `[.]test[.]tsx?$|${fakes}` },
+      to: { path: fakes },
     },
     {
       name: 'only-client-imports-sync-media',
