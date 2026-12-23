@@ -7,6 +7,7 @@ import { paths } from '../auth/guard';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { toasts } from '../toast/appToasts';
 import { MenuPanel } from './MenuPanel';
+import { FeedbackMenuItem } from '../feedback-prototype/FeedbackPrototype';
 import { PreferenceFields } from './PreferenceFields';
 
 const buttonClass = 'rounded border border-border px-md py-sm font-semibold';
@@ -22,6 +23,7 @@ export function AccountMenu() {
         <MenuPanel label={t('accountMenu.settings')} className={buttonClass}>
           <PreferenceFields />
           <AnalyticsField />
+          <FeedbackMenuItem />
         </MenuPanel>
         <Link to={paths.signIn} className={`shrink-0 ${buttonClass}`}>
           {t('guest.signIn')}
@@ -51,6 +53,7 @@ export function AccountMenu() {
       ) : null}
       <PreferenceFields />
       <AnalyticsField />
+      <FeedbackMenuItem />
       <button
         type="button"
         onClick={() => {

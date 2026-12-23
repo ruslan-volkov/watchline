@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useDensity } from '@/contexts/DensityContext';
+import { FeedbackHeaderIcon } from '@/feedback-prototype/FeedbackPrototype';
 import { useTheme } from '@/contexts/ThemeContext';
 
 interface Props {
@@ -30,6 +31,7 @@ export function Screen({ children, title, headerRight, edges = ['top'], padded =
           ]}
         >
           <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>{title}</Text>
+          <FeedbackHeaderIcon />
           {headerRight}
         </View>
       ) : null}

@@ -12,6 +12,7 @@ import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfettiProvider } from '@/components/Confetti';
+import { FeedbackPrototype } from '@/feedback-prototype/FeedbackPrototype';
 import { ErrorReportBoundary } from '@/components/ErrorReportBoundary';
 import { SprayProvider } from '@/components/Spray';
 import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
@@ -96,13 +97,21 @@ function useProtectedRoute(): Destination {
   const { session, profile, profileError, initializing } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
-  const destination = whereTo({
+  const decided = whereTo({
     session,
     profile,
     profileError,
     initializing,
     area: areaOf(segments),
   });
+
+  // PROTOTYPE: show the app with no session, so nobody signs in to judge the form.
+  const previewing = __DEV__ && !session && !initializing;
+  const destination = previewing ? 'stay' : decided;
+  const inApp = segments[0] !== undefined && segments[0] !== '(auth)';
+  useEffect(() => {
+    if (previewing && !inApp) router.replace('/(tabs)/profile');
+  }, [previewing, inApp, router]);
 
   useEffect(() => {
     const href = redirectFor(destination);
@@ -143,6 +152,7 @@ function RootNavigator() {
         <Stack.Screen name="media/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="search" options={{ presentation: 'modal' }} />
       </Stack>
+      <FeedbackPrototype />
     </>
   );
 }

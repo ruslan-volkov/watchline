@@ -20,6 +20,7 @@ import {
   useRecommendations,
   useWatchEntries,
 } from '@watchline/client';
+import { FeedbackProfileRow } from '@/feedback-prototype/FeedbackPrototype';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
@@ -405,6 +406,8 @@ export default function Profile() {
             trackColor={{ true: colors.accent }}
           />
         </Row>
+
+        <FeedbackProfileRow />
 
         <SectionHeader>{t('profile.account.section')}</SectionHeader>
         <Row>

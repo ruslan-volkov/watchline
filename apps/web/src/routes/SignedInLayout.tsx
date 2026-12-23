@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AccountMenu } from '../account/AccountMenu';
 import { GuestBanner } from '../account/GuestBanner';
+import { FeedbackPrototype } from '../feedback-prototype/FeedbackPrototype';
 import { SearchField } from '../search/SearchField';
 import { useSearchKeyboard } from '../search/useSearchKeyboard';
 
@@ -21,7 +22,9 @@ export function SignedInLayout() {
         </div>
       </header>
       <GuestBanner />
-      <Outlet />
+      <FeedbackPrototype>
+        <Outlet />
+      </FeedbackPrototype>
     </div>
   );
 }
