@@ -297,3 +297,7 @@ _Avoid_: Locale, lang, translation
 **Error Report**:
 The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they share usage statistics. Turning those off makes Error Reports anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
+
+**Feedback**:
+What a **User** or **Guest** writes, on purpose, to tell Watchline's maker about a problem or an idea. Unlike an **Error Report**, it holds their own words. Only the maker reads it. UI: « Donner mon avis » / "Send feedback".
+_Avoid_: Review, support ticket, suggestion, bug report
