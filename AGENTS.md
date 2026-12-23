@@ -2,6 +2,10 @@
 
 APIs change between Expo SDKs. Before writing Expo code, read the SDK major from the `expo` version in `package.json` and use the docs for that version: `https://docs.expo.dev/versions/v<major>.0.0/`.
 
+## Grammar
+
+When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
+
 ## Verification checks
 
 Do these checks in this order before you report a code change as complete:
