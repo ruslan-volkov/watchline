@@ -299,5 +299,5 @@ The record that something broke in Watchline, sent so it can be fixed. It never 
 _Avoid_: Crash log, bug report, diagnostic
 
 **Feedback**:
-What a **User** or **Guest** writes, on purpose, to tell Watchline's maker about a problem or an idea. Unlike an **Error Report**, it holds their own words. Only the maker reads it. UI: « Donner mon avis » / "Send feedback".
+What a **User** or **Guest** writes, on purpose, to tell Watchline's maker about a problem or an idea. Unlike an **Error Report**, it holds their own words. Only the maker reads it, and it always says who sent it. UI: « Donner mon avis » / "Send feedback".
 _Avoid_: Review, support ticket, suggestion, bug report
