@@ -6,6 +6,10 @@ APIs change between Expo SDKs. Before writing Expo code, read the SDK major from
 
 When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
 
+## Module design
+
+Before code that adds or changes a module's interface, trace what the change touches, sketch two shapes using `codebase-design`, and pick one.
+
 ## Verification checks
 
 Do these checks in this order before you report a code change as complete:
