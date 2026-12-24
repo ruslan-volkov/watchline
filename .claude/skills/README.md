@@ -51,6 +51,14 @@ Impeccable is installed without its design hook: the hook runs on every edit and
 
 Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fix-layout-shift`, `ask-sonner`, `pick-ui-library`, and `prototype`, whose name clashes with ours), and the rest of jakubkrehel/skills. A trial review of the web home screen found its other `better-*` skills mostly repeated Impeccable; only `better-accessibility` caught problems Impeccable missed (a 5-second Undo toast, a single-key shortcut that can't be turned off, live regions that mount with their text).
 
+### Review skill on trial
+
+Installed with the same CLI and options, pinned in `skills-lock.json`. Its `ref` there holds it at one commit, so `npx skills update` won't move it: to update, run `npx skills add` again with a newer commit in the URL. MIT licensed: see `LICENSE-pstack`.
+
+| Skill | Upstream | Changed here |
+| --- | --- | --- |
+| blast-radius | [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/blast-radius` | no (user-invoked only; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skills `how`, `why`, `arena` and `unslop`, which we don't have) |
+
 ## Our own
 
 - **delete-comment**: triaging the comments the ratchet still allows, then deleting them, writing ADRs and filing issues.
