@@ -12,8 +12,6 @@ import type { MediaSummary, RecommendationItem } from '@watchline/domain';
 import Friends from '../../app/friends';
 import Search from '../../app/search';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 let mockScheme: ColorScheme = 'light';
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ colors: jest.requireActual('@watchline/tokens').colorTokens[mockScheme] }),

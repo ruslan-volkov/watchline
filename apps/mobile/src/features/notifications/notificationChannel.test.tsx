@@ -6,8 +6,6 @@ import { createRoot } from 'test-renderer';
 
 import { useNotificationChannelFollowsLanguage } from './notificationChannel';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 jest.mock('expo-notifications', () => ({
   getNotificationChannelAsync: jest.fn(),
   setNotificationChannelAsync: jest.fn(async () => null),

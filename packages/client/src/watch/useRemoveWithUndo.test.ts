@@ -16,8 +16,6 @@ import {
 } from '@watchline/client';
 import type { MediaRow, TimelineItem, WatchEntryRow, WatchStatus } from '@watchline/domain';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const USER = 'user-1';
 
 type StoredEntry = WatchEntryRow & {

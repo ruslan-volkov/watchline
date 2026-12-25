@@ -5,8 +5,6 @@ import { alertChangeFailed, alertLanguageNotSaved } from '@/lib/alerts';
 
 import Profile from '../../../app/(tabs)/profile';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const offline = () => Promise.reject(new Error('Network request failed'));
 const mockUpdateProfile = jest.fn(offline);
 const mockSetPreference = jest.fn(offline);

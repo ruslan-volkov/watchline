@@ -8,8 +8,6 @@ import { createErrorReports } from '@/lib/errorReportsCore';
 
 import { ErrorReportBoundary } from './ErrorReportBoundary';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

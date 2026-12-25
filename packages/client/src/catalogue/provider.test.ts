@@ -1,22 +1,18 @@
 import { createMediaProvider } from '@watchline/client';
 
+import { replyWith } from '../fakeSupabase';
+
 const realFetch = global.fetch;
 afterEach(() => {
   global.fetch = realFetch;
 });
-
-function tmdbAnswering(body: object) {
-  const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => body });
-  global.fetch = fetchMock as unknown as typeof fetch;
-  return fetchMock;
-}
 
 const languageAsked = (fetchMock: jest.Mock) =>
   new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('language');
 
 describe('createMediaProvider', () => {
   it('asks TMDB with the token it is given', async () => {
-    const fetchMock = tmdbAnswering({
+    const fetchMock = replyWith({
       results: [{ id: 95396, media_type: 'tv', name: 'Severance' }],
     });
     const catalogue = createMediaProvider({ tmdbAccessToken: 'tmdb-token', language: 'fr' });
@@ -35,7 +31,7 @@ describe('createMediaProvider', () => {
   ] as const)(
     'asks TMDB in the Language it is created for (%s)',
     async (language, tmdbLanguage) => {
-      const fetchMock = tmdbAnswering({ results: [] });
+      const fetchMock = replyWith({ results: [] });
       const catalogue = createMediaProvider({ tmdbAccessToken: 'tmdb-token', language });
 
       await catalogue.trending();
@@ -50,7 +46,7 @@ describe('createMediaProvider', () => {
   ] as const)(
     'names a Media TMDB sends untitled in the Language asked for (%s)',
     async (language, name) => {
-      tmdbAnswering({ results: [{ id: 1, media_type: 'movie' }] });
+      replyWith({ results: [{ id: 1, media_type: 'movie' }] });
       const catalogue = createMediaProvider({ tmdbAccessToken: 'tmdb-token', language });
 
       const [movie] = await catalogue.search('x');
@@ -65,7 +61,7 @@ describe('createMediaProvider', () => {
   ] as const)(
     'names an Episode TMDB sends unnamed in the Language asked for (%s)',
     async (language, name) => {
-      tmdbAnswering({
+      replyWith({
         next_episode_to_air: { season_number: 1, episode_number: 3, name: '', air_date: null },
       });
       const catalogue = createMediaProvider({ tmdbAccessToken: 'tmdb-token', language });
@@ -77,8 +73,7 @@ describe('createMediaProvider', () => {
   );
 
   it('answers from the offline fixtures when there is no token', async () => {
-    const fetchMock = jest.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
+    const fetchMock = replyWith({});
     const catalogue = createMediaProvider({ tmdbAccessToken: undefined, language: 'fr' });
 
     const results = await catalogue.search('comète');
