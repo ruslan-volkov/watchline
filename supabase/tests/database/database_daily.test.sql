@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(29);
 
 select ok(not has_function_privilege('anon', 'private.database_daily_properties()', 'execute'),
   'anon cannot read the daily database event');
@@ -92,6 +92,16 @@ insert into storage.objects (bucket_id, name, metadata) values
   ('avatars', 'daily-test/a.jpg', '{"size": 1200}'),
   ('avatars', 'daily-test/b.jpg', '{"size": 3400}');
 
+insert into private.feedback
+  (sender, sent_as_guest, kind, message, wants_reply, app, app_version, os, os_version,
+   language, app_env, sent_at, handled_at) values
+  ('00000000-0000-0000-0000-0000000000a1', false, 'problem', 'Waiting one', false, 'web', '1.0.0',
+   'Firefox', '133', 'en', 'production', '2026-12-01 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000b3', true, 'idea', 'Waiting two', false, 'web', '1.0.0',
+   'Firefox', '133', 'fr', 'production', '2026-12-03 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000b1', false, 'idea', 'Already handled', false, 'mobile', '1.0.0',
+   'iOS', '18.2', 'en', 'production', '2026-11-28 10:00:00+00', '2026-11-29 10:00:00+00');
+
 create temporary table after on commit drop as
   select private.database_daily_properties() as p;
 
@@ -111,6 +121,10 @@ select is(
   (select (p->>'converted_guests')::int from after), 2,
   'Guests who became Users counts today''s conversions only');
 select is(
+  (select (a.p->>'unhandled_feedback')::int - (b.p->>'unhandled_feedback')::int
+     from after a, seeded b), 2,
+  'unhandled Feedback counts the Feedback with no handled date, whenever sent, and leaves out handled ones');
+select is(
   (select (a.p->>'storage_bytes')::bigint - (b.p->>'storage_bytes')::bigint from after a, seeded b),
   4600::bigint,
   'storage size adds up the size of every stored object');
@@ -120,6 +134,12 @@ select cmp_ok(
   '<',
   1048576::bigint,
   'database size is the size of the database, to within 1 MB as the files on disk grow between two reads');
+
+select results_eq(
+  $$ select k from after, jsonb_object_keys(p) k order by k $$,
+  $$ values ('app_env'), ('converted_guests'), ('database_bytes'), ('new_guests'), ('new_users'),
+            ('storage_bytes'), ('total_guests'), ('total_users'), ('unhandled_feedback') $$,
+  'the event keeps every earlier property and adds only unhandled_feedback');
 
 select is((select p->>'app_env' from after), null,
   'with no app_env secret in Vault, as in seed.sql, the event carries none');

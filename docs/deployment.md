@@ -351,8 +351,9 @@ succeeded is in `cron.job_run_details`.
 
 `0059_database_daily.sql` adds `watchline-database-daily` (`59 23 * * *`, UTC), which sends
 PostHog one `database_daily` event a day: storage and database size in bytes, total Users and
-Guests, the day's new ones, the Guests who became Users that day, and `app_env`. Its absence is
-the heartbeat alert's signal, so a missing secret below shows up as a missing event.
+Guests, the day's new ones, the Guests who became Users that day, the number of unhandled
+Feedback (added by `0062`, a count only), and `app_env`. Its absence is the heartbeat alert's
+signal, so a missing secret below shows up as a missing event.
 
 It reads two Vault secrets of its own. Set them once per project, in the SQL editor, before
 pushing `0059`:
@@ -703,6 +704,18 @@ where event = 'database_daily'
 
 The event leaves at 23:59 UTC, so the week's latest one is Saturday's, sent early on Sunday
 in Paris.
+
+**Feedback: unhandled.** The Feedback waiting for the maintainer (`docs/feedback.md`): the
+latest count of the week, from the daily database event. Only the count reaches PostHog.
+
+```sql
+select argMax(toInt(properties.unhandled_feedback), timestamp) as unhandled_feedback
+from events
+where event = 'database_daily'
+  and properties.app_env = 'production'
+  and timestamp >= toStartOfWeek(now(), 1) - interval 7 day
+  and timestamp < toStartOfWeek(now(), 1)
+```
 
 ### Grafana
 
