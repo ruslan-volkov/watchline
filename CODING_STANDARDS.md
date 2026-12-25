@@ -112,7 +112,9 @@ type WatchStatus = Enums<'watch_status'>;
 
 A function that calls `Date.now()` or `new Date()` cannot be tested at a
 fixed moment. Take the time as an argument, as `packages/domain/src/watch/seriesProgress.ts`
-takes `today`.
+takes `today`. The clock itself is only the default, as in `now = () => new
+Date()`. The Biome plugin in `lint/clock-reads/` refuses any other read. A time
+that is only written down is a `biome-ignore` comment with its reason.
 
 ## Keep secrets on the server
 

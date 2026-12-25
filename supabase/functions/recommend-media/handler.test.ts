@@ -6,6 +6,8 @@ const REC = '11111111-1111-4111-8111-111111111111';
 const MEDIA = '22222222-2222-4222-8222-222222222222';
 const MESSAGE = 'Regarde ça ce soir';
 
+const NOW = new Date('2026-12-25T20:00:00.000Z');
+
 const nudge = { recommendationId: REC, message: MESSAGE };
 const recommend = { mediaId: MEDIA, recipientIds: ['bob'], message: MESSAGE };
 
@@ -44,12 +46,14 @@ const healthy: Record<string, Reply> = {
 
 async function call(body: unknown, replies: Record<string, Reply | 'unreachable'> = {}) {
   const requests: string[] = [];
+  const sent: Record<string, unknown> = {};
   const admin = createClient('http://localhost', 'service-key', {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: async (input, init) => {
         const request = `${init?.method ?? 'GET'} ${new URL(String(input)).pathname.split('/').pop()}`;
         requests.push(request);
+        if (init?.body) sent[request] = JSON.parse(String(init.body));
         const reply = { ...healthy, ...replies }[request];
         if (!reply) throw new Error(`Unexpected request ${request}`);
         if (reply === 'unreachable')
@@ -70,7 +74,7 @@ async function call(body: unknown, replies: Record<string, Reply | 'unreachable'
       headers: { Authorization: 'Bearer token' },
       body: JSON.stringify(body),
     }),
-    { callerOf: async () => ({ id: 'alice' }), admin, notify, report },
+    { callerOf: async () => ({ id: 'alice' }), admin, notify, report, now: () => NOW },
   );
   const logged = log.mock.calls.map((line) => line.map(String).join(' '));
   log.mockRestore();
@@ -81,6 +85,7 @@ async function call(body: unknown, replies: Record<string, Reply | 'unreachable'
     notify,
     report,
     requests,
+    sent,
   };
 }
 
@@ -148,6 +153,29 @@ describe('handleRecommendMedia', () => {
       expect(report).not.toHaveBeenCalled();
     },
   );
+
+  const nudgedAt = (last_nudged_at: string) => ({
+    'GET recommendations': {
+      body: [{ id: REC, recipient_id: 'bob', last_nudged_at, nudge_count: 1, media: null }],
+    },
+  });
+
+  it('answers cooldown a moment before a day has passed since the last Nudge', async () => {
+    const { status, body, requests } = await call(nudge, nudgedAt('2026-12-24T20:00:00.001Z'));
+
+    expect(status).toBe(429);
+    expect(body).toEqual({ error: 'cooldown' });
+    expect(requests).not.toContain('PATCH recommendations');
+  });
+
+  it('claims the Nudge at the moment it checked, once a day has passed', async () => {
+    const { sent } = await call(nudge, {
+      ...nudgedAt('2026-12-24T20:00:00.000Z'),
+      'PATCH recommendations': { body: [] },
+    });
+
+    expect(sent['PATCH recommendations']).toMatchObject({ last_nudged_at: NOW.toISOString() });
+  });
 
   it('answers cooldown, and sends nothing, when a simultaneous Nudge was claimed first', async () => {
     const { status, body, notify } = await call(nudge, { 'PATCH recommendations': { body: [] } });

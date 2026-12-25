@@ -13,6 +13,7 @@ export interface RecommendMediaDeps {
   admin: SupabaseClient;
   notify: Notify;
   report: ReportError;
+  now: () => Date;
 }
 
 function codeOf(error: unknown): string {
@@ -22,7 +23,7 @@ function codeOf(error: unknown): string {
 
 export async function handleRecommendMedia(
   req: Request,
-  { callerOf, admin, notify, report }: RecommendMediaDeps,
+  { callerOf, admin, notify, report, now }: RecommendMediaDeps,
 ): Promise<Response> {
   const checked = await senderOf(req, callerOf);
   if ('refusal' in checked) return checked.refusal;
@@ -65,13 +66,14 @@ export async function handleRecommendMedia(
     if (recError) return failed('read the Recommendation', recError);
     if (!rec || !friends.has(rec.recipient_id)) return json({ error: 'not found' }, 404);
 
-    const blocked = nudgeBlock(rec, Date.now());
+    const nudgedAt = now();
+    const blocked = nudgeBlock(rec, nudgedAt.getTime());
     if (blocked) return json({ error: blocked }, 429);
 
     const { data: claimed, error: claimError } = await admin
       .from('recommendations')
       .update({
-        last_nudged_at: new Date().toISOString(),
+        last_nudged_at: nudgedAt.toISOString(),
         nudge_count: rec.nudge_count + 1,
         ...(message ? { message } : {}),
       })

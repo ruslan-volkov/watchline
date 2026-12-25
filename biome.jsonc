@@ -61,6 +61,23 @@
     {
       "path": "./lint/deadlines/no-fetch-without-signal.grit",
       "includes": ["packages/client/**", "supabase/functions/**", "!**/*.test.ts", "!**/*.test.tsx"]
+    },
+    // The clock is read only as an injected default. A time that is only written down is
+    // // biome-ignore lint/plugin/no-clock-read: <reason>
+    {
+      "path": "./lint/clock-reads/no-clock-read.grit",
+      "includes": [
+        "apps/**",
+        "packages/**",
+        "supabase/functions/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/fake*.ts",
+        "!apps/*/scripts/**",
+        "!apps/web/e2e/**",
+        "!apps/web/latency/**",
+        "!apps/mobile/.maestro/**"
+      ]
     }
   ],
   "formatter": {

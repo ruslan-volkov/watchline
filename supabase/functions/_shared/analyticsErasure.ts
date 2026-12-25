@@ -91,11 +91,12 @@ async function accepts(erase: ErasePersons, userIds: string[]): Promise<boolean>
 export async function eraseQueued(
   queue: ErasureQueue,
   erase: ErasePersons | null,
+  now: () => Date = () => new Date(),
 ): Promise<{ erased: number }> {
   if (!erase) {
     throw new Error('POSTHOG_PERSONAL_API_KEY or POSTHOG_PROJECT_ID is not set');
   }
-  const startedAt = Date.now();
+  const startedAt = now().getTime();
   const { fresh, rejected } = await queue.pending(MOST_PERSONS_PER_REQUEST);
   const erased: string[] = [];
   const refused: string[] = [];
@@ -107,7 +108,7 @@ export async function eraseQueued(
       else oneByOne = [...fresh, ...rejected];
     }
     for (const userId of oneByOne.slice(0, MOST_RETRIES_PER_RUN)) {
-      if (Date.now() - startedAt >= START_RETRIES_WITHIN_MS) return;
+      if (now().getTime() - startedAt >= START_RETRIES_WITHIN_MS) return;
       ((await accepts(erase, [userId])) ? erased : refused).push(userId);
     }
   };

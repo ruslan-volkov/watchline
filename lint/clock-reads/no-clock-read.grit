@@ -1,0 +1,31 @@
+language js
+
+pattern clock() {
+  or {
+    `new Date()`,
+    `new Date`,
+    `Date.now()`
+  }
+}
+
+pattern only_reads_the_clock() { r"^(?:new Date(?:\(\))?|Date\.now\(\))(?:\.\w+\([^()]*\))*$" }
+
+pattern injected_clock() {
+  or {
+    JsArrowFunctionExpression(body=$body) where { $body <: only_reads_the_clock() },
+    JsFormalParameter(initializer=$default) where {
+      $default <: not r"(?s).*(?:=>|\bfunction\b).*"
+    },
+    JsObjectBindingPatternShorthandProperty(init=$default) where {
+      $default <: not r"(?s).*(?:=>|\bfunction\b).*"
+    },
+    JsObjectBindingPatternProperty(init=$default) where {
+      $default <: not r"(?s).*(?:=>|\bfunction\b).*"
+    }
+  }
+}
+
+clock() as $read where {
+  $read <: not within injected_clock(),
+  register_diagnostic(span=$read, message="Code that reads the clock can't be tested at a fixed moment: take the time as an argument, with the clock only as its default (now = () => new Date()), or call useNow() in a component")
+}
