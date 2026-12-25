@@ -7,10 +7,18 @@ The workflows that hand issues and pull requests to Claude Code agents, and what
 | `agent-explore.yml`          | `agent:explore` on an issue                                   | explores every labelled issue as one batch, comments its findings, hands easy ones to implement                                |
 | `agent-implement.yml`        | `agent:implement` on an issue                                 | builds the ticket and opens a draft pull request, labelled `agent:review`                                                      |
 | `agent-implement-spec.yml`   | `agent:implement-spec` or `agent:implement-spec-one-pr`, cron | cuts a spec into tickets and builds them one at a time (its [README](../.sandcastle/agent-workflows/implement-spec/README.md)) |
-| `agent-review.yml`           | `agent:review` on a pull request                              | reviews it, commits its fixes, posts a verdict and marks it ready                                                              |
+| `agent-review.yml`           | `agent:review` on a pull request                              | reviews it, commits its fixes, posts a verdict and marks it ready once CI is green                                             |
 | `agent-address-comments.yml` | `agent:address-comments` on a pull request                    | carries out the replies a person gave to review comments                                                                       |
 
 Each agent's script and prompt are in `.sandcastle/agent-workflows/<name>/`. Only a collaborator can start a run, and pull requests from forks are never reviewed or addressed.
+
+## When a reviewed pull request stays a draft
+
+`agent-review.yml` runs CI's checks on its own commits before it pushes them, with at most two repairs, then waits for every workflow on the pushed commit and re-runs a failed one once. When that commit is not green, the pull request stays a draft with `agent:blocked`, and the end of the verdict comment says which check failed, with its link. Fix or re-run what is wrong, then add `agent:review` again. After a flaky test that passed on a re-run by hand, you can also mark it ready yourself and take `agent:blocked` off.
+
+- "CI never started": `ci.yml` runs only on a pull request into `master`, and GitHub starts nothing on one with a merge conflict.
+- The limits (5 minutes for CI to start, 25 in all) are in `.sandcastle/agent-workflows/review/ci-gate.ts`.
+- A check added to `ci.yml` as a `run:` step is picked up by itself. One that needs a new setup action needs it in `agent-review.yml` too, and a unit test fails until it has it.
 
 ## Secrets
 
@@ -22,7 +30,7 @@ Set as repository secrets (`gh secret set <name>`):
   - Pull requests
   - Contents
   - Workflows (a push that touches `.github/workflows/`)
-  - Actions (implement-spec starts its own next run)
+  - Actions (implement-spec starts its own next run; review reads CI's runs and re-runs a failed one)
 
   Every GitHub call the factory makes uses it, so every comment it posts appears under that account's name. When it expires every agent run fails at its first `gh` call: make a new one with the same permissions and set the secret again.
 
