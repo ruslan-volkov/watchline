@@ -36,9 +36,6 @@ async function renderAt(path: string, report: (error: unknown) => void) {
 }
 
 describe('reportRenderErrors', () => {
-  beforeAll(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  });
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});

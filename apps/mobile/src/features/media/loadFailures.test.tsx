@@ -9,8 +9,6 @@ import { i18n } from '@/lib/i18n';
 import MediaDetail from '../../../app/media/[id]';
 import Search from '../../../app/search';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const mockTracked = { id: 'e1', media_id: 'm1', status: 'watching', rating: null, notes: null };
 jest.mock('@watchline/client', () => ({
   ...jest.requireActual('@watchline/client'),
