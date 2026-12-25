@@ -5,9 +5,9 @@
     "version": "1.0.0",
     "scheme": "watchline",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": "./assets/icon.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.rvolkov.watchline",
       "infoPlist": {
