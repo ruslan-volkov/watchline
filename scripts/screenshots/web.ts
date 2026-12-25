@@ -1,4 +1,4 @@
-import { chromium, type Page } from '@playwright/test';
+import { type Browser, chromium, type Page } from '@playwright/test';
 
 import { seedUser } from '../../apps/web/e2e/seedUser';
 
@@ -26,10 +26,39 @@ async function track(page: Page) {
   }
 }
 
+async function refuseStatistics(page: Page) {
+  const refuse = page.getByRole('button', { name: 'Refuse', exact: true });
+  if (await refuse.isVisible()) await refuse.click();
+}
+
+async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: scheme,
+    locale: 'en-US',
+  });
+  const shot = (name: string) =>
+    page.screenshot({ path: `${outDir}/web-${scheme}-phone-${name}.png` });
+
+  for (const [number, path] of ['sign-in', 'sign-up'].entries()) {
+    await page.goto(`${baseUrl}/${path}`);
+    await page.getByLabel('Email').waitFor();
+    await page.waitForLoadState('networkidle');
+    await shot(`0${number + 1}-${path}-first-visit`);
+    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+    await shot(`0${number + 1}-${path}-first-visit-scrolled`);
+  }
+  await page.close();
+}
+
 async function capture() {
   const user = await seedUser('shots');
   const browser = await chromium.launch({ channel: process.env.SCREENSHOT_BROWSER });
   for (const scheme of ['light', 'dark'] as const) {
+    await capturePhone(browser, scheme);
     const page = await browser.newPage({
       viewport: { width: 1280, height: 800 },
       colorScheme: scheme,
@@ -41,6 +70,9 @@ async function capture() {
     };
 
     await page.goto(`${baseUrl}/sign-in`);
+    await page.getByLabel('Email').waitFor();
+    await shot('00-sign-in-first-visit');
+    await refuseStatistics(page);
     await page.getByLabel('Email').fill(user.email);
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
