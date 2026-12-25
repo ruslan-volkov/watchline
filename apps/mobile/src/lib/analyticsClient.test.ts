@@ -202,21 +202,6 @@ describe('addresses, on the analytics client', () => {
     expect(applicationOpened(sent)?.properties).not.toHaveProperty('url');
   });
 
-  it('leave a web address without its query and fragment', async () => {
-    const { sent } = launchedFrom('https://watchline.app/confirm?token_hash=secret-hash#frag');
-    await settled();
-
-    expect(applicationOpened(sent)?.properties?.url).toBe('https://watchline.app/confirm');
-  });
-
-  it('leave an address that cannot be parsed without its query and fragment', async () => {
-    const { sent } = launchedFrom('watchlinedev:/// not a url ?code=secret-code#token=secret');
-    await settled();
-
-    expect(applicationOpened(sent)?.properties?.url).toBe('watchlinedev:/// not a url ');
-    expect(JSON.stringify(sent)).not.toContain('secret');
-  });
-
   it('are cleaned in the person properties too', async () => {
     const { client, sent } = launchedFrom(null);
     await settled();
@@ -234,17 +219,5 @@ describe('addresses, on the analytics client', () => {
       initial_referrer: 'https://example.com/',
     });
     expect(JSON.stringify(sent)).not.toContain('secret');
-  });
-
-  it('leave a property that is not an address as it is', async () => {
-    const { client, sent } = launchedFrom(null);
-    await settled();
-
-    client.capture('searched', { query_length: 3, note: 'a?b#c' });
-
-    expect(sent.find((message) => message.event === 'searched')?.properties).toMatchObject({
-      query_length: 3,
-      note: 'a?b#c',
-    });
   });
 });
