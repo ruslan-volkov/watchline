@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { EnvReader } from './env.ts';
+import { denoEnv, type EnvReader } from './env.ts';
 
 export const POSTHOG_PERSONS_HOST = 'https://eu.posthog.com';
 const POSTHOG_TIMEOUT_MS = 10_000;
@@ -45,9 +45,6 @@ export function posthogPersons({
     }
   };
 }
-
-const denoEnv: EnvReader = (name) =>
-  (globalThis as unknown as { Deno?: { env: { get: EnvReader } } }).Deno?.env.get(name);
 
 export function posthogPersonsFromEnv(read: EnvReader = denoEnv): ErasePersons | null {
   const apiKey = read('POSTHOG_PERSONAL_API_KEY');
