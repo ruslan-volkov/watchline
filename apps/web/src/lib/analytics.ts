@@ -69,13 +69,13 @@ export function createAnalytics({
   now?: () => Date;
 }): Analytics {
   let answer = readConsent(consent);
-  let enabled = answer === 'on';
   let client: AnalyticsClient | null | undefined;
   let session: GuardSession | null = null;
   let username: string | null = null;
   let identified: Person | null = null;
   let resetOwed = false;
   const listeners = new Set<() => void>();
+  const enabled = () => answer === 'on';
 
   const ensureClient = () => {
     if (client === undefined) client = start();
@@ -83,14 +83,14 @@ export function createAnalytics({
   };
 
   const track: Track = (...args) => {
-    if (!enabled) return;
+    if (!enabled()) return;
     const [event, props] = args as [string, Record<string, unknown> | undefined];
     ensureClient()?.capture(event, props);
   };
 
   const identify = () => {
     const person = personFrom(session, username);
-    if (!enabled || !person || samePerson(person, identified)) return;
+    if (!enabled() || !person || samePerson(person, identified)) return;
     ensureClient()?.identify(person.id, {
       ...(person.username ? { username: person.username } : {}),
       $set_once: { first_seen_at: now().toISOString() },
@@ -99,7 +99,7 @@ export function createAnalytics({
   };
 
   const reset = () => {
-    const started = enabled ? ensureClient() : client;
+    const started = enabled() ? ensureClient() : client;
     if (!started) {
       resetOwed = true;
       return;
@@ -123,8 +123,8 @@ export function createAnalytics({
     errorIdentity() {
       if (!session) return { kind: 'signed_out' };
       return isGuest(session)
-        ? { kind: 'guest', guestId: session.user.id, sharesUsage: enabled }
-        : { kind: 'user', userId: session.user.id, sharesUsage: enabled };
+        ? { kind: 'guest', guestId: session.user.id, sharesUsage: enabled() }
+        : { kind: 'user', userId: session.user.id, sharesUsage: enabled() };
     },
     reportError(error) {
       if (reportsErrors) ensureClient()?.captureException(error);
@@ -133,19 +133,19 @@ export function createAnalytics({
       if (reportsErrors)
         ensureClient()?.captureException(error, { $exception_fingerprint: fingerprint });
     },
-    enabled: () => enabled,
+    enabled,
     answered: () => answer !== null,
     setEnabled(next) {
-      if (answer !== null && next === enabled) return;
-      answer = next ? 'on' : 'off';
-      enabled = next;
+      const nextAnswer = next ? 'on' : 'off';
+      if (answer === nextAnswer) return;
+      answer = nextAnswer;
       if (next) {
         ensureClient();
         if (resetOwed) reset();
         identify();
       }
       try {
-        consent.write(next ? 'on' : 'off');
+        consent.write(nextAnswer);
       } catch {}
       for (const listener of listeners) listener();
     },
