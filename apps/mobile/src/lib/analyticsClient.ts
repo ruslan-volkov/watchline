@@ -1,13 +1,10 @@
-import PostHog, { type PostHogCustomStorage } from 'posthog-react-native';
+import PostHog, { type PostHogCustomStorage, PostHogPersistedProperty } from 'posthog-react-native';
 
 import type { AppEnv } from './analyticsCore';
 
-type PersistedProperty = Parameters<PostHog['setPersistedProperty']>[0];
-const QUEUE = 'queue' as PersistedProperty;
-
 class DroppablePostHog extends PostHog {
   dropQueue(): void {
-    this.setPersistedProperty(QUEUE, null);
+    this.setPersistedProperty(PostHogPersistedProperty.Queue, null);
   }
 }
 
