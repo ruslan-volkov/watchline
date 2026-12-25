@@ -48,7 +48,7 @@ describe('the log of a failed Media Search', () => {
     const { outcome, logged } = await get(searchPath, tmdb);
 
     expect(outcome).toBe(502);
-    expect(logged).toContain('search');
+    expect(logged).toContain('catalogue: search failed');
     expect(logged).not.toContain(SEARCH_TEXT);
   });
 
@@ -57,7 +57,7 @@ describe('the log of a failed Media Search', () => {
     const { outcome, logged } = await get(searchPath, failing(bug));
 
     expect(outcome).toBe(bug);
-    expect(logged).toContain('search');
+    expect(logged).toContain('catalogue: search failed');
     expect(logged).not.toContain(SEARCH_TEXT);
   });
 });
