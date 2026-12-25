@@ -16,6 +16,12 @@ export {
   type CompositeTypes,
   Constants,
 } from './db';
+export {
+  MAX_FEEDBACK_MESSAGE_LENGTH,
+  storedFeedbackMessage,
+  feedbackMessageLength,
+  isEmailShaped,
+} from './feedback/feedback';
 export type { ActivityEntry } from './friends/activity';
 export { otherUserId, otherProfile, type FriendshipWith } from './friends/friendship';
 export type { PublicProfile } from './friends/profile';

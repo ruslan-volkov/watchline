@@ -43,6 +43,17 @@ export {
   type ErrorReportProperties,
 } from './errorReports/errorReport';
 export type { ReportedException, StackFrame } from './errorReports/exceptionList';
+export type { FeedbackContext } from './feedback/api';
+export type { FeedbackDraft } from './feedback/feedbackDrafts';
+export {
+  useFeedbackForm,
+  type FeedbackSession,
+  type FeedbackReply,
+  type FeedbackErrors,
+  type FeedbackStatus,
+  type FeedbackFailure,
+  type FeedbackForm,
+} from './feedback/useFeedbackForm';
 export type {
   FriendProfile,
   FriendshipRow,
