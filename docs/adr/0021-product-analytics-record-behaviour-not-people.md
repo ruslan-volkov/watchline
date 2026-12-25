@@ -14,6 +14,8 @@ Consent is opt-out: a User who never answered, or whose stored answer can't be r
 
 **Amended (#361): the mobile app batches events and queues them on disk.** It sends them 20 at a time or every 10 seconds, and keeps the queue on disk in between, so killing the app or losing the network in a tunnel does not lose a session's actions. These are PostHog's defaults, but `apps/mobile/src/lib/analyticsClient.ts` spells them out so an SDK upgrade that changes them doesn't change this.
 
+**Amended (#429): the mobile app strips addresses like the web.** With app lifecycle events on, PostHog's React Native SDK sends the address that launched the app as `url` on `Application Opened`, and an email confirmation link carries the session's tokens in its fragment or a `code` in its query. So before an event leaves, `before_send` cuts every property whose name ends in `url` or `referrer`, in the event and in `$set` and `$set_once`, at its first `?` or `#`. It cuts the text rather than parsing it, so the app's own schemes and an address that doesn't parse lose their query string and fragment too.
+
 ## Considered Options
 
 - **Opt-in consent**: the stricter default, but most people never answer, and a funnel of the few who do says little about the others.
