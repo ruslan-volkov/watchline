@@ -13,7 +13,7 @@
       "!packages/domain/src/db.ts",
       "!.claude/skills",
       "!**/*.svg",
-      "!scripts/fixtures/hardCodedText"
+      "!scripts/fixtures"
     ]
   },
   // The guard against hard-coded text a person reads (spec #311): it needs a key in the
@@ -44,6 +44,12 @@
         "!**/__tests__/**",
         "!**/__mocks__/**"
       ]
+    },
+    // A Supabase call returns its error instead of throwing it. A deliberate exception is
+    // // biome-ignore lint/plugin/no-ignored-supabase-error: <reason>
+    {
+      "path": "./lint/ignored-errors/no-ignored-supabase-error.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
     }
   ],
   "formatter": {
