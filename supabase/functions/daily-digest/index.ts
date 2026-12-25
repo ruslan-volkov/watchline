@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 import { requiredEnv } from '../_shared/env.ts';
 import { errorReporter } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
 import { notifier } from '../_shared/push.ts';
 import { createDigest, digestTally } from './digest.ts';
 import { supabaseDigestStore } from './store.ts';
@@ -13,13 +15,7 @@ if (!CRON_SECRET) {
   );
 }
 
-function json(obj: unknown, status = 200): Response {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
+const log = createLog('daily-digest');
 const report = errorReporter('daily-digest');
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
@@ -37,7 +33,7 @@ Deno.serve(async (req: Request) => {
   try {
     return json(await digest(tally));
   } catch (error) {
-    console.error('daily-digest: failed', error);
+    log.error('failed', { error });
     report(error, { status: 500, properties: { ...tally } });
     return json({ error: (error as Error).message }, 500);
   }
