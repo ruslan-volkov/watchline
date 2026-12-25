@@ -85,17 +85,17 @@ describe('usage events posthog-js has not sent yet', () => {
   it('never leave once dropped, while later ones still do, with app_env and without the User', async () => {
     const client = launch();
     client.identify(USER_ID, identity);
-    client.capture('queued_before_deletion');
+    client.capture('entry_removed');
     await identifyEventHasLeft();
 
     client.dropQueue();
-    client.capture('sent_after_deletion');
+    client.capture('signed_out');
     await everyRetryDue();
     window.dispatchEvent(new Event('pagehide'));
 
-    expect(sent()).toContain('sent_after_deletion');
+    expect(sent()).toContain('signed_out');
     expect(sent()).toContain('"app_env":"staging"');
-    expect(sent()).not.toContain('queued_before_deletion');
+    expect(sent()).not.toContain('entry_removed');
     expect(sent()).not.toContain(USER_ID);
   });
 
@@ -103,9 +103,9 @@ describe('usage events posthog-js has not sent yet', () => {
     const client = launch();
     status = 503;
     client.identify(USER_ID, identity);
-    client.capture('failed_before_deletion');
+    client.capture('entry_removed');
     await jest.advanceTimersByTimeAsync(3500);
-    expect(sent()).toContain('failed_before_deletion');
+    expect(sent()).toContain('entry_removed');
     fetch.mockClear();
     status = 200;
 
@@ -113,7 +113,7 @@ describe('usage events posthog-js has not sent yet', () => {
     await everyRetryDue();
     window.dispatchEvent(new Event('pagehide'));
 
-    expect(sent()).not.toContain('failed_before_deletion');
+    expect(sent()).not.toContain('entry_removed');
     expect(sent()).not.toContain(USER_ID);
   });
 
@@ -121,15 +121,15 @@ describe('usage events posthog-js has not sent yet', () => {
     const client = launch();
     client.dropQueue();
     client.identify(USER_ID, identity);
-    client.capture('queued_before_second_deletion');
+    client.capture('entry_removed');
     await identifyEventHasLeft();
 
     client.dropQueue();
-    client.capture('sent_after_second_deletion');
+    client.capture('signed_out');
     await everyRetryDue();
 
-    expect(sent()).toContain('sent_after_second_deletion');
-    expect(sent()).not.toContain('queued_before_second_deletion');
+    expect(sent()).toContain('signed_out');
+    expect(sent()).not.toContain('entry_removed');
     expect(sent()).not.toContain(USER_ID);
   });
 
@@ -153,6 +153,51 @@ describe('usage events posthog-js has not sent yet', () => {
     client.dropQueue();
 
     expect(JSON.stringify({ ...localStorage }) + document.cookie).not.toContain(USER_ID);
+  });
+});
+
+describe('what leaves the browser', () => {
+  const events = (): { event: string; properties: Record<string, unknown> }[] =>
+    fetch.mock.calls.flatMap(([, init]) => JSON.parse(String(init?.body)).batch);
+  const named = (name: string) => events().find(({ event }) => event === name);
+
+  it('is only the listed properties posthog-js adds, and no event nobody listed', async () => {
+    const client = launch();
+    client.capture('signed_up', { method: 'email', added_by_an_upgrade: 'secret' });
+    client.capture('added_by_an_upgrade');
+    await everyRetryDue();
+
+    expect(events().map(({ event }) => event)).toEqual(['signed_up']);
+    expect(Object.keys(named('signed_up')?.properties ?? {}).sort()).toEqual([
+      '$browser',
+      '$browser_version',
+      '$current_url',
+      '$device_type',
+      '$is_identified',
+      '$lib',
+      '$lib_version',
+      '$process_person_profile',
+      '$session_id',
+      'app_env',
+      'distinct_id',
+      'method',
+      'token',
+    ]);
+  });
+
+  it('still joins the earlier anonymous events to the User who signs in', async () => {
+    const client = launch();
+    client.capture('signed_up', { method: 'email' });
+    client.identify(USER_ID, identity);
+    await everyRetryDue();
+
+    expect(named('$identify')).toMatchObject({
+      properties: {
+        distinct_id: USER_ID,
+        $anon_distinct_id: named('signed_up')?.properties.distinct_id,
+      },
+      $set_once: identity.$set_once,
+    });
   });
 });
 
@@ -181,7 +226,7 @@ describe('the client that takes over after a drop', () => {
     analytics.setSession(null);
     analytics.track('signed_out');
     analytics.setSession(session);
-    client.capture('past_the_first_gate');
+    client.capture('signed_out');
     await everyRetryDue();
     window.dispatchEvent(new Event('pagehide'));
 

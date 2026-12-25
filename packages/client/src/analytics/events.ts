@@ -63,33 +63,48 @@ export interface EventProps {
 
 export type AnalyticsEvent = keyof EventProps;
 
-const EVENT_NAMES = {
-  signed_up: true,
-  signed_in: true,
-  signed_out: true,
-  onboarding_completed: true,
-  entry_added: true,
-  entry_status_changed: true,
-  entry_rated: true,
-  entry_pause_toggled: true,
-  entry_removed: true,
-  episode_marked: true,
-  episode_unmarked: true,
-  media_opened: true,
-  search_performed: true,
-  friend_request_sent: true,
-  friend_request_accepted: true,
-  recommendation_sent: true,
-  recommendation_nudged: true,
-  recommendation_dismissed: true,
-  download_requested: true,
-  download_failed: true,
-  push_registration: true,
-  setting_changed: true,
-} satisfies Record<AnalyticsEvent, true>;
+type PropertyNames<Props> = Props extends undefined
+  ? Record<string, never>
+  : Record<keyof Props, true>;
+
+export const EVENT_PROPERTIES = {
+  signed_up: { method: true },
+  signed_in: { method: true },
+  signed_out: {},
+  onboarding_completed: {},
+  entry_added: { media_type: true, status: true, tmdb_id: true, source: true },
+  entry_status_changed: { status: true, source: true },
+  entry_rated: { rating: true, has_notes: true, source: true },
+  entry_pause_toggled: { paused: true, source: true },
+  entry_removed: { source: true },
+  episode_marked: { mode: true, count: true, completed_entry: true },
+  episode_unmarked: { count: true },
+  media_opened: { media_type: true, tmdb_id: true, source: true },
+  search_performed: { query_length: true, result_count: true },
+  friend_request_sent: {},
+  friend_request_accepted: {},
+  recommendation_sent: {
+    media_type: true,
+    tmdb_id: true,
+    recipient_count: true,
+    has_message: true,
+  },
+  recommendation_nudged: { has_message: true },
+  recommendation_dismissed: {},
+  download_requested: {
+    media_type: true,
+    scope: true,
+    tmdb_id: true,
+    result: true,
+    custom_profile: true,
+  },
+  download_failed: { media_type: true, scope: true, reason: true },
+  push_registration: { granted: true },
+  setting_changed: { setting: true, value: true },
+} satisfies { [E in AnalyticsEvent]: PropertyNames<EventProps[E]> };
 
 export const isAnalyticsEvent = (name: unknown): name is AnalyticsEvent =>
-  typeof name === 'string' && Object.hasOwn(EVENT_NAMES, name);
+  typeof name === 'string' && Object.hasOwn(EVENT_PROPERTIES, name);
 
 export type Track = <E extends AnalyticsEvent>(
   ...args: EventProps[E] extends undefined ? [event: E] : [event: E, props: EventProps[E]]
