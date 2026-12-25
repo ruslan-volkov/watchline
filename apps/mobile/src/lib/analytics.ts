@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Track } from '@watchline/client';
+import { Constants, type MediaType } from '@watchline/domain';
 import { postHogAnalytics } from './analyticsClient';
 import { type AnalyticsClient, type AnalyticsProperties, createAnalytics } from './analyticsCore';
 import { apiKey, appEnv, errorReports, host } from './errorReports';
@@ -65,22 +66,26 @@ export interface ScreenEvent {
   props: AnalyticsProperties;
 }
 
-function single(value: string | string[] | undefined): string | undefined {
+function singleParam(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-const allowedScreenParams: Record<string, (params: RouteParams) => AnalyticsProperties> = {
+function isMediaType(value: string | undefined): value is MediaType {
+  return Constants.public.Enums.media_type.some((mediaType) => mediaType === value);
+}
+
+const screenPropsByRoute: Record<string, (params: RouteParams) => AnalyticsProperties> = {
   '/media/[id]': (params) => {
-    const id = single(params.id);
-    const type = single(params.type);
+    const id = singleParam(params.id);
+    const type = singleParam(params.type);
     return {
       ...(id && /^\d+$/.test(id) ? { tmdb_id: Number(id) } : {}),
-      ...(type === 'movie' || type === 'tv' ? { media_type: type } : {}),
+      ...(isMediaType(type) ? { media_type: type } : {}),
     };
   },
 };
 
 export function screenEvent(pathname: string, params: RouteParams): ScreenEvent {
   const name = screenNameFromPath(pathname);
-  return { name, props: allowedScreenParams[name]?.(params) ?? {} };
+  return { name, props: screenPropsByRoute[name]?.(params) ?? {} };
 }
