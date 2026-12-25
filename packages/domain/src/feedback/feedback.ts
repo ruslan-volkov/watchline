@@ -1,7 +1,7 @@
 export const MAX_FEEDBACK_MESSAGE_LENGTH = 2000;
 
 const EDGE_WHITESPACE = /^[ \t\r\n]+|[ \t\r\n]+$/g;
-const EMAIL_SHAPE = /^[^@ \t\n\v\f\r]+@[^@ \t\n\v\f\r]+\.[^@ \t\n\v\f\r]+$/;
+const EMAIL_SHAPE = /^[^@\s\p{Cc}]+@[^@\s\p{Cc}]+\.[^@\s\p{Cc}]+$/u;
 const MAX_EMAIL_LENGTH = 254;
 
 export function storedFeedbackMessage(typed: string): string {

@@ -37,4 +37,11 @@ describe('isEmailShaped', () => {
     expect(isEmailShaped(`${'a'.repeat(243)}@example.com`)).toBe(false);
     expect(isEmailShaped(`${'a'.repeat(242)}@example.com`)).toBe(true);
   });
+
+  it.each([0x1c, 0x1f, 0x85, 0xa0, 0x1680, 0x2000, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000])(
+    'refuses code point %i, which Postgres [:space:] counts as a space',
+    (codePoint) => {
+      expect(isEmailShaped(`ana${String.fromCodePoint(codePoint)}b@example.com`)).toBe(false);
+    },
+  );
 });
