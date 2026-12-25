@@ -1,8 +1,15 @@
-import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
+import {
+  Constants,
+  type EpisodeInfo,
+  type Enums,
+  type MediaDetails,
+  type MediaSummary,
+  type MediaType,
+} from '@watchline/domain';
 import * as v from 'valibot';
 
 import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../analyticsConsent';
-import { decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
+import { CATALOGUE_TIMEOUT_MS, decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
 import { CatalogueReplyError } from './catalogueReplyError';
 import type { MediaProvider } from './mediaProvider';
 
@@ -22,7 +29,7 @@ const Episode = v.object({
 
 const summaryEntries = {
   tmdbId: Count,
-  mediaType: v.picklist(['movie', 'tv']),
+  mediaType: v.picklist(Constants.public.Enums.media_type),
   title: Text,
   posterPath: TextOrNull,
   backdropPath: TextOrNull,
@@ -55,14 +62,17 @@ export function createCatalogueFunctionProvider({
   anonKey,
   analyticsConsent,
   language,
+  timeoutMs = CATALOGUE_TIMEOUT_MS,
 }: {
   supabaseUrl: string;
   anonKey: string;
   analyticsConsent: () => boolean;
   language: Language;
+  timeoutMs?: number;
 }): MediaProvider {
   async function get(path: string, params: Record<string, string> = {}): Promise<unknown> {
     const query = new URLSearchParams({ language, ...params });
+    const signal = AbortSignal.timeout(timeoutMs);
     const res = await fetch(`${supabaseUrl}/functions/v1/catalogue${path}?${query}`, {
       method: 'GET',
       headers: {
@@ -70,6 +80,7 @@ export function createCatalogueFunctionProvider({
         Authorization: `Bearer ${anonKey}`,
         [ANALYTICS_CONSENT_HEADER]: analyticsConsentValue(analyticsConsent()),
       },
+      signal,
     });
     if (res.status === 404) return null;
     if (!res.ok) {
@@ -79,7 +90,7 @@ export function createCatalogueFunctionProvider({
         res.status,
       );
     }
-    return readCatalogueReply(res, path);
+    return readCatalogueReply(res, path, signal);
   }
 
   async function getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {

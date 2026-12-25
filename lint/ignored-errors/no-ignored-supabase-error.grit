@@ -1,0 +1,42 @@
+language js
+
+pattern takes_data_only() {
+  JsObjectBindingPattern(properties=$properties) where {
+    $properties <: r"(?s)^(?:.*,)?\s*data\s*(?:[:,=].*)?$",
+    $properties <: not r"(?s)^(?:.*,)?\s*error\s*(?:[:,=].*)?$",
+    $properties <: not r"(?s).*\.\.\..*"
+  }
+}
+
+pattern supabase_call() {
+  r"(?s)^[\w$.?!\s]*(?:\.from\(\s*['\"`]|\.rpc\(|\.auth\s*\.|\.functions\s*\.invoke\(|\.storage\s*\.).*"
+}
+
+pattern throws_by_itself() { r"(?s).*\.throwOnError\(\)\s*$" }
+
+or {
+  JsVariableDeclarator(id=$taken, initializer=JsInitializerClause(expression=JsAwaitExpression(argument=$call))) where {
+    $taken <: takes_data_only(),
+    $call <: not throws_by_itself(),
+    register_diagnostic(span=$taken, message="Supabase returns its errors, so a failure here reads as nothing found: take `error` beside `data` and throw it, or end the query with .throwOnError()")
+  },
+  JsStaticMemberExpression(object=JsParenthesizedExpression(expression=JsAwaitExpression(argument=$call)), member=$member) as $taken where {
+    $member <: r"^data$",
+    $call <: supabase_call(),
+    $call <: not throws_by_itself(),
+    register_diagnostic(span=$taken, message="Supabase returns its errors, so a failure here reads as nothing found: take `error` beside `data` and throw it, or end the query with .throwOnError()")
+  },
+  `$call.then($callback)` where {
+    $call <: supabase_call(),
+    $call <: not throws_by_itself(),
+    $callback <: contains bubble($call) JsFormalParameter(binding=$taken) where {
+      $taken <: takes_data_only(),
+      register_diagnostic(span=$taken, message="Supabase returns its errors, so a failure here reads as nothing found: take `error` beside `data` and throw it, or end the query with .throwOnError()")
+    }
+  },
+  JsExpressionStatement(expression=JsAwaitExpression(argument=$call)) as $dropped where {
+    $call <: supabase_call(),
+    $call <: not throws_by_itself(),
+    register_diagnostic(span=$dropped, message="Supabase returns its errors, so a failure here goes unnoticed: take `error` and throw it, or end the query with .throwOnError()")
+  }
+}

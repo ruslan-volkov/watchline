@@ -18,6 +18,7 @@ async function notifyBestEffort(
   body: Record<string, string>,
 ): Promise<void> {
   try {
+    // biome-ignore lint/plugin/no-ignored-supabase-error: best effort, the friendship is saved whether or not the push goes out
     await client.functions.invoke(fn, { body });
   } catch (_e) {}
 }

@@ -31,7 +31,9 @@ describe('sendRecommendation', () => {
 
     await expect(sendRecommendation(notify, ['friend-1'], copy)).resolves.toBeUndefined();
 
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('recommend-media'), failure);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^recommend-media: .*push_recipients failed: timeout/),
+    );
     log.mockRestore();
   });
 });

@@ -2,17 +2,21 @@ import { createClient } from '@supabase/supabase-js';
 
 import { requiredEnv } from '../_shared/env.ts';
 import { errorReporter } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
 import { fixtureCatalogue } from '../sync-media/fixtureCatalogue.ts';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue.ts';
 import { type CatalogueSource, handleCatalogueRequest, type RequestCounter } from './handler.ts';
 
 const COUNT_TIMEOUT_MS = 1000;
 
+const log = createLog('catalogue');
+
 const tmdbToken = Deno.env.get('TMDB_ACCESS_TOKEN');
 const catalogue: CatalogueSource = tmdbToken
   ? tmdbCatalogue({ token: tmdbToken })
   : fixtureCatalogue();
-if (!tmdbToken) console.log('catalogue: no TMDB_ACCESS_TOKEN, using the fixtures Catalogue');
+if (!tmdbToken) log.info('no TMDB_ACCESS_TOKEN, using the fixtures Catalogue');
 
 const admin = createClient(requiredEnv('SUPABASE_URL'), requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), {
   global: {
@@ -43,13 +47,10 @@ Deno.serve(async (req: Request) => {
       today: utcToday,
       requests,
       now: () => new Date(),
-      log: (message, error) => console.warn(message, error ?? ''),
+      log,
     });
   } catch (e) {
     report(e, { status: 500, request: req });
-    return new Response(JSON.stringify({ error: 'internal' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-    });
+    return json({ error: 'internal' }, 500, { 'Access-Control-Allow-Origin': '*' });
   }
 });

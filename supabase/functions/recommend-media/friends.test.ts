@@ -88,14 +88,9 @@ describe('acceptedFriendIds', () => {
     ]);
   });
 
-  it('has no Friends when they cannot be read, so nobody can be sent to', async () => {
-    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('fails when the Friends cannot be read, so nobody can be sent to', async () => {
     const { client } = stubClient([], { message: 'timeout' });
 
-    await expect(acceptedFriendIds(client, 'alice')).resolves.toEqual(new Set());
-    expect(log).toHaveBeenCalledWith('recommend-media: could not read the friends', {
-      message: 'timeout',
-    });
-    log.mockRestore();
+    await expect(acceptedFriendIds(client, 'alice')).rejects.toEqual({ message: 'timeout' });
   });
 });

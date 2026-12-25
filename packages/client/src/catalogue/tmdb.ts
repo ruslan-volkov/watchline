@@ -8,7 +8,7 @@ import type {
 import * as v from 'valibot';
 
 import type { Language } from '../language/inLanguage';
-import { decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
+import { CATALOGUE_TIMEOUT_MS, decodeCatalogueReply, readCatalogueReply } from './catalogueReply';
 import { CatalogueReplyError } from './catalogueReplyError';
 import type { MediaProvider } from './mediaProvider';
 
@@ -121,7 +121,20 @@ function toEpisode(e: TmdbEpisode, language: Language): EpisodeInfo {
 const toEpisodeOrNull = (e: TmdbEpisode | null | undefined, language: Language) =>
   e ? toEpisode(e, language) : null;
 
-export function createTmdbMediaProvider(token: string, language: Language): MediaProvider {
+async function nullWhenUnknown<T>(reply: Promise<T>): Promise<T | null> {
+  try {
+    return await reply;
+  } catch (error) {
+    if (error instanceof CatalogueReplyError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export function createTmdbMediaProvider(
+  token: string,
+  language: Language,
+  timeoutMs = CATALOGUE_TIMEOUT_MS,
+): MediaProvider {
   async function tmdb<S extends v.GenericSchema>(
     schema: S,
     path: string,
@@ -131,11 +144,13 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
     url.searchParams.set('language', TMDB_LANGUAGE[language]);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
+    const signal = AbortSignal.timeout(timeoutMs);
     const res = await fetch(url.toString(), {
       headers: { Authorization: `Bearer ${token}`, accept: 'application/json' },
+      signal,
     });
     if (!res.ok) throw new CatalogueReplyError('http', `TMDB ${res.status} on ${path}`, res.status);
-    return decodeCatalogueReply(schema, await readCatalogueReply(res, path));
+    return decodeCatalogueReply(schema, await readCatalogueReply(res, path, signal));
   }
 
   return {
@@ -176,7 +191,8 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
       if (mediaType === 'movie') {
-        const m = await tmdb(Movie, `/movie/${tmdbId}`);
+        const m = await nullWhenUnknown(tmdb(Movie, `/movie/${tmdbId}`));
+        if (!m) return null;
         const summary = toSummary(m, language, 'movie');
         if (!summary) return null;
         return {
@@ -187,7 +203,8 @@ export function createTmdbMediaProvider(token: string, language: Language): Medi
         };
       }
 
-      const show = await tmdb(Show, `/tv/${tmdbId}`);
+      const show = await nullWhenUnknown(tmdb(Show, `/tv/${tmdbId}`));
+      if (!show) return null;
       const summary = toSummary(show, language, 'tv');
       if (!summary) return null;
 

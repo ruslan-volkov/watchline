@@ -163,39 +163,37 @@ describe('usage events queued on the device', () => {
     const analytics = launch();
     await analytics.init();
     analytics.identify('user-1');
-    analytics.track('queued_before_deletion');
+    analytics.track('entry_removed');
     await settled();
 
     analytics.dropQueuedUsage();
     analytics.resetIdentity();
-    analytics.track('sent_after_deletion');
+    analytics.track('signed_out');
     await shutDownStartedClients();
 
     const sent = await sentEvents();
-    expect(sent).not.toContain('queued_before_deletion');
+    expect(sent).not.toContain('entry_removed');
     expect(sent).not.toContain('user-1');
-    expect(sent).toContain('sent_after_deletion');
+    expect(sent).toContain('signed_out');
   });
 
   it('are sent on sign-out', async () => {
     const analytics = launch();
     await analytics.init();
     analytics.identify('user-1');
-    analytics.track('queued_before_sign_out');
+    analytics.track('signed_out');
     await settled();
 
     analytics.resetIdentity();
     await shutDownStartedClients();
 
-    expect(await sentEvents()).toContain('queued_before_sign_out');
+    expect(await sentEvents()).toContain('signed_out');
   });
 });
 
 type SentEvent = {
   event: string;
   properties?: Record<string, unknown>;
-  $set?: Record<string, unknown>;
-  $set_once?: Record<string, unknown>;
 };
 
 function launchedFrom(initialUrl: string | null) {
@@ -209,56 +207,74 @@ function launchedFrom(initialUrl: string | null) {
     }),
   );
   const sent: SentEvent[] = [];
-  client.on('capture', (message: SentEvent) => sent.push(message));
-  return { client, sent };
+  for (const topic of ['capture', 'identify'])
+    client.on(topic, (message: SentEvent) => sent.push(message));
+  const named = (event: string) => sent.find((message) => message.event === event);
+  return { client, sent, named };
 }
 
-const applicationOpened = (sent: SentEvent[]) =>
-  sent.find((message) => message.event === 'Application Opened');
-
-describe('addresses, on the analytics client', () => {
-  it('leave a confirmation link without the session tokens in its fragment', async () => {
-    const { sent } = launchedFrom(
-      'watchline://confirm#access_token=secret-access&refresh_token=secret-refresh&type=signup',
-    );
+describe('what leaves the device, on the analytics client', () => {
+  it.each([
+    'watchline://confirm#access_token=secret-access&refresh_token=secret-refresh&type=signup',
+    'watchlinestaging://confirm?code=secret-code',
+  ])('is a launch without the address that caused it: %s', async (address) => {
+    const { sent, named } = launchedFrom(address);
     await settled();
 
-    expect(applicationOpened(sent)?.properties?.url).toBe('watchline://confirm');
+    expect(named('Application Opened')).toBeDefined();
     expect(JSON.stringify(sent)).not.toContain('secret-');
   });
 
-  it('leave a confirmation link without the code in its query', async () => {
-    const { sent } = launchedFrom('watchlinestaging://confirm?code=secret-code');
+  it('is no event nobody listed, and no property nobody listed', async () => {
+    const { client, sent, named } = launchedFrom(null);
     await settled();
 
-    expect(applicationOpened(sent)?.properties?.url).toBe('watchlinestaging://confirm');
-    expect(JSON.stringify(sent)).not.toContain('secret-code');
+    client.capture('added_by_an_upgrade', { method: 'email' });
+    client.capture('signed_in', { method: 'email', added_by_an_upgrade: 'secret' });
+
+    expect(named('added_by_an_upgrade')).toBeUndefined();
+    expect(named('signed_in')?.properties).toMatchObject({ method: 'email' });
+    expect(JSON.stringify(sent)).not.toContain('added_by_an_upgrade');
   });
 
-  it('still send an ordinary launch', async () => {
-    const { sent } = launchedFrom(null);
+  it('is only the listed properties the SDK adds', async () => {
+    const { client, named } = launchedFrom(null);
+    client.register({ app_env: 'staging' });
     await settled();
 
-    expect(applicationOpened(sent)).toBeDefined();
-    expect(applicationOpened(sent)?.properties).not.toHaveProperty('url');
+    client.screen('/media/[id]', { tmdb_id: 550, media_type: 'movie' });
+
+    expect(Object.keys(named('$screen')?.properties ?? {}).sort()).toEqual([
+      '$app_build',
+      '$app_version',
+      '$device_type',
+      '$is_identified',
+      '$lib',
+      '$lib_version',
+      '$os_name',
+      '$os_version',
+      '$process_person_profile',
+      '$screen_name',
+      '$session_id',
+      'app_env',
+      'media_type',
+      'tmdb_id',
+    ]);
   });
 
-  it('are cleaned in the person properties too', async () => {
-    const { client, sent } = launchedFrom(null);
+  it('still joins the earlier anonymous events to the person who signs in', async () => {
+    const { client, named } = launchedFrom(null);
     await settled();
+    const anonymousId = client.getDistinctId();
 
-    client.capture('signed_up', {
-      $set: { last_url: 'watchline://confirm#access_token=secret-set' },
-      $set_once: { initial_referrer: 'https://example.com/?code=secret-once' },
-    });
+    client.identify('user-1', { $set_once: { first_seen_at: '2026-12-25T10:00:00.000Z' } });
 
-    const signedUp = sent.find((message) => message.event === 'signed_up');
-    expect(signedUp?.$set ?? signedUp?.properties?.$set).toEqual({
-      last_url: 'watchline://confirm',
+    expect(named('$identify')).toMatchObject({
+      distinct_id: 'user-1',
+      properties: {
+        $anon_distinct_id: anonymousId,
+        $set_once: { first_seen_at: '2026-12-25T10:00:00.000Z' },
+      },
     });
-    expect(signedUp?.$set_once ?? signedUp?.properties?.$set_once).toEqual({
-      initial_referrer: 'https://example.com/',
-    });
-    expect(JSON.stringify(sent)).not.toContain('secret');
   });
 });

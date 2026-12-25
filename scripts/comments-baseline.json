@@ -109,7 +109,6 @@
   "supabase/functions/delete-account/index.ts": 1,
   "supabase/functions/notify-friend-accepted/index.ts": 2,
   "supabase/functions/notify-friend-request/index.ts": 2,
-  "supabase/functions/recommend-media/index.ts": 2,
   "supabase/functions/sync-media/catalogue.ts": 2,
   "supabase/functions/sync-media/fixtureCatalogue.ts": 2,
   "supabase/functions/sync-media/fixtures.ts": 5,

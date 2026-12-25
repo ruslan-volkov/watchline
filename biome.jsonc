@@ -13,7 +13,7 @@
       "!packages/domain/src/db.ts",
       "!.claude/skills",
       "!**/*.svg",
-      "!scripts/fixtures/hardCodedText"
+      "!scripts/fixtures"
     ]
   },
   // The guard against hard-coded text a person reads (spec #311): it needs a key in the
@@ -43,6 +43,58 @@
         "!**/*.test.tsx",
         "!**/__tests__/**",
         "!**/__mocks__/**"
+      ]
+    },
+    // A Supabase call returns its error instead of throwing it. A deliberate exception is
+    // // biome-ignore lint/plugin/no-ignored-supabase-error: <reason>
+    {
+      "path": "./lint/ignored-errors/no-ignored-supabase-error.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
+    },
+    // The Data API cuts an answer at 1000 rows without an error (ADR 0017). An exception is
+    // // biome-ignore lint/plugin/no-unpaged-read: <why the rows can't grow>
+    {
+      "path": "./lint/unpaged-reads/no-unpaged-read.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
+    },
+    // A call that passes on its caller's `init` leaves the deadline to the caller.
+    {
+      "path": "./lint/deadlines/no-fetch-without-signal.grit",
+      "includes": ["packages/client/**", "supabase/functions/**", "!**/*.test.ts", "!**/*.test.tsx"]
+    },
+    // The clock is read only as an injected default. A time that is only written down is
+    // // biome-ignore lint/plugin/no-clock-read: <reason>
+    {
+      "path": "./lint/clock-reads/no-clock-read.grit",
+      "includes": [
+        "apps/**",
+        "packages/**",
+        "supabase/functions/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/fake*.ts",
+        "!apps/*/scripts/**",
+        "!apps/web/e2e/**",
+        "!apps/web/latency/**",
+        "!apps/mobile/.maestro/**"
+      ]
+    },
+    // An Edge Function writes to its log only through the shared logger.
+    {
+      "path": "./lint/function-logs/no-direct-log.grit",
+      "includes": ["supabase/functions/**", "!**/*.test.ts", "!supabase/functions/_shared/log.ts"]
+    },
+    {
+      "path": "./lint/fixed-waits/no-fixed-wait.grit",
+      "includes": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/__tests__/**",
+        "**/__mocks__/**",
+        "**/fake*.ts",
+        "**/*Fakes.ts",
+        "**/*Testing.ts",
+        "apps/web/e2e/**"
       ]
     }
   ],

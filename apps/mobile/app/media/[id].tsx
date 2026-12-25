@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { useSeasonConfetti } from '@/components/Confetti';
+import { EmptyState } from '@/components/EmptyState';
 import { ProgressBar } from '@/components/ProgressBar';
 import { RatingSheet } from '@/components/RatingSheet';
 import { RatingStars } from '@/components/RatingStars';
@@ -68,7 +69,7 @@ export default function MediaDetail() {
   const progressLine = series ? seriesProgressLine(series) : null;
 
   const marking = useMarkFlow(media);
-  const { data: details, isLoading } = useMediaDetails({ mediaType, tmdbId });
+  const { data: details, isLoading, isError, refetch } = useMediaDetails({ mediaType, tmdbId });
 
   const { config: nasConfig } = useNasConfig();
   const downloads = useDownloads(tmdbId, mediaType, nasConfig);
@@ -232,23 +233,36 @@ export default function MediaDetail() {
             <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
           </Pressable>
         </View>
-        <View style={[styles.center, { flex: 1, paddingHorizontal: 32 }]}>
-          <Ionicons name="cloud-offline-outline" size={40} color={colors.textMeta} />
-          <Text style={[styles.notFoundTitle, { color: colors.textPrimary }]}>
-            {t('media.notFoundTitle')}
-          </Text>
-          <Text style={[styles.notFoundText, { color: colors.textSecondary }]}>
-            {t('media.notFoundBody')}
-          </Text>
-          {entry ? (
-            <Button
-              label={t('media.remove')}
-              variant="secondary"
-              onPress={confirmRemove}
-              style={{ marginTop: 8 }}
+        {details === null && !isError ? (
+          <View style={[styles.center, { flex: 1, paddingHorizontal: 32 }]}>
+            <Ionicons name="cloud-offline-outline" size={40} color={colors.textMeta} />
+            <Text style={[styles.notFoundTitle, { color: colors.textPrimary }]}>
+              {t('media.notFoundTitle')}
+            </Text>
+            <Text style={[styles.notFoundText, { color: colors.textSecondary }]}>
+              {t('media.notFoundBody')}
+            </Text>
+            {entry ? (
+              <Button
+                label={t('media.remove')}
+                variant="secondary"
+                onPress={confirmRemove}
+                style={{ marginTop: 8 }}
+              />
+            ) : null}
+          </View>
+        ) : (
+          <View style={[styles.center, { flex: 1 }]}>
+            <EmptyState
+              testID="media-failed"
+              icon="cloud-offline-outline"
+              title={t('media.failedTitle')}
+              message={t('media.failedBody')}
+              actionLabel={t('common.retry')}
+              onAction={() => void refetch()}
             />
-          ) : null}
-        </View>
+          </View>
+        )}
       </SafeAreaView>
     );
   }

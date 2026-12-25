@@ -33,10 +33,6 @@ const ENDED = new Set(['Ended', 'Canceled']);
 // biome-ignore lint/plugin/no-domain-prose: TMDB status codes, compared and never shown
 const UNRELEASED = new Set(['Planned', 'In Production', 'Post Production', 'Rumored', 'Pilot']);
 
-export function isFinishedSeries(status: string | null | undefined): boolean {
-  return ENDED.has(status ?? '');
-}
-
 export function releaseLine(details: MediaDetails, now: Date): ReleaseLine | null {
   if (details.mediaType === 'movie') return movieLine(details, now);
   return tvLine(details, now);

@@ -1,0 +1,9 @@
+language js
+
+JsAwaitExpression(argument=$read) as $awaited where {
+  $read <: r"(?s)^[\w$.\s]*\.from\(.*\.select\(.*",
+  $read <: not r"(?s).*\.(?:insert|update|upsert|delete)\(.*",
+  $read <: not r"(?s).*\.(?:range|limit|single|maybeSingle)\(.*",
+  $read <: not r"(?s).*\bhead:\s*true\b.*",
+  register_diagnostic(span=$awaited, message="The Data API cuts an answer at 1000 rows without an error: read a list that grows through readInPages with .range(from, to), or end the query with .limit(), .single() or .maybeSingle()")
+}

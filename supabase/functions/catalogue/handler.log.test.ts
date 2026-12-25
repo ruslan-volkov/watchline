@@ -1,18 +1,10 @@
 import { CatalogueError, type CatalogueRef } from '../sync-media/catalogue';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
-import { uncapped } from './capTesting';
+import { recordedLog, uncapped } from './capTesting';
 import { type CatalogueSource, handleCatalogueRequest } from './handler';
 
 const today = () => '2026-12-01';
 const SEARCH_TEXT = 'zanzibar';
-
-function recordedLog() {
-  const lines: string[] = [];
-  const log = (message: string, error?: unknown) => {
-    lines.push(`${message} ${error instanceof Error ? error.stack : String(error ?? '')}`);
-  };
-  return { lines, log };
-}
 
 async function get(path: string, catalogue: CatalogueSource) {
   const { lines, log } = recordedLog();
@@ -53,11 +45,11 @@ describe('the log of a failed Media Search', () => {
   });
 
   it('names the search route but not the search text when the failure is unexpected', async () => {
-    const bug = new Error('boom');
+    const bug = new TypeError(`cannot read ${SEARCH_TEXT}`);
     const { outcome, logged } = await get(searchPath, failing(bug));
 
     expect(outcome).toBe(bug);
-    expect(logged).toContain('catalogue: search failed');
+    expect(logged).toContain('catalogue: search failed (TypeError');
     expect(logged).not.toContain(SEARCH_TEXT);
   });
 });

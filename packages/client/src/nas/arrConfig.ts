@@ -1,8 +1,8 @@
-import type { Enums } from '@watchline/domain';
+import { Constants, type Enums } from '@watchline/domain';
 
 export type ArrService = Enums<'arr_service'>;
 
-export const SERVICES: ArrService[] = ['radarr', 'sonarr'];
+export const SERVICES: readonly ArrService[] = Constants.public.Enums.arr_service;
 
 export interface ArrSettings {
   url: string;

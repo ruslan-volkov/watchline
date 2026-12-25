@@ -50,6 +50,23 @@ describe('signing out and deleting the account', () => {
     expect(state.user).toBeNull();
   });
 
+  it('fails, still signed in, when the server could not sign out', async () => {
+    serve({ profiles: new Map([['u1', profileOf('u1')]]), failLogout: true });
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    await expect(auth.signOut()).rejects.toThrow();
+    expect(auth.getState().user).toEqual({ userId: 'u1', timeZone: zone });
+  });
+
+  it('does not report a deleted account as a failed deletion when signing out fails', async () => {
+    serve({ profiles: new Map([['u1', profileOf('u1')]]), failLogout: true });
+    const { auth } = start('u1');
+    await until(auth, settled);
+
+    await expect(auth.deleteAccount()).resolves.toBeUndefined();
+  });
+
   it('sends no push_tokens request when this device registered no token', async () => {
     const requests = serve({ profiles: new Map([['u1', profileOf('u1')]]) });
     const { auth } = start('u1');

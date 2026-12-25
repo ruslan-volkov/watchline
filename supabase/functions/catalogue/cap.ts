@@ -1,3 +1,5 @@
+import type { Log } from '../_shared/log.ts';
+
 export const CATALOGUE_CAP = { requests: 300, windowSeconds: 600 };
 
 export interface RequestCounter {
@@ -7,7 +9,7 @@ export interface RequestCounter {
 export interface CapDeps {
   requests: RequestCounter;
   now: () => Date;
-  log: (message: string, error?: unknown) => void;
+  log: Log;
 }
 
 export type CapVerdict = { over: false } | { over: true; retryAfterSeconds: number };
@@ -25,14 +27,14 @@ function secondsLeftInWindow(now: Date, windowSeconds: number): number {
 export async function checkCap(req: Request, deps: CapDeps): Promise<CapVerdict> {
   const ip = callerIp(req);
   if (ip === null) {
-    deps.log('catalogue: no x-forwarded-for, served uncounted');
+    deps.log.warn('no x-forwarded-for, served uncounted');
     return { over: false };
   }
   let count: number;
   try {
     count = await deps.requests.count(ip, CATALOGUE_CAP.windowSeconds);
   } catch (e) {
-    deps.log('catalogue: could not count the request, served uncapped', e);
+    deps.log.warn('could not count the request, served uncapped', { error: e });
     return { over: false };
   }
   if (count <= CATALOGUE_CAP.requests) return { over: false };
