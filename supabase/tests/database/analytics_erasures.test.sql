@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 
 select ok(not has_table_privilege('anon', 'private.analytics_erasures', 'select, insert, update, delete'),
   'anon can neither read nor write the queued analytics erasures');
@@ -23,13 +23,15 @@ select ok(not has_function_privilege('anon', 'public.complete_analytics_erasures
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000e1', 'erin@test.local'),
-  ('00000000-0000-0000-0000-0000000000e2', 'ezra@test.local');
+  ('00000000-0000-0000-0000-0000000000e2', 'ezra@test.local'),
+  ('00000000-0000-0000-0000-0000000000e3', 'esme@test.local');
 
 select set_config('app.now', '2026-12-19 10:00:00+00', true);
 set local role service_role;
 select public.queue_analytics_erasure('00000000-0000-0000-0000-0000000000e2');
 select set_config('app.now', '2026-12-19 10:05:00+00', true);
 select public.queue_analytics_erasure('00000000-0000-0000-0000-0000000000e1');
+select public.queue_analytics_erasure('00000000-0000-0000-0000-0000000000e3');
 select lives_ok(
   $$select public.queue_analytics_erasure('00000000-0000-0000-0000-0000000000e1')$$,
   'queueing the same User twice is harmless, so Delete Account can be retried');
@@ -47,6 +49,9 @@ select is(
   (select array_agg(id) from public.queued_analytics_erasures(1) as id),
   array['00000000-0000-0000-0000-0000000000e2']::uuid[],
   'a run takes at most the limit it asks for');
+select ok(
+  '00000000-0000-0000-0000-0000000000e3'::uuid not in (select id from public.queued_analytics_erasures(100) as id),
+  'a User whose deletion failed after the queueing is not erased from PostHog');
 
 select public.complete_analytics_erasures(array['00000000-0000-0000-0000-0000000000e2']::uuid[]);
 select is(

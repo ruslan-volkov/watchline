@@ -14,7 +14,9 @@
 -- The two Edge Functions reach it through three security definer functions only
 -- service_role may run: delete-account queues, erase-analytics reads and completes. anon
 -- and authenticated may run none of them, so they need no Guest refusal. Queueing twice is
--- a no-op, so a Delete Account the User retries after a failure keeps one row. "Now" reads
+-- a no-op, so a Delete Account the User retries after a failure keeps one row. The queue
+-- hands out only Users that no longer exist: a row queued before a deletion that then failed
+-- waits for the retry instead of erasing the analytics of an account still in use. "Now" reads
 -- app.now, as in 0043, so pgTAP can order the queue.
 --
 -- The job goes through private.call_edge_function (0060), so a failing run is counted and
@@ -51,7 +53,9 @@ stable
 security definer
 set search_path = public
 as $$
-  select user_id from private.analytics_erasures order by queued_at, user_id limit p_limit;
+  select e.user_id from private.analytics_erasures e
+  where not exists (select 1 from auth.users u where u.id = e.user_id)
+  order by e.queued_at, e.user_id limit p_limit;
 $$;
 
 revoke execute on function public.queued_analytics_erasures(integer) from public, anon, authenticated;
