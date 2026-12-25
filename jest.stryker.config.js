@@ -25,6 +25,7 @@ const transform = Object.fromEntries([
 module.exports = {
   testEnvironment: [...environments][0],
   transform,
+  setupFiles: [path.join(__dirname, 'jest.actEnvironment.js')],
   roots: mutated.map((project) => project.rootDir),
   resolver: path.join(__dirname, 'jest.stryker.resolver.js'),
 };

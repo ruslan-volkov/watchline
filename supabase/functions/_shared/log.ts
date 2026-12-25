@@ -1,10 +1,12 @@
 import { describeError, maskPersonalData } from './describeError.ts';
 import { framesOldestFirst } from './stackFrames.ts';
 
+type MediaType = 'movie' | 'tv';
+
 export interface LogFacts {
   cadence?: 'nightly' | 'weekly';
   mediaId?: string;
-  mediaType?: 'movie' | 'tv';
+  mediaType?: MediaType;
   tmdbId?: number;
   due?: number;
   refreshed?: number;

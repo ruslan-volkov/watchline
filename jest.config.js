@@ -21,6 +21,8 @@ const tsxTransform = {
   ],
 };
 
+const actEnvironment = '<rootDir>/../../jest.actEnvironment.js';
+
 const platformFreePackage = (name, transform = typescriptTransform) => ({
   displayName: name,
   rootDir: `<rootDir>/packages/${name}`,
@@ -33,13 +35,14 @@ module.exports = {
   projects: [
     '<rootDir>/apps/mobile',
     platformFreePackage('domain'),
-    platformFreePackage('client', tsxTransform),
+    { ...platformFreePackage('client', tsxTransform), setupFiles: [actEnvironment] },
     platformFreePackage('i18n'),
     platformFreePackage('tokens'),
     {
       displayName: 'web',
       rootDir: '<rootDir>/apps/web',
       testEnvironment: 'node',
+      setupFiles: [actEnvironment],
       transform: tsxTransform,
     },
     {

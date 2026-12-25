@@ -15,6 +15,10 @@ pre-commit:
     - name: comments
       run: node_modules/.bin/tsx scripts/checkComments.ts {staged_files}
 
+    - name: copies
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs}"
+      run: node_modules/.bin/tsx scripts/checkCopies.ts {staged_files}
+
     - name: typecheck
       glob: "*.{ts,tsx}"
       run: npm run --silent typecheck

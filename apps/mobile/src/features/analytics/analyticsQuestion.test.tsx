@@ -3,8 +3,6 @@ import { createRoot, type TestInstance } from 'test-renderer';
 
 import { AnalyticsQuestion } from './AnalyticsQuestion';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ colors: { accent: 'gold', surfaceAlt: 'grey' } }),
 }));

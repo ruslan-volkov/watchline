@@ -3,8 +3,6 @@ import { createRoot } from 'test-renderer';
 
 import { type UsernameField, useUsernameField } from './useUsernameField';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const taken = {
   message: 'duplicate key value violates unique constraint "profiles_username_lower_key"',
   code: '23505',

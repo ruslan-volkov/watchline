@@ -8,8 +8,6 @@ import type {
 } from '../../../../../supabase/functions/recommend-media/rules';
 import { useNudgeBlock } from './useNudgeBlock';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const client = createClient({
   url: 'http://localhost:54321',
   anonKey: 'anon',

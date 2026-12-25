@@ -6,8 +6,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { MediaRow, MediaSummary } from '@watchline/domain';
 import { type MediaProvider, ClientProvider, type Client, useTrack } from '@watchline/client';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const DUNE: MediaSummary = {
   tmdbId: 438631,
   mediaType: 'movie',
