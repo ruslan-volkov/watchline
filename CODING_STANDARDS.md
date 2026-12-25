@@ -56,6 +56,13 @@ Test setup calls the module's own functions. When the function you need does
 not exist, add it to the module rather than inserting rows directly, so a
 change to how the module stores its data leaves its tests alone.
 
+## A test waits for the event, not for a while
+
+A test that sleeps 20 ms passes until the machine is busy. Wait on a promise the
+test resolves itself, or let pending promises finish with
+`setTimeout(resolve, 0)`. The Biome plugin in `lint/fixed-waits/` refuses any
+other `setTimeout` in tests and fakes.
+
 ## A split the token limit forced is in scope
 
 No file goes over 5000 tokens, so a one-line fix to an oversized file arrives
@@ -87,7 +94,10 @@ One query per item is N+1 queries. Embed the related rows in the select
 
 A query with no limit is fine on a seeded database and slow on a real one.
 If the row count is a function of how long the product has been alive, add a
-limit or `.range()`.
+limit or `.range()`. The Data API cuts an answer at 1000 rows without an error,
+so a list that can pass that goes through `readInPages` (ADR 0017). The Biome
+plugin in `lint/unpaged-reads/` refuses an awaited table read with no end. It
+can't see a database function that returns rows: page those yourself.
 
 ## Soft-delete anything a person can point at
 
@@ -109,7 +119,9 @@ type WatchStatus = Enums<'watch_status'>;
 
 A function that calls `Date.now()` or `new Date()` cannot be tested at a
 fixed moment. Take the time as an argument, as `packages/domain/src/watch/seriesProgress.ts`
-takes `today`.
+takes `today`. The clock itself is only the default, as in `now = () => new
+Date()`. The Biome plugin in `lint/clock-reads/` refuses any other read. A time
+that is only written down is a `biome-ignore` comment with its reason.
 
 ## Keep secrets on the server
 
@@ -167,14 +179,17 @@ decides lives in modules that use no Deno global and take those adapters as
 arguments, so Jest tests them like any other code. A module that needs the
 environment reads it through `globalThis`.
 
-## Every outgoing call from an Edge Function has a timeout
+## Every outgoing call has a timeout
 
-A `fetch` with no deadline waits as long as the other side does, until the
-Edge runtime's wall-clock limit kills the whole run. Pass a `signal` from
+A `fetch` with no deadline waits as long as the other side does: in an Edge
+Function until the wall-clock limit kills the whole run, on a phone while the
+person watches a spinner. Pass a `signal` from
 `AbortSignal.timeout(ms)`, and keep reading the body under the same signal:
 a server can stall after sending its headers. Take the duration as an
 argument so a test can make it short, as `expoPush` in
-`supabase/functions/_shared/push.ts` does.
+`supabase/functions/_shared/push.ts` does. The Biome plugin in `lint/deadlines/`
+refuses a `fetch` without a `signal` in `supabase/functions` and
+`packages/client`; one that passes its caller's `init` on is left to the caller.
 
 ## Query keys come from the feature's key factory
 

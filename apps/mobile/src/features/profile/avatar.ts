@@ -36,5 +36,6 @@ export async function pickAndUploadAvatar(
   if (error) throw error;
 
   const { data } = client.storage.from('avatars').getPublicUrl(path);
+  // biome-ignore lint/plugin/no-clock-read: only makes the address new, so the old picture isn't shown from a cache
   return { status: 'uploaded', avatarUrl: `${data.publicUrl}?t=${Date.now()}` };
 }

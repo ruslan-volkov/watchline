@@ -22,5 +22,11 @@ async function callerOf(authorization: string): Promise<Caller | null> {
 
 Deno.serve((req: Request) => {
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  return handleRecommendMedia(req, { callerOf, admin, notify: notifier(admin), report });
+  return handleRecommendMedia(req, {
+    callerOf,
+    admin,
+    notify: notifier(admin),
+    report,
+    now: () => new Date(),
+  });
 });

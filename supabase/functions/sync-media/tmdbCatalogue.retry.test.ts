@@ -41,7 +41,7 @@ describe('the TMDB Catalogue fetching a long Series', () => {
       if (!isSeason(url)) return ok(seriesWith(12));
       inFlight += 1;
       most = Math.max(most, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await new Promise((resolve) => setTimeout(resolve, 0));
       inFlight -= 1;
       return ok(seasonBody(url));
     }) as typeof globalThis.fetch;

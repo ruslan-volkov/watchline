@@ -49,7 +49,10 @@ export function nudgeRecommendation(
 export async function markAllSeen(client: Client): Promise<void> {
   const { error } = await client
     .from('recommendation_inbox')
-    .update({ seen_at: new Date().toISOString() })
+    .update({
+      // biome-ignore lint/plugin/no-clock-read: only written down, nothing here decides by it (#50)
+      seen_at: new Date().toISOString(),
+    })
     .is('seen_at', null);
   if (error) throw error;
 }
@@ -60,7 +63,10 @@ export async function dismissRecommendation(
 ): Promise<void> {
   const { error } = await client
     .from('recommendation_inbox')
-    .update({ dismissed_at: new Date().toISOString() })
+    .update({
+      // biome-ignore lint/plugin/no-clock-read: only written down, nothing here decides by it (#50)
+      dismissed_at: new Date().toISOString(),
+    })
     .eq('recommendation_id', recommendationId);
   if (error) throw error;
 }
@@ -68,7 +74,10 @@ export async function dismissRecommendation(
 export async function markAdded(client: Client, recommendationId: string): Promise<void> {
   const { error } = await client
     .from('recommendations')
-    .update({ added_at: new Date().toISOString() })
+    .update({
+      // biome-ignore lint/plugin/no-clock-read: only written down, nothing here decides by it (#50)
+      added_at: new Date().toISOString(),
+    })
     .eq('id', recommendationId);
   if (error) throw error;
 }

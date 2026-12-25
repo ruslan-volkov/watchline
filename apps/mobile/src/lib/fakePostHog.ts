@@ -22,8 +22,6 @@ export function memoryStorage() {
   };
 }
 
-export const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
-
 export const postHogAccepts = jest.fn(async () => new Response('{}', { status: 200 }));
 
 const started: PostHog[] = [];
@@ -31,6 +29,11 @@ const started: PostHog[] = [];
 export function shutDownAfterTheTest<Client extends PostHog>(client: Client): Client {
   started.push(client);
   return client;
+}
+
+export async function settled() {
+  await Promise.all(started.map((client) => client.ready()));
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 export async function shutDownStartedClients() {
