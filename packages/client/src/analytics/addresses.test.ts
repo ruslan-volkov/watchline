@@ -1,4 +1,4 @@
-import { withoutAddressQueries } from './addresses';
+import { withoutAddressQueries } from '@watchline/client';
 
 const event = (
   properties: Record<string, unknown>,
