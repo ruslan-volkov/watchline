@@ -22,6 +22,7 @@ export interface ConsentStore {
 export interface Analytics {
   track: Track;
   enabled(): boolean;
+  answered(): boolean;
   setEnabled(next: boolean): void;
   subscribe(listener: () => void): () => void;
   setSession(session: GuardSession | null, username: string | null): void;
@@ -43,11 +44,14 @@ function personFrom(session: GuardSession | null, username: string | null): Pers
 const samePerson = (a: Person | null, b: Person | null) =>
   a?.id === b?.id && a?.username === b?.username;
 
-function readConsent(store: ConsentStore): boolean {
+type Answer = 'on' | 'off' | null;
+
+function readConsent(store: ConsentStore): Answer {
   try {
-    return store.read() !== 'off';
+    const stored = store.read();
+    return stored === 'on' || stored === 'off' ? stored : null;
   } catch {
-    return true;
+    return null;
   }
 }
 
@@ -64,7 +68,8 @@ export function createAnalytics({
   reportsErrors?: boolean;
   now?: () => Date;
 }): Analytics {
-  let enabled = readConsent(consent);
+  let answer = readConsent(consent);
+  let enabled = answer === 'on';
   let client: AnalyticsClient | null | undefined;
   let session: GuardSession | null = null;
   let username: string | null = null;
@@ -129,8 +134,10 @@ export function createAnalytics({
         ensureClient()?.captureException(error, { $exception_fingerprint: fingerprint });
     },
     enabled: () => enabled,
+    answered: () => answer !== null,
     setEnabled(next) {
-      if (next === enabled) return;
+      if (answer !== null && next === enabled) return;
+      answer = next ? 'on' : 'off';
       enabled = next;
       if (next) {
         ensureClient();
