@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(__dirname, '..');
@@ -13,13 +14,12 @@ const oldMark = (colour: string) =>
   `<rect x="10" y="44" width="48" height="12" rx="6" fill="${colour}"/>` +
   `<rect x="53" y="32" width="10" height="36" rx="3" fill="${colour}"/>`;
 
-type OldDrawing = { size: number; ground?: string; colour: string; markSize: number };
+type OldDrawing = { size: number; colour: string; markSize: number };
 
-const oldDrawing = ({ size, ground, colour, markSize }: OldDrawing) => {
+const oldDrawing = ({ size, colour, markSize }: OldDrawing) => {
   const offset = (size - markSize) / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">` +
-    (ground ? `<rect width="${size}" height="${size}" fill="${ground}"/>` : '') +
     `<g transform="translate(${offset},${offset}) scale(${markSize / 100})">${oldMark(colour)}</g>` +
     `</svg>`
   );
@@ -41,11 +41,9 @@ const images: Image[] = [
     size: 1024,
     svg: oldDrawing({ size: 1024, colour: INK, markSize: ANDROID_SAFE_MARK }),
   },
-  {
-    output: 'apps/mobile/assets/favicon.png',
-    size: 64,
-    svg: oldDrawing({ size: 64, ground: YELLOW, colour: INK, markSize: 64 }),
-  },
+  { output: 'apps/mobile/assets/favicon.png', size: 64, kitFile: 'app-icon-solid.svg' },
+  { output: 'apps/web/public/favicon-32.png', size: 32, kitFile: 'app-icon-solid.svg' },
+  { output: 'apps/web/public/apple-touch-icon.png', size: 180, kitFile: 'app-icon-eight.svg' },
   {
     output: 'apps/mobile/assets/splash-light.png',
     size: SPLASH,
@@ -66,3 +64,7 @@ for (const image of images) {
   else execFileSync('rsvg-convert', args, { input: image.svg });
   console.log('rendered', image.output);
 }
+
+const WEB_TAB_ICON = 'apps/web/public/favicon.svg';
+copyFileSync(join(root, 'brand/app-icon-solid.svg'), join(root, WEB_TAB_ICON));
+console.log('copied', WEB_TAB_ICON);
