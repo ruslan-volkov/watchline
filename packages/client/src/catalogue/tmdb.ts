@@ -121,6 +121,15 @@ function toEpisode(e: TmdbEpisode, language: Language): EpisodeInfo {
 const toEpisodeOrNull = (e: TmdbEpisode | null | undefined, language: Language) =>
   e ? toEpisode(e, language) : null;
 
+async function nullWhenUnknown<T>(reply: Promise<T>): Promise<T | null> {
+  try {
+    return await reply;
+  } catch (error) {
+    if (error instanceof CatalogueReplyError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export function createTmdbMediaProvider(
   token: string,
   language: Language,
@@ -182,7 +191,8 @@ export function createTmdbMediaProvider(
 
     async getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null> {
       if (mediaType === 'movie') {
-        const m = await tmdb(Movie, `/movie/${tmdbId}`);
+        const m = await nullWhenUnknown(tmdb(Movie, `/movie/${tmdbId}`));
+        if (!m) return null;
         const summary = toSummary(m, language, 'movie');
         if (!summary) return null;
         return {
@@ -193,7 +203,8 @@ export function createTmdbMediaProvider(
         };
       }
 
-      const show = await tmdb(Show, `/tv/${tmdbId}`);
+      const show = await nullWhenUnknown(tmdb(Show, `/tv/${tmdbId}`));
+      if (!show) return null;
       const summary = toSummary(show, language, 'tv');
       if (!summary) return null;
 
