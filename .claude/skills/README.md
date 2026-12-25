@@ -53,23 +53,25 @@ Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fi
 
 ### pstack skills
 
-From [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/<name>`, installed from `main` with the same CLI and options. `skills-lock.json` records `ref: main` and the commit installed, so `npx skills check` and `npx skills update` cover them like the UI skills. MIT licensed: see `LICENSE-pstack`. All are user-invoked only (`disable-model-invocation`), as upstream intends: pstack's guide says to type `/typescript-best-practices` when a task touches `.ts` or `.tsx`, and its `paths` field does nothing while invocation is disabled.
+From [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/<name>`, installed from `main` with the same CLI and options. `skills-lock.json` records `ref: main` and the commit installed, so `npx skills check` and `npx skills update` cover them like the UI skills. MIT licensed: see `LICENSE-pstack`. Upstream makes all of them user-invoked only (`disable-model-invocation: true`). We removed that line from six, so Claude and other skills can invoke them: `how`, `why`, `unslop`, `principle-type-system-discipline`, `principle-boundary-discipline` and `typescript-best-practices`. The rest stay user-invoked only. With the line gone, the `paths` field of `typescript-best-practices` works: Claude loads the skill when it works with `.ts` or `.tsx` files.
+
+`skills-lock.json` keeps the upstream commit and hash for those six, so `npx skills check` lists them as "has local changes"; that is expected. When `npx skills update` takes a new upstream version it overwrites the change, and `npx skills install --force` does too: remove the line from the six again afterwards.
 
 | Skill | Changed here |
 | --- | --- |
 | blast-radius | no (on trial; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skill `arena`, which we don't have) |
 | bro | no |
 | correct | no |
-| how | no (dependency of teach; its "Task subagent `generalPurpose`" is Cursor's name for a read-only general-purpose agent) |
+| how | removed `disable-model-invocation` so teach can run it (its "Task subagent `generalPurpose`" is Cursor's name for a read-only general-purpose agent) |
 | in-your-own-words | no |
 | ketchup | no (uses bro's voice) |
-| principle-boundary-discipline | no (cited by typescript-best-practices) |
-| principle-type-system-discipline | no (cited by typescript-best-practices) |
+| principle-boundary-discipline | removed `disable-model-invocation` so typescript-best-practices, which cites it, can load it |
+| principle-type-system-discipline | removed `disable-model-invocation` so typescript-best-practices, which applies it first, can load it |
 | sharpen | no |
 | teach | no (runs how and why, writes through unslop) |
-| typescript-best-practices | no (no TS style skill here before; repo rules in Biome, `packages/README.md` and `codebase-design` win where they differ) |
-| unslop | no |
-| why | no (dependency of teach) |
+| typescript-best-practices | removed `disable-model-invocation` so its `paths` field loads it for `.ts` and `.tsx` files (no TS style skill here before; repo rules in Biome, `packages/README.md` and `codebase-design` win where they differ) |
+| unslop | removed `disable-model-invocation` so teach can write through it |
+| why | removed `disable-model-invocation` so teach can run it |
 
 ## Our own
 
