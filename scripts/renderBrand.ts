@@ -35,6 +35,8 @@ type Image = { output: string; size: number } & ({ kitFile: string } | { svg: st
 
 const images: Image[] = [
   { output: 'apps/mobile/assets/icon.png', size: 1024, kitFile: 'app-icon-eight.svg' },
+  { output: 'apps/mobile/assets/icon-dark.png', size: 1024, kitFile: 'app-icon-dark.svg' },
+  { output: 'apps/mobile/assets/icon-tinted.png', size: 1024, kitFile: 'app-icon-tinted.svg' },
   {
     output: 'apps/mobile/assets/adaptive-icon.png',
     size: 1024,
