@@ -170,14 +170,17 @@ decides lives in modules that use no Deno global and take those adapters as
 arguments, so Jest tests them like any other code. A module that needs the
 environment reads it through `globalThis`.
 
-## Every outgoing call from an Edge Function has a timeout
+## Every outgoing call has a timeout
 
-A `fetch` with no deadline waits as long as the other side does, until the
-Edge runtime's wall-clock limit kills the whole run. Pass a `signal` from
+A `fetch` with no deadline waits as long as the other side does: in an Edge
+Function until the wall-clock limit kills the whole run, on a phone while the
+person watches a spinner. Pass a `signal` from
 `AbortSignal.timeout(ms)`, and keep reading the body under the same signal:
 a server can stall after sending its headers. Take the duration as an
 argument so a test can make it short, as `expoPush` in
-`supabase/functions/_shared/push.ts` does.
+`supabase/functions/_shared/push.ts` does. The Biome plugin in `lint/deadlines/`
+refuses a `fetch` without a `signal` in `supabase/functions` and
+`packages/client`; one that passes its caller's `init` on is left to the caller.
 
 ## Query keys come from the feature's key factory
 

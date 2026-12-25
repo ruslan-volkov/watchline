@@ -56,6 +56,11 @@
     {
       "path": "./lint/unpaged-reads/no-unpaged-read.grit",
       "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
+    },
+    // A call that passes on its caller's `init` leaves the deadline to the caller.
+    {
+      "path": "./lint/deadlines/no-fetch-without-signal.grit",
+      "includes": ["packages/client/**", "supabase/functions/**", "!**/*.test.ts", "!**/*.test.tsx"]
     }
   ],
   "formatter": {
