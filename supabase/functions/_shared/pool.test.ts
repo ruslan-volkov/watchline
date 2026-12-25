@@ -38,16 +38,20 @@ describe('mapInPool', () => {
   it('fails with the first failure and starts no more items after it', async () => {
     const started: number[] = [];
     const failure = new Error('item 2 failed');
+    let finishItem1 = () => {};
+    let failItem2 = () => {};
 
     const done = mapInPool([1, 2, 3, 4, 5], 2, async (item) => {
       started.push(item);
-      await new Promise((resolve) => setTimeout(resolve, item === 2 ? 0 : 5));
-      if (item === 2) throw failure;
+      if (item === 1) await new Promise<void>((resolve) => (finishItem1 = resolve));
+      if (item === 2) await new Promise<void>((_, reject) => (failItem2 = () => reject(failure)));
       return item;
     });
 
+    failItem2();
     await expect(done).rejects.toBe(failure);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    finishItem1();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(started).toEqual([1, 2]);
   });
 });

@@ -1,5 +1,3 @@
-import type { APIRequestContext } from '@playwright/test';
-
 import { localStack } from './localStack';
 
 export interface SeededUser {
@@ -8,22 +6,33 @@ export interface SeededUser {
   username: string;
 }
 
-export async function seedUser(request: APIRequestContext, label: string): Promise<SeededUser> {
+export async function seedUser(label: string): Promise<SeededUser> {
   const { apiUrl, anonKey } = localStack();
   const username = `${label}${Date.now() % 1_000_000}`;
   const user = { email: `${username}@test.local`, password: 'test-password-123', username };
 
-  const signUp = await request.post(`${apiUrl}/auth/v1/signup`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-    data: { email: user.email, password: user.password },
-  });
-  if (!signUp.ok()) throw new Error(`sign-up: ${signUp.status()} ${await signUp.text()}`);
-  const { access_token: token, user: created } = await signUp.json();
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${anonKey}`,
+    'Content-Type': 'application/json',
+  };
 
-  const profile = await request.patch(`${apiUrl}/rest/v1/profiles?id=eq.${created.id}`, {
-    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
-    data: { username },
+  const signUp = await fetch(`${apiUrl}/auth/v1/signup`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ email: user.email, password: user.password }),
   });
-  if (!profile.ok()) throw new Error(`username: ${profile.status()} ${await profile.text()}`);
+  if (!signUp.ok) throw new Error(`sign-up: ${signUp.status} ${await signUp.text()}`);
+  const { access_token: token, user: created } = (await signUp.json()) as {
+    access_token: string;
+    user: { id: string };
+  };
+
+  const profile = await fetch(`${apiUrl}/rest/v1/profiles?id=eq.${created.id}`, {
+    method: 'PATCH',
+    headers: { ...headers, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ username }),
+  });
+  if (!profile.ok) throw new Error(`username: ${profile.status} ${await profile.text()}`);
   return user;
 }

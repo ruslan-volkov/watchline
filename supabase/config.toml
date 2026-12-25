@@ -432,7 +432,7 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
-# erase-analytics is called only by pg_cron (0062), which has no session: like the digest,
+# erase-analytics is called only by pg_cron (0063), which has no session: like the digest,
 # the x-cron-secret header is its gate.
 [functions.erase-analytics]
 enabled = true

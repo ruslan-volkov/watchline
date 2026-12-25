@@ -224,7 +224,7 @@ Every function reports an unexpected failure to PostHog as an Error Report
 supabase secrets set --project-ref <ref> "APP_ENV=staging" "POSTHOG_KEY=phc_…"
 ```
 
-Delete Account also erases the person and their events from PostHog (0062), with two more
+Delete Account also erases the person and their events from PostHog (0063), with two more
 secrets per project:
 
 - `POSTHOG_PERSONAL_API_KEY`: a personal API key (`phx_…`, PostHog → Settings → Personal API
@@ -415,6 +415,14 @@ It sends through `private.send_posthog_event()`, which `0059`'s daily event now 
 `0060` mentions `vault.`, so once it merges, run Deploy Supabase by hand with
 `-f vault_ready=true`, as for `0059`. To check a project by hand, run
 `select * from private.scheduled_job_failures();`.
+
+## Feedback
+
+`0061_feedback.sql` stores Feedback in `private.feedback`, which only the maintainer reads, in
+the SQL editor. It adds `watchline-delete-old-feedback` (`45 4 * * *`, UTC), which deletes
+Feedback sent more than 12 months ago. It runs in SQL, so it needs no Vault secret: pushing
+`0061` turns it on. How to read, handle and delete Feedback, and when to add a CAPTCHA, is in
+[`docs/feedback.md`](feedback.md).
 
 ## EAS environments
 

@@ -1,3 +1,5 @@
+import { Linking } from 'react-native';
+
 import { type ConsentStore, createAnalytics } from './analyticsCore';
 import { postHogAnalytics } from './analyticsClient';
 import {
@@ -186,5 +188,77 @@ describe('usage events queued on the device', () => {
     await shutDownStartedClients();
 
     expect(await sentEvents()).toContain('queued_before_sign_out');
+  });
+});
+
+type SentEvent = {
+  event: string;
+  properties?: Record<string, unknown>;
+  $set?: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+};
+
+function launchedFrom(initialUrl: string | null) {
+  jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(initialUrl);
+  const client = shutDownAfterTheTest(
+    postHogAnalytics({
+      apiKey: 'phc_test',
+      host: 'https://eu.i.posthog.com',
+      appEnv: 'staging',
+      storage: memoryStorage(),
+    }),
+  );
+  const sent: SentEvent[] = [];
+  client.on('capture', (message: SentEvent) => sent.push(message));
+  return { client, sent };
+}
+
+const applicationOpened = (sent: SentEvent[]) =>
+  sent.find((message) => message.event === 'Application Opened');
+
+describe('addresses, on the analytics client', () => {
+  it('leave a confirmation link without the session tokens in its fragment', async () => {
+    const { sent } = launchedFrom(
+      'watchline://confirm#access_token=secret-access&refresh_token=secret-refresh&type=signup',
+    );
+    await settled();
+
+    expect(applicationOpened(sent)?.properties?.url).toBe('watchline://confirm');
+    expect(JSON.stringify(sent)).not.toContain('secret-');
+  });
+
+  it('leave a confirmation link without the code in its query', async () => {
+    const { sent } = launchedFrom('watchlinestaging://confirm?code=secret-code');
+    await settled();
+
+    expect(applicationOpened(sent)?.properties?.url).toBe('watchlinestaging://confirm');
+    expect(JSON.stringify(sent)).not.toContain('secret-code');
+  });
+
+  it('still send an ordinary launch', async () => {
+    const { sent } = launchedFrom(null);
+    await settled();
+
+    expect(applicationOpened(sent)).toBeDefined();
+    expect(applicationOpened(sent)?.properties).not.toHaveProperty('url');
+  });
+
+  it('are cleaned in the person properties too', async () => {
+    const { client, sent } = launchedFrom(null);
+    await settled();
+
+    client.capture('signed_up', {
+      $set: { last_url: 'watchline://confirm#access_token=secret-set' },
+      $set_once: { initial_referrer: 'https://example.com/?code=secret-once' },
+    });
+
+    const signedUp = sent.find((message) => message.event === 'signed_up');
+    expect(signedUp?.$set ?? signedUp?.properties?.$set).toEqual({
+      last_url: 'watchline://confirm',
+    });
+    expect(signedUp?.$set_once ?? signedUp?.properties?.$set_once).toEqual({
+      initial_referrer: 'https://example.com/',
+    });
+    expect(JSON.stringify(sent)).not.toContain('secret');
   });
 });

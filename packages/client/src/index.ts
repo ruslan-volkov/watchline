@@ -7,6 +7,7 @@ export type {
   TablesInsert,
   TablesUpdate,
 } from '@watchline/domain';
+export { withoutAddressQueries } from './analytics/addresses';
 export type { Surface, MarkMode, EventProps, AnalyticsEvent, Track } from './analytics/events';
 export { AuthProvider, useAuth } from './auth/AuthContext';
 export { signIn, signUp, type SignUpOptions } from './auth/api';
