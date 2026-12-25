@@ -39,7 +39,7 @@ function memoryConsent(initial: string | null): ConsentStore {
 }
 
 function launch({
-  consent = null,
+  consent = 'on',
   appEnv = 'staging',
 }: {
   consent?: string | null;

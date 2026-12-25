@@ -15,6 +15,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   const user = await seedUser(`web${testInfo.project.name}`);
 
   await page.goto('/');
+  await page.getByRole('button', { name: 'Refuse' }).click();
   await page.getByRole('link', { name: 'Sign in' }).click();
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill(user.password);
@@ -79,6 +80,8 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   const banner = page.getByText('You’re trying Watchline as a guest.');
 
   await page.goto('/');
+  const accept = page.getByRole('button', { name: 'Accept' });
+  await accept.click();
   await page.getByRole('searchbox', { name: 'Search' }).fill('high tide');
   await expect(page).toHaveURL(/\/search\?q=high/);
   await page.getByRole('link', { name: /High Tide/ }).click();
@@ -103,6 +106,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
     'true',
   );
   await expect(page.getByRole('checkbox', { name: /^1\. The Shore/ })).toBeVisible();
+  await expect(accept).toBeHidden();
   await expect(banner).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible();
 

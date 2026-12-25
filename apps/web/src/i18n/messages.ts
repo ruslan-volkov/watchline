@@ -145,6 +145,7 @@ export type WebMessages = {
   analytics: {
     share: string;
     hint: string;
+    ask: { question: string; body: string; refuse: string; accept: string };
   };
   guest: {
     name: string;
@@ -313,6 +314,12 @@ const fr: WebMessages = {
   analytics: {
     share: 'Partager les statistiques d’usage',
     hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Décoché, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
+    ask: {
+      question: 'Partager les statistiques d’usage ?',
+      body: 'Elles aident à améliorer Watchline. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
+      refuse: 'Refuser',
+      accept: 'Accepter',
+    },
   },
   guest: {
     name: 'Invité',
@@ -480,6 +487,12 @@ const en: WebMessages = {
   analytics: {
     share: 'Share usage statistics',
     hint: 'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent, but without your name.',
+    ask: {
+      question: 'Share usage statistics?',
+      body: 'They help improve Watchline. Never your email, your searches or your notes. You can change your mind at any time.',
+      refuse: 'Refuse',
+      accept: 'Accept',
+    },
   },
   guest: {
     name: 'Guest',

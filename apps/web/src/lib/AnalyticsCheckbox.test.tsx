@@ -15,8 +15,17 @@ function setup(consent: ConsentStore = memoryConsent()) {
 const checkbox = (markup: string) => /<input[^>]*type="checkbox"[^>]*>/.exec(markup)?.[0] ?? '';
 
 describe('AnalyticsCheckbox', () => {
-  it('is ticked for a visitor who never answered', () => {
+  it('is unticked for a visitor who never answered', () => {
     const { analytics } = setup();
+
+    const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
+
+    expect(checkbox(markup)).not.toBe('');
+    expect(checkbox(markup)).not.toContain('checked');
+  });
+
+  it('is ticked for a visitor who said yes', () => {
+    const { analytics } = setup(memoryConsent('on'));
 
     const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
 

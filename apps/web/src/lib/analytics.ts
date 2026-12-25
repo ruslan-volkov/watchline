@@ -22,6 +22,7 @@ export interface ConsentStore {
 export interface Analytics {
   track: Track;
   enabled(): boolean;
+  answered(): boolean;
   setEnabled(next: boolean): void;
   subscribe(listener: () => void): () => void;
   setSession(session: GuardSession | null, username: string | null): void;
@@ -43,11 +44,14 @@ function personFrom(session: GuardSession | null, username: string | null): Pers
 const samePerson = (a: Person | null, b: Person | null) =>
   a?.id === b?.id && a?.username === b?.username;
 
-function readConsent(store: ConsentStore): boolean {
+type Answer = 'on' | 'off' | null;
+
+function readConsent(store: ConsentStore): Answer {
   try {
-    return store.read() !== 'off';
+    const stored = store.read();
+    return stored === 'on' || stored === 'off' ? stored : null;
   } catch {
-    return true;
+    return null;
   }
 }
 
@@ -64,13 +68,14 @@ export function createAnalytics({
   reportsErrors?: boolean;
   now?: () => Date;
 }): Analytics {
-  let enabled = readConsent(consent);
+  let answer = readConsent(consent);
   let client: AnalyticsClient | null | undefined;
   let session: GuardSession | null = null;
   let username: string | null = null;
   let identified: Person | null = null;
   let resetOwed = false;
   const listeners = new Set<() => void>();
+  const enabled = () => answer === 'on';
 
   const ensureClient = () => {
     if (client === undefined) client = start();
@@ -78,14 +83,14 @@ export function createAnalytics({
   };
 
   const track: Track = (...args) => {
-    if (!enabled) return;
+    if (!enabled()) return;
     const [event, props] = args as [string, Record<string, unknown> | undefined];
     ensureClient()?.capture(event, props);
   };
 
   const identify = () => {
     const person = personFrom(session, username);
-    if (!enabled || !person || samePerson(person, identified)) return;
+    if (!enabled() || !person || samePerson(person, identified)) return;
     ensureClient()?.identify(person.id, {
       ...(person.username ? { username: person.username } : {}),
       $set_once: { first_seen_at: now().toISOString() },
@@ -94,7 +99,7 @@ export function createAnalytics({
   };
 
   const reset = () => {
-    const started = enabled ? ensureClient() : client;
+    const started = enabled() ? ensureClient() : client;
     if (!started) {
       resetOwed = true;
       return;
@@ -118,8 +123,8 @@ export function createAnalytics({
     errorIdentity() {
       if (!session) return { kind: 'signed_out' };
       return isGuest(session)
-        ? { kind: 'guest', guestId: session.user.id, sharesUsage: enabled }
-        : { kind: 'user', userId: session.user.id, sharesUsage: enabled };
+        ? { kind: 'guest', guestId: session.user.id, sharesUsage: enabled() }
+        : { kind: 'user', userId: session.user.id, sharesUsage: enabled() };
     },
     reportError(error) {
       if (reportsErrors) ensureClient()?.captureException(error);
@@ -128,17 +133,19 @@ export function createAnalytics({
       if (reportsErrors)
         ensureClient()?.captureException(error, { $exception_fingerprint: fingerprint });
     },
-    enabled: () => enabled,
+    enabled,
+    answered: () => answer !== null,
     setEnabled(next) {
-      if (next === enabled) return;
-      enabled = next;
+      const nextAnswer = next ? 'on' : 'off';
+      if (answer === nextAnswer) return;
+      answer = nextAnswer;
       if (next) {
         ensureClient();
         if (resetOwed) reset();
         identify();
       }
       try {
-        consent.write(next ? 'on' : 'off');
+        consent.write(nextAnswer);
       } catch {}
       for (const listener of listeners) listener();
     },

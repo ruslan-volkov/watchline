@@ -99,7 +99,7 @@ function memoryConsent(value: string | null = null): ConsentStore {
 }
 
 async function setup({
-  consent = memoryConsent(),
+  consent = memoryConsent('on'),
   appEnv = 'production',
   storedId,
 }: {
@@ -228,7 +228,7 @@ describe('when Error Reports are sent', () => {
     });
     const analytics = createAnalytics({
       start: () => null,
-      consent: memoryConsent(),
+      consent: memoryConsent('on'),
       appEnv: 'production',
       errorReports,
     });
