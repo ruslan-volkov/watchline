@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { denoEnv, type EnvReader } from './env.ts';
+import { createLog } from './log.ts';
+
+const log = createLog('analytics erasure');
 
 export const POSTHOG_PERSONS_HOST = 'https://eu.posthog.com';
 const POSTHOG_TIMEOUT_MS = 10_000;
@@ -74,7 +77,7 @@ export async function eraseNow(
     await erase([userId]);
     await queue.complete([userId]);
   } catch (error) {
-    console.error('analytics erasure: left queued for the retry', error);
+    log.error('left queued for the retry', { error });
   }
 }
 

@@ -1,10 +1,10 @@
 import {
-  aggregateState,
   type DownloadState,
   episodeStateKey,
   stateFromQueueItem,
   stateOfEpisodes,
 } from '@watchline/domain';
+import { aggregateState } from './state';
 
 const downloaded: DownloadState = { kind: 'downloaded' };
 const none: DownloadState = { kind: 'none' };

@@ -1,4 +1,4 @@
-import { checkExports } from './exports';
+import { checkExports, type WaitingExport } from './exports';
 
 const entry = (content: string) => ({ path: 'packages/domain/src/index.ts', content });
 const app = (content: string) => ({ path: 'apps/web/src/page.ts', content });
@@ -50,6 +50,58 @@ describe('unused exports', () => {
     expect(unusedIn(domain, app("import { today as t } from '@watchline/domain';"))).toEqual([]);
     expect(unusedIn(domain, app("export { today } from '@watchline/domain';"))).toEqual([]);
     expect(unusedIn(domain, app("import * as domain from '@watchline/domain';"))).toEqual([]);
+  });
+});
+
+describe('imports that do not ship', () => {
+  const domain = entry("export { today } from './watch/today';");
+  const content = usesToday.content;
+
+  it.each([
+    'packages/domain/src/watch/today.test.ts',
+    'apps/mobile/src/lib/today.test.tsx',
+    'apps/web/e2e/journey.e2e.ts',
+    'apps/mobile/src/lib/fakeClock.ts',
+    'apps/web/src/lib/clockFakes.ts',
+  ])('does not count an import from %s', (path) => {
+    expect(checkExports([domain, { path, content }]).unused).toEqual([
+      { path: domain.path, packageName: '@watchline/domain', name: 'today' },
+    ]);
+  });
+
+  it('still counts shipped code that a test or a fake also imports', () => {
+    const test = { path: 'apps/web/src/page.test.ts', content };
+    expect(checkExports([domain, test, usesToday]).unused).toEqual([]);
+  });
+});
+
+describe('exports waiting for an issue', () => {
+  const domain = entry("export { today } from './watch/today';");
+  const waiting: WaitingExport[] = [
+    { packageName: '@watchline/domain', name: 'today', issues: [426] },
+  ];
+
+  it('allows an unused export while it waits', () => {
+    expect(checkExports([domain, packageTest(usesToday.content)], waiting)).toEqual({
+      unused: [],
+      staleWaiting: [],
+      bypassed: [],
+    });
+  });
+
+  it('reports the exception once shipped code uses the export', () => {
+    expect(checkExports([domain, usesToday], waiting).staleWaiting).toEqual(waiting);
+  });
+
+  it('reports the exception once the export is gone', () => {
+    expect(checkExports([entry('')], waiting).staleWaiting).toEqual(waiting);
+  });
+
+  it('covers only the package it names', () => {
+    const elsewhere: WaitingExport[] = [{ ...waiting[0], packageName: '@watchline/client' }];
+    const { unused, staleWaiting } = checkExports([domain], elsewhere);
+    expect(unused.map(({ name }) => name)).toEqual(['today']);
+    expect(staleWaiting).toEqual(elsewhere);
   });
 });
 

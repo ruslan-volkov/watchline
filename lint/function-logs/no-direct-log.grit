@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsIdentifierExpression() as $printer where { $printer <: r"^console$" },
+  JsStaticMemberExpression() as $printer where {
+    $printer <: r"^(?:globalThis\s*\.\s*console|(?:globalThis\s*\.\s*)?(?:Deno|process)\s*\.\s*(?:stdout|stderr))$"
+  },
+  JsModuleSource() as $printer where { $printer <: r"^['\"](?:node:)?(?:console|process)['\"]$" }
+} where {
+  register_diagnostic(span=$printer, message="Printed as it is, an error or a request can carry an address or what a person typed: log through createLog() in supabase/functions/_shared/log.ts, which writes only listed facts and a masked summary of the error")
+}

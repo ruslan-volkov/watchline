@@ -1,4 +1,5 @@
 import { CONSENT_HEADER } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
 import {
   type CatalogueDetails,
   CatalogueError,
@@ -53,13 +54,11 @@ const CORS = {
   'Access-Control-Allow-Headers': `authorization, apikey, x-client-info, content-type, ${CONSENT_HEADER}`,
 };
 
-function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
-  const headers = { ...CORS, 'Content-Type': 'application/json', ...extraHeaders };
-  return new Response(JSON.stringify(body), { status, headers });
-}
+const readableAnywhere = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  json(body, status, { ...CORS, ...headers });
 
 function cached(body: unknown, cacheControl: string): Response {
-  return json(body, 200, { 'Cache-Control': cacheControl });
+  return readableAnywhere(body, 200, { 'Cache-Control': cacheControl });
 }
 
 const TMDB_STATUS_OF_RUN: Record<Run, string> = {
@@ -186,15 +185,15 @@ export async function handleCatalogueRequest(
   deps: { catalogue: CatalogueSource; today: () => string } & CapDeps,
 ): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-  if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
+  if (req.method !== 'GET') return readableAnywhere({ error: 'method_not_allowed' }, 405);
 
   const route = readRoute(new URL(req.url));
-  if (route === null) return json({ error: 'not_found' }, 404);
-  if (route === 'bad_request') return json({ error: 'bad_request' }, 400);
+  if (route === null) return readableAnywhere({ error: 'not_found' }, 404);
+  if (route === 'bad_request') return readableAnywhere({ error: 'bad_request' }, 400);
 
   const cap = await checkCap(req, deps);
   if (cap.over) {
-    return json({ error: 'too_many_requests' }, 429, {
+    return readableAnywhere({ error: 'too_many_requests' }, 429, {
       'Retry-After': String(cap.retryAfterSeconds),
     });
   }
@@ -204,10 +203,10 @@ export async function handleCatalogueRequest(
   } catch (e) {
     if (e instanceof CatalogueError) {
       if (e.kind !== 'not_found')
-        deps.log(`catalogue: ${route.endpoint} failed, TMDB could not answer`, e.message);
-      return json({ error: e.kind }, e.kind === 'not_found' ? 404 : 502);
+        deps.log.warn(`${route.endpoint} failed, TMDB could not answer`, { error: e });
+      return readableAnywhere({ error: e.kind }, e.kind === 'not_found' ? 404 : 502);
     }
-    deps.log(`catalogue: ${route.endpoint} failed`, e instanceof Error ? e.name : typeof e);
+    deps.log.warn(`${route.endpoint} failed`, { error: e, withholdMessage: true });
     throw e;
   }
 }

@@ -10,6 +10,8 @@ export type MediaMessages = {
     emptyBody: string;
     noResults: string;
     noResultsBody: string;
+    failedTitle: string;
+    failedBody: string;
     subtitle: string;
     adding: string;
     add: string;
@@ -30,6 +32,8 @@ export type MediaMessages = {
     recommend: string;
     pause: string;
     resume: string;
+    failedTitle: string;
+    failedBody: string;
     notFoundTitle: string;
     notFoundBody: string;
     remove: string;
@@ -85,6 +89,8 @@ export const mediaFr: MediaMessages = {
     emptyBody: 'Tape le nom d’un film ou d’une série pour l’ajouter à ton suivi.',
     noResults: 'Aucun résultat',
     noResultsBody: 'Essaie un autre nom — orthographe ou titre original.',
+    failedTitle: 'Recherche indisponible',
+    failedBody: 'La recherche n’a pas abouti. Vérifie ta connexion.',
     subtitle: '{{type}} · {{year}}',
     adding: 'Ajout en cours',
     add: 'Ajouter',
@@ -105,6 +111,8 @@ export const mediaFr: MediaMessages = {
     recommend: 'Recommander à un ami',
     pause: 'Mettre en pause',
     resume: 'Reprendre',
+    failedTitle: 'Fiche indisponible',
+    failedBody: 'La fiche de ce titre n’a pas pu être chargée. Vérifie ta connexion.',
     notFoundTitle: 'Titre introuvable',
     notFoundBody:
       'Ce titre n’est pas disponible sur TMDB. S’il vient d’un ancien test, tu peux le retirer de ton suivi.',
@@ -163,6 +171,8 @@ export const mediaEn: MediaMessages = {
     emptyBody: 'Type the name of a movie or a series to add it to your lists.',
     noResults: 'No results',
     noResultsBody: 'Try another name: check the spelling, or use the original title.',
+    failedTitle: 'Search unavailable',
+    failedBody: 'The search didn’t go through. Check your connection.',
     subtitle: '{{type}} · {{year}}',
     adding: 'Adding',
     add: 'Add',
@@ -183,6 +193,8 @@ export const mediaEn: MediaMessages = {
     recommend: 'Recommend to a friend',
     pause: 'Pause',
     resume: 'Unpause',
+    failedTitle: 'Page unavailable',
+    failedBody: 'This title’s page couldn’t be loaded. Check your connection.',
     notFoundTitle: 'Title not found',
     notFoundBody:
       'This title isn’t available on TMDB. If it comes from an old test, you can remove it from your lists.',

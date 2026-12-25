@@ -1,4 +1,5 @@
-import { type Caller, senderOf } from './sender';
+import type { Caller } from '../_shared/caller';
+import { senderOf } from './sender';
 
 const user: Caller = { id: 'user-1', is_anonymous: false };
 const guest: Caller = { id: 'guest-1', is_anonymous: true };

@@ -3,8 +3,8 @@ import {
   type CopySeason,
   numberedSeasons,
   seasonSections,
-  specials,
 } from '@watchline/domain';
+import { specials } from './mediaCopy';
 
 const ep = (s: number, e: number): CopyEpisode => ({
   seasonNumber: s,

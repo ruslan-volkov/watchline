@@ -74,9 +74,11 @@ export default function Search() {
 
   const [query, setQuery] = useState('');
   const debounced = useDebounced(query);
-  const { data: results, isLoading } = useMediaSearch(debounced);
-  const { data: trending, isLoading: trendingLoading } = useTrending();
+  const search = useMediaSearch(debounced);
+  const { data: results, isLoading } = search;
+  const trending = useTrending();
   const showTrending = debounced.trim().length === 0;
+  const shown = showTrending ? trending : search;
 
   const lastTracked = useRef<string | null>(null);
   useEffect(() => {
@@ -132,12 +134,6 @@ export default function Search() {
     heldRemove.current = null;
   }, []);
 
-  const listData = useMemo(
-    () => (showTrending ? (trending ?? []) : (results ?? [])),
-    [showTrending, trending, results],
-  );
-  const loading = showTrending ? trendingLoading : isLoading;
-
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={[styles.header, { paddingHorizontal: spacing.screenPadding }]}>
@@ -167,11 +163,22 @@ export default function Search() {
 
       {/* Tapping anywhere outside the field closes the keyboard — with no list to
           scroll, these branches are the only thing left to tap. */}
-      {loading ? (
+      {shown.isLoading ? (
         <Pressable style={styles.center} onPress={Keyboard.dismiss} accessible={false}>
           <ActivityIndicator color={colors.accentInk} />
         </Pressable>
-      ) : listData.length === 0 ? (
+      ) : !shown.data ? (
+        <Pressable style={styles.fill} onPress={Keyboard.dismiss} accessible={false}>
+          <EmptyState
+            testID="search-failed"
+            icon="cloud-offline-outline"
+            title={t('search.failedTitle')}
+            message={t('search.failedBody')}
+            actionLabel={t('common.retry')}
+            onAction={() => void shown.refetch()}
+          />
+        </Pressable>
+      ) : shown.data.length === 0 ? (
         <Pressable style={styles.fill} onPress={Keyboard.dismiss} accessible={false}>
           <EmptyState
             icon="film-outline"
@@ -181,7 +188,7 @@ export default function Search() {
         </Pressable>
       ) : (
         <FlatList
-          data={listData}
+          data={shown.data}
           keyExtractor={(item) => `${item.mediaType}-${item.tmdbId}`}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

@@ -27,6 +27,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | ------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
 | Trending titles on an empty search                | `subflows/sign-up.yaml` (waits for it)                                | none                      |
 | Search the Catalogue                              | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
+| Search or Trending that failed, with a retry      | none                                                                  | none                      |
 | Track a Media from a search result, with a Status | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | both journeys             |
 
 ## Media detail
@@ -47,6 +48,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Movie check (Mark a Movie watched)                                          | none                                   | none                               |
 | Mark celebrations (confetti, spray)                                         | none                                   | none                               |
 | Media not found                                                             | none                                   | none                               |
+| Media details that couldn’t be loaded, with a retry                         | none                                   | none                               |
 
 ## Home, Watchlist, Library
 

@@ -9,8 +9,11 @@ import {
   type Run,
 } from './catalogue.ts';
 import type { ReportProperties } from '../_shared/errorReport.ts';
+import { createLog, type LogFacts } from '../_shared/log.ts';
 import { mapInPool } from '../_shared/pool.ts';
 import { isFresh } from './freshness.ts';
+
+const log = createLog('sync-media');
 
 export interface MediaRow {
   id: string;
@@ -132,7 +135,7 @@ export function createScheduledSync(deps: {
         if (synced.error) result.failed.push({ mediaId, error: synced.error });
         else if (synced.refreshed) result.refreshed += 1;
       } catch (e) {
-        console.error('sync-media: scheduled sync failed for', mediaId, e);
+        log.error('scheduled sync failed', { error: e, facts: { mediaId } });
         result.failed.push({ mediaId, error: e instanceof SyncFailed ? e.kind : 'internal' });
       }
     };
@@ -147,6 +150,9 @@ export const syncReportIds = (request: SyncRequest): ReportProperties =>
   'mediaId' in request
     ? { media_id: request.mediaId }
     : { tmdb_id: request.ref.tmdbId, media_type: request.ref.mediaType };
+
+export const syncLogFacts = (request: SyncRequest): LogFacts =>
+  'mediaId' in request ? { mediaId: request.mediaId } : request.ref;
 
 export function readCadence(body: unknown): Cadence | null {
   if (typeof body !== 'object' || body === null) return null;

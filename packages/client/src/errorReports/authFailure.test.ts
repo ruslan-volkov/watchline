@@ -1,5 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError, AuthUnknownError } from '@supabase/supabase-js';
-import { authFailureReport, sendAuthFailure } from '@watchline/client';
+import { sendAuthFailure } from '@watchline/client';
+import { authFailureReport } from './authFailure';
 
 const EMAIL = 'ada@example.com';
 

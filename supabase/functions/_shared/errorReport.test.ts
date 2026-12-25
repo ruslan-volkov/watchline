@@ -219,8 +219,7 @@ describe('an Error Report from an Edge Function', () => {
     await expect(Promise.all(work)).resolves.toBeDefined();
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
-      'catalogue: the Error Report was not sent',
-      expect.any(Error),
+      expect.stringMatching(/^catalogue: the Error Report was not sent \(Error: offline/),
     );
     warn.mockRestore();
   });
