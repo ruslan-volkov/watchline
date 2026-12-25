@@ -20,7 +20,7 @@ export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
     <section
       aria-labelledby={`${id}-question`}
       aria-describedby={`${id}-body`}
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center p-md"
+      className="sticky bottom-0 z-40 flex justify-center p-md"
     >
       <div className="flex w-full max-w-[40rem] flex-col gap-sm rounded border border-border bg-surface p-md text-textPrimary shadow-lg sm:flex-row sm:items-center sm:gap-md">
         <div className="min-w-0 flex-1">

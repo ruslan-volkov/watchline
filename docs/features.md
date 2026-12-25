@@ -3,7 +3,7 @@
 Every user-facing feature of Watchline, grouped by area, with the end-to-end flow that covers it. Terms follow `GLOSSARY.md`.
 
 - **Mobile e2e**: a Maestro flow in `apps/mobile/.maestro/`, run by `npm run test:e2e`.
-- **Web e2e**: a test in `apps/web/e2e/journey.e2e.ts` (Playwright).
+- **Web e2e**: a test in `apps/web/e2e/` (Playwright), in `journey.e2e.ts` unless the row names another file.
 - **none**: no end-to-end test. The feature may still have unit tests next to its code.
 
 When a change adds a feature, add its row. When it adds or removes a flow, update the rows that flow covers.
@@ -94,14 +94,14 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Profile settings
 
-| Feature                                          | Mobile e2e                        | Web e2e                        |
-| ------------------------------------------------ | --------------------------------- | ------------------------------ |
-| Language, applied at once and kept on relaunch   | `onboarding-add-title.yaml`       | none                           |
-| Theme (system, light, dark)                      | none                              | none                           |
-| Density (comfortable, compact)                   | none                              | none                           |
-| Notification preferences                         | none                              | —                              |
-| Usage statistics switch (mobile), checkbox (web) | none                              | none                           |
-| Usage statistics question, asked once per device | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept) |
+| Feature                                          | Mobile e2e                        | Web e2e                                             |
+| ------------------------------------------------ | --------------------------------- | --------------------------------------------------- |
+| Language, applied at once and kept on relaunch   | `onboarding-add-title.yaml`       | none                                                |
+| Theme (system, light, dark)                      | none                              | none                                                |
+| Density (comfortable, compact)                   | none                              | none                                                |
+| Notification preferences                         | none                              | —                                                   |
+| Usage statistics switch (mobile), checkbox (web) | none                              | none                                                |
+| Usage statistics question, asked once per device | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts` |
 
 ## Notifications and links
 
