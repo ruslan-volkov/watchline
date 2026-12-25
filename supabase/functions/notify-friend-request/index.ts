@@ -1,35 +1,24 @@
 import { createClient } from '@supabase/supabase-js';
 
+import { requireCaller, supabaseCallers } from '../_shared/caller.ts';
 import { requiredEnv } from '../_shared/env.ts';
 import { errorReporter } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
 import { notifier } from '../_shared/push.ts';
 import { friendRequestMessage } from './message.ts';
 
-function json(obj: unknown, status = 200): Response {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
+const log = createLog('notify-friend-request');
 const report = errorReporter('notify-friend-request');
 
 const SUPABASE_URL = requiredEnv('SUPABASE_URL');
-const SUPABASE_ANON_KEY = requiredEnv('SUPABASE_ANON_KEY');
 const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
+const callerOf = supabaseCallers(SUPABASE_URL, requiredEnv('SUPABASE_ANON_KEY'));
 
 Deno.serve(async (req: Request) => {
-  const auth = req.headers.get('Authorization') ?? '';
-  if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
-
-  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: auth } },
-  });
-  const {
-    data: { user },
-    error: authError,
-  } = await caller.auth.getUser();
-  if (authError || !user) return json({ error: 'unauthorized' }, 401);
+  const checked = await requireCaller(req, callerOf);
+  if ('refusal' in checked) return checked.refusal;
+  const user = checked.caller;
 
   let addresseeId: string | null = null;
   try {
@@ -50,7 +39,7 @@ Deno.serve(async (req: Request) => {
     .eq('status', 'pending')
     .maybeSingle();
   if (friendshipError) {
-    console.error('notify-friend-request: could not read the friendship', friendshipError);
+    log.error('could not read the friendship', { error: friendshipError });
     report(friendshipError, { status: 500, request: req, userId: user.id });
     return json({ error: 'internal error' }, 500);
   }
@@ -63,13 +52,13 @@ Deno.serve(async (req: Request) => {
     .select('username')
     .eq('id', user.id)
     .maybeSingle();
-  if (senderError) console.error('notify-friend-request: could not read the sender', senderError);
+  if (senderError) log.error('could not read the sender', { error: senderError });
 
   try {
     const message = friendRequestMessage(sender?.username);
     return json(await notifier(admin)([addresseeId], 'friend_request', message));
   } catch (error) {
-    console.error('notify-friend-request: could not read recipients', error);
+    log.error('could not read recipients', { error });
     report(error, { status: 500, request: req, userId: user.id });
     return json({ error: 'could not read recipients' }, 500);
   }

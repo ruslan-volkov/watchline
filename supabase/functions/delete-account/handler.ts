@@ -1,8 +1,13 @@
 import { type ErasePersons, type ErasureQueue, eraseNow } from '../_shared/analyticsErasure.ts';
+import { type CallerOf, requireCaller } from '../_shared/caller.ts';
 import type { ReportError } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
+
+const log = createLog('delete-account');
 
 export interface Accounts {
-  callerOf(authorization: string): Promise<string | null>;
+  callerOf: CallerOf;
   removeAvatars(userId: string): Promise<void>;
   deleteUser(userId: string): Promise<void>;
   erasureQueue: ErasureQueue;
@@ -10,13 +15,6 @@ export interface Accounts {
 }
 
 export type AfterResponse = (work: Promise<unknown>) => void;
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
 
 export async function handleDeleteAccount(
   req: Request,
@@ -26,17 +24,16 @@ export async function handleDeleteAccount(
 ): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
 
-  const authorization = req.headers.get('Authorization') ?? '';
-  if (!authorization.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
-  const userId = await accounts.callerOf(authorization);
-  if (!userId) return json({ error: 'unauthorized' }, 401);
+  const checked = await requireCaller(req, accounts.callerOf);
+  if ('refusal' in checked) return checked.refusal;
+  const userId = checked.caller.id;
 
   try {
     await accounts.removeAvatars(userId);
     await accounts.erasureQueue.queue(userId);
     await accounts.deleteUser(userId);
   } catch (error) {
-    console.error('delete-account: could not delete the account', error);
+    log.error('could not delete the account', { error });
     report(error, { status: 500, request: req, userId });
     return json({ error: 'internal error' }, 500);
   }

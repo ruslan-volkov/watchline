@@ -1,20 +1,27 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { CallerOf } from '../_shared/caller.ts';
 import type { ReportError } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
 import type { Notify } from '../_shared/notify.ts';
 import { nudgeCopy, recommendationCopy } from './copy.ts';
 import { acceptedFriendIds } from './friends.ts';
 import { cleanMessage, isUuid, nudgeBlock } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
-import { type Caller, json, senderOf } from './sender.ts';
+import { senderOf } from './sender.ts';
 
 export interface RecommendMediaDeps {
-  callerOf: (authorization: string) => Promise<Caller | null>;
+  callerOf: CallerOf;
   admin: SupabaseClient;
   notify: Notify;
   report: ReportError;
   now: () => Date;
 }
+
+type Step = 'read the friends' | 'read the Recommendation' | 'claim the Nudge' | 'read the media';
+
+const log = createLog('recommend-media');
 
 function codeOf(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
@@ -32,9 +39,9 @@ export async function handleRecommendMedia(
   const body = await req.json().catch(() => null);
   const message = cleanMessage(body?.message);
 
-  const failed = (what: string, error: unknown): Response => {
+  const failed = (what: Step, error: unknown): Response => {
     const failure = new Error(`could not ${what} (${codeOf(error)})`);
-    console.error(`recommend-media: ${failure.message}`);
+    log.error(`could not ${what}`, { error });
     report(failure, { status: 500, request: req, userId: user.id });
     return json({ error: 'internal error' }, 500);
   };
@@ -50,7 +57,7 @@ export async function handleRecommendMedia(
     .select('username')
     .eq('id', user.id)
     .maybeSingle();
-  if (senderError) console.error('recommend-media: could not read the sender', senderError);
+  if (senderError) log.error('could not read the sender', { error: senderError });
   const username = (sender?.username as string | null) ?? null;
 
   if (typeof body?.recommendationId === 'string') {
@@ -88,7 +95,7 @@ export async function handleRecommendMedia(
       .update({ seen_at: null })
       .eq('recommendation_id', rec.id);
     if (inboxError) {
-      console.error('recommend-media: could not mark the Nudge unseen', inboxError);
+      log.error('could not mark the Nudge unseen', { error: inboxError });
     }
 
     const inbox = rec.inbox as unknown as { dismissed_at: string | null } | null;

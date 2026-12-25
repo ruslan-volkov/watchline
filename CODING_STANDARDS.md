@@ -179,6 +179,17 @@ decides lives in modules that use no Deno global and take those adapters as
 arguments, so Jest tests them like any other code. A module that needs the
 environment reads it through `globalThis`.
 
+## An Edge Function logs through the shared logger
+
+A log keeps what it is given, and an error or a request can carry an address or
+what a person typed. `createLog` in `supabase/functions/_shared/log.ts` writes
+text fixed in the code, the facts listed in `LogFacts`, and a masked summary of
+an error: never an address or the error's details. The Biome plugin in
+`lint/function-logs/` refuses `console` and the other ways to print.
+
+An answer goes out through `json` in `_shared/http.ts`, and `requireCaller` in
+`_shared/caller.ts` says who is calling.
+
 ## Every outgoing call has a timeout
 
 A `fetch` with no deadline waits as long as the other side does: in an Edge

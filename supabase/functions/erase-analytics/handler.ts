@@ -1,12 +1,9 @@
 import { type ErasePersons, type ErasureQueue, eraseQueued } from '../_shared/analyticsErasure.ts';
 import type { ReportError } from '../_shared/errorReport.ts';
+import { json } from '../_shared/http.ts';
+import { createLog } from '../_shared/log.ts';
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
+const log = createLog('erase-analytics');
 
 export async function handleEraseAnalytics(
   req: Request,
@@ -27,7 +24,7 @@ export async function handleEraseAnalytics(
   try {
     return json(await eraseQueued(queue, erase));
   } catch (error) {
-    console.error('erase-analytics: the queued erasures stay queued', error);
+    log.error('the queued erasures stay queued', { error });
     report(error, { status: 500 });
     return json({ error: 'internal error' }, 500);
   }

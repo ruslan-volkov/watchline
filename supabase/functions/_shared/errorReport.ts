@@ -1,4 +1,6 @@
+import { describeError, maskPersonalData } from './describeError.ts';
 import type { EnvReader } from './env.ts';
+import { createLog } from './log.ts';
 import { framesOldestFirst } from './stackFrames.ts';
 
 export const POSTHOG_CAPTURE_URL = 'https://eu.i.posthog.com/i/v0/e/';
@@ -25,25 +27,6 @@ export interface ErrorContext {
 
 export type ReportError = (error: unknown, context: ErrorContext) => void;
 
-const EMAIL = /[^\s@"'<>()]+@[^\s@"'<>()]+\.[^\s@"'<>()]+/g;
-const DOUBLE_QUOTED = /"[^"]*"/g;
-const SINGLE_QUOTED = /'[^']*'/g;
-
-function masked(message: string): string {
-  return message
-    .replace(EMAIL, '[email]')
-    .replace(DOUBLE_QUOTED, '"[value]"')
-    .replace(SINGLE_QUOTED, "'[value]'");
-}
-
-function describe(error: unknown): { type: string; value: string; stack?: string } {
-  if (error instanceof Error) return { type: error.name, value: error.message, stack: error.stack };
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    return { type: 'Error', value: String(error.message) };
-  }
-  return { type: 'Error', value: String(error) };
-}
-
 function sharesUsage(request: Request | undefined): boolean {
   return request?.headers.get(CONSENT_HEADER) === 'yes';
 }
@@ -52,6 +35,7 @@ export function createErrorReporter(
   functionName: string,
   runtime: ErrorReportRuntime,
 ): ReportError {
+  const log = createLog(functionName);
   const newId = runtime.newId ?? (() => crypto.randomUUID());
   const timeoutMs = runtime.timeoutMs ?? SEND_TIMEOUT_MS;
 
@@ -59,7 +43,7 @@ export function createErrorReporter(
     const apiKey = runtime.env('POSTHOG_KEY');
     if (!apiKey) return;
 
-    const { type, value, stack } = describe(error);
+    const { type, message, stack } = describeError(error);
     const identified = sharesUsage(request) && userId ? userId : null;
     const executionId = runtime.env('SB_EXECUTION_ID');
 
@@ -71,7 +55,7 @@ export function createErrorReporter(
         $exception_list: [
           {
             type,
-            value: masked(value),
+            value: maskPersonalData(message),
             mechanism: { type: 'generic', handled: true, synthetic: false },
             stacktrace: { type: 'raw', frames: framesOldestFirst(stack) },
           },
@@ -96,8 +80,7 @@ export function createErrorReporter(
       })
       .then(
         (res) => res.body?.cancel(),
-        (failure: unknown) =>
-          console.warn(`${functionName}: the Error Report was not sent`, failure),
+        (error: unknown) => log.warn('the Error Report was not sent', { error }),
       );
     runtime.waitUntil(send);
   };
