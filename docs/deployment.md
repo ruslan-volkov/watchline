@@ -13,10 +13,15 @@ change on staging, and its Error Reports ([Before approving production](#before-
 then approve the run's `production` environment. Each project gets its
 migrations first, then its functions, which call database functions the migrations add.
 
-- Migrations: staging is pushed after a dry run that must list exactly the files the merge
-  added, production after one that must list exactly what staging took. Either job fails
-  rather than push anything else.
-- Functions: when any of them changed, every one is deployed (they all bundle `_shared/`),
+- Each job compares with the last commit that shipped to its own project, found in this
+  workflow's earlier jobs (`scripts/planDatabaseDeploy.ts`), not with the previous merge:
+  GitHub cancels a run that waits behind another when a newer one arrives, and production can
+  be refused after staging ships. The _Plan the deploy_ step prints the commit it compared with.
+- Migrations: each project is pushed after a dry run that must list exactly the files added
+  since then. The job fails rather than push anything else. With no earlier deploy to compare
+  with, or on staging in a run by hand, it pushes every pending migration.
+- Functions: when any of them changed since the last functions deploy, or that deploy failed or
+  can't be found, every one is deployed (they all bundle `_shared/`),
   with JWT verification as `supabase/config.toml` sets it. First, every secret named in
   `supabase/functions/.env.example` must exist in the project, or the job fails before
   pushing anything. A run by hand (`gh workflow run deploy-supabase.yml`) deploys every
