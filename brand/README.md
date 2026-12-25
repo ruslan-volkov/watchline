@@ -45,6 +45,19 @@ Everything is on a 100-unit square tile with its centre at (50, 50), y running d
   out and 0.36 of the distance thick each way. One closed outline per arm: two edges
   that are themselves spirals, a round head and a round tip.
 
+### The Android icon
+
+Android cuts the icon to the launcher's own shape. On its 108-unit canvas only a circle 66 across,
+in the middle, is never cut. The eight-dot mark, used at every size as on the iPhone, is scaled so
+that its farthest dot edges, 39 units from the centre of the 100-unit tile, sit on a circle 56
+across. It then takes the same share of the visible icon as on the iPhone, 78%.
+
+- **Foreground**: the colours for aubergine, on transparency. The aubergine behind it is
+  `backgroundColor` in `apps/mobile/app.json`.
+- **Themed layer** (Android 13 and later): the launcher drops the colours and paints the layer in
+  one of its own. The raspberry arm is at 45% alpha so that it comes out lighter. A launcher that
+  ignores alpha shows both arms the same.
+
 ## Colours
 
 |            | Hex       | Used for                                                            |
@@ -119,6 +132,8 @@ its copyright notice and licence would have to go with it.
 | `app-icon-eight.svg`                 | App icon, eight dots a side: full square                                       |
 | `app-icon-seven.svg`                 | App icon, seven dots a side: full square                                       |
 | `app-icon-solid.svg`                 | App icon, solid: full square                                                   |
+| `android-icon-foreground.svg`        | Android icon, eight dots a side: the mark, to place on aubergine               |
+| `android-icon-themed.svg`            | Android icon for themed icons: the mark's strength only, no colours            |
 | `symbol-on-light-amber-eight.svg`    | The mark alone for light grounds with no tile (amber), eight dots a side       |
 | `symbol-on-light-amber-seven.svg`    | The mark alone for light grounds with no tile (amber), seven dots a side       |
 | `symbol-on-light-amber-solid.svg`    | The mark alone for light grounds with no tile (amber), solid                   |
@@ -138,4 +153,5 @@ its copyright notice and licence would have to go with it.
 
 The SVG files use plain shapes with plain coordinates: no fonts, no transforms, no outside
 references. `app-icon-*.svg` are full squares on a 100-unit grid, sized 1024: the phone rounds
-the corners itself. `symbol-*.svg` are cropped to the drawing plus half a unit.
+the corners itself. `android-icon-*.svg` are on Android's 108-unit canvas. `symbol-*.svg` are
+cropped to the drawing plus half a unit.
