@@ -158,6 +158,16 @@ describe('reading TMDB’s replies', () => {
     });
   });
 
+  it('answers null for a Media TMDB does not know, and still fails a Media Search on a 404', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: false, status: 404 }) as unknown as typeof fetch;
+
+    expect(await tmdbMediaProvider.getDetails(999999999, 'movie')).toBeNull();
+    expect(await tmdbMediaProvider.getDetails(999999999, 'tv')).toBeNull();
+    await expect(tmdbMediaProvider.search('dune')).rejects.toMatchObject({ status: 404 });
+  });
+
   it('fails with the status when TMDB cannot answer', async () => {
     global.fetch = jest
       .fn()
