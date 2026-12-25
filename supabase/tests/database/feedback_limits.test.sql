@@ -10,19 +10,31 @@ insert into auth.users (id, email, is_anonymous) values
 insert into auth.users (id, is_anonymous)
   select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, true
     from generate_series(1, 19) as n;
-insert into private.feedback (sender, sent_as_guest, kind, message, wants_reply, app, app_version,
-                              os, os_version, language, app_env, sent_at)
-  select ('00000000-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid, true, 'problem',
-         'Ça ne marche pas.', false, 'web', '1.0.0', 'Firefox', '133', 'fr', 'production',
-         '2026-12-20 12:00:00+00'
-    from generate_series(1, 19) as g, generate_series(1, 5);
 
-insert into private.feedback (sender, sent_as_guest, kind, message, wants_reply, app, app_version,
-                              os, os_version, language, app_env, sent_at)
-  values ('00000000-0000-0000-0000-00000000000a', false, 'idea', 'Hier.', false, 'mobile', '2.3.1',
-          'iOS', '18.2', 'fr', 'production', '2026-12-19 12:00:00+00');
+select set_config('app.now', '2026-12-19 12:00:00+00', true);
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
+set local role authenticated;
+select public.send_feedback('idea', 'Hier.', false, 'mobile', '2.3.1', 'iOS', '18.2', 'fr', 'production');
+reset role;
 
 select set_config('app.now', '2026-12-20 12:00:00+00', true);
+do $$
+declare
+  n integer;
+begin
+  for n in 1..19 loop
+    perform set_config('request.jwt.claims',
+      format('{"sub":"00000000-0000-0000-0000-0000000001%s","role":"authenticated","is_anonymous":true}',
+             lpad(n::text, 2, '0')), true);
+    set local role authenticated;
+    perform public.send_feedback('problem', 'Ça ne marche pas.', false, 'web', '1.0.0', 'Firefox',
+                                 '133', 'fr', 'production')
+      from generate_series(1, 5);
+    reset role;
+  end loop;
+end;
+$$;
 
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);

@@ -9,22 +9,36 @@ insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) va
   ('00000000-0000-0000-0000-0000000000aa', null, true,
      '2026-09-01 12:00:00+00', '2026-09-01 12:00:00+00');
 
-insert into private.feedback (sender, sent_as_guest, kind, message, wants_reply, email, app,
-                              app_version, os, os_version, language, app_env, sent_at)
-  values
-  ('00000000-0000-0000-0000-00000000000a', false, 'idea', 'Alice', true, null, 'mobile', '2.3.1',
-     'iOS', '18.2', 'fr', 'production', '2026-12-18 12:00:00+00'),
-  ('00000000-0000-0000-0000-00000000000b', false, 'problem', 'Bob', false, null, 'web', '1.4.0',
-     'Firefox', '133', 'en', 'production', '2026-12-19 12:00:00+00'),
-  ('00000000-0000-0000-0000-0000000000a9', true, 'problem', 'Invité avec e-mail', true,
-     'guest@example.test', 'web', '1.4.0', 'Safari', '18.1', 'fr', 'production',
-     '2026-12-17 12:00:00+00'),
-  ('00000000-0000-0000-0000-0000000000aa', true, 'idea', 'Invité sans e-mail', true, null, 'web',
-     '1.4.0', 'Chrome', '131', 'en', 'production', '2026-12-16 12:00:00+00'),
-  ('00000000-0000-0000-0000-00000000000c', false, 'idea', 'Carol', false, null, 'web', '1.4.0',
-     'Chrome', '131', 'en', 'production', '2026-12-20 11:00:00+00');
-update private.feedback set handled_at = '2026-12-20 11:30:00+00', issue_number = 400
-  where sender = '00000000-0000-0000-0000-00000000000c';
+create function pg_temp.send_at(p_sender uuid, p_guest boolean, p_at timestamptz,
+                                p_kind public.feedback_kind, p_message text, p_wants_reply boolean,
+                                p_email text, p_app public.feedback_app, p_app_version text,
+                                p_os text, p_os_version text, p_language public.app_language)
+returns void
+language plpgsql
+as $$
+begin
+  perform set_config('app.now', p_at::text, true);
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_sender, 'role', 'authenticated', 'is_anonymous', p_guest)::text, true);
+  set local role authenticated;
+  perform public.send_feedback(p_kind, p_message, p_wants_reply, p_app, p_app_version, p_os,
+                               p_os_version, p_language, 'production', p_email);
+  reset role;
+end;
+$$;
+
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000a', false, '2026-12-18 12:00:00+00',
+  'idea', 'Alice', true, null, 'mobile', '2.3.1', 'iOS', '18.2', 'fr');
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000b', false, '2026-12-19 12:00:00+00',
+  'problem', 'Bob', false, null, 'web', '1.4.0', 'Firefox', '133', 'en');
+select pg_temp.send_at('00000000-0000-0000-0000-0000000000a9', true, '2026-12-17 12:00:00+00',
+  'problem', 'Invité avec e-mail', true, 'guest@example.test', 'web', '1.4.0', 'Safari', '18.1', 'fr');
+select pg_temp.send_at('00000000-0000-0000-0000-0000000000aa', true, '2026-12-16 12:00:00+00',
+  'idea', 'Invité sans e-mail', true, null, 'web', '1.4.0', 'Chrome', '131', 'en');
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000c', false, '2026-12-20 11:00:00+00',
+  'idea', 'Carol', false, null, 'web', '1.4.0', 'Chrome', '131', 'en');
+select set_config('app.now', '2026-12-20 11:30:00+00', true);
+select private.handle_feedback((select id from private.feedback where message = 'Carol'), 400);
 
 update auth.users set email = 'alice@new.test' where id = '00000000-0000-0000-0000-00000000000a';
 
@@ -98,10 +112,9 @@ select is(
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-0000000000ab', null, true);
-insert into private.feedback (sender, sent_as_guest, kind, message, wants_reply, app, app_version,
-                              os, os_version, language, app_env, sent_at)
-  values ('00000000-0000-0000-0000-0000000000ab', true, 'idea', 'Invité, puis inscrit', true, 'web',
-          '1.4.0', 'Chrome', '131', 'en', 'production', '2026-12-21 08:00:00+00');
+select pg_temp.send_at('00000000-0000-0000-0000-0000000000ab', true, '2026-12-21 08:00:00+00',
+  'idea', 'Invité, puis inscrit', true, null, 'web', '1.4.0', 'Chrome', '131', 'en');
+select set_config('app.now', '2026-12-21 09:00:00+00', true);
 update auth.users set is_anonymous = false, email = 'ab@test.local'
   where id = '00000000-0000-0000-0000-0000000000ab';
 select is(
@@ -122,15 +135,15 @@ select ok(not exists (select 1 from private.feedback
                        where sender = '00000000-0000-0000-0000-0000000000aa'),
   'and their Feedback with them');
 
-insert into private.feedback (sender, sent_as_guest, kind, message, wants_reply, app, app_version,
-                              os, os_version, language, app_env, sent_at, handled_at)
-  values
-  ('00000000-0000-0000-0000-00000000000c', false, 'idea', 'Vieux, traité', false, 'web', '1.0.0',
-     'Firefox', '120', 'fr', 'production', '2025-12-21 08:59:59+00', '2025-12-22 08:00:00+00'),
-  ('00000000-0000-0000-0000-00000000000c', false, 'idea', 'Vieux, en attente', false, 'web', '1.0.0',
-     'Firefox', '120', 'fr', 'production', '2025-12-21 08:59:59+00', null),
-  ('00000000-0000-0000-0000-00000000000c', false, 'idea', 'Presque vieux', false, 'web', '1.0.0',
-     'Firefox', '120', 'fr', 'production', '2025-12-21 09:00:01+00', null);
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000c', false, '2025-12-21 08:59:59+00',
+  'idea', 'Vieux, traité', false, null, 'web', '1.0.0', 'Firefox', '120', 'fr');
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000c', false, '2025-12-21 08:59:59+00',
+  'idea', 'Vieux, en attente', false, null, 'web', '1.0.0', 'Firefox', '120', 'fr');
+select pg_temp.send_at('00000000-0000-0000-0000-00000000000c', false, '2025-12-21 09:00:01+00',
+  'idea', 'Presque vieux', false, null, 'web', '1.0.0', 'Firefox', '120', 'fr');
+select set_config('app.now', '2025-12-22 08:00:00+00', true);
+select private.handle_feedback((select id from private.feedback where message = 'Vieux, traité'));
+select set_config('app.now', '2026-12-21 09:00:00+00', true);
 
 select is(private.delete_old_feedback(), 2,
   'the retention job deletes the two Feedback sent more than 12 months ago and says so');
