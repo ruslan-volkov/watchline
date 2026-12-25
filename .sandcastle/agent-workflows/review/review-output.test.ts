@@ -103,6 +103,14 @@ describe('renderVerdict', () => {
     expect(verdict).toContain('## Fixed in this run\n\n- Threw instead of returning an error\n');
     expect(verdict).toContain('- `src/b.ts:7`: Line one. Line two.');
   });
+
+  it('names the checks the run could not repair', () => {
+    const verdict = renderVerdict(review(), [], [{ name: 'Package exports', output: 'long' }]);
+
+    expect(verdict).toContain('## Checks this run could not repair');
+    expect(verdict).toContain('- Package exports\n');
+    expect(verdict).not.toContain('long');
+  });
 });
 
 describe('reviewRequest', () => {

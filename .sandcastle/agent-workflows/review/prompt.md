@@ -63,7 +63,8 @@ trade-off between two documented rules, or behaviour the spec leaves open. Leave
 
 Before you finish, run the whole Jest suite once (`npx jest --ci`), and
 `npm run test:db` if you changed anything under `supabase/`. Finish with a
-clean working tree. Do not push, open a pull request or call GitHub: you have
+clean working tree. When you made commits, the workflow then runs CI's checks on
+them, and a failure costs the run one of its two repairs. Do not push, open a pull request or call GitHub: you have
 no token, and the workflow does that after you.
 
 ## 3. Your verdict

@@ -1,4 +1,5 @@
 import { withAgentMarker } from '../shared/agent-marker';
+import type { FailedCheck } from './repair-checks';
 import type { InlineComment, Review } from './review-schema';
 
 export type CommentableLines = Map<string, Set<number>>;
@@ -58,7 +59,11 @@ export const splitComments = (
   return { inline, outside };
 };
 
-export const renderVerdict = (review: Review, outside: InlineComment[]): string => {
+export const renderVerdict = (
+  review: Review,
+  outside: InlineComment[],
+  failedChecks: FailedCheck[] = [],
+): string => {
   const section = (heading: string, findings: string) =>
     `${heading}\n\n${findings === '' ? 'No findings.' : findings}\n`;
 
@@ -68,6 +73,11 @@ export const renderVerdict = (review: Review, outside: InlineComment[]): string 
   ];
   if (review.fixed.length > 0) {
     parts.push(`## Fixed in this run\n\n${review.fixed.map((line) => `- ${line}`).join('\n')}\n`);
+  }
+  if (failedChecks.length > 0) {
+    parts.push(
+      `## Checks this run could not repair\n\nThey failed on the review's commits before the push.\n\n${failedChecks.map(({ name }) => `- ${name}`).join('\n')}\n`,
+    );
   }
   if (outside.length > 0) {
     const items = outside.map(
