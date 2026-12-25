@@ -51,13 +51,25 @@ Impeccable is installed without its design hook: the hook runs on every edit and
 
 Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fix-layout-shift`, `ask-sonner`, `pick-ui-library`, and `prototype`, whose name clashes with ours), and the rest of jakubkrehel/skills. A trial review of the web home screen found its other `better-*` skills mostly repeated Impeccable; only `better-accessibility` caught problems Impeccable missed (a 5-second Undo toast, a single-key shortcut that can't be turned off, live regions that mount with their text).
 
-### Review skill on trial
+### pstack skills
 
-Installed with the same CLI and options, pinned in `skills-lock.json`. Its `ref` there holds it at one commit, so `npx skills update` won't move it: to update, run `npx skills add` again with a newer commit in the URL. MIT licensed: see `LICENSE-pstack`.
+From [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/<name>`, installed from `main` with the same CLI and options. `skills-lock.json` records `ref: main` and the commit installed, so `npx skills check` and `npx skills update` cover them like the UI skills. MIT licensed: see `LICENSE-pstack`. All are user-invoked only (`disable-model-invocation`), as upstream intends: pstack's guide says to type `/typescript-best-practices` when a task touches `.ts` or `.tsx`, and its `paths` field does nothing while invocation is disabled.
 
-| Skill | Upstream | Changed here |
-| --- | --- | --- |
-| blast-radius | [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/blast-radius` | no (user-invoked only; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skills `how`, `why`, `arena` and `unslop`, which we don't have) |
+| Skill | Changed here |
+| --- | --- |
+| blast-radius | no (on trial; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skill `arena`, which we don't have) |
+| bro | no |
+| correct | no |
+| how | no (dependency of teach; its "Task subagent `generalPurpose`" is Cursor's name for a read-only general-purpose agent) |
+| in-your-own-words | no |
+| ketchup | no (uses bro's voice) |
+| principle-boundary-discipline | no (cited by typescript-best-practices) |
+| principle-type-system-discipline | no (cited by typescript-best-practices) |
+| sharpen | no |
+| teach | no (runs how and why, writes through unslop) |
+| typescript-best-practices | no (no TS style skill here before; repo rules in Biome, `packages/README.md` and `codebase-design` win where they differ) |
+| unslop | no |
+| why | no (dependency of teach) |
 
 ## Our own
 
@@ -70,4 +82,4 @@ Installed with the same CLI and options, pinned in `skills-lock.json`. Its `ref`
 ## Updating from upstream
 
 - mattpocock skills: clone upstream, `diff -r` each folder against the copy here, take what you want, then update the commit SHA above.
-- UI and motion skills: `npx skills check` reports upstream updates and local edits; `npx skills update <name>` takes them and rewrites `skills-lock.json`. It overwrites the folder, so record any local change in the table first.
+- UI, motion and pstack skills: `npx skills check` reports upstream updates and local edits; `npx skills update <name>` takes them and rewrites `skills-lock.json`. It overwrites the folder, so record any local change in the table first.
