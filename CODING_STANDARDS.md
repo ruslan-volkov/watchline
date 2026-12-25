@@ -156,6 +156,18 @@ side is an Edge Function, it keeps its own copy (docs/adr/0009). A
 **Username** is unique regardless of case, so the client lowercases before it
 checks one.
 
+## Import a helper, do not copy it
+
+Two copies of a function drift apart, and a fix reaches only one. When a second
+file needs one, move it to where both can import it: a package,
+`supabase/functions/_shared/`, or a `fake*.ts` beside the tests.
+
+`scripts/checkCopies.ts` enforces this: it fails when a change adds an identical
+function to a second file, whatever its parameters are called, and names the
+original. `scripts/function-copies-baseline.json` lists the copies allowed, each
+with its reason, and only shrinks unless an ADR allows a new one. The check can't
+see a near-copy, or a function under 20 tokens.
+
 ## Derive, do not store
 
 If a value can be worked out from another value you already hold, work it out.

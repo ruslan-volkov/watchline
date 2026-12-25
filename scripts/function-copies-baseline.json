@@ -1,0 +1,74 @@
+[
+  {
+    "name": "readInPages",
+    "files": ["packages/client/src/readInPages.ts", "supabase/functions/_shared/pages.ts"],
+    "reason": "ADR 0009: the Edge Functions keep their own copy of the paging rule (ADR 0017)"
+  },
+  {
+    "name": "decode",
+    "files": ["packages/client/src/decode.ts", "supabase/functions/sync-media/decode.ts"],
+    "reason": "ADR 0009: the Edge Functions keep their own copy of how a decode failure is described (ADR 0036)"
+  },
+  {
+    "name": "rows",
+    "files": [
+      "packages/client/src/readInPages.test.ts",
+      "supabase/functions/_shared/pages.test.ts"
+    ],
+    "reason": "ADR 0009: the same test proves both copies of readInPages"
+  },
+  {
+    "name": "json",
+    "files": [
+      "supabase/functions/daily-digest/index.ts",
+      "supabase/functions/delete-account/handler.ts",
+      "supabase/functions/erase-analytics/handler.ts",
+      "supabase/functions/nas-download-complete/index.ts",
+      "supabase/functions/notify-friend-accepted/index.ts",
+      "supabase/functions/notify-friend-request/index.ts",
+      "supabase/functions/recommend-media/sender.ts",
+      "supabase/functions/sync-media/index.ts"
+    ],
+    "reason": "Copied before this check existed; #493 removes them"
+  },
+  {
+    "name": "failing",
+    "files": [
+      "supabase/functions/catalogue/handler.log.test.ts",
+      "supabase/functions/catalogue/handler.test.ts"
+    ],
+    "reason": "Copied before this check existed"
+  },
+  {
+    "name": "review",
+    "files": [
+      ".sandcastle/agent-workflows/review/review-output.test.ts",
+      ".sandcastle/agent-workflows/review/review-schema.test.ts"
+    ],
+    "reason": "Copied before this check existed"
+  },
+  {
+    "name": "newClient",
+    "files": [
+      "packages/client/src/nas/settingsApi.test.ts",
+      "packages/client/src/nas/webhookApi.test.ts"
+    ],
+    "reason": "Copied before this check existed"
+  },
+  {
+    "name": "season",
+    "files": [
+      "packages/client/src/watch/markFlow.test.ts",
+      "packages/domain/src/watch/seriesProgress.test.ts"
+    ],
+    "reason": "Copied before this check existed"
+  },
+  {
+    "name": "season",
+    "files": [
+      "packages/domain/src/watch/nowWatchingCard.test.ts",
+      "packages/domain/src/watch/timelineMarks.test.ts"
+    ],
+    "reason": "Copied before this check existed"
+  }
+]

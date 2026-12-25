@@ -7,8 +7,6 @@ import { createRoot } from 'test-renderer';
 import { i18n } from './i18n';
 import { usePhoneLanguage } from './phoneLanguage';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageTag: 'fr-FR' }]),
 }));
