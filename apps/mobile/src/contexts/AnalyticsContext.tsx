@@ -50,15 +50,12 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     else resetIdentity();
   }, [ready, userId, username]);
 
-  // `useGlobalSearchParams` hands back a fresh object on every render, so the
-  // effect keys off a serialised copy, with the real path that is never sent:
-  // otherwise one navigation would report several screen views (ADR 0021).
-  const screenKey = JSON.stringify([pathname, screenEvent(pathname, params ?? {})]);
+  const navigationKey = JSON.stringify([pathname, screenEvent(pathname, params ?? {})]);
   useEffect(() => {
     if (!ready) return;
-    const [, { name, props }] = JSON.parse(screenKey) as [string, ScreenEvent];
+    const [, { name, props }] = JSON.parse(navigationKey) as [string, ScreenEvent];
     trackScreen(name, props);
-  }, [ready, screenKey]);
+  }, [ready, navigationKey]);
 
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);
