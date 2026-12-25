@@ -21,8 +21,9 @@
 -- typed, stay theirs. sent_as_guest records what they were when sending.
 --
 -- A User's email is never stored: the inbox looks up their current address, and only when
--- they agreed to a reply. A typed email is accepted from a Guest only, a table check, so
--- send_feedback can't be the only thing standing between a User and a stored address. The
+-- they agreed to a reply. A typed email is accepted from a Guest only, and only with a
+-- reply wanted, table checks, so send_feedback can't be the only thing standing between a
+-- User, or a Guest who declined a reply, and a stored address. The
 -- checks (message 1 to 2,000 characters, stored trimmed; email at most 254 characters, the
 -- longest an address can be, and shaped like one; a short maximum on every context field)
 -- live on the table, so the database refuses a bad row however it is written. The email's
@@ -84,7 +85,8 @@ create table private.feedback (
   sent_at timestamptz not null,
   handled_at timestamptz,
   issue_number integer check (issue_number > 0),
-  constraint feedback_email_from_guests_only check (email is null or sent_as_guest)
+  constraint feedback_email_from_guests_only check (email is null or sent_as_guest),
+  constraint feedback_email_only_for_a_reply check (email is null or wants_reply)
 );
 
 create index feedback_sender_sent_at_idx on private.feedback (sender, sent_at);

@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(44);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
@@ -94,7 +94,7 @@ select results_eq(
 
 set local role authenticated;
 select lives_ok(
-  format($$select public.send_feedback('idea', %L, false, 'web', %L, %L, %L, 'fr', %L, %L, %L)$$,
+  format($$select public.send_feedback('idea', %L, true, 'web', %L, %L, %L, 'fr', %L, %L, %L)$$,
     repeat('a', 2000), repeat('1', 32), repeat('o', 40), repeat('9', 40), repeat('e', 20),
     repeat('m', 241) || '@example.test', '/' || repeat('s', 199)),
   'a 2,000-character message, a 254-character email and every context field at its maximum pass');
@@ -121,6 +121,9 @@ select throws_ok(
 select throws_ok(
   $$select public.send_feedback('idea', 'Coucou', true, 'web', '1.0.0', 'Firefox', '133', 'fr', 'production', 'gu est@example.test')$$,
   '23514', null, 'an email with a space is refused');
+select throws_ok(
+  $$select public.send_feedback('idea', 'Coucou', false, 'web', '1.0.0', 'Firefox', '133', 'fr', 'production', 'guest@example.test')$$,
+  '23514', null, 'a typed email from a Guest who wants no reply is refused');
 select throws_ok(
   format($$select public.send_feedback('idea', 'Coucou', false, 'web', %L, 'Firefox', '133', 'fr', 'production')$$,
     repeat('1', 33)),
