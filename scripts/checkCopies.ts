@@ -52,8 +52,10 @@ if (added.length > 0) {
 
 const kept = withoutGoneCopies(copied, allowed);
 const gone = JSON.stringify(kept) !== JSON.stringify(allowed);
-if (flag === '--update') writeFileSync(baselinePath, `${JSON.stringify(kept, null, 2)}\n`);
-else if (gone && given.length === 0) {
+if (flag === '--update') {
+  writeFileSync(baselinePath, `${JSON.stringify(kept, null, 2)}\n`);
+  execFileSync('node_modules/.bin/biome', ['format', '--write', baselinePath], { stdio: 'ignore' });
+} else if (gone && given.length === 0) {
   console.error(
     `${baselinePath} allows copies that are gone. Lock it in: npm run check:copies -- --update`,
   );

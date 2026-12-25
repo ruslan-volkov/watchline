@@ -18,20 +18,6 @@
     "reason": "ADR 0009: the same test proves both copies of readInPages"
   },
   {
-    "name": "json",
-    "files": [
-      "supabase/functions/daily-digest/index.ts",
-      "supabase/functions/delete-account/handler.ts",
-      "supabase/functions/erase-analytics/handler.ts",
-      "supabase/functions/nas-download-complete/index.ts",
-      "supabase/functions/notify-friend-accepted/index.ts",
-      "supabase/functions/notify-friend-request/index.ts",
-      "supabase/functions/recommend-media/sender.ts",
-      "supabase/functions/sync-media/index.ts"
-    ],
-    "reason": "Copied before this check existed; #493 removes them"
-  },
-  {
     "name": "failing",
     "files": [
       "supabase/functions/catalogue/handler.log.test.ts",
