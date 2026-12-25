@@ -55,4 +55,4 @@ gh label create "agent:address-comments" --color 5319E7 \
   --description "Ask an agent to carry out the replies to review comments"
 ```
 
-The workflows create the labels they only set themselves (`agent:in-progress`, `agent:blocked`, `agent:pr-open`, `needs-a-human`) the first time they need them.
+The workflows create by themselves the labels that only they set (`agent:in-progress`, `agent:blocked`, `agent:pr-open`, `needs-a-human`) the first time they need them.
