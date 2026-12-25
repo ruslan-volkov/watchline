@@ -1,4 +1,4 @@
-import { withoutAddressQueries } from '@watchline/client';
+import { allowedAnalyticsEvent } from '@watchline/client';
 import PostHog, { type PostHogCustomStorage, PostHogPersistedProperty } from 'posthog-react-native';
 
 import type { AppEnv } from './analyticsCore';
@@ -27,7 +27,7 @@ export function postHogAnalytics({
     flushAt: 20,
     flushInterval: 10_000,
     captureAppLifecycleEvents: true,
-    before_send: withoutAddressQueries,
+    before_send: allowedAnalyticsEvent,
     capturePushNotificationSubscriptions: false,
     capturePushNotificationOpened: false,
     errorTracking: {

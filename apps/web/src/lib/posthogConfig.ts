@@ -1,8 +1,8 @@
 import {
   type AppEnv,
+  allowedAnalyticsEvent,
   cleanException,
   type ErrorReportContext,
-  withoutAddressQueries,
 } from '@watchline/client';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
@@ -42,7 +42,8 @@ export function beforeSend(source: ErrorReportSource) {
         properties: cleanException(properties, context),
       };
     }
-    return source.analyticsOn() ? withoutAddressQueries(event) : null;
+    const allowed = source.analyticsOn() ? allowedAnalyticsEvent(event) : null;
+    return allowed && { ...allowed, uuid: event.uuid };
   };
 }
 

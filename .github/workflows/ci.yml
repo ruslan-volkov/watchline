@@ -36,6 +36,13 @@ jobs:
       - name: Package exports
         run: npm run check:exports
 
+      # The checkout is the pull request merged with master, but holds no
+      # origin/master, which tells the check which of two files to renumber.
+      - name: ADR and migration numbers
+        run: |
+          git fetch --depth=1 origin +master:refs/remotes/origin/master
+          npm run check:numbers
+
       - name: Typecheck
         run: npm run typecheck
 
