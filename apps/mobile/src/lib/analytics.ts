@@ -57,3 +57,30 @@ export function screenNameFromPath(pathname: string): string {
     )
     .join('/');
 }
+
+type RouteParams = Record<string, string | string[] | undefined>;
+
+export interface ScreenEvent {
+  name: string;
+  props: AnalyticsProperties;
+}
+
+function single(value: string | string[] | undefined): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+const allowedScreenParams: Record<string, (params: RouteParams) => AnalyticsProperties> = {
+  '/media/[id]': (params) => {
+    const id = single(params.id);
+    const type = single(params.type);
+    return {
+      ...(id && /^\d+$/.test(id) ? { tmdb_id: Number(id) } : {}),
+      ...(type === 'movie' || type === 'tv' ? { media_type: type } : {}),
+    };
+  },
+};
+
+export function screenEvent(pathname: string, params: RouteParams): ScreenEvent {
+  const name = screenNameFromPath(pathname);
+  return { name, props: allowedScreenParams[name]?.(params) ?? {} };
+}

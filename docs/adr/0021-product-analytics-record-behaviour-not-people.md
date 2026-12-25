@@ -14,6 +14,8 @@ Consent is opt-out: a User who never answered, or whose stored answer can't be r
 
 **Amended (#361): the mobile app batches events and queues them on disk.** It sends them 20 at a time or every 10 seconds, and keeps the queue on disk in between, so killing the app or losing the network in a tunnel does not lose a session's actions. These are PostHog's defaults, but `apps/mobile/src/lib/analyticsClient.ts` spells them out so an SDK upgrade that changes them doesn't change this.
 
+**Amended (#430): a mobile screen event carries the route template and allowlisted parameters only.** The event is named by the route template (`/friend/[id]`, not the real path), and its properties come from an allowlist per screen in `screenEvent` (`apps/mobile/src/lib/analytics.ts`). Only `/media/[id]` has an entry: its `tmdb_id` and `media_type`. Every other parameter is dropped, a friend's id and Username included, and so is one added to a route later until someone adds it to the allowlist.
+
 ## Considered Options
 
 - **Opt-in consent**: the stricter default, but most people never answer, and a funnel of the few who do says little about the others.
