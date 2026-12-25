@@ -38,6 +38,7 @@ A **Guest** (ADR 0007) is an anonymous user: they hold `authenticated`, so every
 
 - Helpers called only from policies live in the `private` schema (not served by PostgREST), so they don't become `/rest/v1/rpc/...` endpoints. See `0011`.
 - `security definer` functions always `set search_path = public`, and `revoke execute ... from public, anon` before granting.
+- The current time is `private.now()`, which a test sets with `set_config('app.now', ..., true)`. `scripts/sqlClock.test.ts` refuses the long form in a new migration.
 - Functions meant to be called over RPC stay in `public`, and their grants are explicit.
 
 ## Testing
