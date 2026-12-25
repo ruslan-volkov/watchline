@@ -34,11 +34,12 @@
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p apps/mobile && node node_modules/typescript7/bin/tsc --noEmit -p apps/web && node node_modules/typescript7/bin/tsc --noEmit -p packages/domain && node node_modules/typescript7/bin/tsc --noEmit -p packages/client && node node_modules/typescript7/bin/tsc --noEmit -p packages/tokens && node node_modules/typescript7/bin/tsc --noEmit -p packages/i18n && node node_modules/typescript7/bin/tsc --noEmit -p .sandcastle && node node_modules/typescript7/bin/tsc --noEmit -p scripts",
     "typecheck:functions": "deno check supabase/functions/*/index.ts",
     "brand": "tsx scripts/renderBrand.ts",
-    "check": "biome check . && npm run check:deps && npm run check:size && npm run check:comments && npm run check:exports",
+    "check": "biome check . && npm run check:deps && npm run check:size && npm run check:comments && npm run check:exports && npm run check:numbers",
     "check:deps": "depcruise apps packages supabase/functions --config .dependency-cruiser.cjs",
     "check:size": "tsx scripts/checkFileSize.ts",
     "check:comments": "tsx scripts/checkComments.ts",
     "check:exports": "tsx scripts/checkExports.ts",
+    "check:numbers": "tsx scripts/checkNumbers.ts",
     "format": "biome format --write .",
     "postinstall": "patch-package",
     "prepare": "lefthook install"
