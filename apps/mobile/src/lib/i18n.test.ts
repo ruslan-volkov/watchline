@@ -13,7 +13,7 @@ import {
   type TimelineItem,
   watchlistSubtitle,
 } from '@watchline/domain';
-import { en, fr } from '@watchline/i18n';
+import { LANGUAGES, SHARED_NAMESPACE, sharedResources } from '@watchline/i18n';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'de-DE' }] }));
 
@@ -74,11 +74,9 @@ describe('the phone’s i18n instance', () => {
 describe('the shared Status labels from @watchline/i18n', () => {
   const statuses = [...Constants.public.Enums.watch_status].sort();
 
-  it.each([
-    ['fr', fr],
-    ['en', en],
-  ])('has a label for every watch status in %s', (_language, messages) => {
-    expect(Object.keys(messages.status).sort()).toEqual(statuses);
+  it.each(LANGUAGES)('has a label for every watch status in %s', (language) => {
+    const { status } = sharedResources[language][SHARED_NAMESPACE];
+    expect(Object.keys(status).sort()).toEqual(statuses);
   });
 });
 

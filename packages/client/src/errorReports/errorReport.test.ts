@@ -1,4 +1,5 @@
-import { cleanException, type ErrorReportContext, errorReport } from '@watchline/client';
+import { cleanException, type ErrorReportContext } from '@watchline/client';
+import { errorReport } from './errorReport';
 
 const USER_ID = '3f1a7c9e-2b4d-4a6f-8c1e-9d0b7a5f3c21';
 const ANONYMOUS_ID = 'a9b8c7d6-0000-4000-8000-000000000001';
