@@ -1,28 +1,11 @@
 import {
-  type ErasureQueue,
   eraseNow,
   eraseQueued,
   POSTHOG_PERSONS_HOST,
   posthogPersons,
   posthogPersonsFromEnv,
 } from './analyticsErasure';
-
-function memoryQueue(...userIds: string[]) {
-  const queued = new Set(userIds);
-  const queue: ErasureQueue & { queued: Set<string> } = {
-    queued,
-    async queue(userId) {
-      queued.add(userId);
-    },
-    async pending(limit) {
-      return [...queued].slice(0, limit);
-    },
-    async complete(ids) {
-      for (const id of ids) queued.delete(id);
-    },
-  };
-  return queue;
-}
+import { memoryErasureQueue as memoryQueue } from './analyticsErasureFakes';
 
 function postHogAnswering(...statuses: number[]) {
   const requests: { url: string; init: RequestInit }[] = [];

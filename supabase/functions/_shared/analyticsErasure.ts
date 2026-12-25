@@ -5,12 +5,23 @@ import { denoEnv, type EnvReader } from './env.ts';
 export const POSTHOG_PERSONS_HOST = 'https://eu.posthog.com';
 const POSTHOG_TIMEOUT_MS = 10_000;
 const MOST_PERSONS_PER_REQUEST = 1000;
+const MOST_RETRIES_PER_RUN = 100;
+const START_RETRIES_WITHIN_MS = 60_000;
+const REJECTED_IDS_STATUSES = [400, 422];
 
 export interface ErasureQueue {
   queue(userId: string): Promise<void>;
-  pending(limit: number): Promise<string[]>;
+  pending(limit: number): Promise<PendingErasures>;
   complete(userIds: string[]): Promise<void>;
+  reject(userIds: string[]): Promise<void>;
 }
+
+export interface PendingErasures {
+  fresh: string[];
+  rejected: string[];
+}
+
+class RejectedIdsError extends Error {}
 
 export type ErasePersons = (userIds: string[]) => Promise<void>;
 
@@ -39,9 +50,10 @@ export function posthogPersons({
       return '';
     });
     if (!response.ok) {
-      throw new Error(
-        `PostHog answered ${response.status} to bulk_delete: ${answer.slice(0, 200)}`,
-      );
+      const message = `PostHog answered ${response.status} to bulk_delete: ${answer.slice(0, 200)}`;
+      throw REJECTED_IDS_STATUSES.includes(response.status)
+        ? new RejectedIdsError(message)
+        : new Error(message);
     }
   };
 }
@@ -66,6 +78,16 @@ export async function eraseNow(
   }
 }
 
+async function accepts(erase: ErasePersons, userIds: string[]): Promise<boolean> {
+  try {
+    await erase(userIds);
+    return true;
+  } catch (error) {
+    if (error instanceof RejectedIdsError) return false;
+    throw error;
+  }
+}
+
 export async function eraseQueued(
   queue: ErasureQueue,
   erase: ErasePersons | null,
@@ -73,11 +95,37 @@ export async function eraseQueued(
   if (!erase) {
     throw new Error('POSTHOG_PERSONAL_API_KEY or POSTHOG_PROJECT_ID is not set');
   }
-  const userIds = await queue.pending(MOST_PERSONS_PER_REQUEST);
-  if (userIds.length === 0) return { erased: 0 };
-  await erase(userIds);
-  await queue.complete(userIds);
-  return { erased: userIds.length };
+  const startedAt = Date.now();
+  const { fresh, rejected } = await queue.pending(MOST_PERSONS_PER_REQUEST);
+  const erased: string[] = [];
+  const refused: string[] = [];
+  let oneByOne = rejected;
+
+  const send = async () => {
+    if (fresh.length > 0) {
+      if (await accepts(erase, fresh)) erased.push(...fresh);
+      else oneByOne = [...fresh, ...rejected];
+    }
+    for (const userId of oneByOne.slice(0, MOST_RETRIES_PER_RUN)) {
+      if (Date.now() - startedAt >= START_RETRIES_WITHIN_MS) return;
+      ((await accepts(erase, [userId])) ? erased : refused).push(userId);
+    }
+  };
+
+  try {
+    await send();
+  } finally {
+    if (erased.length > 0) await queue.complete(erased);
+    if (refused.length > 0) await queue.reject(refused);
+  }
+
+  const left = fresh.length + rejected.length - erased.length;
+  if (left > 0) {
+    throw new Error(
+      `PostHog rejected ${refused.length} queued erasures sent one by one (${REJECTED_IDS_STATUSES.join(' or ')}): ${left} stay queued`,
+    );
+  }
+  return { erased: erased.length };
 }
 
 export function supabaseErasureQueue(admin: SupabaseClient): ErasureQueue {
@@ -89,11 +137,19 @@ export function supabaseErasureQueue(admin: SupabaseClient): ErasureQueue {
     async pending(limit) {
       const { data, error } = await admin.rpc('queued_analytics_erasures', { p_limit: limit });
       if (error) throw new Error(`queued_analytics_erasures failed: ${error.message}`);
-      return (data ?? []) as string[];
+      const rows = (data ?? []) as { user_id: string; rejected: boolean }[];
+      return {
+        fresh: rows.filter((row) => !row.rejected).map((row) => row.user_id),
+        rejected: rows.filter((row) => row.rejected).map((row) => row.user_id),
+      };
     },
     async complete(userIds) {
       const { error } = await admin.rpc('complete_analytics_erasures', { p_user_ids: userIds });
       if (error) throw new Error(`complete_analytics_erasures failed: ${error.message}`);
+    },
+    async reject(userIds) {
+      const { error } = await admin.rpc('reject_analytics_erasures', { p_user_ids: userIds });
+      if (error) throw new Error(`reject_analytics_erasures failed: ${error.message}`);
     },
   };
 }

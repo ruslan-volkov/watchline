@@ -1,22 +1,6 @@
-import type { ErasePersons, ErasureQueue } from '../_shared/analyticsErasure';
+import type { ErasePersons } from '../_shared/analyticsErasure';
+import { memoryErasureQueue as memoryQueue } from '../_shared/analyticsErasureFakes';
 import { handleEraseAnalytics } from './handler';
-
-function memoryQueue(...userIds: string[]) {
-  const queued = new Set(userIds);
-  const queue: ErasureQueue & { queued: Set<string> } = {
-    queued,
-    async queue(userId) {
-      queued.add(userId);
-    },
-    async pending(limit) {
-      return [...queued].slice(0, limit);
-    },
-    async complete(ids) {
-      for (const id of ids) queued.delete(id);
-    },
-  };
-  return queue;
-}
 
 function scheduledRun(secret = 'cron-secret'): Request {
   return new Request('http://localhost/erase-analytics', {

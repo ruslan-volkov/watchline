@@ -240,7 +240,10 @@ supabase secrets set --project-ref <ref> "POSTHOG_PERSONAL_API_KEY=phx_…" "POS
 `delete-account` queues the User's id in `private.analytics_erasures` before deleting the User,
 and asks PostHog once after answering. The `watchline-erase-analytics` job (`20 * * * *`)
 posts to `erase-analytics`, which retries every queued erasure and removes a row once PostHog
-accepts it. Without either secret, accounts are still deleted, the erasures stay queued and
+accepts it. When PostHog rejects a batch over the ids in it (400 or 422), the run sends them
+one by one, at most 100 and for at most a minute: accepted ones leave the queue, rejected ones
+stay, are kept out of later batches (`last_rejected_at`) and are retried last, and the run still
+fails. Without either secret, accounts are still deleted, the erasures stay queued and
 each hourly run fails, so the `scheduled_job_failed` alert says so. It reads the same two
 Vault secrets as the digest.
 

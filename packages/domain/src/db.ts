@@ -648,7 +648,10 @@ export type Database = {
       }
       queued_analytics_erasures: {
         Args: { p_limit: number }
-        Returns: string[]
+        Returns: {
+          rejected: boolean
+          user_id: string
+        }[]
       }
       record_media_sync_failure: {
         Args: {
@@ -683,6 +686,10 @@ export type Database = {
       }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      reject_analytics_erasures: {
+        Args: { p_user_ids: string[] }
         Returns: undefined
       }
       remove_entry: { Args: { p_media_id: string }; Returns: undefined }

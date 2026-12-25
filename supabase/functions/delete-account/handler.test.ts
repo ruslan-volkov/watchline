@@ -1,4 +1,4 @@
-import type { ErasureQueue } from '../_shared/analyticsErasure';
+import { memoryErasureQueue } from '../_shared/analyticsErasureFakes';
 import { type Accounts, handleDeleteAccount } from './handler';
 
 function memoryAccounts(seed: {
@@ -7,18 +7,8 @@ function memoryAccounts(seed: {
 }) {
   const users = new Set(Object.values(seed.tokens));
   const avatars = new Map(Object.entries(seed.avatars));
-  const erasures = new Set<string>();
-  const erasureQueue: ErasureQueue = {
-    async queue(userId) {
-      erasures.add(userId);
-    },
-    async pending(limit) {
-      return [...erasures].slice(0, limit);
-    },
-    async complete(userIds) {
-      for (const id of userIds) erasures.delete(id);
-    },
-  };
+  const erasureQueue = memoryErasureQueue();
+  const erasures = erasureQueue.queued;
   const accounts: Accounts & {
     users: Set<string>;
     avatars: Map<string, string[]>;
