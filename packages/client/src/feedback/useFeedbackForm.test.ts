@@ -402,6 +402,18 @@ describe('failures', () => {
     expect(supabase.calls).toEqual(['guest:fr', 'send_feedback', 'send_feedback']);
     expect(mounted.form().failure).toBeNull();
   });
+
+  test('a retry before the app hands over the new Guest’s session still uses that Guest', async () => {
+    const supabase = fakeSupabase();
+    supabase.failNext('offline');
+    const mounted = await openForm(supabase.client);
+    await mounted.type(ANY_PROBLEM);
+    await mounted.send();
+
+    expect(await mounted.send()).toBe(true);
+
+    expect(supabase.calls).toEqual(['guest:fr', 'send_feedback', 'send_feedback']);
+  });
 });
 
 describe('sending', () => {
