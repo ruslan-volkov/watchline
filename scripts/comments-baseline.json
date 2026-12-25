@@ -26,7 +26,6 @@
   "apps/mobile/app/recommendations.tsx": 1,
   "apps/mobile/app/search.tsx": 2,
   "apps/mobile/babel.config.js": 2,
-  "apps/mobile/scripts/brand-assets.mjs": 2,
   "apps/mobile/scripts/e2e-ios.sh": 11,
   "apps/mobile/scripts/start-with-env.sh": 5,
   "apps/mobile/scripts/use-local-backend.sh": 12,
