@@ -10,6 +10,7 @@ const KEPT_COPIES = [
   { path: 'packages/i18n/src/language.ts', name: 'LANGUAGES', enumName: 'app_language' },
   { path: 'packages/tokens/src/index.ts', name: 'Density', enumName: 'density_pref' },
   { path: 'packages/tokens/src/index.ts', name: 'StatusKey', enumName: 'watch_status' },
+  { path: 'supabase/functions/_shared/log.ts', name: 'MediaType', enumName: 'media_type' },
   {
     path: 'supabase/functions/_shared/notify.ts',
     name: 'NotificationKind',
