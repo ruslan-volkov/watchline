@@ -41,6 +41,7 @@ export interface Backend {
   refuseDeletion?: number;
   failReads?: number;
   failPushTokenDeletes?: boolean;
+  failLogout?: boolean;
 }
 
 export function serve(backend: Backend): SupabaseRequest[] {
@@ -57,7 +58,9 @@ export function serve(backend: Backend): SupabaseRequest[] {
       const guest = sessionOf('guest');
       return { body: { ...guest, user: { ...guest.user, is_anonymous: true } } };
     }
-    if (request.path.startsWith('/auth/v1/logout')) return { status: 204 };
+    if (request.path.startsWith('/auth/v1/logout')) {
+      return backend.failLogout ? { status: 500, body: {} } : { status: 204 };
+    }
     if (request.path === '/functions/v1/delete-account') {
       if (backend.refuseDeletion) {
         return { status: backend.refuseDeletion, body: { error: 'internal error' } };

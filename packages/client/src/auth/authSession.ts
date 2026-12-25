@@ -134,6 +134,7 @@ export function createAuthSession({
     start() {
       let active = true;
 
+      // biome-ignore lint/plugin/no-ignored-supabase-error: a session that cannot be refreshed opens signed out, and onAuthStateChange brings it back
       client.auth.getSession().then(async ({ data }) => {
         if (!active) return;
         if (currentUserId === UNKNOWN) follow(data.session);
@@ -191,13 +192,18 @@ export function createAuthSession({
       // clears, and this event belongs to the account that left.
       track('signed_out');
       const token = pushToken();
-      if (token) await client.from('push_tokens').delete().eq('token', token);
-      await client.auth.signOut();
+      if (token) {
+        // biome-ignore lint/plugin/no-ignored-supabase-error: best effort, sign-out goes on without it (ADR 0031)
+        await client.from('push_tokens').delete().eq('token', token);
+      }
+      const { error } = await client.auth.signOut();
+      if (error && state.session) throw error;
     },
 
     async deleteAccount() {
       await deleteAccount(client);
       dropQueuedUsage();
+      // biome-ignore lint/plugin/no-ignored-supabase-error: the account is already deleted, so this must not read as a failed deletion
       await client.auth.signOut();
     },
   };

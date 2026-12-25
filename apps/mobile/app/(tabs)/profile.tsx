@@ -27,7 +27,7 @@ import { saveSetting } from '@/features/profile/saveSetting';
 import { LANGUAGES, type Language } from '@watchline/i18n';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
-import { alertLanguageNotSaved } from '@/lib/alerts';
+import { alertChangeFailed, alertLanguageNotSaved } from '@/lib/alerts';
 import { track } from '@/lib/analytics';
 import { useTabBarClearance } from '@/theme/layout';
 
@@ -413,7 +413,7 @@ export default function Profile() {
         <Button
           label={t('profile.account.signOut')}
           variant="secondary"
-          onPress={() => void signOut()}
+          onPress={() => void signOut().catch(alertChangeFailed)}
           style={{ marginTop: 16 }}
         />
         <DeleteAccountButton />

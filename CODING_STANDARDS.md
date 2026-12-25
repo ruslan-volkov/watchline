@@ -14,6 +14,11 @@ React Query then sees the failure as a failure, and the screen has one
 success path. A returned error shape gives every caller a second path to
 forget about.
 
+Supabase returns its errors, so code that takes only `data` reads an outage as
+"nothing found". The Biome plugin in `lint/ignored-errors/` refuses that, and a
+call whose whole result is dropped. A deliberate exception is a `biome-ignore`
+comment with its reason, on the line before.
+
 ## Parse untrusted input once, at the edge
 
 Route params, **Catalogue** and **NAS** responses, and request bodies in
