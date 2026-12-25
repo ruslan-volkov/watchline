@@ -5,7 +5,8 @@ import { useAuth } from '@watchline/client';
 import { whereTo } from '@watchline/domain';
 import { usePagePreferences } from '../account/usePagePreferences';
 import { areaOf, redirectFor } from '../auth/guard';
-import { AnalyticsQuestion } from '../lib/AnalyticsField';
+import { AnalyticsConsentBar } from '../lib/AnalyticsConsentBar';
+import { analytics } from '../lib/webAnalytics';
 import { Toaster } from '../toast/Toaster';
 import { LoadingPage } from './LoadingPage';
 import { ProfileUnavailablePage } from './ProfileUnavailablePage';
@@ -37,7 +38,7 @@ export function Root() {
       ) : (
         <LoadingPage />
       )}
-      <AnalyticsQuestion />
+      <AnalyticsConsentBar analytics={analytics} />
       <Toaster />
     </>
   );
