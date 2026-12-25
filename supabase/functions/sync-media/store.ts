@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { readInPages } from '../_shared/pages.ts';
 import type { CatalogueRef } from './catalogue.ts';
 import { snapshotJson } from './snapshotJson.ts';
 import type { Cadence, MediaRow, MediaStore } from './sync.ts';
@@ -35,9 +36,14 @@ export function supabaseMediaStore(admin: SupabaseClient): MediaStore {
       return row?.id ? row : null;
     },
     async due(cadence: Cadence) {
-      const { data, error } = await admin.rpc('due_media', { p_cadence: cadence });
-      if (error) throw new Error(`due_media failed: ${error.message}`);
-      return (data ?? []) as string[];
+      const ids = await readInPages(async (from, to) => {
+        const { data, error } = await admin
+          .rpc('due_media', { p_cadence: cadence })
+          .range(from, to);
+        if (error) throw new Error(`due_media failed: ${error.message}`);
+        return (data ?? []) as string[];
+      });
+      return [...new Set(ids)];
     },
   };
 }

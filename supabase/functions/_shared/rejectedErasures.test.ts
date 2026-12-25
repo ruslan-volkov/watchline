@@ -21,10 +21,6 @@ const rejecting =
 const users = (count: number, prefix = 'user') =>
   Array.from({ length: count }, (_, i) => `${prefix}-${i}`);
 
-afterEach(() => {
-  jest.restoreAllMocks();
-});
-
 describe('a batch of erasures PostHog rejects', () => {
   it('is retried one by one: the accepted Users leave the queue, the rejected one stays, and the run fails', async () => {
     const queue = memoryErasureQueue('ada', 'bad', 'bob');
@@ -102,14 +98,13 @@ describe('the retries of one run', () => {
 
   it('start no request after a minute, so a slow PostHog cannot outlast the function', async () => {
     let clock = 0;
-    jest.spyOn(Date, 'now').mockImplementation(() => clock);
     const queue = memoryErasureQueue(...users(20));
     const { erase, requests } = postHog((userIds) => {
       clock += 9000;
       return userIds.length > 1 ? 400 : 202;
     });
 
-    await expect(eraseQueued(queue, erase)).rejects.toThrow();
+    await expect(eraseQueued(queue, erase, () => new Date(clock))).rejects.toThrow();
 
     expect(requests).toHaveLength(7);
     expect(queue.queued.size).toBe(14);

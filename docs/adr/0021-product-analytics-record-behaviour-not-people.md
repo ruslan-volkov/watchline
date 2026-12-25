@@ -18,8 +18,21 @@ Consent is opt-in, on mobile and on the web (amended, #412: it was opt-out): som
 
 **Amended (#430): a mobile screen event carries the route template and allowlisted parameters only.** The event is named by the route template (`/friend/[id]`, not the real path), and its properties come from an allowlist per screen, `screenPropsByRoute`, read by `screenEvent` (`apps/mobile/src/lib/analytics.ts`). Only `/media/[id]` has an entry: its `tmdb_id` and `media_type`. Every other parameter is dropped, a friend's id and Username included, and so is one added to a route later until someone adds it to the allowlist.
 
+**Amended: an analytics event leaves only through an allowlist, on mobile and on the web.** Cutting addresses let every other property an SDK adds go out by default, and each leak was closed after the fact. Error Reports already work the other way round (ADR 0030). Now both apps pass every analytics event through `allowedAnalyticsEvent` (`packages/client/src/analytics/allowlist.ts`) in `before_send`, which replaces the trimming #429 describes:
+
+- **Events:** the ones `track()` knows, `$screen`, the app lifecycle events, and `$identify` and `$set`, which carry the person. Any other is dropped.
+- **Properties of one event:** those its type in `EventProps` names, checked by the compiler; `tmdb_id` and `media_type` on `$screen`; the previous version and build on `Application Updated`; the anonymous id on `$identify`.
+- **Properties of every event:** what PostHog needs to place an event (project token, person, session, and whether it is anonymous), `app_env`, the SDK, app, OS and browser versions, the kind of device, the last screen on mobile and the page address on the web.
+- **The person:** `first_seen_at` only.
+
+Values are text, numbers, booleans or null, never an object, and every text is cut at its first `?` or `#`, so the page address keeps its path only. The address that launched the mobile app is not on the list: the `$screen` event that follows already names where the launch landed. Nor is the rest of what the SDKs add, such as the device's model, language, timezone and screen size, the raw user agent, the device id, the referrer and the campaign tags: nothing here is read from them.
+
+A property missing from the list disappears from charts without an error. So whoever needs a new one adds it to the list, and checks on staging that it arrives. A new screen parameter goes in both `screenPropsByRoute` and the list. Native crashes don't pass through `before_send` and keep ADR 0030's exception.
+
 ## Considered Options
 
 - **Opt-out consent**: what Watchline did until #412. It counts nearly everyone, where opt-in's funnel says little about those who refuse. But French rules (CNIL) spare from consent only anonymous audience measurement, and ours is tied to an account; Apple's guideline 5.1.1 asks for consent too.
 - **Anonymous counts with no consent**: may fit the CNIL exemption, but without a stable id there is no funnel or retention to read.
 - **A separate PostHog project for development**: clean numbers, but a second key to manage, and an event checked there is not proof it arrives in production.
+- **Trimming known bad properties**: what Watchline did until the allowlist. No chart loses a property by surprise, but a new SDK property is sent until someone notices it.
+- **One allowlist per app**: each lists only its own SDK's properties, but the rule would be written twice and drift.

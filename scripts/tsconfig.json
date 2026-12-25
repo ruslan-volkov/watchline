@@ -10,5 +10,6 @@
     "noEmit": true,
     "types": ["jest", "node"]
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts"],
+  "exclude": ["fixtures"]
 }

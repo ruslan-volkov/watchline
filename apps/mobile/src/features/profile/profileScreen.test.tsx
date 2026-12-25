@@ -11,6 +11,7 @@ const offline = () => Promise.reject(new Error('Network request failed'));
 const mockUpdateProfile = jest.fn(offline);
 const mockSetPreference = jest.fn(offline);
 const mockSetDensity = jest.fn(offline);
+const mockSignOut = jest.fn(offline);
 
 jest.mock('@watchline/client', () => ({
   SERVICES: ['radarr', 'sonarr'],
@@ -25,7 +26,7 @@ jest.mock('@watchline/client', () => ({
     },
     session: { user: { email: 'marin@example.com' } },
     updateProfile: mockUpdateProfile,
-    signOut: jest.fn(),
+    signOut: mockSignOut,
   }),
   useFriends: () => ({ acceptedFriends: [], incoming: [] }),
   useRecommendations: () => ({ unseenCount: 0 }),
@@ -49,7 +50,14 @@ jest.mock('@/features/profile/DeleteAccountButton', () => ({ DeleteAccountButton
 jest.mock('@/components/Screen', () => ({
   Screen: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock('@/components/Button', () => ({ Button: () => null }));
+jest.mock('@/components/Button', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    Button: ({ label, onPress }: { label: string; onPress: () => void }) => (
+      <Text onPress={onPress}>{label}</Text>
+    ),
+  };
+});
 jest.mock('@/components/SectionHeader', () => ({ SectionHeader: () => null }));
 jest.mock('@/theme/layout', () => ({ useTabBarClearance: () => 0 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -143,5 +151,14 @@ describe('Profile, offline', () => {
     expect(mockUpdateProfile).toHaveBeenCalledWith({ language: 'fr' });
     expect(alertLanguageNotSaved).toHaveBeenCalledTimes(1);
     expect(alertChangeFailed).not.toHaveBeenCalled();
+  });
+
+  it('raises one « Action impossible » alert when signing out fails', async () => {
+    const screen = await renderProfile();
+
+    await settle(() => segment(screen, 'profile.account.signOut').props.onPress());
+
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(alertChangeFailed).toHaveBeenCalledTimes(1);
   });
 });
