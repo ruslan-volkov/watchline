@@ -11,9 +11,8 @@ async function expectNoSidewaysScroll(page: Page) {
 
 test('sign in, search, Track a Series, Mark with a Cascade and a Special, then reload', async ({
   page,
-  request,
 }, testInfo) => {
-  const user = await seedUser(request, `web${testInfo.project.name}`);
+  const user = await seedUser(`web${testInfo.project.name}`);
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Sign in' }).click();
