@@ -2,10 +2,11 @@ import type { ErrorReportIdentity } from '@watchline/client';
 
 import { appEnvFrom, beforeSend, type ErrorReportSource, postHogConfig } from './posthogConfig';
 
-const event = (
-  properties: Record<string, unknown>,
-  extra: { $set?: Record<string, unknown>; $set_once?: Record<string, unknown> } = {},
-) => ({ uuid: 'e1', event: 'search_performed', properties, ...extra });
+const event = (properties: Record<string, unknown>) => ({
+  uuid: 'e1',
+  event: 'search_performed',
+  properties,
+});
 
 describe('appEnvFrom', () => {
   it('takes the environment the deploy names', () => {
@@ -241,13 +242,18 @@ describe('beforeSend', () => {
     expect(send(event({ query_length: 8 }))).toBeNull();
   });
 
-  it('scrubs analytics events while analytics is on, as before', () => {
+  it('sends only the allowlist on an analytics event while analytics is on', () => {
     const send = beforeSend(source({ kind: 'user', userId: USER_ID, sharesUsage: true }));
 
     expect(
-      send(event({ $current_url: 'https://watchline.app/search?q=dune', query_length: 4 }))
-        ?.properties,
-    ).toEqual({ $current_url: 'https://watchline.app/search', query_length: 4 });
+      send(
+        event({
+          $current_url: 'https://watchline.app/search?q=dune',
+          $session_entry_url: 'https://watchline.app/search?q=dune',
+          query_length: 4,
+        }),
+      ),
+    ).toEqual(event({ $current_url: 'https://watchline.app/search', query_length: 4 }));
   });
 
   it('passes on an event PostHog already dropped', () => {
