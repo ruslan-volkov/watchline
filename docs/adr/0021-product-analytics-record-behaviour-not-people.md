@@ -14,6 +14,8 @@ Consent is opt-in, on mobile and on the web (amended, #412: it was opt-out): som
 
 **Amended (#361): the mobile app batches events and queues them on disk.** It sends them 20 at a time or every 10 seconds, and keeps the queue on disk in between, so killing the app or losing the network in a tunnel does not lose a session's actions. These are PostHog's defaults, but `apps/mobile/src/lib/analyticsClient.ts` spells them out so an SDK upgrade that changes them doesn't change this.
 
+**Amended (#430): a mobile screen event carries the route template and allowlisted parameters only.** The event is named by the route template (`/friend/[id]`, not the real path), and its properties come from an allowlist per screen, `screenPropsByRoute`, read by `screenEvent` (`apps/mobile/src/lib/analytics.ts`). Only `/media/[id]` has an entry: its `tmdb_id` and `media_type`. Every other parameter is dropped, a friend's id and Username included, and so is one added to a route later until someone adds it to the allowlist.
+
 ## Considered Options
 
 - **Opt-out consent**: what Watchline did until #412. It counts nearly everyone, where opt-in's funnel says little about those who refuse. But French rules (CNIL) spare from consent only anonymous audience measurement, and ours is tied to an account; Apple's guideline 5.1.1 asks for consent too.
