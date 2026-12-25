@@ -27,7 +27,7 @@ describe('asking before counting', () => {
   it('asks a visitor who never answered, and counts nothing until they do', () => {
     const { analytics, sent, calls } = setup(memoryConsent());
 
-    analytics.setSession(user, 'ada');
+    analytics.setSession(user);
     analytics.track('signed_up', { method: 'email' });
 
     expect(analytics.answered()).toBe(false);
@@ -109,7 +109,7 @@ describe('asking before counting', () => {
 
   it('still reports errors before an answer, naming nobody', () => {
     const { analytics, reported } = setup(memoryConsent(), true);
-    analytics.setSession(user, 'ada');
+    analytics.setSession(user);
 
     analytics.reportError(new Error('boom'));
 

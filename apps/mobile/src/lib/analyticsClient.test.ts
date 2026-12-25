@@ -150,6 +150,47 @@ describe('native crashes, on the analytics client', () => {
   });
 });
 
+describe('usage events queued on the device', () => {
+  const sentEvents = async () => {
+    const bodies = postHogAccepts.mock.calls.map((call) => {
+      const [, init] = call as unknown as [string, RequestInit | undefined];
+      return String(init?.body ?? '');
+    });
+    return bodies.filter((body) => body.includes('"batch"')).join('\n');
+  };
+
+  it('are never sent once the account is deleted, while later ones still are', async () => {
+    const analytics = launch();
+    await analytics.init();
+    analytics.identify('user-1');
+    analytics.track('queued_before_deletion');
+    await settled();
+
+    analytics.dropQueuedUsage();
+    analytics.resetIdentity();
+    analytics.track('sent_after_deletion');
+    await shutDownStartedClients();
+
+    const sent = await sentEvents();
+    expect(sent).not.toContain('queued_before_deletion');
+    expect(sent).not.toContain('user-1');
+    expect(sent).toContain('sent_after_deletion');
+  });
+
+  it('are sent on sign-out', async () => {
+    const analytics = launch();
+    await analytics.init();
+    analytics.identify('user-1');
+    analytics.track('queued_before_sign_out');
+    await settled();
+
+    analytics.resetIdentity();
+    await shutDownStartedClients();
+
+    expect(await sentEvents()).toContain('queued_before_sign_out');
+  });
+});
+
 type SentEvent = {
   event: string;
   properties?: Record<string, unknown>;

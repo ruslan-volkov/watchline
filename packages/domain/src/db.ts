@@ -576,6 +576,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_analytics_erasures: {
+        Args: { p_user_ids: string[] }
+        Returns: undefined
+      }
       count_catalogue_request: {
         Args: { p_ip: string; p_window_seconds: number }
         Returns: number
@@ -638,6 +642,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      queue_analytics_erasure: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      queued_analytics_erasures: {
+        Args: { p_limit: number }
+        Returns: {
+          rejected: boolean
+          user_id: string
+        }[]
+      }
       record_media_sync_failure: {
         Args: {
           p_error: string
@@ -671,6 +686,10 @@ export type Database = {
       }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      reject_analytics_erasures: {
+        Args: { p_user_ids: string[] }
         Returns: undefined
       }
       remove_entry: { Args: { p_media_id: string }; Returns: undefined }

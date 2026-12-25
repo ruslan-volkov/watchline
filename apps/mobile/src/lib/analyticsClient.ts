@@ -1,7 +1,13 @@
 import { withoutAddressQueries } from '@watchline/client';
-import PostHog, { type PostHogCustomStorage } from 'posthog-react-native';
+import PostHog, { type PostHogCustomStorage, PostHogPersistedProperty } from 'posthog-react-native';
 
 import type { AppEnv } from './analyticsCore';
+
+class DroppablePostHog extends PostHog {
+  dropQueue(): void {
+    this.setPersistedProperty(PostHogPersistedProperty.Queue, null);
+  }
+}
 
 export function postHogAnalytics({
   apiKey,
@@ -13,9 +19,9 @@ export function postHogAnalytics({
   host: string;
   appEnv: AppEnv;
   storage?: PostHogCustomStorage;
-}): PostHog {
+}): DroppablePostHog {
   const reportsNativeCrashes = appEnv !== 'development';
-  return new PostHog(apiKey, {
+  return new DroppablePostHog(apiKey, {
     host,
     ...(storage ? { customStorage: storage } : {}),
     flushAt: 20,

@@ -15,6 +15,7 @@ function fakeAnalyticsClient() {
     reset: () => {
       optedOut = false;
     },
+    dropQueue: () => undefined,
     register: () => undefined,
     optIn: () => {
       optedOut = false;
@@ -123,7 +124,7 @@ async function setup({
 describe('JavaScript Error Reports', () => {
   it('sends an opted-out User’s Error Report with no user id, while their analytics stays off', async () => {
     const { analytics, errors, events } = await setup({ consent: memoryConsent('off') });
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     analytics.track('signed_in', { method: 'email' });
     errors.crash(new TypeError('undefined is not a function'));
@@ -142,7 +143,7 @@ describe('JavaScript Error Reports', () => {
 describe('Error Report identity', () => {
   it('names a User who shares usage statistics by their user id only', async () => {
     const { analytics, errors } = await setup();
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     errors.crash(new TypeError('undefined is not a function'));
 
@@ -154,7 +155,7 @@ describe('Error Report identity', () => {
 
   it('turns anonymous the moment the User opts out, and named again when they opt back in', async () => {
     const { analytics, errors } = await setup();
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     await analytics.setEnabled(false);
     errors.crash(new Error('after opting out'));
@@ -169,7 +170,7 @@ describe('Error Report identity', () => {
       consent: memoryConsent('off'),
       storedId: 'user-1',
     });
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     errors.crash(new Error('after relaunch'));
 
@@ -189,7 +190,7 @@ describe('Error Report identity', () => {
 
   it('forgets the User on sign-out', async () => {
     const { analytics, errors } = await setup();
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     analytics.resetIdentity();
     errors.crash(new Error('signed out'));
@@ -212,7 +213,7 @@ describe('Error Report identity', () => {
 describe('when Error Reports are sent', () => {
   it('sends none from a development build', async () => {
     const { analytics, errors } = await setup({ appEnv: 'development' });
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     errors.crash(new Error('in development'));
 
@@ -238,7 +239,7 @@ describe('when Error Reports are sent', () => {
     expect(() => {
       analytics.trackScreen('/');
       analytics.track('signed_out');
-      analytics.identify('user-1', { username: 'ada' });
+      analytics.identify('user-1');
       analytics.resetIdentity();
     }).not.toThrow();
     await expect(analytics.setEnabled(false)).resolves.toBeUndefined();
@@ -246,9 +247,9 @@ describe('when Error Reports are sent', () => {
 
   it('sends nothing but exceptions through the Error Report client', async () => {
     const { analytics, errors } = await setup();
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
-    errors.emit('$identify', { $set: { username: 'ada' } });
+    errors.emit('$identify', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } });
     errors.emit('Application Opened', { from_background: false });
     errors.emit('$screen', { $screen_name: '/profile' });
 
@@ -259,7 +260,7 @@ describe('when Error Reports are sent', () => {
 describe('what an Error Report carries', () => {
   it('carries app_env, release, the route template and breadcrumbs, and nothing outside the allowlist', async () => {
     const { analytics, errors } = await setup({ appEnv: 'staging' });
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
     analytics.trackScreen('/media/[id]', { path: '/media/603', id: '603' });
     analytics.track('media_opened', { media_type: 'movie', tmdb_id: 603, source: 'search' });
 

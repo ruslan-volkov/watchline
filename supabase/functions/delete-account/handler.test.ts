@@ -1,3 +1,4 @@
+import { memoryErasureQueue } from '../_shared/analyticsErasureFakes';
 import { type Accounts, handleDeleteAccount } from './handler';
 
 function memoryAccounts(seed: {
@@ -6,9 +7,22 @@ function memoryAccounts(seed: {
 }) {
   const users = new Set(Object.values(seed.tokens));
   const avatars = new Map(Object.entries(seed.avatars));
-  const accounts: Accounts & { users: Set<string>; avatars: Map<string, string[]> } = {
+  const erasureQueue = memoryErasureQueue();
+  const erasures = erasureQueue.queued;
+  const accounts: Accounts & {
+    users: Set<string>;
+    avatars: Map<string, string[]>;
+    erasures: Set<string>;
+    erased: string[][];
+  } = {
     users,
     avatars,
+    erasures,
+    erased: [],
+    erasureQueue,
+    erasePersons: async (userIds) => {
+      accounts.erased.push(userIds);
+    },
     async callerOf(authorization) {
       const userId = seed.tokens[authorization.replace(/^Bearer /, '')];
       return userId && users.has(userId) ? userId : null;
@@ -21,6 +35,17 @@ function memoryAccounts(seed: {
     },
   };
   return accounts;
+}
+
+function backgroundWork() {
+  const tasks: Promise<unknown>[] = [];
+  return {
+    run: (task: Promise<unknown>) => {
+      tasks.push(task);
+    },
+    finished: () => Promise.all(tasks),
+    count: () => tasks.length,
+  };
 }
 
 function deleteRequest(token?: string, method = 'POST'): Request {
@@ -135,5 +160,122 @@ describe('Delete Account', () => {
     await handleDeleteAccount(deleteRequest('token-ada'), accounts);
 
     expect(accounts.avatars.has('ada')).toBe(false);
+  });
+
+  describe('erasing the person from PostHog', () => {
+    it('queues the User before deleting them, so the erasure survives the deletion', async () => {
+      const accounts = memoryAccounts(seed());
+      const queuedBeforeDeletion: boolean[] = [];
+      const deleteUser = accounts.deleteUser;
+      accounts.deleteUser = async (userId) => {
+        queuedBeforeDeletion.push(accounts.erasures.has(userId));
+        await deleteUser(userId);
+      };
+
+      await handleDeleteAccount(
+        deleteRequest('token-ada'),
+        accounts,
+        () => {},
+        () => {},
+      );
+
+      expect(queuedBeforeDeletion).toEqual([true]);
+    });
+
+    it('with PostHog up, erases the person after answering and empties the queue', async () => {
+      const accounts = memoryAccounts(seed());
+      const background = backgroundWork();
+
+      const res = await handleDeleteAccount(
+        deleteRequest('token-ada'),
+        accounts,
+        () => {},
+        background.run,
+      );
+      expect(res.status).toBe(200);
+      await background.finished();
+
+      expect(accounts.erased).toEqual([['ada']]);
+      expect(accounts.erasures.size).toBe(0);
+    });
+
+    it('with PostHog failing, still deletes the account and leaves the erasure queued for the retry', async () => {
+      const accounts = memoryAccounts(seed());
+      accounts.erasePersons = async () => {
+        throw new Error('PostHog answered 503');
+      };
+      const background = backgroundWork();
+
+      const res = await handleDeleteAccount(
+        deleteRequest('token-ada'),
+        accounts,
+        () => {},
+        background.run,
+      );
+      await background.finished();
+
+      expect(res.status).toBe(200);
+      expect(accounts.users.has('ada')).toBe(false);
+      expect([...accounts.erasures]).toEqual(['ada']);
+    });
+
+    it('with PostHog slow, answers before PostHog does', async () => {
+      const accounts = memoryAccounts(seed());
+      accounts.erasePersons = () => new Promise(() => {});
+      const background = backgroundWork();
+
+      const res = await handleDeleteAccount(
+        deleteRequest('token-ada'),
+        accounts,
+        () => {},
+        background.run,
+      );
+
+      expect(res.status).toBe(200);
+      expect(background.count()).toBe(1);
+    });
+
+    it('with no PostHog key set, deletes the account and leaves the erasure queued', async () => {
+      const accounts = memoryAccounts(seed());
+      accounts.erasePersons = null;
+      const background = backgroundWork();
+
+      const res = await handleDeleteAccount(
+        deleteRequest('token-ada'),
+        accounts,
+        () => {},
+        background.run,
+      );
+      await background.finished();
+
+      expect(res.status).toBe(200);
+      expect(accounts.users.has('ada')).toBe(false);
+      expect([...accounts.erasures]).toEqual(['ada']);
+    });
+
+    it('erases nothing when the account could not be deleted, so the User can try again', async () => {
+      const accounts = memoryAccounts(seed());
+      accounts.deleteUser = async () => {
+        throw new Error('auth unavailable');
+      };
+      const background = backgroundWork();
+
+      await handleDeleteAccount(deleteRequest('token-ada'), accounts, () => {}, background.run);
+      await background.finished();
+
+      expect(accounts.erased).toEqual([]);
+    });
+
+    it('keeps the account when the erasure cannot be queued', async () => {
+      const accounts = memoryAccounts(seed());
+      accounts.erasureQueue.queue = async () => {
+        throw new Error('database unavailable');
+      };
+
+      const res = await handleDeleteAccount(deleteRequest('token-ada'), accounts);
+
+      expect(res.status).toBe(500);
+      expect(accounts.users.has('ada')).toBe(true);
+    });
   });
 });

@@ -3,30 +3,17 @@ import { useEffect } from 'react';
 import { useAuth } from '@watchline/client';
 
 import { type AnalyticsClient, createAnalytics, loadingClient } from './analytics';
-import { beforeSend, type ErrorReportSource, postHogConfig } from './posthogConfig';
+import { type PostHogSetup, postHogClient } from './posthogClient';
+import { type ErrorReportSource, postHogConfig } from './posthogConfig';
 
 const CONSENT_KEY = 'watchline-analytics-consent';
 
-type Config = NonNullable<ReturnType<typeof postHogConfig>>;
-
-async function startPostHog(config: Config, source: ErrorReportSource): Promise<AnalyticsClient> {
+async function startPostHog(
+  setup: PostHogSetup,
+  source: ErrorReportSource,
+): Promise<AnalyticsClient> {
   const { posthog } = await import('posthog-js');
-  posthog.init(config.key, { ...config.options, before_send: beforeSend(source) });
-  posthog.register({ app_env: config.appEnv });
-  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing({ captureEventName: false });
-  return {
-    capture: (event, props) => {
-      posthog.capture(event, props);
-    },
-    captureException: (error, properties) => {
-      posthog.captureException(error, properties);
-    },
-    identify: (userId, { $set_once, ...set }) => posthog.identify(userId, set, $set_once),
-    reset: () => {
-      if (posthog.get_property('$user_state') === 'identified') posthog.reset();
-    },
-    register: (props) => posthog.register(props),
-  };
+  return postHogClient(posthog, setup, source);
 }
 
 const config = postHogConfig(import.meta.env);
@@ -64,9 +51,8 @@ export function followRoute(template: string | null): void {
 }
 
 export function useAnalyticsIdentity(): void {
-  const { session, profile, initializing } = useAuth();
-  const username = profile?.username ?? null;
+  const { session, initializing } = useAuth();
   useEffect(() => {
-    if (!initializing) analytics.setSession(session, username);
-  }, [initializing, session, username]);
+    if (!initializing) analytics.setSession(session);
+  }, [initializing, session]);
 }

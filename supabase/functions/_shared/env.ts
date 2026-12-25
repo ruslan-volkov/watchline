@@ -2,7 +2,8 @@ export type EnvReader = (name: string) => string | undefined;
 
 type DenoRuntime = { Deno?: { env: { get: EnvReader } } };
 
-const denoEnv: EnvReader = (name) => (globalThis as unknown as DenoRuntime).Deno?.env.get(name);
+export const denoEnv: EnvReader = (name) =>
+  (globalThis as unknown as DenoRuntime).Deno?.env.get(name);
 
 export function requiredEnv(name: string, read: EnvReader = denoEnv): string {
   const value = read(name);

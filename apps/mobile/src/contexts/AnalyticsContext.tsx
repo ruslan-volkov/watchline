@@ -24,7 +24,7 @@ interface AnalyticsContextValue {
 const AnalyticsContext = createContext<AnalyticsContextValue | undefined>(undefined);
 
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   const pathname = usePathname();
   const params = useGlobalSearchParams();
   // Nothing is sent before stored consent has been read, so an opted-out user
@@ -47,13 +47,12 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const userId = session?.user.id ?? null;
-  const username = profile?.username ?? null;
 
   useEffect(() => {
     if (!ready) return;
-    if (userId) identify(userId, { username });
+    if (userId) identify(userId);
     else resetIdentity();
-  }, [ready, userId, username]);
+  }, [ready, userId]);
 
   const navigationKey = JSON.stringify([pathname, screenEvent(pathname, params ?? {})]);
   useEffect(() => {

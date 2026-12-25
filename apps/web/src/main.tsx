@@ -17,7 +17,7 @@ keepDocumentLanguage(document);
 
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const { track } = analytics;
+const { track, dropQueuedUsage } = analytics;
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element.');
@@ -26,7 +26,12 @@ createRoot(root).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider client={client} timeZone={browserTimeZone} track={track}>
+        <AuthProvider
+          client={client}
+          timeZone={browserTimeZone}
+          track={track}
+          dropQueuedUsage={dropQueuedUsage}
+        >
           <WebClientProvider track={track}>
             <RouterProvider router={router} />
           </WebClientProvider>

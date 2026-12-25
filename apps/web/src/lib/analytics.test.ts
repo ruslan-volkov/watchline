@@ -109,52 +109,38 @@ describe('identifying the signed-in User', () => {
     return { ...fake, start, analytics };
   }
 
-  it('identifies the User by their id and Username only, and again when the Username changes', () => {
+  it('identifies the User by their id only, never their Username, once per session', () => {
     const { analytics, calls } = setup();
 
-    analytics.setSession(user('user-1'), 'ada');
-    analytics.setSession(user('user-1'), 'ada');
-    analytics.setSession(user('user-1'), 'ada_l');
+    analytics.setSession(user('user-1'));
+    analytics.setSession(user('user-1'));
 
     expect(calls).toEqual([
-      [
-        'identify',
-        'user-1',
-        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
-      [
-        'identify',
-        'user-1',
-        { username: 'ada_l', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
+      ['identify', 'user-1', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
     ]);
   });
   it('forgets the User on sign-out, keeping app_env, so the next account starts as someone new', () => {
     const { analytics, calls } = setup();
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
     calls.length = 0;
 
-    analytics.setSession(null, null);
-    analytics.setSession(user('user-2'), 'grace');
+    analytics.setSession(null);
+    analytics.setSession(user('user-2'));
 
     expect(calls).toEqual([
       ['reset'],
       ['register', { app_env: 'staging' }],
-      [
-        'identify',
-        'user-2',
-        { username: 'grace', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
+      ['identify', 'user-2', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
     ]);
   });
 
   it('forgets the User on sign-out after they turned analytics off, and still records nothing', () => {
     const { analytics, calls, sent } = setup();
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
     analytics.setEnabled(false);
     calls.length = 0;
 
-    analytics.setSession(null, null);
+    analytics.setSession(null);
     analytics.track('signed_out');
 
     expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
@@ -164,7 +150,7 @@ describe('identifying the signed-in User', () => {
   it('forgets whoever this browser last identified when the visit starts signed out', () => {
     const { analytics, calls } = setup();
 
-    analytics.setSession(null, null);
+    analytics.setSession(null);
 
     expect(calls).toEqual([['reset'], ['register', { app_env: 'staging' }]]);
   });
@@ -172,7 +158,7 @@ describe('identifying the signed-in User', () => {
   it('forgets a User whose session ended in an earlier visit with analytics off, once it is turned back on', () => {
     const { analytics, calls, start } = setup('off');
 
-    analytics.setSession(null, null);
+    analytics.setSession(null);
     expect(start).not.toHaveBeenCalled();
 
     analytics.setEnabled(true);
@@ -182,31 +168,27 @@ describe('identifying the signed-in User', () => {
   it('neither starts PostHog nor sends anything for a User who opted out where errors go unreported', () => {
     const { analytics, start } = setup('off');
 
-    analytics.setSession(user('user-1'), 'ada');
-    analytics.setSession(null, null);
+    analytics.setSession(user('user-1'));
+    analytics.setSession(null);
 
     expect(start).not.toHaveBeenCalled();
   });
 
   it('identifies the signed-in User once they turn analytics back on', () => {
     const { analytics, calls } = setup('off');
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
 
     analytics.setEnabled(true);
 
     expect(calls).toEqual([
-      [
-        'identify',
-        'user-1',
-        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
+      ['identify', 'user-1', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
     ]);
   });
 
   it('forgets a User who signed out while analytics was off, once it is turned back on', () => {
     const { analytics, calls } = setup('off');
-    analytics.setSession(user('user-1'), 'ada');
-    analytics.setSession(null, null);
+    analytics.setSession(user('user-1'));
+    analytics.setSession(null);
 
     analytics.setEnabled(true);
 
@@ -216,17 +198,40 @@ describe('identifying the signed-in User', () => {
   it('keeps a Guest anonymous, and identifies them once they sign up and confirm', () => {
     const { analytics, calls } = setup();
 
-    analytics.setSession(guest, null);
+    analytics.setSession(guest);
     expect(calls).toEqual([]);
 
-    analytics.setSession({ user: { id: 'guest-1', is_anonymous: false } }, 'ada');
+    analytics.setSession({ user: { id: 'guest-1', is_anonymous: false } });
     expect(calls).toEqual([
-      [
-        'identify',
-        'guest-1',
-        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
+      ['identify', 'guest-1', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
     ]);
+  });
+});
+
+describe('dropping queued usage when the account is deleted', () => {
+  it('drops the queue before the User is forgotten on sign-out', () => {
+    const { client, calls } = fakeClient();
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent('on'),
+      appEnv: 'staging',
+    });
+    analytics.setSession({ user: { id: 'user-1', is_anonymous: false } });
+    calls.length = 0;
+
+    analytics.dropQueuedUsage();
+    analytics.setSession(null);
+
+    expect(calls).toEqual([['dropQueue'], ['reset'], ['register', { app_env: 'staging' }]]);
+  });
+
+  it('does not start PostHog for a User who opted out', () => {
+    const start = jest.fn(() => fakeClient().client);
+    const analytics = createAnalytics({ start, consent: memoryConsent('off'), appEnv: 'staging' });
+
+    analytics.dropQueuedUsage();
+
+    expect(start).not.toHaveBeenCalled();
   });
 });
 
@@ -255,7 +260,7 @@ describe('Error Reports', () => {
   it('starts PostHog for a User who turned analytics off, but still records nothing', () => {
     const { analytics, start, sent, calls } = setup('off');
 
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
     analytics.track('signed_in', { method: 'email' });
 
     expect(start).toHaveBeenCalledTimes(1);
@@ -314,7 +319,7 @@ describe('Error Reports', () => {
 
   it('names the signed-in User, and whether they share usage, as it changes', () => {
     const { analytics } = setup();
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
 
     expect(analytics.errorIdentity()).toEqual({
       kind: 'user',
@@ -333,7 +338,7 @@ describe('Error Reports', () => {
 
   it('names a Guest as a Guest', () => {
     const { analytics } = setup('off');
-    analytics.setSession(guest, null);
+    analytics.setSession(guest);
 
     expect(analytics.errorIdentity()).toEqual({
       kind: 'guest',
@@ -344,9 +349,9 @@ describe('Error Reports', () => {
 
   it('names nobody once the session ends', () => {
     const { analytics } = setup();
-    analytics.setSession(user('user-1'), 'ada');
+    analytics.setSession(user('user-1'));
 
-    analytics.setSession(null, null);
+    analytics.setSession(null);
 
     expect(analytics.errorIdentity()).toEqual({ kind: 'signed_out' });
   });

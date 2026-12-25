@@ -19,7 +19,6 @@ type PropertyValue =
 export type AnalyticsProperties = Record<string, PropertyValue>;
 
 export type IdentifyProperties = {
-  username?: string;
   $set_once: { first_seen_at: string };
 };
 
@@ -28,6 +27,7 @@ export interface AnalyticsClient {
   screen(name: string, props?: AnalyticsProperties): void;
   identify(userId: string, props: IdentifyProperties): void;
   reset(): void;
+  dropQueue(): void;
   register(props: AnalyticsProperties): void;
   optIn(): void;
   optOut(): void;
@@ -45,8 +45,9 @@ export interface Analytics {
   setEnabled(next: boolean): Promise<void>;
   track(event: string, props?: AnalyticsProperties): void;
   trackScreen(name: string, props?: AnalyticsProperties): void;
-  identify(userId: string, props?: { username?: string | null }): void;
+  identify(userId: string): void;
   resetIdentity(): void;
+  dropQueuedUsage(): void;
 }
 
 type Answer = 'on' | 'off' | null;
@@ -113,13 +114,15 @@ export function createAnalytics({
       errorReports?.navigated(name);
       sending()?.screen(name, props);
     },
-    identify(userId, props) {
+    identify(userId) {
       person = userId;
       errorReports?.setPerson(userId, sharesUsage());
       sending()?.identify(userId, {
-        ...(props?.username ? { username: props.username } : {}),
         $set_once: { first_seen_at: now().toISOString() },
       });
+    },
+    dropQueuedUsage() {
+      client?.dropQueue();
     },
     resetIdentity() {
       person = null;
