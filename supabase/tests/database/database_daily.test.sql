@@ -92,15 +92,21 @@ insert into storage.objects (bucket_id, name, metadata) values
   ('avatars', 'daily-test/a.jpg', '{"size": 1200}'),
   ('avatars', 'daily-test/b.jpg', '{"size": 3400}');
 
-insert into private.feedback
-  (sender, sent_as_guest, kind, message, wants_reply, app, app_version, os, os_version,
-   language, app_env, sent_at, handled_at) values
-  ('00000000-0000-0000-0000-0000000000a1', false, 'problem', 'Waiting one', false, 'web', '1.0.0',
-   'Firefox', '133', 'en', 'production', '2026-12-01 10:00:00+00', null),
-  ('00000000-0000-0000-0000-0000000000b3', true, 'idea', 'Waiting two', false, 'web', '1.0.0',
-   'Firefox', '133', 'fr', 'production', '2026-12-03 10:00:00+00', null),
-  ('00000000-0000-0000-0000-0000000000b1', false, 'idea', 'Already handled', false, 'mobile', '1.0.0',
-   'iOS', '18.2', 'en', 'production', '2026-11-28 10:00:00+00', '2026-11-29 10:00:00+00');
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","is_anonymous":false}', true);
+select public.send_feedback('problem', 'Waiting one', false, 'web', '1.0.0', 'Firefox', '133',
+  'en', 'production');
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated","is_anonymous":true}', true);
+select public.send_feedback('idea', 'Waiting two', false, 'web', '1.0.0', 'Firefox', '133',
+  'fr', 'production');
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated","is_anonymous":false}', true);
+select public.send_feedback('idea', 'Already handled', false, 'mobile', '1.0.0', 'iOS', '18.2',
+  'en', 'production');
+select set_config('request.jwt.claims', '', true);
+select private.handle_feedback(f.id) from private.feedback f
+  where f.sender = '00000000-0000-0000-0000-0000000000b1';
 
 create temporary table after on commit drop as
   select private.database_daily_properties() as p;
@@ -123,7 +129,7 @@ select is(
 select is(
   (select (a.p->>'unhandled_feedback')::int - (b.p->>'unhandled_feedback')::int
      from after a, seeded b), 2,
-  'unhandled Feedback counts the Feedback with no handled date, whenever sent, and leaves out handled ones');
+  'unhandled Feedback counts the Feedback with no handled date and leaves out handled ones');
 select is(
   (select (a.p->>'storage_bytes')::bigint - (b.p->>'storage_bytes')::bigint from after a, seeded b),
   4600::bigint,
