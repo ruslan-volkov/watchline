@@ -9,6 +9,7 @@ A **Guest** can try Watchline on the web without signing up: they track Media an
 ## Consequences
 
 - Every new table or `security definer` function outside the Guest's scope needs a Guest refusal and a pgTAP test. With no restrictive policy, a Guest gets everything an authenticated User gets.
+- **Amended (#421): a Guest may send Feedback.** `public.send_feedback` (`0061`) has no Guest refusal: a Guest is the person most likely to be stuck, and what stops them signing up is what the maintainer most needs to hear. Their sends share a cap of 100 per rolling 24 hours, on top of the 5 per account everyone has, and they alone may type an email for the reply.
 - An Edge Function that writes as `service_role` bypasses those policies, so it refuses a Guest itself (ADR 0020).
 - A Guest stays a Guest until their email is confirmed. The confirmation link must lead back to the web, in the browser that holds the trial (#93).
 - Signing up with the email of an existing User is refused: the Guest is offered sign-in, and the trial is dropped. Merging is not supported.
