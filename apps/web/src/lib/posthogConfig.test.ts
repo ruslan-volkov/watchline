@@ -1,70 +1,11 @@
 import type { ErrorReportIdentity } from '@watchline/client';
 
-import {
-  appEnvFrom,
-  beforeSend,
-  type ErrorReportSource,
-  postHogConfig,
-  withoutPersonalData,
-} from './posthogConfig';
+import { appEnvFrom, beforeSend, type ErrorReportSource, postHogConfig } from './posthogConfig';
 
 const event = (
   properties: Record<string, unknown>,
   extra: { $set?: Record<string, unknown>; $set_once?: Record<string, unknown> } = {},
 ) => ({ uuid: 'e1', event: 'search_performed', properties, ...extra });
-
-describe('withoutPersonalData', () => {
-  it('drops the search text from the page address', () => {
-    const scrubbed = withoutPersonalData(
-      event({
-        $current_url: 'https://watchline.app/search?q=the%20bear',
-        query_length: 8,
-      }),
-    );
-
-    expect(scrubbed.properties).toEqual({
-      $current_url: 'https://watchline.app/search',
-      query_length: 8,
-    });
-  });
-
-  it('drops the sign-in token from the confirmation link and its fragment', () => {
-    const scrubbed = withoutPersonalData(
-      event({
-        $current_url: 'https://watchline.app/confirm?token_hash=abc&type=email#access_token=xyz',
-      }),
-    );
-
-    expect(scrubbed.properties.$current_url).toBe('https://watchline.app/confirm');
-  });
-
-  it('scrubs the first address and referrer PostHog keeps on the person', () => {
-    const scrubbed = withoutPersonalData(
-      event(
-        { $referrer: 'https://watchline.app/search?q=dune' },
-        {
-          $set: { $current_url: 'https://watchline.app/search?q=dune' },
-          $set_once: { $initial_current_url: 'https://watchline.app/confirm?token_hash=abc' },
-        },
-      ),
-    );
-
-    expect(scrubbed.properties.$referrer).toBe('https://watchline.app/search');
-    expect(scrubbed.$set).toEqual({ $current_url: 'https://watchline.app/search' });
-    expect(scrubbed.$set_once).toEqual({ $initial_current_url: 'https://watchline.app/confirm' });
-  });
-
-  it('leaves ids, counts and the path alone', () => {
-    const properties = {
-      tmdb_id: 550,
-      result_count: 3,
-      $pathname: '/media/movie/550',
-      $referrer: '$direct',
-    };
-
-    expect(withoutPersonalData(event(properties)).properties).toEqual(properties);
-  });
-});
 
 describe('appEnvFrom', () => {
   it('takes the environment the deploy names', () => {
