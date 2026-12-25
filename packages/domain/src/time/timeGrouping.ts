@@ -74,10 +74,6 @@ export function timelineGroupKey(group: TimelineGroup): string {
   return 'days' in group || 'weeks' in group ? `${group.kind}-${groupCount(group)}` : group.kind;
 }
 
-export function isOverdue(isoDate: string | null | undefined, now: Date): boolean {
-  return !!isoDate && daysUntil(isoDate, now) < -RECENT_WINDOW_DAYS;
-}
-
 export function countdownWhen(isoDate: string, now: Date): CountdownWhen {
   const d = daysUntil(isoDate, now);
   if (d === -1) return { kind: 'yesterday' };

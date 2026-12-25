@@ -12,5 +12,5 @@ packages/<name>/
 `npm run check` enforces how packages import, export and test each other. It cannot decide these:
 
 - **What to make public.** Export a function when an app or another package needs it, along with the types in its signature. Query functions and helpers that only the package's own code calls stay out.
-- **How to test an internal.** Import its file by relative path. Do not export it for the test: `check:exports` counts that import as a use and passes.
+- **How to test an internal.** Import its file by relative path. Do not export it for the test: `check:exports` counts only imports from shipped code, not from tests or fakes. A test in another package or app goes through a public function.
 - **What to call a fake.** Name it `fakeX.ts` or `xFakes.ts`. The check that keeps fakes out of production code finds them by name.
