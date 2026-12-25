@@ -6,6 +6,7 @@ import {
   type AnalyticsProperties,
   identify,
   initAnalytics,
+  isAnalyticsAnswered,
   isAnalyticsEnabled,
   resetIdentity,
   screenNameFromPath,
@@ -14,7 +15,9 @@ import {
 } from '@/lib/analytics';
 
 interface AnalyticsContextValue {
+  ready: boolean;
   enabled: boolean;
+  answered: boolean;
   setEnabled: (next: boolean) => void;
 }
 
@@ -28,12 +31,14 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   // can't leak a launch or a first screen view through a race.
   const [ready, setReady] = useState(false);
   const [enabled, setEnabledState] = useState(isAnalyticsEnabled());
+  const [answered, setAnswered] = useState(isAnalyticsAnswered());
 
   useEffect(() => {
     let active = true;
     void initAnalytics().then(() => {
       if (!active) return;
       setEnabledState(isAnalyticsEnabled());
+      setAnswered(isAnalyticsAnswered());
       setReady(true);
     });
     return () => {
@@ -62,12 +67,13 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
 
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);
+    setAnswered(true);
     void setAnalyticsEnabled(next);
   }, []);
 
   const value = useMemo<AnalyticsContextValue>(
-    () => ({ enabled, setEnabled }),
-    [enabled, setEnabled],
+    () => ({ ready, enabled, answered, setEnabled }),
+    [ready, enabled, answered, setEnabled],
   );
 
   return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;

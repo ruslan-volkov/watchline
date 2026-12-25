@@ -6,7 +6,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,9 +14,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConfettiProvider } from '@/components/Confetti';
 import { ErrorReportBoundary } from '@/components/ErrorReportBoundary';
 import { SprayProvider } from '@/components/Spray';
-import { AnalyticsProvider } from '@/contexts/AnalyticsContext';
+import { AnalyticsProvider, useAnalyticsConsent } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
+import { AnalyticsQuestion } from '@/features/analytics/AnalyticsQuestion';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
 import { ProfileUnavailable } from '@/features/auth/ProfileUnavailable';
@@ -116,9 +117,10 @@ function RootNavigator() {
   const { profile } = useAuth();
   const { colors, scheme } = useTheme();
   const destination = useProtectedRoute();
-  const gating = destination === 'wait';
+  const consent = useAnalyticsConsent();
+  const gating = destination === 'wait' || !consent.ready;
 
-  useNotificationRouting(!gating && !!profile?.username);
+  useNotificationRouting(!gating && consent.answered && !!profile?.username);
 
   useEffect(() => {
     if (!gating) SplashScreen.hide();
@@ -132,17 +134,33 @@ function RootNavigator() {
     );
   }
 
-  if (destination === 'error') return <ProfileUnavailable />;
-
+  const asking = !consent.answered;
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="media/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="search" options={{ presentation: 'modal' }} />
-      </Stack>
+      <View
+        style={{ flex: 1 }}
+        accessibilityElementsHidden={asking}
+        importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}
+      >
+        {destination === 'error' ? (
+          <ProfileUnavailable />
+        ) : (
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="media/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="search" options={{ presentation: 'modal' }} />
+          </Stack>
+        )}
+      </View>
+      {asking ? (
+        <View style={StyleSheet.absoluteFill}>
+          <AnalyticsQuestion onAnswer={consent.setEnabled} />
+        </View>
+      ) : null}
     </>
   );
 }

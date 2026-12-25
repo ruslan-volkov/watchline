@@ -76,6 +76,12 @@ export type AccountMessages = {
     label: string;
     placeholder: string;
   };
+  analyticsQuestion: {
+    title: string;
+    body: string;
+    refuse: string;
+    accept: string;
+  };
   onboarding: {
     title: string;
     body: string;
@@ -254,6 +260,12 @@ export const accountFr: AccountMessages = {
   usernameField: {
     label: 'Pseudo',
     placeholder: 'ex. marin',
+  },
+  analyticsQuestion: {
+    title: 'Partager les statistiques d’usage ?',
+    body: 'Elles aident à améliorer Watchline. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
+    refuse: 'Refuser',
+    accept: 'Accepter',
   },
   onboarding: {
     title: 'Comment veux-tu qu’on t’appelle ?',
@@ -440,6 +452,12 @@ export const accountEn: AccountMessages = {
   usernameField: {
     label: 'Username',
     placeholder: 'e.g. marin',
+  },
+  analyticsQuestion: {
+    title: 'Share usage statistics?',
+    body: 'They help improve Watchline. Never your email, your searches or your notes. You can change your mind at any time.',
+    refuse: 'Refuse',
+    accept: 'Accept',
   },
   onboarding: {
     title: 'What should we call you?',
