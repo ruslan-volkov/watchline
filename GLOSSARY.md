@@ -294,8 +294,12 @@ _Avoid_: Remove, close account, deactivate
 What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
 _Avoid_: Locale, lang, translation
 
+**Usage Statistics**:
+What a person does in Watchline, recorded to improve it, only once they accept. Never their email, their searches or what they wrote. UI: « Statistiques d'usage » / "Usage statistics".
+_Avoid_: Analytics, tracking, telemetry
+
 **Error Report**:
-The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only once they said yes to sharing usage statistics. Until that yes, or once they turn it off, Error Reports are anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
+The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only once they accepted **Usage Statistics**. Until then, or once they turn those off, Error Reports are anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
 
 **Feedback**:

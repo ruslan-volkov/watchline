@@ -1,9 +1,9 @@
 import { chromium, type Page } from '@playwright/test';
 
+import { seedUser } from '../../apps/web/e2e/seedUser';
+
 const [baseUrl, outDir] = process.argv.slice(2);
-const apiUrl = process.env.API_URL;
-const anonKey = process.env.ANON_KEY;
-if (!baseUrl || !outDir || !apiUrl || !anonKey) {
+if (!baseUrl || !outDir) {
   throw new Error('Usage: API_URL=… ANON_KEY=… tsx web.ts <base URL> <out dir>');
 }
 
@@ -12,33 +12,6 @@ const tracked = [
   ['Office 14', 'Completed'],
   ['Comet', 'Plan to watch'],
 ] as const;
-
-async function seedUser() {
-  const username = `shots${Date.now() % 1_000_000}`;
-  const user = { email: `${username}@test.local`, password: 'test-password-123' };
-  const headers = {
-    apikey: anonKey,
-    Authorization: `Bearer ${anonKey}`,
-    'Content-Type': 'application/json',
-  };
-  const signUp = await fetch(`${apiUrl}/auth/v1/signup`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(user),
-  });
-  if (!signUp.ok) throw new Error(`sign-up: ${signUp.status} ${await signUp.text()}`);
-  const { access_token: token, user: created } = (await signUp.json()) as {
-    access_token: string;
-    user: { id: string };
-  };
-  const profile = await fetch(`${apiUrl}/rest/v1/profiles?id=eq.${created.id}`, {
-    method: 'PATCH',
-    headers: { ...headers, Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ username }),
-  });
-  if (!profile.ok) throw new Error(`username: ${profile.status} ${await profile.text()}`);
-  return user;
-}
 
 async function track(page: Page) {
   for (const [title, status] of tracked) {
@@ -54,7 +27,7 @@ async function track(page: Page) {
 }
 
 async function capture() {
-  const user = await seedUser();
+  const user = await seedUser('shots');
   const browser = await chromium.launch({ channel: process.env.SCREENSHOT_BROWSER });
   for (const scheme of ['light', 'dark'] as const) {
     const page = await browser.newPage({

@@ -13,6 +13,7 @@ on:
       - "apps/web/**"
       - "packages/**"
       - "supabase/**"
+      - "scripts/local-web/**"
       - "package.json"
       - "package-lock.json"
       - "patches/**"
