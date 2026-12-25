@@ -79,7 +79,7 @@ const unreadable: ConsentStore = {
 const now = () => new Date('2026-12-19T10:00:00.000Z');
 
 function setup({
-  consent = memoryConsent(),
+  consent = memoryConsent('on'),
   appEnv = 'staging',
 }: {
   consent?: ConsentStore;
@@ -122,26 +122,6 @@ describe('createAnalytics', () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it('counts a User who never answered', async () => {
-    const { analytics, sent } = setup();
-    await analytics.init();
-
-    analytics.track('signed_up', { method: 'email' });
-
-    expect(analytics.enabled()).toBe(true);
-    expect(sent.map(({ event }) => event)).toEqual(['signed_up']);
-  });
-
-  it('counts a User whose stored answer cannot be read', async () => {
-    const { analytics, sent } = setup({ consent: unreadable });
-    await analytics.init();
-
-    analytics.track('signed_out');
-
-    expect(analytics.enabled()).toBe(true);
-    expect(sent.map(({ event }) => event)).toEqual(['signed_out']);
-  });
-
   it('reads the stored answer once', async () => {
     const consent = memoryConsent();
     const read = jest.spyOn(consent, 'read');
@@ -167,7 +147,7 @@ describe('createAnalytics', () => {
   });
 
   it('stops recording the moment the User opts out, and remembers it', async () => {
-    const consent = memoryConsent();
+    const consent = memoryConsent('on');
     const { analytics, sent, client } = setup({ consent });
     await analytics.init();
     analytics.track('signed_in', { method: 'email' });
@@ -214,7 +194,7 @@ describe('createAnalytics', () => {
   it('does nothing without a PostHog key', async () => {
     const analytics = createAnalytics({
       start: () => null,
-      consent: memoryConsent(),
+      consent: memoryConsent('on'),
       appEnv: 'production',
       now,
     });
@@ -228,6 +208,106 @@ describe('createAnalytics', () => {
     }).not.toThrow();
     await expect(analytics.setEnabled(false)).resolves.toBeUndefined();
     await expect(analytics.setEnabled(true)).resolves.toBeUndefined();
+  });
+});
+
+describe('asking before counting', () => {
+  it('asks a User who never answered, and counts nothing, nor starts PostHog, until they do', async () => {
+    const { analytics, start } = setup({ consent: memoryConsent() });
+    await analytics.init();
+
+    analytics.track('signed_up', { method: 'email' });
+    analytics.trackScreen('/');
+    analytics.identify('user-1');
+
+    expect(analytics.answered()).toBe(false);
+    expect(analytics.enabled()).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('counts a User once they accept, and remembers it', async () => {
+    const consent = memoryConsent();
+    const { analytics, sent } = setup({ consent });
+    await analytics.init();
+
+    await analytics.setEnabled(true);
+    analytics.track('signed_up', { method: 'email' });
+
+    expect(analytics.answered()).toBe(true);
+    expect(analytics.enabled()).toBe(true);
+    expect(sent.map(({ event }) => event)).toEqual(['signed_up']);
+    expect(consent.value).toBe('on');
+  });
+
+  it('does not ask again where the answer was yes', async () => {
+    const { analytics } = setup({ consent: memoryConsent('on') });
+    await analytics.init();
+
+    expect(analytics.answered()).toBe(true);
+    expect(analytics.enabled()).toBe(true);
+  });
+
+  it('remembers a refusal without starting PostHog, and stops asking', async () => {
+    const consent = memoryConsent();
+    const { analytics, start } = setup({ consent });
+    await analytics.init();
+
+    await analytics.setEnabled(false);
+    analytics.track('signed_in', { method: 'email' });
+
+    expect(start).not.toHaveBeenCalled();
+    expect(consent.value).toBe('off');
+    expect(analytics.answered()).toBe(true);
+    expect(analytics.enabled()).toBe(false);
+  });
+
+  it('counts nothing, and keeps asking, where the stored answer cannot be read', async () => {
+    const { analytics, start } = setup({ consent: unreadable });
+    await analytics.init();
+
+    analytics.track('signed_out');
+
+    expect(analytics.answered()).toBe(false);
+    expect(analytics.enabled()).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('counts nothing for an answer it does not know', async () => {
+    const { analytics } = setup({ consent: memoryConsent('yes') });
+    await analytics.init();
+
+    expect(analytics.answered()).toBe(false);
+    expect(analytics.enabled()).toBe(false);
+  });
+
+  it('keeps off, without asking, a User who turned it off before', async () => {
+    const { analytics, start } = setup({ consent: memoryConsent('off') });
+    await analytics.init();
+
+    expect(analytics.answered()).toBe(true);
+    expect(analytics.enabled()).toBe(false);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('leaves Error Reports anonymous before an answer', async () => {
+    const setPerson = jest.fn();
+    const analytics = createAnalytics({
+      start: () => fakeClient().client,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+      errorReports: {
+        setPerson,
+        navigated: () => undefined,
+        tracked: () => undefined,
+        reportAuthFailure: () => undefined,
+      },
+      now,
+    });
+    await analytics.init();
+
+    analytics.identify('user-1');
+
+    expect(setPerson).toHaveBeenLastCalledWith('user-1', false);
   });
 });
 

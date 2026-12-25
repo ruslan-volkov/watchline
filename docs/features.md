@@ -94,13 +94,14 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Profile settings
 
-| Feature                                        | Mobile e2e                  | Web e2e |
-| ---------------------------------------------- | --------------------------- | ------- |
-| Language, applied at once and kept on relaunch | `onboarding-add-title.yaml` | none    |
-| Theme (system, light, dark)                    | none                        | none    |
-| Density (comfortable, compact)                 | none                        | none    |
-| Notification preferences                       | none                        | —       |
-| Analytics opt-out                              | none                        | none    |
+| Feature                                          | Mobile e2e                        | Web e2e                        |
+| ------------------------------------------------ | --------------------------------- | ------------------------------ |
+| Language, applied at once and kept on relaunch   | `onboarding-add-title.yaml`       | none                           |
+| Theme (system, light, dark)                      | none                              | none                           |
+| Density (comfortable, compact)                   | none                              | none                           |
+| Notification preferences                         | none                              | —                              |
+| Usage statistics switch (mobile), checkbox (web) | none                              | none                           |
+| Usage statistics question, asked once per device | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept) |
 
 ## Notifications and links
 

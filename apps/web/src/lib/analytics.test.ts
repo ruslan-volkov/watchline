@@ -11,34 +11,6 @@ const unreadable: ConsentStore = {
 };
 
 describe('createAnalytics', () => {
-  it('counts a User who never answered', () => {
-    const { client, sent } = fakeClient();
-    const analytics = createAnalytics({
-      start: () => client,
-      consent: memoryConsent(),
-      appEnv: 'staging',
-    });
-
-    analytics.track('signed_up', { method: 'email' });
-
-    expect(analytics.enabled()).toBe(true);
-    expect(sent).toEqual([{ event: 'signed_up', props: { method: 'email' } }]);
-  });
-
-  it('counts a User whose stored answer cannot be read', () => {
-    const { client, sent } = fakeClient();
-    const analytics = createAnalytics({
-      start: () => client,
-      consent: unreadable,
-      appEnv: 'staging',
-    });
-
-    analytics.track('signed_out');
-
-    expect(analytics.enabled()).toBe(true);
-    expect(sent).toEqual([{ event: 'signed_out', props: undefined }]);
-  });
-
   it('records nothing, and never starts PostHog, for a User who opted out where errors go unreported', () => {
     const start = jest.fn(() => fakeClient().client);
     const analytics = createAnalytics({ start, consent: memoryConsent('off'), appEnv: 'staging' });
@@ -51,7 +23,7 @@ describe('createAnalytics', () => {
 
   it('stops recording the moment the User opts out, and remembers it', () => {
     const { client, sent } = fakeClient();
-    const consent = memoryConsent();
+    const consent = memoryConsent('on');
     const analytics = createAnalytics({ start: () => client, consent, appEnv: 'staging' });
     analytics.track('signed_in', { method: 'email' });
 
@@ -125,7 +97,7 @@ describe('identifying the signed-in User', () => {
   const user = (id: string) => ({ user: { id, is_anonymous: false } });
   const guest = { user: { id: 'guest-1', is_anonymous: true } };
 
-  function setup(consentValue: string | null = null) {
+  function setup(consentValue: string | null = 'on') {
     const fake = fakeClient();
     const start = jest.fn(() => fake.client);
     const analytics = createAnalytics({
@@ -241,7 +213,7 @@ describe('dropping queued usage when the account is deleted', () => {
     const { client, calls } = fakeClient();
     const analytics = createAnalytics({
       start: () => client,
-      consent: memoryConsent(),
+      consent: memoryConsent('on'),
       appEnv: 'staging',
     });
     analytics.setSession({ user: { id: 'user-1', is_anonymous: false } });
@@ -267,7 +239,7 @@ describe('Error Reports', () => {
   const user = (id: string) => ({ user: { id, is_anonymous: false } });
   const guest = { user: { id: 'guest-1', is_anonymous: true } };
 
-  function setup(consentValue: string | null = null) {
+  function setup(consentValue: string | null = 'on') {
     const fake = fakeClient();
     const start = jest.fn(() => fake.client);
     const analytics = createAnalytics({

@@ -37,6 +37,7 @@ const analytics = createAnalytics({
 
 export const initAnalytics = analytics.init;
 export const isAnalyticsEnabled = analytics.enabled;
+export const isAnalyticsAnswered = analytics.answered;
 export const setAnalyticsEnabled = analytics.setEnabled;
 export const trackScreen = analytics.trackScreen;
 export const identify = analytics.identify;

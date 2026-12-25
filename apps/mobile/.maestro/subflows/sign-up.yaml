@@ -10,6 +10,8 @@ appId: com.rvolkov.watchline.dev
       AppleLocale: en_US
 
 - tapOn:
+    id: analytics-question-refuse
+- tapOn:
     id: sign-in-create-account
 - tapOn:
     id: sign-up-email

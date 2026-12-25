@@ -299,7 +299,7 @@ What a person does in Watchline, recorded to improve it, only once they accept. 
 _Avoid_: Analytics, tracking, telemetry
 
 **Error Report**:
-The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only if they accepted **Usage Statistics**. Otherwise Error Reports are anonymous, except native crashes on mobile, which aren't sent at all. UI: « Rapport d'erreur » / "Error report".
+The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only once they accepted **Usage Statistics**. Until then, or once they turn those off, Error Reports are anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
 
 **Feedback**:

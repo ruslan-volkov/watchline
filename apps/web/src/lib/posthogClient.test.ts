@@ -1,7 +1,8 @@
 /** @jest-environment jsdom */
 import type { PostHog } from 'posthog-js';
 
-import type { AnalyticsClient } from './analytics';
+import { type AnalyticsClient, createAnalytics } from './analytics';
+import { memoryConsent } from './analyticsFakes';
 import { postHogClient } from './posthogClient';
 import { postHogConfig } from './posthogConfig';
 
@@ -15,7 +16,7 @@ const fetch = jest.fn(async (_url: string, _init?: RequestInit) => ({
   text: async () => '{}',
 }));
 
-function launch(): AnalyticsClient {
+function launch(analyticsOn = () => true): AnalyticsClient {
   const config = postHogConfig({
     DEV: false,
     VITE_POSTHOG_KEY: 'phc_test',
@@ -31,7 +32,7 @@ function launch(): AnalyticsClient {
     sdk as PostHog,
     { ...config, options },
     {
-      analyticsOn: () => true,
+      analyticsOn,
       errorReportContext: () => ({
         release: 'abc123',
         appEnv: 'staging',
@@ -152,5 +153,54 @@ describe('usage events posthog-js has not sent yet', () => {
     client.dropQueue();
 
     expect(JSON.stringify({ ...localStorage }) + document.cookie).not.toContain(USER_ID);
+  });
+});
+
+describe('the client that takes over after a drop', () => {
+  const session = { user: { id: USER_ID, is_anonymous: false } };
+
+  function launchAnswered(answer: string | null) {
+    const client = launch(() => analytics.enabled());
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(answer),
+      appEnv: 'staging',
+      reportsErrors: true,
+    });
+    return { analytics, client };
+  }
+
+  it.each([
+    ['refused', 'off'],
+    ['has not answered', null],
+  ])('sends nothing for someone who %s', async (_case, answer) => {
+    const { analytics, client } = launchAnswered(answer);
+    analytics.setSession(session);
+
+    analytics.dropQueuedUsage();
+    analytics.setSession(null);
+    analytics.track('signed_out');
+    analytics.setSession(session);
+    client.capture('past_the_first_gate');
+    await everyRetryDue();
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('stops at a later refusal, and counts again after a later yes', async () => {
+    const { analytics } = launchAnswered('on');
+    analytics.dropQueuedUsage();
+
+    analytics.setEnabled(false);
+    analytics.track('signed_out');
+    await everyRetryDue();
+    expect(fetch).not.toHaveBeenCalled();
+
+    analytics.setEnabled(true);
+    analytics.track('signed_in', { method: 'email' });
+    await everyRetryDue();
+    expect(sent()).toContain('signed_in');
+    expect(sent()).not.toContain('signed_out');
   });
 });

@@ -41,6 +41,7 @@ export interface ConsentStore {
 export interface Analytics {
   init(): Promise<void>;
   enabled(): boolean;
+  answered(): boolean;
   setEnabled(next: boolean): Promise<void>;
   track(event: string, props?: AnalyticsProperties): void;
   trackScreen(name: string, props?: AnalyticsProperties): void;
@@ -48,6 +49,11 @@ export interface Analytics {
   resetIdentity(): void;
   dropQueuedUsage(): void;
 }
+
+type Answer = 'on' | 'off' | null;
+
+const answerFrom = (stored: string | null): Answer =>
+  stored === 'on' || stored === 'off' ? stored : null;
 
 export function createAnalytics({
   start,
@@ -63,7 +69,7 @@ export function createAnalytics({
   now?: () => Date;
 }): Analytics {
   let client: AnalyticsClient | null = null;
-  let consent: boolean | null = null;
+  let answer: Answer = null;
   let person: string | null = null;
   let reading: Promise<void> | null = null;
 
@@ -74,7 +80,8 @@ export function createAnalytics({
     return client;
   };
 
-  const sending = () => (consent ? client : null);
+  const sharesUsage = () => answer === 'on';
+  const sending = () => (sharesUsage() ? client : null);
 
   return {
     init() {
@@ -83,14 +90,15 @@ export function createAnalytics({
         try {
           stored = await store.read();
         } catch {}
-        consent ??= stored !== 'off';
-        if (consent) ensureClient();
+        answer ??= answerFrom(stored);
+        if (sharesUsage()) ensureClient();
       })();
       return reading;
     },
-    enabled: () => consent !== false,
+    enabled: sharesUsage,
+    answered: () => answer !== null,
     async setEnabled(next) {
-      consent = next;
+      answer = next ? 'on' : 'off';
       errorReports?.setPerson(person, next);
       if (next) ensureClient()?.optIn();
       else client?.optOut();
@@ -108,7 +116,7 @@ export function createAnalytics({
     },
     identify(userId) {
       person = userId;
-      errorReports?.setPerson(userId, consent === true);
+      errorReports?.setPerson(userId, sharesUsage());
       sending()?.identify(userId, {
         $set_once: { first_seen_at: now().toISOString() },
       });
@@ -118,11 +126,11 @@ export function createAnalytics({
     },
     resetIdentity() {
       person = null;
-      errorReports?.setPerson(null, consent === true);
+      errorReports?.setPerson(null, sharesUsage());
       if (!client) return;
       client.reset();
       client.register({ app_env: appEnv });
-      if (consent === false) client.optOut();
+      if (!sharesUsage()) client.optOut();
     },
   };
 }
