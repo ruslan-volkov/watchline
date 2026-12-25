@@ -1,7 +1,7 @@
 import type { Client } from './createClient';
 
 export async function ignored(client: Client, query: PromiseLike<any>, userId: string) {
-  const { data: entries } = await client.from('watch_entries').select('*');
+  const { data: entries } = await client.from('watch_entries').select('*').limit(9);
   const { data: media, count } = await client.rpc('due_media');
   const { data: { session } } = await client.auth.getSession();
   const { data: error } = await query;

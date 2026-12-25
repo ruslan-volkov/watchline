@@ -1,9 +1,9 @@
 import type { Client } from './createClient';
 
 export async function handled(client: Client, query: PromiseLike<any>, userId: string) {
-  const { data, error } = await client.from('watch_entries').select('*');
+  const { data, error } = await client.from('watch_entries').select('*').limit(9);
   const { error: mediaError, data: media } = await client.rpc('due_media');
-  const { data: rows } = await client.from('media').select('*').throwOnError();
+  const { data: rows } = await client.from('media').select('*').limit(9).throwOnError();
   const { data: rest, ...others } = await query;
   const { error: deleteError } = await client.from('push_tokens').delete().eq('user_id', userId);
   await client.from('push_tokens').delete().eq('user_id', userId).throwOnError();

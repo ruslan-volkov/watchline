@@ -87,7 +87,10 @@ One query per item is N+1 queries. Embed the related rows in the select
 
 A query with no limit is fine on a seeded database and slow on a real one.
 If the row count is a function of how long the product has been alive, add a
-limit or `.range()`.
+limit or `.range()`. The Data API cuts an answer at 1000 rows without an error,
+so a list that can pass that goes through `readInPages` (ADR 0017). The Biome
+plugin in `lint/unpaged-reads/` refuses an awaited table read with no end. It
+can't see a database function that returns rows: page those yourself.
 
 ## Soft-delete anything a person can point at
 

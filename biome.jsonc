@@ -50,6 +50,12 @@
     {
       "path": "./lint/ignored-errors/no-ignored-supabase-error.grit",
       "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
+    },
+    // The Data API cuts an answer at 1000 rows without an error (ADR 0017). An exception is
+    // // biome-ignore lint/plugin/no-unpaged-read: <why the rows can't grow>
+    {
+      "path": "./lint/unpaged-reads/no-unpaged-read.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/__tests__/**", "!**/__mocks__/**"]
     }
   ],
   "formatter": {
