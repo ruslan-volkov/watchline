@@ -20,6 +20,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Trial failure
+        run: exit 1
+
       - name: Format and lint
         run: npx biome ci --error-on-warnings .
 
