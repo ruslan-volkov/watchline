@@ -236,6 +236,33 @@ describe('identifying the signed-in User', () => {
   });
 });
 
+describe('dropping queued usage when the account is deleted', () => {
+  it('drops the queue before the User is forgotten on sign-out', () => {
+    const { client, calls } = fakeClient();
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+    });
+    analytics.setSession({ user: { id: 'user-1', is_anonymous: false } });
+    calls.length = 0;
+
+    analytics.dropQueuedUsage();
+    analytics.setSession(null);
+
+    expect(calls).toEqual([['dropQueue'], ['reset'], ['register', { app_env: 'staging' }]]);
+  });
+
+  it('does not start PostHog for a User who opted out', () => {
+    const start = jest.fn(() => fakeClient().client);
+    const analytics = createAnalytics({ start, consent: memoryConsent('off'), appEnv: 'staging' });
+
+    analytics.dropQueuedUsage();
+
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+
 describe('Error Reports', () => {
   const user = (id: string) => ({ user: { id, is_anonymous: false } });
   const guest = { user: { id: 'guest-1', is_anonymous: true } };

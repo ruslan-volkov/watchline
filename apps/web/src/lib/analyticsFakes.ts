@@ -19,6 +19,9 @@ export function fakeClient() {
     reset: () => {
       calls.push(['reset']);
     },
+    dropQueue: () => {
+      calls.push(['dropQueue']);
+    },
     register: (props) => {
       calls.push(['register', props]);
     },

@@ -10,6 +10,7 @@ export interface AnalyticsClient {
   captureException(error: unknown, properties?: Record<string, unknown>): void;
   identify(userId: string, props: IdentifyProperties): void;
   reset(): void;
+  dropQueue(): void;
   register(props: Record<string, unknown>): void;
 }
 
@@ -24,6 +25,7 @@ export interface Analytics {
   setEnabled(next: boolean): void;
   subscribe(listener: () => void): () => void;
   setSession(session: GuardSession | null): void;
+  dropQueuedUsage(): void;
   errorIdentity(): ErrorReportIdentity;
   reportError(error: unknown): void;
   reportAuthFailure(failure: AuthFailureReport): void;
@@ -103,6 +105,9 @@ export function createAnalytics({
       if (!next) reset();
       identify();
     },
+    dropQueuedUsage() {
+      client?.dropQueue();
+    },
     errorIdentity() {
       if (!session) return { kind: 'signed_out' };
       return isGuest(session)
@@ -163,6 +168,7 @@ export function loadingClient(load: () => Promise<AnalyticsClient>): AnalyticsCl
       run((client) => client.captureException(error, properties)),
     identify: (userId, props) => run((client) => client.identify(userId, props)),
     reset: () => run((client) => client.reset()),
+    dropQueue: () => run((client) => client.dropQueue()),
     register: (props) => run((client) => client.register(props)),
   };
 }
