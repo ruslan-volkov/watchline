@@ -1,0 +1,6 @@
+language js
+
+`setTimeout($callback, $ms)` as $wait where {
+  $ms <: not r"^0$",
+  register_diagnostic(span=$wait, message="A test that waits a fixed time fails on a slow machine: wait for the event itself, with a promise the test resolves, or let pending promises finish with setTimeout(resolve, 0)")
+}

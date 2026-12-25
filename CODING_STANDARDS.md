@@ -56,6 +56,13 @@ Test setup calls the module's own functions. When the function you need does
 not exist, add it to the module rather than inserting rows directly, so a
 change to how the module stores its data leaves its tests alone.
 
+## A test waits for the event, not for a while
+
+A test that sleeps 20 ms passes until the machine is busy. Wait on a promise the
+test resolves itself, or let pending promises finish with
+`setTimeout(resolve, 0)`. The Biome plugin in `lint/fixed-waits/` refuses any
+other `setTimeout` in tests and fakes.
+
 ## A split the token limit forced is in scope
 
 No file goes over 5000 tokens, so a one-line fix to an oversized file arrives
