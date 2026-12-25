@@ -1,10 +1,10 @@
+import type { MediaType } from '@watchline/domain';
+
 export interface LatencyConfig {
   supabaseUrl: string;
   anonKey: string;
   tmdbToken: string;
 }
-
-export type MediaType = 'movie' | 'tv';
 
 export interface LatencyPlan {
   warmRounds: number;

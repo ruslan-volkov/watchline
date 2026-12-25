@@ -1,6 +1,6 @@
 import type { CatalogueRef } from '../sync-media/catalogue';
 import { fixtureCatalogue } from '../sync-media/fixtureCatalogue';
-import { uncapped } from './capTesting';
+import { recordedLog, uncapped } from './capTesting';
 import { type CatalogueSource, handleCatalogueRequest, type RequestCounter } from './handler';
 
 const today = () => '2026-12-01';
@@ -38,14 +38,14 @@ function requestsSoFar(count: number) {
 
 function setup(requests: RequestCounter, now = new Date('2026-12-19T10:07:30Z')) {
   const { catalogue, calls } = countingCatalogue();
-  const logs: string[] = [];
+  const { lines: logs, log } = recordedLog();
   const get = (path: string, headers: Record<string, string> = {}) =>
     handleCatalogueRequest(new Request(`http://localhost/catalogue${path}`, { headers }), {
       catalogue,
       today,
       requests,
       now: () => now,
-      log: (message) => logs.push(message),
+      log,
     });
   return { get, calls, logs };
 }

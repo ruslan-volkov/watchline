@@ -25,7 +25,7 @@ function memoryAccounts(seed: {
     },
     async callerOf(authorization) {
       const userId = seed.tokens[authorization.replace(/^Bearer /, '')];
-      return userId && users.has(userId) ? userId : null;
+      return userId && users.has(userId) ? { id: userId } : null;
     },
     async removeAvatars(userId) {
       avatars.delete(userId);

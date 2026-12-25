@@ -1,4 +1,11 @@
-import type { EpisodeInfo, Enums, MediaDetails, MediaSummary, MediaType } from '@watchline/domain';
+import {
+  Constants,
+  type EpisodeInfo,
+  type Enums,
+  type MediaDetails,
+  type MediaSummary,
+  type MediaType,
+} from '@watchline/domain';
 import * as v from 'valibot';
 
 import { ANALYTICS_CONSENT_HEADER, analyticsConsentValue } from '../analyticsConsent';
@@ -22,7 +29,7 @@ const Episode = v.object({
 
 const summaryEntries = {
   tmdbId: Count,
-  mediaType: v.picklist(['movie', 'tv']),
+  mediaType: v.picklist(Constants.public.Enums.media_type),
   title: Text,
   posterPath: TextOrNull,
   backdropPath: TextOrNull,

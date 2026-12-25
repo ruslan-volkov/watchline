@@ -30,7 +30,7 @@ import { nowWatchingSubtitleText, statusLabel, watchlistSubtitleText } from '@/l
 import { progressCode, storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
 
-type Filter = 'all' | 'movie' | 'tv';
+type Filter = 'all' | MediaType;
 const FILTERS = [
   { key: 'all', labelKey: 'watchlist.all' },
   { key: 'movie', labelKey: 'watchlist.movies' },

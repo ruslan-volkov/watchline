@@ -187,7 +187,7 @@ describe('notify', () => {
     expect(batches).toHaveLength(2);
     expect(result).toEqual({ sent: 100, failed: 350, forgotten: 0 });
     expect(console.error).toHaveBeenCalledWith(
-      'notify(digest): Expo timed out, so 250 messages in 3 batches were not sent',
+      'notify: digest: Expo timed out, so the rest was not sent messages=250 batches=3',
     );
   });
 

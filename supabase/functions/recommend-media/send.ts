@@ -1,4 +1,7 @@
+import { createLog } from '../_shared/log.ts';
 import type { Localised, Notify } from '../_shared/notify.ts';
+
+const log = createLog('recommend-media');
 
 export async function sendRecommendation(
   notify: Notify,
@@ -8,7 +11,7 @@ export async function sendRecommendation(
   try {
     await notify(recipientIds, 'recommendation', copy);
   } catch (error) {
-    console.error('recommend-media: could not send the Notification', error);
+    log.error('could not send the Notification', { error });
   }
 }
 
