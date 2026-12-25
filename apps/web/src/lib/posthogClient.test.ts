@@ -7,6 +7,8 @@ import { postHogClient } from './posthogClient';
 import { postHogConfig } from './posthogConfig';
 
 const USER_ID = '3f1a7c9e-2b4d-4a6f-8c1e-9d0b7a5f3c21';
+const FIREFOX_ON_WINDOWS =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
 const identity = { $set_once: { first_seen_at: '2026-12-25T10:00:00.000Z' } };
 
 let status = 200;
@@ -66,6 +68,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.clearAllTimers();
   jest.useRealTimers();
 });
@@ -162,6 +165,7 @@ describe('what leaves the browser', () => {
   const named = (name: string) => events().find(({ event }) => event === name);
 
   it('is only the listed properties posthog-js adds, and no event nobody listed', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(FIREFOX_ON_WINDOWS);
     const client = launch();
     client.capture('signed_up', { method: 'email', added_by_an_upgrade: 'secret' });
     client.capture('added_by_an_upgrade');
@@ -176,6 +180,8 @@ describe('what leaves the browser', () => {
       '$is_identified',
       '$lib',
       '$lib_version',
+      '$os',
+      '$os_version',
       '$process_person_profile',
       '$session_id',
       'app_env',
