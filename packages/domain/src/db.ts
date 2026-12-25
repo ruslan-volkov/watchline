@@ -682,6 +682,22 @@ export type Database = {
           username: string
         }[]
       }
+      send_feedback: {
+        Args: {
+          p_app: Database["public"]["Enums"]["feedback_app"]
+          p_app_env: string
+          p_app_version: string
+          p_email?: string
+          p_kind: Database["public"]["Enums"]["feedback_kind"]
+          p_language: Database["public"]["Enums"]["app_language"]
+          p_message: string
+          p_os: string
+          p_os_version: string
+          p_screen?: string
+          p_wants_reply: boolean
+        }
+        Returns: undefined
+      }
       send_friend_request: {
         Args: { p_friend_id: string }
         Returns: {
@@ -735,6 +751,8 @@ export type Database = {
       app_language: "fr" | "en"
       arr_service: "radarr" | "sonarr"
       density_pref: "comfortable" | "compact"
+      feedback_app: "mobile" | "web"
+      feedback_kind: "problem" | "idea"
       friend_request_outcome: "sent" | "accepted"
       friendship_status: "pending" | "accepted"
       media_run: "unreleased" | "running" | "ended" | "canceled"
@@ -880,6 +898,8 @@ export const Constants = {
       app_language: ["fr", "en"],
       arr_service: ["radarr", "sonarr"],
       density_pref: ["comfortable", "compact"],
+      feedback_app: ["mobile", "web"],
+      feedback_kind: ["problem", "idea"],
       friend_request_outcome: ["sent", "accepted"],
       friendship_status: ["pending", "accepted"],
       media_run: ["unreleased", "running", "ended", "canceled"],

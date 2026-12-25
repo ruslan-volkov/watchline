@@ -38,17 +38,14 @@ const utcToday = () => new Date().toISOString().slice(0, 10);
 
 Deno.serve(async (req: Request) => {
   try {
-    const res = await handleCatalogueRequest(req, {
+    return await handleCatalogueRequest(req, {
       catalogue,
       today: utcToday,
       requests,
       now: () => new Date(),
-      log: (message, error) => console.warn(message, req.url, error ?? ''),
+      log: (message, error) => console.warn(message, error ?? ''),
     });
-    if (res.status === 502) console.error('catalogue: TMDB could not answer', req.url);
-    return res;
   } catch (e) {
-    console.error('catalogue: failed', req.url, e);
     report(e, { status: 500, request: req });
     return new Response(JSON.stringify({ error: 'internal' }), {
       status: 500,

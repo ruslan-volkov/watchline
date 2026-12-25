@@ -396,6 +396,14 @@ It sends through `private.send_posthog_event()`, which `0059`'s daily event now 
 `-f vault_ready=true`, as for `0059`. To check a project by hand, run
 `select * from private.scheduled_job_failures();`.
 
+## Feedback
+
+`0061_feedback.sql` stores Feedback in `private.feedback`, which only the maintainer reads, in
+the SQL editor. It adds `watchline-delete-old-feedback` (`45 4 * * *`, UTC), which deletes
+Feedback sent more than 12 months ago. It runs in SQL, so it needs no Vault secret: pushing
+`0061` turns it on. How to read, handle and delete Feedback, and when to add a CAPTCHA, is in
+[`docs/feedback.md`](feedback.md).
+
 ## EAS environments
 
 Run every `eas` command from `apps/mobile`, where `eas.json` and the app config live.

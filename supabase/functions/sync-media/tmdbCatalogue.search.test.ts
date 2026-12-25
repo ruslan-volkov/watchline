@@ -111,6 +111,21 @@ describe('Media Search through TMDB', () => {
     await expect(failure).rejects.toBeInstanceOf(CatalogueError);
     await expect(failure).rejects.toMatchObject({ kind: 'unavailable' });
   });
+
+  it('keeps the search text out of the message when TMDB cannot be reached', async () => {
+    const fetch = (async (input: string) => {
+      throw new TypeError(`error sending request for url (${input}): connection refused`);
+    }) as typeof globalThis.fetch;
+
+    const failure = tmdbCatalogue({ token: 't', fetch, sleep: async () => {} }).search('zanzibar');
+
+    await expect(failure).rejects.toMatchObject({
+      message: expect.stringContaining('/search/multi'),
+    });
+    await expect(failure).rejects.toMatchObject({
+      message: expect.not.stringContaining('zanzibar'),
+    });
+  });
 });
 
 describe('Trending through TMDB', () => {

@@ -1,4 +1,9 @@
-import { type AppEnv, cleanException, type ErrorReportContext } from '@watchline/client';
+import {
+  type AppEnv,
+  cleanException,
+  type ErrorReportContext,
+  withoutAddressQueries,
+} from '@watchline/client';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
 const APP_ENVS: readonly string[] = ['development', 'staging', 'production'] satisfies AppEnv[];
@@ -14,40 +19,6 @@ export interface AnalyticsEnv {
 export function appEnvFrom(value: string | undefined, dev: boolean): AppEnv | null {
   if (dev) return 'development';
   return value && APP_ENVS.includes(value) ? (value as AppEnv) : null;
-}
-
-const isAddressKey = (key: string) => /(url|referrer)$/i.test(key);
-
-function withoutQuery(value: unknown): unknown {
-  if (typeof value !== 'string') return value;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return value;
-  }
-  return `${url.origin}${url.pathname}`;
-}
-
-function scrub<T extends Record<string, unknown> | undefined>(properties: T): T {
-  if (!properties) return properties;
-  return Object.fromEntries(
-    Object.entries(properties).map(([key, value]) => [
-      key,
-      isAddressKey(key) ? withoutQuery(value) : value,
-    ]),
-  ) as T;
-}
-
-export function withoutPersonalData<E extends Omit<CaptureResult, 'event'> & { event: string }>(
-  event: E,
-): E {
-  return {
-    ...event,
-    properties: scrub(event.properties),
-    ...(event.$set ? { $set: scrub(event.$set) } : {}),
-    ...(event.$set_once ? { $set_once: scrub(event.$set_once) } : {}),
-  };
 }
 
 export interface ErrorReportSource {
@@ -71,7 +42,7 @@ export function beforeSend(source: ErrorReportSource) {
         properties: cleanException(properties, context),
       };
     }
-    return source.analyticsOn() ? withoutPersonalData(event) : null;
+    return source.analyticsOn() ? withoutAddressQueries(event) : null;
   };
 }
 

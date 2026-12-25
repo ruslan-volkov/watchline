@@ -145,6 +145,8 @@ function summaryOf(
   };
 }
 
+const withoutQueryString = (text: string) => text.replace(/\?[^\s)]*/g, '');
+
 const causeOf = (e: unknown) => (e instanceof CatalogueError ? e.cause : e);
 
 function translated(media: TmdbMedia, language: Language): TmdbMedia {
@@ -196,7 +198,7 @@ export function tmdbCatalogue(deps: {
       } catch (e) {
         const failure = new CatalogueError(
           'unavailable',
-          `TMDB unreachable on ${path}: ${String(e)}`,
+          `TMDB unreachable on ${path}: ${withoutQueryString(String(e))}`,
           { cause: e },
         );
         if (signal.aborted || attempt >= RETRY_BACKOFF_MS.length) throw failure;
