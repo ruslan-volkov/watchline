@@ -346,6 +346,7 @@ const cases: [key: string, values: object, french: string, english: string][] = 
   ],
   ['feedback.noKind', {}, 'Choisis un problème ou une idée.', 'Choose a problem or an idea.'],
   ['feedback.noMessage', {}, 'Écris un message.', 'Write a message.'],
+  ['feedback.tooLong', {}, 'Ton message est trop long.', 'Your message is too long.'],
   [
     'feedback.badEmail',
     {},
