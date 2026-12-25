@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(40);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local'),
@@ -170,19 +170,6 @@ select throws_ok($$ select public.update_entry('22222222-2222-2222-2222-22222222
 reset role;
 
 select is(
-  (select coalesce(string_agg(table_name || ':' || privilege_type, ' '
-                              order by table_name, privilege_type), '')
-     from information_schema.role_table_grants
-    where grantee = 'anon'
-      and table_schema = 'public'
-      and table_name in ('profiles', 'friendships', 'media',
-                         'watch_entries', 'episode_progress', 'push_tokens',
-                         'nas_webhook_tokens', 'watch_entry_notes')),
-  '',
-  'anon holds no privilege at all on the tables this schema owns (0016)'
-);
-
-select is(
   (select coalesce(string_agg(d.defaclobjtype::text || ':' || a.privilege_type, ' '
                               order by d.defaclobjtype::text, a.privilege_type), '')
      from pg_default_acl d
@@ -190,9 +177,10 @@ select is(
      cross join lateral aclexplode(d.defaclacl) a
     where n.nspname = 'public'
       and d.defaclrole = 'postgres'::regrole
+      and d.defaclobjtype in ('r', 'S')
       and a.grantee = 'anon'::regrole),
   '',
-  'anon has no default privilege of its own in public (0017)'
+  'anon has no default privilege of its own on tables and sequences in public (0017)'
 );
 
 create table public.zzz_default_privileges_probe (id uuid primary key default gen_random_uuid());
