@@ -3,12 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { useAuth } from '@watchline/client';
 import {
-  type AnalyticsProperties,
   identify,
   initAnalytics,
   isAnalyticsEnabled,
   resetIdentity,
-  screenNameFromPath,
+  type ScreenEvent,
+  screenEvent,
   setAnalyticsEnabled,
   trackScreen,
 } from '@/lib/analytics';
@@ -50,15 +50,12 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     else resetIdentity();
   }, [ready, userId, username]);
 
-  // `useGlobalSearchParams` hands back a fresh object on every render, so the
-  // effect keys off a serialised copy — otherwise one navigation would report
-  // several screen views.
-  const paramsKey = JSON.stringify(params ?? {});
+  const navigationKey = JSON.stringify([pathname, screenEvent(pathname, params ?? {})]);
   useEffect(() => {
     if (!ready) return;
-    const parsed = JSON.parse(paramsKey) as AnalyticsProperties;
-    trackScreen(screenNameFromPath(pathname), { path: pathname, ...parsed });
-  }, [ready, pathname, paramsKey]);
+    const [, { name, props }] = JSON.parse(navigationKey) as [string, ScreenEvent];
+    trackScreen(name, props);
+  }, [ready, navigationKey]);
 
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);

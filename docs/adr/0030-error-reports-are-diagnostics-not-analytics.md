@@ -16,6 +16,8 @@ The native SDK is one per device, so only the analytics client sets it up, and i
 
 Native hooks that apply the allowlist and keep native crashes always sent were rejected: they would mean writing Swift and Kotlin on the privacy path only to report crashes from people who asked not to be counted. Leaving native crashes to App Store Connect and the Play Console was rejected too: that would put them outside the hub, with no alerts. The store consoles remain the place to look for what PostHog doesn't capture, such as hangs (ANRs) and out-of-memory kills.
 
+**Amended (#412): usage statistics are now off until someone accepts them (ADR 0021), and Error Reports still don't wait for that.** They rest on legitimate interest, not consent, and the privacy policy says so. Two consequences: most Error Reports are now anonymous, and native crashes reach PostHog only from people who accepted. The store consoles show some of the others.
+
 ## Considered Options
 
 - **One switch for analytics and error reports**: one promise, nothing to explain, but crashes from opted-out people go unseen, and the Edge Functions would need the device's consent copied to the database to keep the promise.

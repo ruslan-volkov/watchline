@@ -64,6 +64,7 @@ Installed with the same CLI and options, pinned in `skills-lock.json`. Its `ref`
 - **delete-comment**: triaging the comments the ratchet still allows, then deleting them, writing ADRs and filing issues.
 - **database-migrations**: writing, testing and shipping Supabase migrations in this repo.
 - **screenshots**: before/after screenshots of a visual change, both apps and both themes, posted on its pull request. Scripts in `scripts/screenshots/`; images on the `screenshots` branch.
+- **verify-web**: driving one web feature locally the way a person would, with proof from the screen and the database. Scripts in `scripts/verify-web/`; the start-up steps in `scripts/local-web/` are shared with the web e2e and the screenshots. Written with the method of pstack's [`create-verification-skill`](https://github.com/cursor/plugins/tree/c49b37a2c0e7bede60a71ad7322e3f12c337a3da/pstack/skills/create-verification-skill) (MIT, Lauren Tan: see `LICENSE-pstack`), without its feature map: `docs/features.md` is ours.
 - **mutation-testing**: reading a Stryker JSON report and acting on surviving mutants. Assumes `npm run test:mutation` and a `reports/` folder ignored by git; neither exists until Stryker is set up.
 
 ## Updating from upstream

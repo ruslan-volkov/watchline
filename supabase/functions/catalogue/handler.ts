@@ -203,8 +203,11 @@ export async function handleCatalogueRequest(
     return await answer(route, deps.catalogue, deps.today());
   } catch (e) {
     if (e instanceof CatalogueError) {
+      if (e.kind !== 'not_found')
+        deps.log(`catalogue: ${route.endpoint} failed, TMDB could not answer`, e.message);
       return json({ error: e.kind }, e.kind === 'not_found' ? 404 : 502);
     }
+    deps.log(`catalogue: ${route.endpoint} failed`, e instanceof Error ? e.name : typeof e);
     throw e;
   }
 }
