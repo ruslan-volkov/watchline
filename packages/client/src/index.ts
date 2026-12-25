@@ -27,14 +27,12 @@ export {
 } from './clientContext';
 export { createClient, type Client, type SessionStorage } from './createClient';
 export {
-  authFailureReport,
   sendAuthFailure,
   type AuthFailureReport,
   type ReportAuthFailure,
 } from './errorReports/authFailure';
 export {
   sharedIdentityId,
-  errorReport,
   cleanException,
   type AppEnv,
   type ErrorReportIdentity,

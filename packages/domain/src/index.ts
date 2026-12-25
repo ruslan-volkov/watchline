@@ -25,12 +25,7 @@ export {
 export type { ActivityEntry } from './friends/activity';
 export { otherUserId, otherProfile, type FriendshipWith } from './friends/friendship';
 export type { PublicProfile } from './friends/profile';
-export {
-  isFinishedSeries,
-  releaseLine,
-  type ReleaseCode,
-  type ReleaseLine,
-} from './media/releaseLine';
+export { releaseLine, type ReleaseCode, type ReleaseLine } from './media/releaseLine';
 export type {
   MediaType,
   WatchStatus,
@@ -43,7 +38,6 @@ export type {
 } from './media/types';
 export {
   stateFromQueueItem,
-  aggregateState,
   stateOfEpisodes,
   isInFlight,
   type DownloadState,
@@ -67,11 +61,7 @@ export {
   type RecommendationItem,
 } from './recommendations/feed';
 export {
-  daysUntil,
   airDate,
-  timelineGroup,
-  isOverdue,
-  countdownWhen,
   type TimelineGroup,
   type CountdownWhen,
   type CountdownSubject,
@@ -97,7 +87,6 @@ export { hasHomeContent, rowCompletesSeason } from './watch/homeRows';
 export { justCompleted } from './watch/justCompleted';
 export {
   numberedSeasons,
-  specials,
   seasonSections,
   type Run,
   type CopyEpisode,

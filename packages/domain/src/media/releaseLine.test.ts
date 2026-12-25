@@ -1,9 +1,4 @@
-import {
-  type EpisodeInfo,
-  isFinishedSeries,
-  type MediaDetails,
-  releaseLine,
-} from '@watchline/domain';
+import { type EpisodeInfo, type MediaDetails, releaseLine } from '@watchline/domain';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);
@@ -62,16 +57,6 @@ describe('releaseLine — movies', () => {
       upcoming: true,
     });
     expect(releaseLine(movie({}), NOW)).toBeNull();
-  });
-});
-
-describe('isFinishedSeries', () => {
-  it('separates finished series from running ones', () => {
-    expect(isFinishedSeries('Ended')).toBe(true);
-    expect(isFinishedSeries('Canceled')).toBe(true);
-    expect(isFinishedSeries('Returning Series')).toBe(false);
-    expect(isFinishedSeries('In Production')).toBe(false);
-    expect(isFinishedSeries(null)).toBe(false);
   });
 });
 
