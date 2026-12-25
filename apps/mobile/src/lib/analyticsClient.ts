@@ -2,6 +2,15 @@ import PostHog, { type PostHogCustomStorage } from 'posthog-react-native';
 
 import type { AppEnv } from './analyticsCore';
 
+type PersistedProperty = Parameters<PostHog['setPersistedProperty']>[0];
+const QUEUE = 'queue' as PersistedProperty;
+
+class DroppablePostHog extends PostHog {
+  dropQueue(): void {
+    this.setPersistedProperty(QUEUE, null);
+  }
+}
+
 export function postHogAnalytics({
   apiKey,
   host,
@@ -12,9 +21,9 @@ export function postHogAnalytics({
   host: string;
   appEnv: AppEnv;
   storage?: PostHogCustomStorage;
-}): PostHog {
+}): DroppablePostHog {
   const reportsNativeCrashes = appEnv !== 'development';
-  return new PostHog(apiKey, {
+  return new DroppablePostHog(apiKey, {
     host,
     ...(storage ? { customStorage: storage } : {}),
     flushAt: 20,

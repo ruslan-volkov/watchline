@@ -25,7 +25,7 @@ import { PushRegistrationProvider } from '@/features/notifications/PushRegistrat
 import { registeredPushToken } from '@/features/notifications/registerPush';
 import { useNotificationRouting } from '@/features/notifications/useNotificationRouting';
 import { alertChangeFailed } from '@/lib/alerts';
-import { isAnalyticsEnabled, track } from '@/lib/analytics';
+import { dropQueuedUsage, isAnalyticsEnabled, track } from '@/lib/analytics';
 import { errorReportClient } from '@/lib/errorReports';
 import { i18n } from '@/lib/i18n';
 import { usePhoneLanguage } from '@/lib/phoneLanguage';
@@ -163,6 +163,7 @@ export default function RootLayout() {
                 dropPersistedCache={dropPersistedCache}
                 track={track}
                 pushToken={registeredPushToken}
+                dropQueuedUsage={dropQueuedUsage}
               >
                 <AppClientProvider>
                   <ThemeProvider>

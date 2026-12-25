@@ -224,6 +224,26 @@ Every function reports an unexpected failure to PostHog as an Error Report
 supabase secrets set --project-ref <ref> "APP_ENV=staging" "POSTHOG_KEY=phc_…"
 ```
 
+Delete Account also erases the person and their events from PostHog (0061), with two more
+secrets per project:
+
+- `POSTHOG_PERSONAL_API_KEY`: a personal API key (`phx_…`, PostHog → Settings → Personal API
+  keys), scoped to the Watchline project with `person:write` only. It calls PostHog's private
+  API host, `https://eu.posthog.com`, not the ingestion host the apps send to.
+- `POSTHOG_PROJECT_ID`: PostHog's numeric project id (Project settings → General), the same
+  value as the repository variable of the same name.
+
+```bash
+supabase secrets set --project-ref <ref> "POSTHOG_PERSONAL_API_KEY=phx_…" "POSTHOG_PROJECT_ID=<id>"
+```
+
+`delete-account` queues the User's id in `private.analytics_erasures` before deleting the User,
+and asks PostHog once after answering. The `watchline-erase-analytics` job (`20 * * * *`)
+posts to `erase-analytics`, which retries every queued erasure and removes a row once PostHog
+accepts it. Without either secret, accounts are still deleted, the erasures stay queued and
+each hourly run fails, so the `scheduled_job_failed` alert says so. It reads the same two
+Vault secrets as the digest.
+
 A report names the caller only when their app sends `x-analytics-consent: yes`, which both
 apps send on every function call when the person shares usage statistics. The scheduled runs
 (`daily-digest`, `sync-media`'s `{ cadence }` runs) report their job counters and no user.
@@ -505,7 +525,7 @@ known only once exceeded.
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EAS                       | `EXPO_PUBLIC_POSTHOG_KEY`, `HOG_PERSONAL_API_KEY`, `HOG_PROJECT_ID`, `HOG_HOST`                                                           | [EAS environments](#eas-environments) and [Source maps and native symbols](#source-maps-and-native-symbols), in `preview` and `production`                       |
 | GitHub                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_*`, `VITE_*`, `WEB_URL` per environment; `POSTHOG_PROJECT_ID` for the repository | [The deploy workflow](#the-deploy-workflow), [Secrets and variables](#secrets-and-variables) and [Error Reports and source maps](#error-reports-and-source-maps) |
-| Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`                                                                              | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
+| Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`                            | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
 | Supabase Vault            | `project_url`, `digest_cron_secret`, `posthog_project_key`, `app_env`                                                                     | [Scheduled digest](#scheduled-digest) and [Daily database event](#daily-database-event), per project                                                             |
 | Grafana scrape jobs       | One Supabase access token per project                                                                                                     | [Scrape tokens](#scrape-tokens)                                                                                                                                  |
 

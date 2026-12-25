@@ -25,6 +25,7 @@ export interface AuthOptions {
   track: Track;
   profileRetryDelayMs?: number;
   pushToken?: () => string | null;
+  dropQueuedUsage?: () => void;
 }
 
 export interface AuthSession {
@@ -53,6 +54,7 @@ export function createAuthSession({
   track,
   profileRetryDelayMs = 1000,
   pushToken = () => null,
+  dropQueuedUsage = () => {},
 }: AuthOptions): AuthSession {
   let state: AuthState = {
     session: null,
@@ -195,6 +197,7 @@ export function createAuthSession({
 
     async deleteAccount() {
       await deleteAccount(client);
+      dropQueuedUsage();
       await client.auth.signOut();
     },
   };

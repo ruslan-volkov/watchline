@@ -73,7 +73,7 @@ describe('chooseAnalytics', () => {
 
     chooseAnalytics(analytics, false);
     analytics.track('signed_up', { method: 'email' });
-    analytics.setSession(user, 'ada');
+    analytics.setSession(user);
 
     expect(sent).toEqual([]);
     expect(calls.filter(([call]) => call === 'identify')).toEqual([]);

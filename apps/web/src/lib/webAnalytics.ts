@@ -21,7 +21,7 @@ async function startPostHog(config: Config, source: ErrorReportSource): Promise<
     captureException: (error, properties) => {
       posthog.captureException(error, properties);
     },
-    identify: (userId, { $set_once, ...set }) => posthog.identify(userId, set, $set_once),
+    identify: (userId, { $set_once }) => posthog.identify(userId, undefined, $set_once),
     reset: () => {
       if (posthog.get_property('$user_state') === 'identified') posthog.reset();
     },
@@ -64,9 +64,8 @@ export function followRoute(template: string | null): void {
 }
 
 export function useAnalyticsIdentity(): void {
-  const { session, profile, initializing } = useAuth();
-  const username = profile?.username ?? null;
+  const { session, initializing } = useAuth();
   useEffect(() => {
-    if (!initializing) analytics.setSession(session, username);
-  }, [initializing, session, username]);
+    if (!initializing) analytics.setSession(session);
+  }, [initializing, session]);
 }

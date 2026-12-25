@@ -2,7 +2,6 @@ import type { AppEnv, AuthFailureReport, ErrorReportIdentity, Track } from '@wat
 import { type GuardSession, isGuest } from '@watchline/domain';
 
 export interface IdentifyProperties {
-  username?: string;
   $set_once: { first_seen_at: string };
 }
 
@@ -24,24 +23,16 @@ export interface Analytics {
   enabled(): boolean;
   setEnabled(next: boolean): void;
   subscribe(listener: () => void): () => void;
-  setSession(session: GuardSession | null, username: string | null): void;
+  setSession(session: GuardSession | null): void;
   errorIdentity(): ErrorReportIdentity;
   reportError(error: unknown): void;
   reportAuthFailure(failure: AuthFailureReport): void;
 }
 
-interface Person {
-  id: string;
-  username: string | null;
-}
-
-function personFrom(session: GuardSession | null, username: string | null): Person | null {
+function personFrom(session: GuardSession | null): string | null {
   if (!session || isGuest(session)) return null;
-  return { id: session.user.id, username };
+  return session.user.id;
 }
-
-const samePerson = (a: Person | null, b: Person | null) =>
-  a?.id === b?.id && a?.username === b?.username;
 
 function readConsent(store: ConsentStore): boolean {
   try {
@@ -67,8 +58,7 @@ export function createAnalytics({
   let enabled = readConsent(consent);
   let client: AnalyticsClient | null | undefined;
   let session: GuardSession | null = null;
-  let username: string | null = null;
-  let identified: Person | null = null;
+  let identified: string | null = null;
   let resetOwed = false;
   const listeners = new Set<() => void>();
 
@@ -84,10 +74,9 @@ export function createAnalytics({
   };
 
   const identify = () => {
-    const person = personFrom(session, username);
-    if (!enabled || !person || samePerson(person, identified)) return;
-    ensureClient()?.identify(person.id, {
-      ...(person.username ? { username: person.username } : {}),
+    const person = personFrom(session);
+    if (!enabled || !person || person === identified) return;
+    ensureClient()?.identify(person, {
       $set_once: { first_seen_at: now().toISOString() },
     });
     identified = person;
@@ -109,9 +98,8 @@ export function createAnalytics({
 
   return {
     track,
-    setSession(next, nextUsername) {
+    setSession(next) {
       session = next;
-      username = nextUsername;
       if (!next) reset();
       identify();
     },

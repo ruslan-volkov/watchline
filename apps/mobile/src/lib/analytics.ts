@@ -13,6 +13,7 @@ const metroConsoleClient: AnalyticsClient = {
   screen: (name, props) => console.log('[analytics] $screen', name, props ?? ''),
   identify: () => undefined,
   reset: () => undefined,
+  dropQueue: () => undefined,
   register: () => undefined,
   optIn: () => undefined,
   optOut: () => undefined,
@@ -39,6 +40,7 @@ export const setAnalyticsEnabled = analytics.setEnabled;
 export const trackScreen = analytics.trackScreen;
 export const identify = analytics.identify;
 export const resetIdentity = analytics.resetIdentity;
+export const dropQueuedUsage = analytics.dropQueuedUsage;
 
 export const track: Track = (...args) => {
   const [event, props] = args as [string, AnalyticsProperties | undefined];

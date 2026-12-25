@@ -576,6 +576,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_analytics_erasures: {
+        Args: { p_user_ids: string[] }
+        Returns: undefined
+      }
       count_catalogue_request: {
         Args: { p_ip: string; p_window_seconds: number }
         Returns: number
@@ -637,6 +641,14 @@ export type Database = {
           token: string
           user_id: string
         }[]
+      }
+      queue_analytics_erasure: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      queued_analytics_erasures: {
+        Args: { p_limit: number }
+        Returns: string[]
       }
       record_media_sync_failure: {
         Args: {

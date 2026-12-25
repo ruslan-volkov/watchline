@@ -41,6 +41,9 @@ function fakeClient() {
       superProperties = {};
       client.optedOut = false;
     },
+    dropQueue: () => {
+      calls.push(['dropQueue']);
+    },
     register: (props) => {
       calls.push(['register', props]);
       superProperties = { ...superProperties, ...props };
@@ -114,7 +117,7 @@ describe('createAnalytics', () => {
 
     analytics.track('signed_in', { method: 'email' });
     analytics.trackScreen('/');
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
 
     expect(start).not.toHaveBeenCalled();
   });
@@ -156,7 +159,7 @@ describe('createAnalytics', () => {
 
     analytics.track('signed_in', { method: 'email' });
     analytics.trackScreen('/');
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
     analytics.resetIdentity();
 
     expect(analytics.enabled()).toBe(false);
@@ -220,7 +223,7 @@ describe('createAnalytics', () => {
     expect(() => {
       analytics.track('signed_out');
       analytics.trackScreen('/');
-      analytics.identify('user-1', { username: 'ada' });
+      analytics.identify('user-1');
       analytics.resetIdentity();
     }).not.toThrow();
     await expect(analytics.setEnabled(false)).resolves.toBeUndefined();
@@ -229,28 +232,22 @@ describe('createAnalytics', () => {
 });
 
 describe('identifying the signed-in User', () => {
-  it('identifies the User by their id and Username only', async () => {
+  it('identifies the User by their id only, never their Username', async () => {
     const { analytics, calls } = setup();
     await analytics.init();
     calls.length = 0;
 
-    analytics.identify('user-1', { username: 'ada' });
-    analytics.identify('user-2', { username: null });
+    analytics.identify('user-1');
 
     expect(calls).toEqual([
-      [
-        'identify',
-        'user-1',
-        { username: 'ada', $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } },
-      ],
-      ['identify', 'user-2', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
+      ['identify', 'user-1', { $set_once: { first_seen_at: '2026-12-19T10:00:00.000Z' } }],
     ]);
   });
 
   it('forgets the User on sign-out, keeping app_env, so the next account starts as someone new', async () => {
     const { analytics, calls, sent } = setup({ appEnv: 'production' });
     await analytics.init();
-    analytics.identify('user-1', { username: 'ada' });
+    analytics.identify('user-1');
     calls.length = 0;
 
     analytics.resetIdentity();
