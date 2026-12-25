@@ -1,4 +1,4 @@
-import type { WatchStatus } from '@watchline/domain';
+import { Constants, type WatchStatus } from '@watchline/domain';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -7,7 +7,7 @@ import { statusLabel } from '@/lib/i18n';
 import { segmentCode, statusCode } from '@/lib/testIds';
 import type { SegmentState } from './pendingStatus';
 
-const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed', 'dropped'];
+const STATUSES = Constants.public.Enums.watch_status;
 
 interface Props {
   stateOf: (status: WatchStatus) => SegmentState;
