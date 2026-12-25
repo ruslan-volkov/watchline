@@ -224,7 +224,7 @@ Every function reports an unexpected failure to PostHog as an Error Report
 supabase secrets set --project-ref <ref> "APP_ENV=staging" "POSTHOG_KEY=phc_…"
 ```
 
-Delete Account also erases the person and their events from PostHog (0061), with two more
+Delete Account also erases the person and their events from PostHog (0062), with two more
 secrets per project:
 
 - `POSTHOG_PERSONAL_API_KEY`: a personal API key (`phx_…`, PostHog → Settings → Personal API
