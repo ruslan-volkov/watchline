@@ -30,8 +30,8 @@ describe('describeArrError', () => {
     ],
     [
       new ArrError('unexpected-reply', '[0].size: expected number'),
-      'Radarr a envoyé une réponse que Watchline ne peut pas lire. Vérifie que l’adresse est bien celle de Radarr et que Radarr est à jour.',
-      'Radarr sent a reply Watchline can’t read. Check that the address is Radarr’s and that Radarr is up to date.',
+      'Radarr a envoyé une réponse qu’Ostensibly ne peut pas lire. Vérifie que l’adresse est bien celle de Radarr et que Radarr est à jour.',
+      'Radarr sent a reply Ostensibly can’t read. Check that the address is Radarr’s and that Radarr is up to date.',
     ],
     [
       new ArrError('not-configured'),

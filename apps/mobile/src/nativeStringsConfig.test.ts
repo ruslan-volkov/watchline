@@ -5,9 +5,6 @@ import { join } from 'node:path';
 const ROOT = join(__dirname, '..');
 const EXPO_CLI = require.resolve('expo/bin/cli');
 
-type Variant = { name: string };
-const { VARIANTS }: { VARIANTS: Record<string, Variant> } = require('../app.config');
-
 type InfoPlist = Record<string, unknown>;
 type LocaleFile = { ios?: InfoPlist; android?: Record<string, unknown> } & Record<string, unknown>;
 type ResolvedConfig = {
@@ -51,8 +48,9 @@ const UNUSED_PROMPTS = [
 const DISPLAY_NAMES = ['CFBundleDisplayName', 'CFBundleName', 'app_name'];
 
 const BUILDS: [string, string | undefined, string][] = [
-  ['production', undefined, 'Watchline'],
-  ...Object.entries(VARIANTS).map(([key, { name }]): [string, string, string] => [key, key, name]),
+  ['production', undefined, 'Ostensibly'],
+  ['development', 'development', 'Ostensibly Dev'],
+  ['preview', 'preview', 'Ostensibly Staging'],
 ];
 
 describe.each(BUILDS)('the %s build’s native strings', (_build, variant, displayName) => {
@@ -73,10 +71,10 @@ describe.each(BUILDS)('the %s build’s native strings', (_build, variant, displ
 
   it('writes each prompt in its own Language', () => {
     expect(locales.fr.ios?.NSPhotoLibraryUsageDescription).toBe(
-      'Watchline utilise tes photos pour choisir un avatar.',
+      'Ostensibly utilise tes photos pour choisir un avatar.',
     );
     expect(locales.en.ios?.NSPhotoLibraryUsageDescription).toBe(
-      'Watchline uses your photos to choose an avatar.',
+      'Ostensibly uses your photos to choose an avatar.',
     );
     for (const key of PROMPTS) expect(locales.en.ios?.[key]).not.toBe(locales.fr.ios?.[key]);
   });

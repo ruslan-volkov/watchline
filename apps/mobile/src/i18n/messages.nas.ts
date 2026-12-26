@@ -55,7 +55,7 @@ export const nasFr: NasMessages = {
   nas: {
     title: 'NAS',
     intro:
-      'Relie Watchline à Radarr (films) et Sonarr (séries) pour lancer un téléchargement depuis la fiche d’un titre. La qualité et les langues restent réglées sur le NAS.',
+      'Relie Ostensibly à Radarr (films) et Sonarr (séries) pour lancer un téléchargement depuis la fiche d’un titre. La qualité et les langues restent réglées sur le NAS.',
     webhookSection: 'Notification de fin',
     webhookHint:
       'Pour être prévenu quand un téléchargement est terminé, ajoute dans Radarr et Sonarr (Réglages → Connect → Webhook, événement « On Import ») cette adresse, en POST. Elle est personnelle : ne la partage pas.',
@@ -90,7 +90,7 @@ export const nasFr: NasMessages = {
     wrongApp: 'Cette adresse répond comme {{app}}, pas comme {{service}}.',
     http: 'Réponse inattendue ({{status}}). Vérifie que l’adresse est bien celle de {{service}}.',
     unexpectedReply:
-      '{{service}} a envoyé une réponse que Watchline ne peut pas lire. Vérifie que l’adresse est bien celle de {{service}} et que {{service}} est à jour.',
+      '{{service}} a envoyé une réponse qu’Ostensibly ne peut pas lire. Vérifie que l’adresse est bien celle de {{service}} et que {{service}} est à jour.',
     notConfigured: 'Choisis un profil de qualité et un dossier pour {{service}} dans Profil → NAS.',
     notReady: '{{service}} n’a pas encore chargé cette série. Réessaie dans un instant.',
     nasNotConfigured: 'Le NAS n’est pas configuré.',
@@ -114,7 +114,7 @@ export const nasEn: NasMessages = {
   nas: {
     title: 'NAS',
     intro:
-      'Connect Watchline to Radarr (movies) and Sonarr (series) to start a download from a title’s page. Quality and languages stay set on the NAS.',
+      'Connect Ostensibly to Radarr (movies) and Sonarr (series) to start a download from a title’s page. Quality and languages stay set on the NAS.',
     webhookSection: 'Download notification',
     webhookHint:
       'To be notified when a download is complete, add this address in Radarr and Sonarr (Settings → Connect → Webhook, “On Import” event), as a POST. It’s personal: don’t share it.',
@@ -149,7 +149,7 @@ export const nasEn: NasMessages = {
     wrongApp: 'This address answers as {{app}}, not as {{service}}.',
     http: 'Unexpected response ({{status}}). Check that the address is {{service}}’s.',
     unexpectedReply:
-      '{{service}} sent a reply Watchline can’t read. Check that the address is {{service}}’s and that {{service}} is up to date.',
+      '{{service}} sent a reply Ostensibly can’t read. Check that the address is {{service}}’s and that {{service}} is up to date.',
     notConfigured: 'Choose a quality profile and a folder for {{service}} in Profile → NAS.',
     notReady: '{{service}} hasn’t loaded this series yet. Try again in a moment.',
     nasNotConfigured: 'The NAS isn’t set up.',

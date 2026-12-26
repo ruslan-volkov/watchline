@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSLocalNetworkUsageDescription": "Watchline contacts your NAS (Radarr, Sonarr) to start downloads.",
-    "NSPhotoLibraryUsageDescription": "Watchline uses your photos to choose an avatar."
+    "NSLocalNetworkUsageDescription": "Ostensibly contacts your NAS (Radarr, Sonarr) to start downloads.",
+    "NSPhotoLibraryUsageDescription": "Ostensibly uses your photos to choose an avatar."
   }
 }

@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-type ExpoConfig = { extra?: Record<string, unknown> };
+type ExpoConfig = {
+  extra?: Record<string, unknown>;
+  slug?: string;
+  scheme?: string;
+  ios?: { bundleIdentifier?: string };
+  android?: { package?: string };
+};
 const dynamic: (ctx: { config: ExpoConfig }) => ExpoConfig = require('../app.config');
 
 function resolveConfig(variant: string | undefined): ExpoConfig {
@@ -30,5 +36,19 @@ describe('the build variant the app reads at runtime', () => {
     expect(resolveConfig('preview').extra?.eas).toEqual({
       projectId: 'bbb2ec66-fe91-416a-81c2-44410ca67b18',
     });
+  });
+});
+
+describe('the identifiers an installed app is tied to', () => {
+  it.each([
+    [undefined, 'com.rvolkov.watchline', 'watchline'],
+    ['development', 'com.rvolkov.watchline.dev', 'watchlinedev'],
+    ['preview', 'com.rvolkov.watchline.staging', 'watchlinestaging'],
+  ])('keep the old name when APP_VARIANT is %s', (variant, id, scheme) => {
+    const config = resolveConfig(variant);
+    expect(config.ios?.bundleIdentifier).toBe(id);
+    expect(config.android?.package).toBe(id);
+    expect(config.scheme).toBe(scheme);
+    expect(config.slug).toBe('Watchline');
   });
 });

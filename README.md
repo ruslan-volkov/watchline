@@ -54,7 +54,7 @@ npm install
 cd apps/mobile
 npm start
 ```
-Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Watchline Dev_ build.
+Then `i` (iOS simulator), `a` (Android) or scan the QR code with the _Ostensibly Dev_ build.
 `npm start` puts the dev build's own scheme (`watchlinedev://`) in the QR code: the default
 `exp+watchline://` is also claimed by the staging build, and iOS may open that one instead.
 

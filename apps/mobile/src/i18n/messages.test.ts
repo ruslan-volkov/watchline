@@ -1,3 +1,5 @@
+import { LANGUAGES } from '@watchline/i18n';
+
 import { i18n } from '@/lib/i18n';
 
 describe('the mobile messages of the phone screens, in both Languages', () => {
@@ -68,5 +70,16 @@ describe('the mobile messages of the phone screens, in both Languages', () => {
     expect(i18n.t(key, values)).toBe(french);
     await i18n.changeLanguage('en');
     expect(i18n.t(key, values)).toBe(english);
+  });
+});
+
+const textsIn = (messages: unknown): string[] =>
+  typeof messages === 'string' ? [messages] : Object.values(messages ?? {}).flatMap(textsIn);
+
+describe.each(LANGUAGES)('every message the app can show in %s', (language) => {
+  it('never says the old name', () => {
+    const texts = textsIn(i18n.getDataByLanguage(language));
+    expect(texts).toContain('Ostensibly');
+    expect(texts.filter((text) => /watchline/i.test(text))).toEqual([]);
   });
 });
