@@ -78,6 +78,12 @@ const copies = [
     kitFile: 'logo-on-dark-transparent.svg',
     output: 'apps/mobile/assets/logo-on-dark-transparent.svg',
   },
+  ...[
+    'logo-on-light-tile.svg',
+    'logo-on-light-amber-small.svg',
+    'logo-on-dark-transparent.svg',
+    'logo-on-dark-transparent-small.svg',
+  ].map((kitFile) => ({ kitFile, output: `apps/web/public/${kitFile}` })),
 ];
 
 for (const { kitFile, output } of copies) {
