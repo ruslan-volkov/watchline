@@ -41,7 +41,7 @@ describe('signUpErrorKey', () => {
     },
   );
 
-  it('says Watchline cannot be reached when the request never got an answer', () => {
+  it('says Ostensibly cannot be reached when the request never got an answer', () => {
     expect(mapped(new AuthRetryableFetchError('Failed to fetch', 0))).toEqual({
       key: 'signUp.error.unreachable',
       reports: [],

@@ -7,6 +7,7 @@ import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/d
 import { confirmationUrl, paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
+import { Logo } from '../brand/Logo';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
@@ -42,7 +43,9 @@ export function SignUpPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
-      <p className="mb-sm font-extrabold tracking-wide text-accentInk">{t('common.brand')}</p>
+      <div className="mb-md">
+        <Logo place="page" />
+      </div>
       <h1 className="mb-md text-2xl font-bold">{t('signUp.title')}</h1>
       {sent ? (
         <p role="status" className="text-textSecondary">

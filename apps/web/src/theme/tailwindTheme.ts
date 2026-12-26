@@ -60,10 +60,16 @@ export function colorSchemeVariables(scheme: ColorScheme): Record<string, string
   };
 }
 
+const systemDark = '@media (prefers-color-scheme: dark)';
+const darkUnlessLightChosen = ':root:not(.light)';
+const darkChosen = ':root.dark';
+
+export const darkVariant = [`${systemDark} { ${darkUnlessLightChosen} & }`, `${darkChosen} &`];
+
 export const colorSchemeStyles = {
   ':root': { colorScheme: 'light', ...colorSchemeVariables('light') },
-  '@media (prefers-color-scheme: dark)': {
-    ':root:not(.light)': { colorScheme: 'dark', ...colorSchemeVariables('dark') },
+  [systemDark]: {
+    [darkUnlessLightChosen]: { colorScheme: 'dark', ...colorSchemeVariables('dark') },
   },
-  ':root.dark': { colorScheme: 'dark', ...colorSchemeVariables('dark') },
+  [darkChosen]: { colorScheme: 'dark', ...colorSchemeVariables('dark') },
 };
