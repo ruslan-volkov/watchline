@@ -1,0 +1,67 @@
+<!--
+  The one confirmation e-mail, for two Supabase templates: "Confirm sign up", and "Change
+  email address" for a Guest signing up (ADR 0007), who attaches an e-mail to the account they
+  already have. Only the second sets .NewEmail. The language is the one the sign-up stored on
+  the user (user_metadata.language, "fr" or "en").
+  The logo comes from the web app at the project's Site URL (apps/web/public/email-logo.png).
+  The hosted projects don't read this file: paste it into both templates of each project's
+  dashboard (docs/deployment.md).
+-->
+{{ $english := eq .Data.language "en" }}
+<!doctype html>
+<html lang="{{ if $english }}en{{ else }}fr{{ end }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>{{ if $english }}Confirm your email address{{ else }}Confirme ton adresse e-mail{{ end }}</title>
+    <style>
+      a { overflow-wrap: anywhere; }
+      @media (prefers-color-scheme: dark) {
+        .page { background-color: #141210 !important; }
+        .card { background-color: #211e1b !important; }
+        .text { color: #fbfaf8 !important; }
+        .quiet { color: #b8b2ab !important; }
+      }
+    </style>
+  </head>
+  <body class="page" style="margin: 0; padding: 0; background-color: #fbfaf8">
+    <table class="page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fbfaf8">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table class="card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 480px; background-color: #ffffff; border-radius: 16px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+            <tr>
+              <td align="center" bgcolor="#2B1433" style="background-color: #2b1433; border-radius: 16px 16px 0 0; padding: 12px 0">
+                <img src="{{ .SiteURL }}/email-logo.png" width="262" height="81" alt="Ostensibly" style="display: block; border: 0; color: #f5c518; font-size: 28px; font-style: italic; line-height: 81px; text-align: center" />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 32px 32px 0">
+                <h1 class="text" style="margin: 0 0 12px; color: #2b1433; font-size: 24px; line-height: 32px; font-weight: 700">{{ if $english }}Confirm your email address{{ else }}Confirme ton adresse e-mail{{ end }}</h1>
+                <p class="text" style="margin: 0; color: #2b1433; font-size: 16px; line-height: 24px">{{ if $english }}One last step to start using Ostensibly with{{ else }}Dernière étape pour utiliser Ostensibly avec{{ end }} <strong style="overflow-wrap: anywhere">{{ or .NewEmail .Email }}</strong>.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#F5C518" style="background-color: #f5c518; border-radius: 12px">
+                      <a href="{{ .ConfirmationURL }}" style="display: block; padding: 14px 24px; color: #2b1433; font-size: 16px; line-height: 24px; font-weight: 700; text-decoration: none">{{ if $english }}Confirm my address{{ else }}Confirmer mon adresse{{ end }}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 0 32px 32px">
+                <p class="quiet" style="margin: 0 0 12px; color: #6b6070; font-size: 13px; line-height: 20px">{{ if $english }}The button doesn’t work? Open this link:{{ else }}Le bouton ne marche pas ? Ouvre ce lien :{{ end }}<br /><a class="quiet" href="{{ .ConfirmationURL }}" style="color: #6b6070; word-break: break-all">{{ .ConfirmationURL }}</a></p>
+                <p class="quiet" style="margin: 0; color: #6b6070; font-size: 13px; line-height: 20px">{{ if $english }}If you didn’t ask for this, ignore this email.{{ else }}Si tu n’as rien demandé, ignore cet e-mail.{{ end }}</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
