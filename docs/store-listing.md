@@ -6,14 +6,14 @@ A change to a text needs a new count. A feature named here has a row for mobile 
 
 ## Name
 
-The maintainer chose the longer form for the App Store, because App Store Connect says "Ostensibly" alone is taken. The name under the icon and in the app is "Ostensibly" in both cases.
+The maintainer chose the longer form for both stores. App Store Connect says "Ostensibly" alone is taken. The name under the icon and in the app stays "Ostensibly".
 
-| Form                   | English                            | French                              | App Store | Google Play          |
-| ---------------------- | ---------------------------------- | ----------------------------------- | --------- | -------------------- |
-| Alone                  | `Ostensibly` (10)                  | `Ostensibly` (10)                   | Taken     | To choose            |
-| With descriptive words | `Ostensibly: Movies & Series` (27) | `Ostensibly : films et séries` (28) | Chosen    | To choose, suggested |
+| Form                   | English                            | French                              | App Store | Google Play |
+| ---------------------- | ---------------------------------- | ----------------------------------- | --------- | ----------- |
+| Alone                  | `Ostensibly` (10)                  | `Ostensibly` (10)                   | Taken     | Not chosen  |
+| With descriptive words | `Ostensibly: Movies & Series` (27) | `Ostensibly : films et séries` (28) | Chosen    | Chosen      |
 
-The number is the count of characters, out of 30 in both stores. The longer form is suggested on Google Play so that both stores show the same name.
+The number is the count of characters, out of 30 in both stores. Google Play uses the longer form too, so that both stores show the same name.
 
 ## English
 
@@ -47,7 +47,7 @@ Description: the text under "Description for both stores, English".
 
 ### Google Play, English
 
-Title, in the suggested form: 27 of 30 characters.
+Title: 27 of 30 characters.
 
 ```text
 Ostensibly: Movies & Series
@@ -126,7 +126,7 @@ Description: the text under "Description for both stores, French".
 
 ### Google Play, French
 
-Title, in the suggested form: 28 of 30 characters.
+Title: 28 of 30 characters.
 
 ```text
 Ostensibly : films et séries
