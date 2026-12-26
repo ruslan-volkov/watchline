@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { THEMES } from '../src/account/preferences';
 
 const onDark = 'logo-on-dark-transparent';
+const onLight = 'logo-on-light-amber';
 
 async function expectLogo(page: Page, file: string) {
   const logo = page.getByRole('img', { name: 'Ostensibly' });
@@ -26,7 +27,7 @@ for (const browser of ['light', 'dark'] as const) {
       for (const path of ['/sign-in', '/sign-up']) {
         await page.goto(path);
         await expect(page).toHaveTitle('Ostensibly');
-        await expectLogo(page, shown === 'dark' ? onDark : 'logo-on-light-tile');
+        await expectLogo(page, shown === 'dark' ? onDark : onLight);
       }
 
       await page.goto('/');
@@ -34,7 +35,7 @@ for (const browser of ['light', 'dark'] as const) {
       if (testInfo.project.name === 'phone') {
         await expect(page.getByRole('img', { name: 'Ostensibly' })).toHaveCount(0);
       } else {
-        await expectLogo(page, shown === 'dark' ? `${onDark}-small` : 'logo-on-light-amber-small');
+        await expectLogo(page, `${shown === 'dark' ? onDark : onLight}-small`);
       }
     });
   }

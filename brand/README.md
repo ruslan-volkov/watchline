@@ -140,8 +140,8 @@ its copyright notice and licence would have to go with it.
 
 1. **The rule:** the mark stays in its aubergine tile and the writing is aubergine
    (`logo-on-light-tile.svg`). It is the only version that keeps the app's yellow.
-2. **Where no tile is wanted** (a web header, the light splash screen, a letterhead): the amber
-   version (`symbol-on-light-amber-*.svg`, `logo-on-light-amber.svg`).
+2. **Where no tile is wanted** (the light splash screen, the sign-in screens, a web header, a
+   letterhead): the amber version (`symbol-on-light-amber-*.svg`, `logo-on-light-amber.svg`).
 3. **One colour** (a stamp, single-colour print) and nowhere else: all aubergine
    (`symbol-one-colour-*.svg`). The two arms run together in this version.
 
