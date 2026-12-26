@@ -18,12 +18,12 @@ Watchline's database is Supabase Postgres. The schema lives in `supabase/migrati
 
 A table is reachable only when the role holds a **grant** and a **policy** lets the row through. A grant without a policy returns zero rows; a policy without a grant returns `42501`. Write both, and make them agree, so the migration alone tells a reader what the API can do.
 
-- **Revoke before granting** on every new table: `revoke all on public.<table> from anon, authenticated, service_role;` then grant exactly what the policies allow. Production still carries legacy default privileges (ALL for `anon` and `authenticated`); local and CI databases don't, so tests cannot catch a missing revoke. `0015` is the incident this rule comes from.
+- **Revoke before granting** on every new table: `revoke all on public.<table> from anon, authenticated, service_role;` then grant exactly what the policies allow. `0015` is the incident this rule comes from. `supabase/roles.sql` gives local and CI databases the hosted default privileges before the first migration, so a missing revoke shows up in the tests. `db push` leaves that file out: never pass it `--include-roles`.
 - Grant column-level `update (col, ...)` when callers may change only some columns.
 - `anon` gets nothing unless a feature is explicitly public.
 - `service_role` bypasses RLS but still needs grants: give each Edge Function only what it touches, and say which function in a comment.
 - Enable RLS on every new table in the same migration that creates it.
-- Add every new table in `public` to the grant list in `supabase/tests/database/rls.test.sql`. It checks the privileges themselves (`information_schema.role_table_grants`), not one symptom of them, because the local image withholds what the cloud platform grants by default, so a behaviour test passes locally either way.
+- Add every new table, view and function in `public` or `private` to `expected_access` in `supabase/tests/database/access.test.sql`, with who may use it (`nobody` when only `service_role` or the owner does). It reads the grants from the catalogue, so an object you leave out fails. Write what you intend, not what the database gives. It checks grants and that RLS is on, not what a policy lets through: test that separately.
 
 ### Guests
 
