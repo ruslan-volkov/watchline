@@ -4,7 +4,7 @@ export type Area =
   | 'onboarding'
   | 'app'
   /** A screen anyone may see with no session: the web's Media Search and Media details,
-   *  where a passer-by tries Watchline before they are a Guest (ADR 0007). */
+   *  where a passer-by tries Ostensibly before they are a Guest (ADR 0007). */
   | 'open';
 
 export type Destination = 'wait' | 'error' | 'signIn' | 'onboarding' | 'app' | 'stay';

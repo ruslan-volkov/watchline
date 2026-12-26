@@ -51,7 +51,7 @@ describe('requestSeries', () => {
     });
   });
 
-  it('sends Sonarr back every field its lookup returned, the ones Watchline doesn’t read included', async () => {
+  it('sends Sonarr back every field its lookup returned, the ones Ostensibly doesn’t read included', async () => {
     const found = {
       title: 'Severance',
       tvdbId: 371980,

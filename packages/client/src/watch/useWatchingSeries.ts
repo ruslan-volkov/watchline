@@ -15,7 +15,7 @@ function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
 }
 
 /**
- * The Series the user is Watching, with Watchline's copy of each and the user's Marks on
+ * The Series the user is Watching, with Ostensibly's copy of each and the user's Marks on
  * it, in the same order. The copies and Marks are read under the same keys as the detail
  * screen's, so they are in the cache for a Mark to move the Timeline before the server
  * replies (useMarkEpisodes).
