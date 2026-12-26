@@ -20,28 +20,21 @@ const heightAt = (drawing: Drawing, width: number) => (width * drawing.height) /
 const place = ({ width, height, shapes }: Drawing, box: Box) =>
   `<svg x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" viewBox="0 0 ${width} ${height}">${shapes}</svg>`;
 
-const roundedTile = (): Drawing => {
-  const square = readKit('app-icon-eight.svg');
-  const { width, height } = square;
-  return {
-    width,
-    height,
-    shapes:
-      `<clipPath id="tile"><rect width="${width}" height="${height}" rx="${width * 0.225}"/></clipPath>` +
-      `<g clip-path="url(#tile)">${square.shapes}</g>`,
-  };
-};
-
 const SMALL_LETTER_HEIGHT_IN_KIT = 32;
 const SPLASH_SMALL_LETTER_HEIGHT = 24;
 const SPLASH_GAP = 24;
 
-const splashSymbols = {
-  light: { symbol: roundedTile(), width: 150, word: readKit('wordmark-aubergine.svg') },
-  dark: { symbol: readKit('symbol-eight.svg'), width: 170, word: readKit('wordmark-yellow.svg') },
+const SPLASH_MARK_WIDTH = 170;
+
+const splashDrawings = {
+  light: {
+    mark: readKit('symbol-on-light-amber-eight.svg'),
+    word: readKit('wordmark-aubergine.svg'),
+  },
+  dark: { mark: readKit('symbol-eight.svg'), word: readKit('wordmark-yellow.svg') },
 };
 
-type Mode = keyof typeof splashSymbols;
+type Mode = keyof typeof splashDrawings;
 
 const centred = (points: number, width: number) => (points - width) / 2;
 
@@ -49,23 +42,25 @@ const splashCanvas = (points: number, content: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${points} ${points}">${content}</svg>`;
 
 const androidSplash = (mode: Mode, points: number) => {
-  const { symbol, width } = splashSymbols[mode];
-  const height = heightAt(symbol, width);
+  const { mark } = splashDrawings[mode];
+  const width = SPLASH_MARK_WIDTH;
+  const height = heightAt(mark, width);
   return splashCanvas(
     points,
-    place(symbol, { x: centred(points, width), y: centred(points, height), width, height }),
+    place(mark, { x: centred(points, width), y: centred(points, height), width, height }),
   );
 };
 
 const iosSplash = (mode: Mode, points: number) => {
-  const { symbol, width, word } = splashSymbols[mode];
-  const height = heightAt(symbol, width);
+  const { mark, word } = splashDrawings[mode];
+  const width = SPLASH_MARK_WIDTH;
+  const height = heightAt(mark, width);
   const wordWidth = (word.width * SPLASH_SMALL_LETTER_HEIGHT) / SMALL_LETTER_HEIGHT_IN_KIT;
   const wordHeight = heightAt(word, wordWidth);
   const top = centred(points, height + SPLASH_GAP + wordHeight);
   return splashCanvas(
     points,
-    place(symbol, { x: centred(points, width), y: top, width, height }) +
+    place(mark, { x: centred(points, width), y: top, width, height }) +
       place(word, {
         x: centred(points, wordWidth),
         y: top + height + SPLASH_GAP,
