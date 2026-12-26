@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { THEMES } from '../src/account/preferences';
+
 const onDark = 'logo-on-dark-transparent';
 
 async function expectLogo(page: Page, file: string) {
@@ -12,7 +14,7 @@ async function expectLogo(page: Page, file: string) {
 }
 
 for (const browser of ['light', 'dark'] as const) {
-  for (const app of ['system', 'light', 'dark'] as const) {
+  for (const app of THEMES) {
     const shown = app === 'system' ? browser : app;
 
     test(`the logo is drawn for ${shown}: browser ${browser}, app ${app}`, async ({
