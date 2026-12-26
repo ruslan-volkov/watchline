@@ -26,6 +26,9 @@ sees, not on device pixels:
 The iPhone icon is the exception: it is the eight-dot drawing at every size, because Expo takes one
 picture and iOS scales it.
 
+A browser tab shows its icon at 16 pixels, so both tab icons, the SVG and the 32-pixel PNG for sharp
+screens, are the solid drawing.
+
 ### How it is built
 
 Everything is on a 100-unit square tile with its centre at (50, 50), y running down.
