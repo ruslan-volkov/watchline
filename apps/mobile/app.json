@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Watchline",
+    "name": "Ostensibly",
     "slug": "Watchline",
     "version": "1.0.0",
     "scheme": "watchline",
@@ -17,7 +17,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED": false,
-        "NSLocalNetworkUsageDescription": "Watchline contacts your NAS (Radarr, Sonarr) to start downloads.",
+        "NSLocalNetworkUsageDescription": "Ostensibly contacts your NAS (Radarr, Sonarr) to start downloads.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -58,7 +58,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Watchline uses your photos to choose an avatar.",
+          "photosPermission": "Ostensibly uses your photos to choose an avatar.",
           "cameraPermission": false,
           "microphonePermission": false
         }

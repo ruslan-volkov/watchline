@@ -1,6 +1,6 @@
 const VARIANTS = {
-  development: { name: 'Watchline Dev', suffix: '.dev', scheme: 'watchlinedev' },
-  preview: { name: 'Watchline Staging', suffix: '.staging', scheme: 'watchlinestaging' },
+  development: { name: 'Ostensibly Dev', suffix: '.dev', scheme: 'watchlinedev' },
+  preview: { name: 'Ostensibly Staging', suffix: '.staging', scheme: 'watchlinestaging' },
 };
 
 const IOS_PROMPTS_BY_DEVICE_LANGUAGE = { en: './locales/en.json', fr: './locales/fr.json' };

@@ -71,6 +71,16 @@ for (const image of images) {
   console.log('rendered', image.output);
 }
 
-const WEB_TAB_ICON = 'apps/web/public/favicon.svg';
-copyFileSync(join(root, 'brand/app-icon-solid.svg'), join(root, WEB_TAB_ICON));
-console.log('copied', WEB_TAB_ICON);
+const copies = [
+  { kitFile: 'app-icon-solid.svg', output: 'apps/web/public/favicon.svg' },
+  { kitFile: 'logo-on-light-tile.svg', output: 'apps/mobile/assets/logo-on-light-tile.svg' },
+  {
+    kitFile: 'logo-on-dark-transparent.svg',
+    output: 'apps/mobile/assets/logo-on-dark-transparent.svg',
+  },
+];
+
+for (const { kitFile, output } of copies) {
+  copyFileSync(join(root, 'brand', kitFile), join(root, output));
+  console.log('copied', output);
+}

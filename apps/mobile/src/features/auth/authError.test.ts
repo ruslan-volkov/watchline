@@ -32,7 +32,7 @@ describe('signInErrorMessage', () => {
       refused('over_request_rate_limit'),
       'Trop de tentatives. Réessaie dans quelques minutes.',
     ],
-    ['fr', unreachable, 'Watchline est injoignable. Vérifie ta connexion et réessaie.'],
+    ['fr', unreachable, 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.'],
     ['en', refused('invalid_credentials'), 'Wrong email or password.'],
     [
       'en',
@@ -40,7 +40,7 @@ describe('signInErrorMessage', () => {
       'Confirm your email address first, with the link you received.',
     ],
     ['en', refused('over_request_rate_limit'), 'Too many attempts. Try again in a few minutes.'],
-    ['en', unreachable, 'Watchline can’t be reached. Check your connection and try again.'],
+    ['en', unreachable, 'Ostensibly can’t be reached. Check your connection and try again.'],
   ])('in %s, explains %p', async (language, error, message) => {
     await i18n.changeLanguage(language);
     expect(signInErrorMessage(error, ignore)).toBe(message);
@@ -64,11 +64,11 @@ describe('signUpErrorMessage', () => {
   afterEach(() => i18n.changeLanguage('fr'));
 
   it.each([
-    ['fr', refused('email_exists'), 'Compte existant : cet e-mail a déjà un compte Watchline.'],
+    ['fr', refused('email_exists'), 'Compte existant : cet e-mail a déjà un compte Ostensibly.'],
     [
       'fr',
       refused('user_already_exists'),
-      'Compte existant : cet e-mail a déjà un compte Watchline.',
+      'Compte existant : cet e-mail a déjà un compte Ostensibly.',
     ],
     [
       'fr',
@@ -81,12 +81,16 @@ describe('signUpErrorMessage', () => {
       refused('over_email_send_rate_limit'),
       'Trop de tentatives. Réessaie dans quelques minutes.',
     ],
-    ['fr', unreachable, 'Watchline est injoignable. Vérifie ta connexion et réessaie.'],
-    ['en', refused('email_exists'), 'Account exists: this email already has a Watchline account.'],
+    ['fr', unreachable, 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.'],
+    [
+      'en',
+      refused('email_exists'),
+      'Account exists: this email already has an Ostensibly account.',
+    ],
     ['en', refused('weak_password'), 'Choose a stronger password, at least 6 characters long.'],
     ['en', refused('email_address_invalid'), 'This email address isn’t valid.'],
     ['en', refused('over_request_rate_limit'), 'Too many attempts. Try again in a few minutes.'],
-    ['en', unreachable, 'Watchline can’t be reached. Check your connection and try again.'],
+    ['en', unreachable, 'Ostensibly can’t be reached. Check your connection and try again.'],
   ])('in %s, explains %p', async (language, error, message) => {
     await i18n.changeLanguage(language);
     expect(signUpErrorMessage(error, ignore)).toBe(message);

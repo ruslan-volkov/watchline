@@ -33,10 +33,10 @@ export EXPO_PUBLIC_POSTHOG_KEY=
 # `expo run:ios` insists on opening Simulator.app, which not every Xcode install ships,
 # so drive the simulator headlessly instead.
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
-xcodebuild -workspace ios/WatchlineDev.xcworkspace -scheme WatchlineDev \
+xcodebuild -workspace ios/OstensiblyDev.xcworkspace -scheme OstensiblyDev \
   -configuration Release -destination "platform=iOS Simulator,name=$DEVICE" \
   -derivedDataPath ios/build build -quiet
-xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/WatchlineDev.app
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/OstensiblyDev.app
 
 node scripts/fake-arr.mjs >/dev/null &
 FAKE_ARR_PID=$!
