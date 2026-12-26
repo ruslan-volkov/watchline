@@ -83,7 +83,7 @@ across. It then takes the same share of the visible icon as on the iPhone, 78%.
 
 - Dark: the same fade and raspberry, on a filled ground of our own, a deeper aubergine `#1A0B20`.
 - Tinted: grays on black, which iOS tints. The fading arm, outermost first: `#FFFFFF`, `#F4F4F4`, `#E9E9E9`, `#DEDEDE`, `#D4D4D4`, `#C9C9C9`, `#BEBEBE`, `#B3B3B3`.
-  The other arm: `#666666`.
+  The other arm: `#808080`.
 
 **The fade on light grounds with no tile** (amber), outermost first:
 
