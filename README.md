@@ -87,10 +87,10 @@ npm start                           # the app talks to the local backend
 `supabase db reset` is the schema's reproducibility test: it must pass without errors on an
 empty database. What to know:
 
-- **API grants** — Supabase no longer grants DML automatically on new objects in `public`.
-  Without `0010_api_grants.sql`, the 6 tables come up cold without `SELECT` and every query
-  fails with `42501`. The grants there match each table's RLS policies; `anon` gets none, on
-  purpose.
+- **API grants** — `supabase/roles.sql` starts the database from the default grants of a hosted
+  project, so a migration that forgets to revoke them fails `npm run test:db`. Each table's
+  grants match its RLS policies; `anon` gets none, on purpose. A database started before that
+  file existed needs a `supabase db reset`.
 - **Scheduling** — `0018_digest_schedule.sql` declares the `pg_cron` job, which reads its
   secret and base URL from Vault at call time. Those two values are configuration, not
   schema: `supabase/seed.sql` sets them locally (and disables the job there — the digest
