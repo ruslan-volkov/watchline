@@ -64,6 +64,7 @@ insert into expected_access values
   ('function private.episode_refs(jsonb)', 'authenticated: EXECUTE'),
   ('function private.has_friend_link(uuid,uuid)', 'authenticated: EXECUTE'),
   ('function private.is_guest()', 'authenticated: EXECUTE'),
+  ('function private.now()', 'authenticated: EXECUTE'),
   ('function private.timeline_items(uuid)', 'authenticated: EXECUTE'),
   ('function private.today(uuid)', 'authenticated: EXECUTE'),
 
