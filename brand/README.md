@@ -61,6 +61,20 @@ across. It then takes the same share of the visible icon as on the iPhone, 78%.
   one of its own. The raspberry arm is at 45% alpha so that it comes out lighter. A launcher that
   ignores alpha shows both arms the same.
 
+### The splash screens
+
+Drawn by the script from the files below, eight dots a side, one image per platform and mode. The
+grounds are the logo's cream and aubergine, set in `apps/mobile/app.json`.
+
+|       | Ground    | iPhone                                                   | Android        |
+| ----- | --------- | -------------------------------------------------------- | -------------- |
+| Light | Cream     | the mark in its tile, 150 points wide, the word under it | the tile alone |
+| Dark  | Aubergine | the mark alone, 170 points wide, the word under it       | the mark alone |
+
+The word's small letters are 24 points high. Android cuts its 288-point image to a circle 192
+across. The same tile and mark fit inside it: their farthest edges are 92 and 86 points from the
+centre, against 96.
+
 ## Colours
 
 |            | Hex       | Used for                                                            |

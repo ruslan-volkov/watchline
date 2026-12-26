@@ -1,35 +1,97 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(__dirname, '..');
 
-const YELLOW = '#F5C518';
-const INK = '#231A00';
+type Box = { x: number; y: number; width: number; height: number };
 
-const OLD_MARK_BOUNDS = { width: 80, height: 36 };
+const readKit = (kitFile: string) => {
+  const svg = readFileSync(join(root, 'brand', kitFile), 'utf8');
+  const parts = /<svg[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>([\s\S]*)<\/svg>/.exec(svg);
+  if (!parts) throw new Error(`brand/${kitFile} has no viewBox starting at 0 0`);
+  return { width: Number(parts[1]), height: Number(parts[2]), shapes: parts[3] };
+};
 
-const oldMark = (colour: string) =>
-  `<rect x="10" y="44" width="80" height="12" rx="6" fill="${colour}" fill-opacity="0.22"/>` +
-  `<rect x="10" y="44" width="48" height="12" rx="6" fill="${colour}"/>` +
-  `<rect x="53" y="32" width="10" height="36" rx="3" fill="${colour}"/>`;
+type Drawing = ReturnType<typeof readKit>;
 
-type OldDrawing = { size: number; colour: string; markSize: number };
+const heightAt = (drawing: Drawing, width: number) => (width * drawing.height) / drawing.width;
 
-const oldDrawing = ({ size, colour, markSize }: OldDrawing) => {
-  const offset = (size - markSize) / 2;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">` +
-    `<g transform="translate(${offset},${offset}) scale(${markSize / 100})">${oldMark(colour)}</g>` +
-    `</svg>`
+const place = ({ width, height, shapes }: Drawing, box: Box) =>
+  `<svg x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" viewBox="0 0 ${width} ${height}">${shapes}</svg>`;
+
+const roundedTile = (): Drawing => {
+  const square = readKit('app-icon-eight.svg');
+  const { width, height } = square;
+  return {
+    width,
+    height,
+    shapes:
+      `<clipPath id="tile"><rect width="${width}" height="${height}" rx="${width * 0.225}"/></clipPath>` +
+      `<g clip-path="url(#tile)">${square.shapes}</g>`,
+  };
+};
+
+const SMALL_LETTER_HEIGHT_IN_KIT = 32;
+const SPLASH_SMALL_LETTER_HEIGHT = 24;
+const SPLASH_GAP = 24;
+
+const splashSymbols = {
+  light: { symbol: roundedTile(), width: 150, word: readKit('wordmark-aubergine.svg') },
+  dark: { symbol: readKit('symbol-eight.svg'), width: 170, word: readKit('wordmark-yellow.svg') },
+};
+
+type Mode = keyof typeof splashSymbols;
+
+const centred = (points: number, width: number) => (points - width) / 2;
+
+const splashCanvas = (points: number, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${points} ${points}">${content}</svg>`;
+
+const androidSplash = (mode: Mode, points: number) => {
+  const { symbol, width } = splashSymbols[mode];
+  const height = heightAt(symbol, width);
+  return splashCanvas(
+    points,
+    place(symbol, { x: centred(points, width), y: centred(points, height), width, height }),
   );
 };
 
-const SPLASH = 1024;
-const ANDROID_SPLASH_MASK_DIAMETER = (SPLASH * 2) / 3;
-const SPLASH_MARK = Math.floor(
-  (ANDROID_SPLASH_MASK_DIAMETER / Math.hypot(OLD_MARK_BOUNDS.width, OLD_MARK_BOUNDS.height)) * 100,
-);
+const iosSplash = (mode: Mode, points: number) => {
+  const { symbol, width, word } = splashSymbols[mode];
+  const height = heightAt(symbol, width);
+  const wordWidth = (word.width * SPLASH_SMALL_LETTER_HEIGHT) / SMALL_LETTER_HEIGHT_IN_KIT;
+  const wordHeight = heightAt(word, wordWidth);
+  const top = centred(points, height + SPLASH_GAP + wordHeight);
+  return splashCanvas(
+    points,
+    place(symbol, { x: centred(points, width), y: top, width, height }) +
+      place(word, {
+        x: centred(points, wordWidth),
+        y: top + height + SPLASH_GAP,
+        width: wordWidth,
+        height: wordHeight,
+      }),
+  );
+};
+
+const IOS_SPLASH_POINTS = 240;
+const IOS_LARGEST_SCALE = 3;
+const ANDROID_SPLASH_POINTS = 288;
+const ANDROID_LARGEST_SCALE = 4;
+
+const splashImages = (['light', 'dark'] as const).flatMap((mode) => [
+  {
+    output: `apps/mobile/assets/splash-ios-${mode}.png`,
+    size: IOS_SPLASH_POINTS * IOS_LARGEST_SCALE,
+    svg: iosSplash(mode, IOS_SPLASH_POINTS),
+  },
+  {
+    output: `apps/mobile/assets/splash-android-${mode}.png`,
+    size: ANDROID_SPLASH_POINTS * ANDROID_LARGEST_SCALE,
+    svg: androidSplash(mode, ANDROID_SPLASH_POINTS),
+  },
+]);
 
 type Image = { output: string; size: number } & ({ kitFile: string } | { svg: string });
 
@@ -50,16 +112,7 @@ const images: Image[] = [
   { output: 'apps/mobile/assets/favicon.png', size: 64, kitFile: 'app-icon-solid.svg' },
   { output: 'apps/web/public/favicon-32.png', size: 32, kitFile: 'app-icon-solid.svg' },
   { output: 'apps/web/public/apple-touch-icon.png', size: 180, kitFile: 'app-icon-eight.svg' },
-  {
-    output: 'apps/mobile/assets/splash-light.png',
-    size: SPLASH,
-    svg: oldDrawing({ size: SPLASH, colour: INK, markSize: SPLASH_MARK }),
-  },
-  {
-    output: 'apps/mobile/assets/splash-dark.png',
-    size: SPLASH,
-    svg: oldDrawing({ size: SPLASH, colour: YELLOW, markSize: SPLASH_MARK }),
-  },
+  ...splashImages,
 ];
 
 for (const image of images) {
