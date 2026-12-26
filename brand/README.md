@@ -79,6 +79,12 @@ across. It then takes the same share of the visible icon as on the iPhone, 78%.
 - Seven a side: `#F5C518`, `#FAB31C`, `#FEA121`, `#FD853C`, `#FC6957`, `#FA4D72`, `#F9318D`
 - Solid: `#F5C518` and `#E0457B` only
 
+**The iPhone's dark and tinted icons** are the eight-dot icon with other colours, nothing moved:
+
+- Dark: the same fade and raspberry, on a filled ground of our own, a deeper aubergine `#1A0B20`.
+- Tinted: grays on black, which iOS tints. The fading arm, outermost first: `#FFFFFF`, `#F4F4F4`, `#E9E9E9`, `#DEDEDE`, `#D4D4D4`, `#C9C9C9`, `#BEBEBE`, `#B3B3B3`.
+  The other arm: `#808080`.
+
 **The fade on light grounds with no tile** (amber), outermost first:
 
 - Eight a side: `#DF7B00`, `#E4730B`, `#E96C15`, `#EE6420`, `#F1573B`, `#F44A56`, `#F63E72`, `#F9318D`
@@ -135,6 +141,8 @@ its copyright notice and licence would have to go with it.
 | `app-icon-eight.svg`                 | App icon, eight dots a side: full square                                       |
 | `app-icon-seven.svg`                 | App icon, seven dots a side: full square                                       |
 | `app-icon-solid.svg`                 | App icon, solid: full square                                                   |
+| `app-icon-dark.svg`                  | App icon for an iPhone set to dark icons: full square                          |
+| `app-icon-tinted.svg`                | App icon for an iPhone set to tinted icons, in grays: full square              |
 | `android-icon-foreground.svg`        | Android icon, eight dots a side: the mark, to place on aubergine               |
 | `android-icon-themed.svg`            | Android icon for themed icons: the mark's strength only, no colours            |
 | `symbol-on-light-amber-eight.svg`    | The mark alone for light grounds with no tile (amber), eight dots a side       |
