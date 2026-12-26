@@ -25,7 +25,7 @@ describe('signInErrorKey', () => {
     expect(mapped(limited)).toEqual({ key: 'signIn.error.tooManyAttempts', reports: [] });
   });
 
-  it('says Watchline cannot be reached when the request never got an answer', () => {
+  it('says Ostensibly cannot be reached when the request never got an answer', () => {
     expect(mapped(new AuthRetryableFetchError('Failed to fetch', 0))).toEqual({
       key: 'signIn.error.unreachable',
       reports: [],

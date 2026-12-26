@@ -7,6 +7,7 @@ import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
 import { authFieldClass } from '../auth/authForm';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
+import { Logo } from '../brand/Logo';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
@@ -33,7 +34,9 @@ export function SignInPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
-      <p className="mb-sm font-extrabold tracking-wide text-accentInk">{t('common.brand')}</p>
+      <div className="mb-md">
+        <Logo place="page" />
+      </div>
       <h1 className="mb-xl text-2xl font-bold">{t('signIn.tagline')}</h1>
       {isGuest(session) ? (
         <p role="note" className="mb-lg text-sm text-textSecondary">

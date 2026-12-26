@@ -99,7 +99,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Feature                                          | Mobile e2e                        | Web e2e                                             |
 | ------------------------------------------------ | --------------------------------- | --------------------------------------------------- |
 | Language, applied at once and kept on relaunch   | `onboarding-add-title.yaml`       | none                                                |
-| Theme (system, light, dark)                      | none                              | none                                                |
+| Theme (system, light, dark)                      | none                              | `logo.e2e.ts`: the logo follows the theme           |
 | Density (comfortable, compact)                   | none                              | none                                                |
 | Notification preferences                         | none                              | —                                                   |
 | Usage statistics switch (mobile), checkbox (web) | none                              | none                                                |

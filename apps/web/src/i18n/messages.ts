@@ -167,7 +167,7 @@ export type WebMessages = {
 
 const fr: WebMessages = {
   common: {
-    brand: 'Watchline',
+    brand: 'Ostensibly',
     loading: 'Chargement…',
   },
   signIn: {
@@ -185,7 +185,7 @@ const fr: WebMessages = {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
       tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
-      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unreachable: 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La connexion a échoué. Réessaie.',
     },
   },
@@ -202,11 +202,11 @@ const fr: WebMessages = {
     haveAccount: 'Déjà un compte ?',
     signIn: 'Se connecter',
     error: {
-      accountExists: 'Compte existant : cet e-mail a déjà un compte Watchline.',
+      accountExists: 'Compte existant : cet e-mail a déjà un compte Ostensibly.',
       weakPassword: 'Choisis un mot de passe plus solide, de 6 caractères au moins.',
       invalidEmail: 'Cette adresse e-mail n’est pas valide.',
       tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
-      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unreachable: 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La création du compte a échoué. Réessaie.',
     },
     guestDropsTrial:
@@ -316,14 +316,14 @@ const fr: WebMessages = {
     hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Décoché, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
     ask: {
       question: 'Partager les statistiques d’usage ?',
-      body: 'Elles aident à améliorer Watchline. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
+      body: 'Elles aident à améliorer Ostensibly. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
       refuse: 'Refuser',
       accept: 'Accepter',
     },
   },
   guest: {
     name: 'Invité',
-    banner: 'Tu essaies Watchline en invité. Crée un compte pour garder ta liste.',
+    banner: 'Tu essaies Ostensibly en invité. Crée un compte pour garder ta liste.',
     signIn: 'Se connecter',
     signUp: 'Créer un compte',
     endTrial: 'Quitter l’essai',
@@ -341,7 +341,7 @@ const fr: WebMessages = {
 
 const en: WebMessages = {
   common: {
-    brand: 'Watchline',
+    brand: 'Ostensibly',
     loading: 'Loading…',
   },
   signIn: {
@@ -359,7 +359,7 @@ const en: WebMessages = {
       wrongCredentials: 'Wrong email or password.',
       emailNotConfirmed: 'Confirm your email address first, with the link we sent you.',
       tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
-      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unreachable: 'Ostensibly can’t be reached. Check your connection and try again.',
       unknown: 'Signing in failed. Try again.',
     },
   },
@@ -376,11 +376,11 @@ const en: WebMessages = {
     haveAccount: 'Already have an account?',
     signIn: 'Sign in',
     error: {
-      accountExists: 'Existing account: this email already has a Watchline account.',
+      accountExists: 'Existing account: this email already has an Ostensibly account.',
       weakPassword: 'Choose a stronger password, at least 6 characters long.',
       invalidEmail: 'This email address isn’t valid.',
       tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
-      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unreachable: 'Ostensibly can’t be reached. Check your connection and try again.',
       unknown: 'Creating the account failed. Try again.',
     },
     guestDropsTrial: 'Signing in to that account leaves your trial list behind: it isn’t merged.',
@@ -489,14 +489,14 @@ const en: WebMessages = {
     hint: 'Usage events to improve the app. Never your email, your searches or your notes. When it’s off, error reports are still sent, but without your name.',
     ask: {
       question: 'Share usage statistics?',
-      body: 'They help improve Watchline. Never your email, your searches or your notes. You can change your mind at any time.',
+      body: 'They help improve Ostensibly. Never your email, your searches or your notes. You can change your mind at any time.',
       refuse: 'Refuse',
       accept: 'Accept',
     },
   },
   guest: {
     name: 'Guest',
-    banner: 'You’re trying Watchline as a guest. Create an account to keep your list.',
+    banner: 'You’re trying Ostensibly as a guest. Create an account to keep your list.',
     signIn: 'Sign in',
     signUp: 'Create an account',
     endTrial: 'End the trial',
