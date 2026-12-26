@@ -72,7 +72,7 @@ grounds are the logo's cream and aubergine, set in `apps/mobile/app.json`.
 | Dark  | Aubergine | the mark alone, 170 points wide, the word under it       | the mark alone |
 
 The word's small letters are 24 points high. Android cuts its 288-point image to a circle 192
-across. The same tile and mark fit inside it: their farthest edges are 92 and 86 points from the
+across. The same tile and mark fit inside it: their farthest edges are 92 and 85 points from the
 centre, against 96.
 
 ## Colours
