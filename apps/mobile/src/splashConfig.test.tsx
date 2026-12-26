@@ -1,15 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { act } from 'react';
+import * as ReactNative from 'react-native';
+import { createRoot } from 'test-renderer';
+
+import { SplashGround } from '@/components/SplashGround';
 
 const ROOT = join(__dirname, '..');
 
-type SplashMode = { image?: string; imageWidth?: number; resizeMode?: string };
+type SplashMode = {
+  image?: string;
+  imageWidth?: number;
+  resizeMode?: string;
+  backgroundColor?: string;
+};
 type PlatformSplash = SplashMode & { dark?: SplashMode };
 type SplashOptions = PlatformSplash & { ios?: PlatformSplash; android?: PlatformSplash };
 type ExpoConfig = { plugins?: (string | [string, unknown])[] };
 type DynamicConfig = ((ctx: { config: ExpoConfig }) => ExpoConfig) & {
   VARIANTS: Record<string, unknown>;
 };
+
+type Mode = 'light' | 'dark';
 
 const dynamic: DynamicConfig = require('../app.config');
 
@@ -37,7 +49,6 @@ function splashOptions(config: ExpoConfig): SplashOptions {
   return entry[1] as SplashOptions;
 }
 
-/** Width and height from a PNG's IHDR chunk, which always follows the 8-byte signature. */
 function pngSize(relativePath: string): { width: number; height: number } {
   const bytes = readFileSync(join(ROOT, relativePath));
   if (bytes.toString('ascii', 12, 16) !== 'IHDR') throw new Error(`${relativePath} is not a PNG`);
@@ -47,7 +58,7 @@ function pngSize(relativePath: string): { width: number; height: number } {
 function effectiveSplash(
   splash: SplashOptions,
   platform: 'ios' | 'android',
-  mode: 'light' | 'dark',
+  mode: Mode,
 ): SplashMode {
   const { ios: _ios, android: _android, dark, ...base } = splash;
   const { dark: platformDark, ...platformBase } = splash[platform] ?? {};
@@ -55,22 +66,50 @@ function effectiveSplash(
   return mode === 'light' ? light : { ...light, ...dark, ...platformDark };
 }
 
+function groundPaintedByTheApp(mode: Mode): unknown {
+  jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(mode);
+  const root = createRoot();
+  act(() => root.render(<SplashGround />));
+  const [view] = root.container.queryAll((node) => node.type === 'View');
+  const { backgroundColor } = ReactNative.StyleSheet.flatten(view?.props.style);
+  act(() => root.unmount());
+  return backgroundColor;
+}
+
+const EXPECTED = [
+  ['ios', 'light', './assets/splash-ios-light.png', 240, '#FBFAF8'],
+  ['ios', 'dark', './assets/splash-ios-dark.png', 240, '#2B1433'],
+  ['android', 'light', './assets/splash-android-light.png', 288, '#FBFAF8'],
+  ['android', 'dark', './assets/splash-android-dark.png', 288, '#2B1433'],
+] as const;
+
+afterEach(() => jest.restoreAllMocks());
+
 describe.each(VARIANTS)('the %s build splash', (_name, variant) => {
   const splash = splashOptions(resolveConfig(variant));
-  const cases = (['ios', 'android'] as const).flatMap((platform) =>
-    (['light', 'dark'] as const).map(
-      (mode) => [platform, mode, effectiveSplash(splash, platform, mode)] as const,
-    ),
+
+  it.each(EXPECTED)(
+    'shows on %s in %s mode %s, %ipt wide on %s, with no resize mode',
+    (platform, mode, image, imageWidth, backgroundColor) => {
+      const options = effectiveSplash(splash, platform, mode);
+      expect(options).toMatchObject({ image, imageWidth, backgroundColor });
+      expect(options.resizeMode).toBeUndefined();
+    },
   );
 
-  it.each(cases)('shows the %s %s mark 200pt wide, with no resize mode', (_p, _m, options) => {
-    expect(options.imageWidth).toBe(200);
-    expect(options.resizeMode).toBeUndefined();
-  });
-
-  it.each(cases)('uses a square %s %s splash image', (_p, _m, options) => {
-    if (!options.image) throw new Error('no splash image configured');
-    const { width, height } = pngSize(options.image);
+  it.each(EXPECTED)('uses a square image on %s in %s mode', (platform, mode) => {
+    const { image } = effectiveSplash(splash, platform, mode);
+    if (!image) throw new Error('no splash image configured');
+    const { width, height } = pngSize(image);
     expect(width).toBe(height);
   });
+
+  it.each(EXPECTED)(
+    'has on %s in %s mode the ground the app paints behind it',
+    (platform, mode) => {
+      expect(groundPaintedByTheApp(mode)).toBe(
+        effectiveSplash(splash, platform, mode).backgroundColor,
+      );
+    },
+  );
 });

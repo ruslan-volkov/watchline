@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfettiProvider } from '@/components/Confetti';
 import { ErrorReportBoundary } from '@/components/ErrorReportBoundary';
+import { SplashGround } from '@/components/SplashGround';
 import { SprayProvider } from '@/components/Spray';
 import { AnalyticsProvider, useAnalyticsConsent } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
@@ -42,11 +43,7 @@ import { keptQueryCache, useKeptQueryCacheFollowsLanguage } from '@/lib/queryPer
 import { catalogueIn } from '@/media/provider';
 import { supabaseConfig } from '@/lib/supabaseConfig';
 
-// Splash grounds, kept in sync with the expo-splash-screen plugin in app.json.
-const SPLASH_LIGHT = '#F5C518';
-const SPLASH_DARK = '#17140C';
-
-// Hold the native splash (brand ground + timeline mark) until auth has settled.
+// Hold the native splash (the logo on its ground) until auth has settled.
 // Otherwise it hides as soon as JS mounts and the app shows a bare white screen
 // with a spinner while the session loads. Called at module scope, not in a hook:
 // by the time a component runs, the splash may already be gone.
@@ -126,13 +123,7 @@ function RootNavigator() {
     if (!gating) SplashScreen.hide();
   }, [gating]);
 
-  if (gating) {
-    // The native splash still covers this view; paint it the same ground so an
-    // early hide lands on the brand colour instead of a white flash.
-    return (
-      <View style={{ flex: 1, backgroundColor: scheme === 'dark' ? SPLASH_DARK : SPLASH_LIGHT }} />
-    );
-  }
+  if (gating) return <SplashGround />;
 
   const asking = !consent.answered;
   return (

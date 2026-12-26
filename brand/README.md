@@ -61,6 +61,20 @@ across. It then takes the same share of the visible icon as on the iPhone, 78%.
   one of its own. The raspberry arm is at 45% alpha so that it comes out lighter. A launcher that
   ignores alpha shows both arms the same.
 
+### The splash screens
+
+Drawn by the script from the files below, eight dots a side, one image per platform and mode. The
+grounds are the logo's cream and aubergine, set in `apps/mobile/app.json`.
+
+|       | Ground    | iPhone                                  | Android              |
+| ----- | --------- | --------------------------------------- | -------------------- |
+| Light | Cream     | the amber mark, aubergine word under it | the amber mark alone |
+| Dark  | Aubergine | the mark, yellow word under it          | the mark alone       |
+
+The mark has no tile and is 170 points wide everywhere. The word's small letters are 24 points
+high, 24 points under the mark. Android cuts its 288-point image to a circle 192 across. The mark
+fits inside it: its farthest edges are 85 points from the centre, against 96.
+
 ## Colours
 
 |            | Hex       | Used for                                                            |
@@ -126,8 +140,8 @@ its copyright notice and licence would have to go with it.
 
 1. **The rule:** the mark stays in its aubergine tile and the writing is aubergine
    (`logo-on-light-tile.svg`). It is the only version that keeps the app's yellow.
-2. **Where no tile is wanted** (a web header, a letterhead): the amber version
-   (`symbol-on-light-amber-*.svg`, `logo-on-light-amber.svg`).
+2. **Where no tile is wanted** (a web header, the light splash screen, a letterhead): the amber
+   version (`symbol-on-light-amber-*.svg`, `logo-on-light-amber.svg`).
 3. **One colour** (a stamp, single-colour print) and nowhere else: all aubergine
    (`symbol-one-colour-*.svg`). The two arms run together in this version.
 
