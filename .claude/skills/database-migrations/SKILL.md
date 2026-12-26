@@ -50,8 +50,11 @@ Every migration that changes who can read or write what gets a pgTAP test in `su
 - Test the refusals, not only the happy path: the stranger, the hidden friend, the column a user must not update, the over-long value the check constraint rejects.
 - A backfill's test replays the migration over a row written before it (run the statements the CLI recorded in `supabase_migrations.schema_migrations` for that migration's name) and asserts both sides: the filled column holds the right value, and the columns the backfill leaves alone, `updated_at` included, hold exactly what they held before.
 - Assert exactly only what the test controls. A value read from shared state that other sessions also change (`pg_database_size`, a table's row count, `clock_timestamp()`) differs between two reads: assert the delta from a reading taken before the fixtures, as `database_daily.test.sql` does for the User counts, or a range. Comparing two such reads with `is()` fails now and then in CI, by however much the database moved between them.
+- Prove a write policy with a statement that has no `where` and no `returning`, then read the rows back as the owner (`own_rows.test.sql`). Either clause applies the SELECT policy too, which can hide a write policy that lets everyone in.
 
 Run locally with `supabase start` then `npm run test:db`. CI runs the same.
+
+After adding or changing a policy, also run `npm run test:db:policies`: it removes each policy, then replaces its condition by `true`, and names every change no test notices. It needs Docker and starts its own database, so it leaves a running stack alone. When another policy gives the same result, and only then, add the change to `overlappingPolicies` in `scripts/policyMutants.ts` with the reason. CI runs it weekly (ADR 0028).
 
 ## After the schema changes
 

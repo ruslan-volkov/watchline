@@ -27,6 +27,7 @@
   "scripts": {
     "test": "jest",
     "test:db": "supabase test db",
+    "test:db:policies": "tsx scripts/testPolicies.ts",
     "db:types": "supabase gen types typescript --local > packages/domain/src/db.ts",
     "test:e2e": "apps/mobile/scripts/e2e-ios.sh",
     "test:e2e:web": "apps/web/scripts/e2e-web.sh",
