@@ -22,8 +22,9 @@
     "android": {
       "package": "com.rvolkov.watchline",
       "adaptiveIcon": {
-        "backgroundColor": "#F5C518",
-        "foregroundImage": "./assets/adaptive-icon.png"
+        "backgroundColor": "#2B1433",
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-themed.png"
       },
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO"]

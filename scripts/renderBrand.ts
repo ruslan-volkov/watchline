@@ -30,7 +30,6 @@ const ANDROID_SPLASH_MASK_DIAMETER = (SPLASH * 2) / 3;
 const SPLASH_MARK = Math.floor(
   (ANDROID_SPLASH_MASK_DIAMETER / Math.hypot(OLD_MARK_BOUNDS.width, OLD_MARK_BOUNDS.height)) * 100,
 );
-const ANDROID_SAFE_MARK = 640;
 
 type Image = { output: string; size: number } & ({ kitFile: string } | { svg: string });
 
@@ -39,7 +38,12 @@ const images: Image[] = [
   {
     output: 'apps/mobile/assets/adaptive-icon.png',
     size: 1024,
-    svg: oldDrawing({ size: 1024, colour: INK, markSize: ANDROID_SAFE_MARK }),
+    kitFile: 'android-icon-foreground.svg',
+  },
+  {
+    output: 'apps/mobile/assets/adaptive-icon-themed.png',
+    size: 1024,
+    kitFile: 'android-icon-themed.svg',
   },
   {
     output: 'apps/mobile/assets/favicon.png',
