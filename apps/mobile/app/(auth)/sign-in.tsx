@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
+import { WrittenLogo } from '@/components/WrittenLogo';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signIn, useClient } from '@watchline/client';
 import { signInErrorMessage } from '@/features/auth/authError';
@@ -40,7 +41,7 @@ export default function SignIn() {
         style={styles.flex}
       >
         <View style={styles.content}>
-          <Text style={[styles.brand, { color: colors.accentInk }]}>{t('common.brand')}</Text>
+          <WrittenLogo />
           <Text style={[styles.tagline, { color: colors.textPrimary }]}>{t('signIn.tagline')}</Text>
 
           <View style={styles.form}>
@@ -90,8 +91,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   content: { flex: 1, paddingHorizontal: 28, justifyContent: 'center' },
-  brand: { fontSize: 16, fontWeight: '800', letterSpacing: 0.5, marginBottom: 8 },
-  tagline: { fontSize: 26, fontWeight: '700', lineHeight: 32, marginBottom: 32 },
+  tagline: { fontSize: 26, fontWeight: '700', lineHeight: 32, marginTop: 16, marginBottom: 32 },
   form: {},
   error: { fontSize: 14, marginBottom: 8, marginLeft: 4 },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },

@@ -24,7 +24,11 @@ Le script (`apps/mobile/scripts/e2e-ios.sh`) démarre Supabase local, construit 
 stack locale, l'installe sur le simulateur, puis lance les flows de ce dossier.
 
 L'app est construite avec `APP_VARIANT=development` (id `com.rvolkov.watchline.dev`) pour ne
-pas écraser une vraie installation de « Watchline ».
+pas écraser une vraie installation de « Ostensibly ».
+
+> ⚠️ Le projet Xcode porte le nom affiché de l'app : `ios/OstensiblyDev.xcworkspace`. Un dossier
+> `apps/mobile/ios` généré avant le changement de nom contient encore `WatchlineDev`, et le build
+> échoue : supprimer ce dossier une fois, le script le régénère.
 
 ## En anglais
 

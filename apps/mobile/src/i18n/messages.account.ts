@@ -174,7 +174,7 @@ export type AccountMessages = {
 
 export const accountFr: AccountMessages = {
   common: {
-    brand: 'Watchline',
+    brand: 'Ostensibly',
     loading: 'Chargement…',
     retry: 'Réessayer',
     cancel: 'Annuler',
@@ -230,7 +230,7 @@ export const accountFr: AccountMessages = {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
       tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
-      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unreachable: 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La connexion a échoué. Réessaie.',
     },
   },
@@ -243,11 +243,11 @@ export const accountFr: AccountMessages = {
     haveAccount: 'Déjà un compte ?',
     signIn: 'Se connecter',
     error: {
-      accountExists: 'Compte existant : cet e-mail a déjà un compte Watchline.',
+      accountExists: 'Compte existant : cet e-mail a déjà un compte Ostensibly.',
       weakPassword: 'Choisis un mot de passe plus solide, de 6 caractères au moins.',
       invalidEmail: 'Cette adresse e-mail n’est pas valide.',
       tooManyAttempts: 'Trop de tentatives. Réessaie dans quelques minutes.',
-      unreachable: 'Watchline est injoignable. Vérifie ta connexion et réessaie.',
+      unreachable: 'Ostensibly est injoignable. Vérifie ta connexion et réessaie.',
       unknown: 'La création du compte a échoué. Réessaie.',
     },
   },
@@ -263,7 +263,7 @@ export const accountFr: AccountMessages = {
   },
   analyticsQuestion: {
     title: 'Partager les statistiques d’usage ?',
-    body: 'Elles aident à améliorer Watchline. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
+    body: 'Elles aident à améliorer Ostensibly. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
     refuse: 'Refuser',
     accept: 'Accepter',
   },
@@ -316,7 +316,7 @@ export const accountFr: AccountMessages = {
       section: 'Notifications',
       digest: 'Digest quotidien',
       'permission-denied':
-        'Les notifications sont refusées pour Watchline. Autorise-les pour recevoir le digest.',
+        'Les notifications sont refusées pour Ostensibly. Autorise-les pour recevoir le digest.',
       'not-a-device':
         'Un simulateur ne reçoit pas de notifications. Le digest arrivera sur ton téléphone.',
       'no-project-id': 'Cette version de l’app ne peut pas recevoir de notifications.',
@@ -366,7 +366,7 @@ export const accountFr: AccountMessages = {
 
 export const accountEn: AccountMessages = {
   common: {
-    brand: 'Watchline',
+    brand: 'Ostensibly',
     loading: 'Loading…',
     retry: 'Try again',
     cancel: 'Cancel',
@@ -422,7 +422,7 @@ export const accountEn: AccountMessages = {
       wrongCredentials: 'Wrong email or password.',
       emailNotConfirmed: 'Confirm your email address first, with the link you received.',
       tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
-      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unreachable: 'Ostensibly can’t be reached. Check your connection and try again.',
       unknown: 'Sign-in failed. Try again.',
     },
   },
@@ -435,11 +435,11 @@ export const accountEn: AccountMessages = {
     haveAccount: 'Already have an account?',
     signIn: 'Sign in',
     error: {
-      accountExists: 'Account exists: this email already has a Watchline account.',
+      accountExists: 'Account exists: this email already has an Ostensibly account.',
       weakPassword: 'Choose a stronger password, at least 6 characters long.',
       invalidEmail: 'This email address isn’t valid.',
       tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
-      unreachable: 'Watchline can’t be reached. Check your connection and try again.',
+      unreachable: 'Ostensibly can’t be reached. Check your connection and try again.',
       unknown: 'The account couldn’t be created. Try again.',
     },
   },
@@ -455,7 +455,7 @@ export const accountEn: AccountMessages = {
   },
   analyticsQuestion: {
     title: 'Share usage statistics?',
-    body: 'They help improve Watchline. Never your email, your searches or your notes. You can change your mind at any time.',
+    body: 'They help improve Ostensibly. Never your email, your searches or your notes. You can change your mind at any time.',
     refuse: 'Refuse',
     accept: 'Accept',
   },
@@ -508,7 +508,7 @@ export const accountEn: AccountMessages = {
       section: 'Notifications',
       digest: 'Daily digest',
       'permission-denied':
-        'Notifications are turned off for Watchline. Allow them to receive the digest.',
+        'Notifications are turned off for Ostensibly. Allow them to receive the digest.',
       'not-a-device':
         'A simulator doesn’t receive notifications. The digest will arrive on your phone.',
       'no-project-id': 'This version of the app can’t receive notifications.',
