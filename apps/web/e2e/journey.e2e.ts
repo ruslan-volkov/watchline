@@ -77,7 +77,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   page.on('request', (request) => {
     if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
   });
-  const banner = page.getByText('You’re trying Watchline as a guest.');
+  const banner = page.getByText('You’re trying Ostensibly as a guest.');
 
   await page.goto('/');
   const accept = page.getByRole('button', { name: 'Accept' });
