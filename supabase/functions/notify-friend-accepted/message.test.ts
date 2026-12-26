@@ -8,7 +8,7 @@ describe('friendAcceptedMessage', () => {
         to: 'alice-phone',
         sound: 'default',
         title: 'Demande d’ami acceptée',
-        body: '@bob fait maintenant partie de tes amis sur Watchline.',
+        body: '@bob fait maintenant partie de tes amis sur Ostensibly.',
         data: { type: 'friend_accepted' },
       },
     ]);
@@ -20,7 +20,7 @@ describe('friendAcceptedMessage', () => {
         to: 'alice-phone',
         sound: 'default',
         title: 'Friend request accepted',
-        body: '@bob is now your friend on Watchline.',
+        body: '@bob is now your friend on Ostensibly.',
         data: { type: 'friend_accepted' },
       },
     ]);
@@ -28,8 +28,8 @@ describe('friendAcceptedMessage', () => {
 
   it('falls back to « Quelqu’un » / "Someone" when the accepter has no username', async () => {
     const [fr] = await sentToAlice(friendAcceptedMessage(undefined), 'friend_request');
-    expect(fr.body).toBe('Quelqu’un fait maintenant partie de tes amis sur Watchline.');
+    expect(fr.body).toBe('Quelqu’un fait maintenant partie de tes amis sur Ostensibly.');
     const [en] = await sentToAlice(friendAcceptedMessage(undefined), 'friend_request', 'en');
-    expect(en.body).toBe('Someone is now your friend on Watchline.');
+    expect(en.body).toBe('Someone is now your friend on Ostensibly.');
   });
 });
