@@ -365,6 +365,9 @@ const cases: [key: string, values: object, french: string, english: string][] = 
     "Impossible d'envoyer d'autres avis pour le moment. Réessaie demain.",
     'No more feedback can be sent right now. Try again tomorrow.',
   ],
+
+  ['about.title', {}, 'À propos', 'About'],
+  ['about.tmdbSite', {}, 'Le site de TMDB', 'The TMDB website'],
 ];
 
 describe('the shared messages, in French: word for word what the phone shows today', () => {

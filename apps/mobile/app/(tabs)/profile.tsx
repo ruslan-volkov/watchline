@@ -22,6 +22,7 @@ import {
 } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
+import { AboutSection } from '@/features/profile/AboutSection';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
 import { saveSetting } from '@/features/profile/saveSetting';
 import { LANGUAGES, type Language } from '@watchline/i18n';
@@ -405,6 +406,8 @@ export default function Profile() {
             trackColor={{ true: colors.accent }}
           />
         </Row>
+
+        <AboutSection />
 
         <SectionHeader>{t('profile.account.section')}</SectionHeader>
         <Row>

@@ -95,3 +95,10 @@ name: Screenshots of the screens a visual change touches
 - tapOn:
     id: tabs-home
 - takeScreenshot: 10-home
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      text: Sign out
+    direction: DOWN
+- takeScreenshot: 11-profile-end

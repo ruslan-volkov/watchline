@@ -160,3 +160,9 @@ describe('Profile, offline', () => {
     expect(alertChangeFailed).toHaveBeenCalledTimes(1);
   });
 });
+
+it('credits TMDB on the Profile screen', async () => {
+  const screen = await renderProfile();
+
+  expect(screen.queryAll((node) => node.children.includes('about.notice'))).not.toHaveLength(0);
+});
