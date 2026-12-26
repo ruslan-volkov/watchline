@@ -24,11 +24,11 @@ const COPY: Record<Language, Copy> = {
     },
     friendRequest: {
       title: 'Nouvelle demande d’ami',
-      body: (who) => `${who} veut t’ajouter sur Watchline.`,
+      body: (who) => `${who} veut t’ajouter sur Ostensibly.`,
     },
     friendAccepted: {
       title: 'Demande d’ami acceptée',
-      body: (who) => `${who} fait maintenant partie de tes amis sur Watchline.`,
+      body: (who) => `${who} fait maintenant partie de tes amis sur Ostensibly.`,
     },
     recommendation: {
       title: (who, media) => `${who} te recommande ${media}`,
@@ -56,11 +56,11 @@ const COPY: Record<Language, Copy> = {
     },
     friendRequest: {
       title: 'New friend request',
-      body: (who) => `${who} wants to add you on Watchline.`,
+      body: (who) => `${who} wants to add you on Ostensibly.`,
     },
     friendAccepted: {
       title: 'Friend request accepted',
-      body: (who) => `${who} is now your friend on Watchline.`,
+      body: (who) => `${who} is now your friend on Ostensibly.`,
     },
     recommendation: {
       title: (who, media) => `${who} recommends ${media}`,

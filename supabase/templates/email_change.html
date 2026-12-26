@@ -8,12 +8,12 @@
 -->
 {{ if eq .Data.language "en" }}
 <h2>Confirm your email address</h2>
-<p>Tap the button to confirm {{ .NewEmail }} for your Watchline account.</p>
+<p>Tap the button to confirm {{ .NewEmail }} for your Ostensibly account.</p>
 <p><a href="{{ .ConfirmationURL }}">Confirm</a></p>
 <p>If you didn’t ask for this, ignore this email.</p>
 {{ else }}
 <h2>Confirme ton adresse e-mail</h2>
-<p>Touche le bouton pour confirmer {{ .NewEmail }} pour ton compte Watchline.</p>
+<p>Touche le bouton pour confirmer {{ .NewEmail }} pour ton compte Ostensibly.</p>
 <p><a href="{{ .ConfirmationURL }}">Confirmer</a></p>
 <p>Si tu n’as rien demandé, ignore cet e-mail.</p>
 {{ end }}
