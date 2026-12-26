@@ -1,4 +1,5 @@
-import { airDate, countdownWhen, daysUntil, isOverdue, timelineGroup } from '@watchline/domain';
+import { airDate } from '@watchline/domain';
+import { countdownWhen, daysUntil, timelineGroup } from './timeGrouping';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);
@@ -51,16 +52,6 @@ describe('timeGrouping', () => {
     expect(airDate(iso(4), NOW)).toEqual({ kind: 'inDays', days: 4 });
     expect(airDate(iso(6), NOW)).toEqual({ kind: 'inDays', days: 6 });
     expect(airDate(iso(7), NOW)).toEqual({ kind: 'on', date: iso(7) });
-  });
-
-  it('isOverdue only counts dated releases past the window', () => {
-    expect(isOverdue(iso(-15), NOW)).toBe(true);
-    expect(isOverdue(iso(-14), NOW)).toBe(false);
-    expect(isOverdue(iso(0), NOW)).toBe(false);
-    expect(isOverdue(iso(30), NOW)).toBe(false);
-    expect(isOverdue(null, NOW)).toBe(false);
-    expect(isOverdue(undefined, NOW)).toBe(false);
-    expect(isOverdue('', NOW)).toBe(false);
   });
 
   it('countdownWhen says how long a release has been waiting, or how long until it', () => {

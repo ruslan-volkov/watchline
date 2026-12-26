@@ -18,7 +18,8 @@ export async function signUp(
   password: string,
   { language, confirmationUrl }: SignUpOptions,
 ): Promise<{ needsConfirmation: boolean }> {
-  const { data: current } = await client.auth.getSession();
+  const { data: current, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
   const address = email.trim();
   if (isGuest(current.session)) return attachToGuest(client, address, password, confirmationUrl);
   const { data, error } = await client.auth.signUp({
@@ -60,7 +61,8 @@ export function becomeGuest(client: Client, language: Enums<'app_language'>): Pr
 const guestsBeingCreated = new WeakMap<Client, Promise<void>>();
 
 async function signInAsGuest(client: Client, language: Enums<'app_language'>): Promise<void> {
-  const { data } = await client.auth.getSession();
+  const { data, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
   if (data.session) return;
   const { error } = await client.auth.signInAnonymously({ options: { data: { language } } });
   if (error) throw error;

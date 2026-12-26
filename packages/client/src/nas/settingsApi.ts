@@ -2,6 +2,7 @@ import type { Client } from '../createClient';
 import type { ArrService, ArrSettings, NasSettings } from './arrConfig';
 
 export async function fetchNasSettings(client: Client, userId: string): Promise<NasSettings> {
+  // biome-ignore lint/plugin/no-unpaged-read: one row per service, so two at most
   const { data, error } = await client
     .from('nas_settings')
     .select('service, url, quality_profile_id, root_folder_path')

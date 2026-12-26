@@ -1,0 +1,8 @@
+language js
+
+JsCallExpression(callee=$callee, arguments=$arguments) where {
+  $callee <: r"^(?:globalThis\s*\.\s*)?(?:fetch|doFetch)$",
+  $arguments <: not r"(?s).*\bsignal\s*[,:}].*",
+  $arguments <: not r"(?s).*(?:,\s*|\.\.\.)init\b.*",
+  register_diagnostic(span=$callee, message="Without a deadline this request can wait for ever: pass `signal: AbortSignal.timeout(ms)`, and read the body under the same signal")
+}

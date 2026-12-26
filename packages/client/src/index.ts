@@ -7,7 +7,7 @@ export type {
   TablesInsert,
   TablesUpdate,
 } from '@watchline/domain';
-export { withoutAddressQueries } from './analytics/addresses';
+export { allowedAnalyticsEvent } from './analytics/allowlist';
 export type { Surface, MarkMode, EventProps, AnalyticsEvent, Track } from './analytics/events';
 export { AuthProvider, useAuth } from './auth/AuthContext';
 export { signIn, signUp, type SignUpOptions } from './auth/api';
@@ -27,14 +27,12 @@ export {
 } from './clientContext';
 export { createClient, type Client, type SessionStorage } from './createClient';
 export {
-  authFailureReport,
   sendAuthFailure,
   type AuthFailureReport,
   type ReportAuthFailure,
 } from './errorReports/authFailure';
 export {
   sharedIdentityId,
-  errorReport,
   cleanException,
   type AppEnv,
   type ErrorReportIdentity,

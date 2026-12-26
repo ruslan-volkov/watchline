@@ -14,8 +14,6 @@ import {
   useFeedbackForm,
 } from '@watchline/client';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const WEB: FeedbackContext = {
   app: 'web',
   appVersion: '1.4.0',

@@ -1,14 +1,10 @@
+import { replyWith } from '../fakeSupabase';
 import { CatalogueReplyError } from './catalogueReplyError';
 import { createTmdbMediaProvider } from './tmdb';
 
 const tmdbMediaProvider = createTmdbMediaProvider('tmdb-token', 'fr');
 
-function mockResults(results: object[]) {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ results }),
-  }) as unknown as typeof fetch;
-}
+const mockResults = (results: object[]) => replyWith({ results });
 
 describe('tmdb release dates', () => {
   it('maps an unannounced show ("" first_air_date) to null, not ""', async () => {
@@ -48,14 +44,8 @@ describe('a Series’ details from TMDB', () => {
     ],
   };
 
-  function answer(body: object) {
-    const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => body });
-    global.fetch = fetchMock as unknown as typeof fetch;
-    return fetchMock;
-  }
-
   it('comes from one request, with no Seasons and no per-Season request', async () => {
-    const fetchMock = answer({ ...show, number_of_seasons: 2 });
+    const fetchMock = replyWith({ ...show, number_of_seasons: 2 });
 
     const details = await tmdbMediaProvider.getDetails(200001, 'tv');
 
@@ -67,7 +57,7 @@ describe('a Series’ details from TMDB', () => {
   });
 
   it('counts the numbered Seasons listed when TMDB sends no number_of_seasons', async () => {
-    answer(show);
+    replyWith(show);
 
     const details = await tmdbMediaProvider.getDetails(200001, 'tv');
 
@@ -76,14 +66,6 @@ describe('a Series’ details from TMDB', () => {
 });
 
 describe('reading TMDB’s replies', () => {
-  function answer(body: unknown) {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => body,
-    }) as unknown as typeof fetch;
-  }
-
   it('keeps a result whose overview, poster and dates are missing or null', async () => {
     mockResults([
       {
@@ -158,6 +140,16 @@ describe('reading TMDB’s replies', () => {
     });
   });
 
+  it('answers null for a Media TMDB does not know, and still fails a Media Search on a 404', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: false, status: 404 }) as unknown as typeof fetch;
+
+    expect(await tmdbMediaProvider.getDetails(999999999, 'movie')).toBeNull();
+    expect(await tmdbMediaProvider.getDetails(999999999, 'tv')).toBeNull();
+    await expect(tmdbMediaProvider.search('dune')).rejects.toMatchObject({ status: 404 });
+  });
+
   it('fails with the status when TMDB cannot answer', async () => {
     global.fetch = jest
       .fn()
@@ -172,7 +164,7 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('reads a movie whose genres, runtime and status are null as having none', async () => {
-    answer({ id: 7, title: 'Film', genres: null, runtime: null, status: null });
+    replyWith({ id: 7, title: 'Film', genres: null, runtime: null, status: null });
 
     expect(await tmdbMediaProvider.getDetails(7, 'movie')).toMatchObject({
       genres: [],
@@ -182,7 +174,7 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('names an Episode TMDB sends without a name, and reads a missing next one as none', async () => {
-    answer({
+    replyWith({
       status: null,
       last_air_date: null,
       last_episode_to_air: { season_number: 1, episode_number: 3, name: null, air_date: null },
@@ -198,10 +190,10 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('reads a missing TVDB id as none, and fails on one that is not a number', async () => {
-    answer({ imdb_id: 'tt0001' });
+    replyWith({ imdb_id: 'tt0001' });
     expect(await tmdbMediaProvider.getTvdbId(1)).toBeNull();
 
-    answer({ tvdb_id: '371980' });
+    replyWith({ tvdb_id: '371980' });
     await expect(tmdbMediaProvider.getTvdbId(1)).rejects.toThrow('tvdb_id: expected number');
   });
 });

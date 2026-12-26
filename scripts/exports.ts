@@ -2,7 +2,12 @@ import { posix } from 'node:path';
 import ts from 'typescript';
 
 export type SourceFile = { path: string; content: string };
-export type UnusedExport = { path: string; name: string };
+export type UnusedExport = { path: string; packageName: string; name: string };
+export type WaitingExport = {
+  packageName: string;
+  name: string;
+  issues: readonly [number, ...number[]];
+};
 export type BypassedEntry = { path: string; name: string; packageName: string };
 
 type NamedImport = { specifier: string; name: string };
@@ -10,10 +15,13 @@ type PublicValue = { name: string; module: string; sourceName: string };
 type Package = { name: string; directory: string; entry: string; values: PublicValue[] };
 
 const entryPattern = /^packages\/([^/]+)\/src\/index\.ts$/;
-const testPattern = /\.test\.tsx?$/;
+const testPattern = /\.(test|e2e)\.tsx?$/;
+const fakePattern = /(^|\/)(fake[A-Z][^/]*|[^/]+Fakes)\.tsx?$/;
 const wholeModule = '*';
 
 export const isChecked = (path: string): boolean => /\.[cm]?[jt]sx?$/.test(path);
+
+const isShipped = (path: string) => !testPattern.test(path) && !fakePattern.test(path);
 
 const parse = (file: SourceFile) =>
   ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, false);
@@ -92,8 +100,12 @@ function bypassesIn(path: string, imports: NamedImport[], owner: Package): Bypas
     });
 }
 
-export function checkExports(files: SourceFile[]): {
+export function checkExports(
+  files: SourceFile[],
+  waiting: readonly WaitingExport[] = [],
+): {
   unused: UnusedExport[];
+  staleWaiting: WaitingExport[];
   bypassed: BypassedEntry[];
 } {
   const sources = files.map(parse);
@@ -111,17 +123,23 @@ export function checkExports(files: SourceFile[]): {
   });
   const imports = sources.map((source) => ({ path: source.fileName, names: importsOf(source) }));
   const used = new Set(
-    imports.flatMap(({ names }) => names.map(({ specifier, name }) => `${specifier}#${name}`)),
+    imports
+      .filter(({ path }) => isShipped(path))
+      .flatMap(({ names }) => names.map(({ specifier, name }) => `${specifier}#${name}`)),
   );
+  const unused = packages.flatMap(({ name: packageName, entry, values }) =>
+    used.has(`${packageName}#${wholeModule}`)
+      ? []
+      : values
+          .filter(({ name }) => !used.has(`${packageName}#${name}`))
+          .map(({ name }) => ({ path: entry, packageName, name })),
+  );
+  const isSame = (a: { packageName: string; name: string }, b: typeof a) =>
+    a.packageName === b.packageName && a.name === b.name;
 
   return {
-    unused: packages.flatMap(({ name: packageName, entry, values }) =>
-      used.has(`${packageName}#${wholeModule}`)
-        ? []
-        : values
-            .filter(({ name }) => !used.has(`${packageName}#${name}`))
-            .map(({ name }) => ({ path: entry, name })),
-    ),
+    unused: unused.filter((value) => !waiting.some((exception) => isSame(exception, value))),
+    staleWaiting: waiting.filter((exception) => !unused.some((value) => isSame(value, exception))),
     bypassed: imports
       .filter(({ path }) => testPattern.test(path))
       .flatMap(({ path, names }) => {

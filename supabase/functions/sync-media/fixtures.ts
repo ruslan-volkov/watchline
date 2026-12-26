@@ -1,7 +1,7 @@
 // The Series cover each case the app shows differently: Running mid-Season with one Special
 // (200001), Ended (200002), Unreleased (200003), Running with a Return dated later (200004),
 // Running with an undated Return (200005) and Ended with Specials (200006).
-import type { Run } from './catalogue.ts';
+import type { MediaType, Run } from './catalogue.ts';
 
 export interface FixtureSeason {
   seasonNumber: number;
@@ -13,7 +13,7 @@ export interface FixtureSeason {
 
 export interface FixtureMedia {
   tmdbId: number;
-  mediaType: 'movie' | 'tv';
+  mediaType: MediaType;
   title: string;
   overview: string;
   titleEn: string;

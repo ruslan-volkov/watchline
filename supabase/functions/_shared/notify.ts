@@ -1,3 +1,7 @@
+import { createLog } from './log.ts';
+
+const log = createLog('notify');
+
 export type NotificationKind = 'digest' | 'friend_request' | 'recommendation' | 'download';
 
 export type Language = 'fr' | 'en';
@@ -87,13 +91,13 @@ export function createNotify({ store, push }: { store: PushStore; push: PushServ
         if (isAbortSignalTimeout(error)) {
           const skipped = messages.length - (i + batch.length);
           const batchesSkipped = Math.ceil(skipped / MAX_BATCH);
-          console.error(
-            `notify(${kind}): Expo timed out, so ${skipped} messages in ${batchesSkipped} batches were not sent`,
-          );
+          log.error(`${kind}: Expo timed out, so the rest was not sent`, {
+            facts: { messages: skipped, batches: batchesSkipped },
+          });
           result.failed += batch.length + skipped;
           break;
         }
-        console.error(`notify(${kind}): a batch of ${batch.length} failed`, error);
+        log.error(`${kind}: a batch failed`, { error, facts: { messages: batch.length } });
         result.failed += batch.length;
         continue;
       }
@@ -110,7 +114,7 @@ export function createNotify({ store, push }: { store: PushStore; push: PushServ
       try {
         result.forgotten = await store.forget(dead);
       } catch (error) {
-        console.error(`notify(${kind}): could not forget ${dead.length} devices`, error);
+        log.error(`${kind}: could not forget devices`, { error, facts: { devices: dead.length } });
       }
     }
     return result;

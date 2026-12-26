@@ -1,4 +1,6 @@
-import { signUp, createClient } from '@watchline/client';
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
+
+import { type Client, signUp, createClient } from '@watchline/client';
 import { becomeGuest } from './api';
 import {
   answerWith,
@@ -111,7 +113,26 @@ async function aGuest() {
   return guest;
 }
 
+function cannotRefreshTheSession(of: Client) {
+  jest.spyOn(of.auth, 'getSession').mockResolvedValue({
+    data: { session: null },
+    error: new AuthRetryableFetchError('Failed to fetch', 0),
+  });
+}
+
 describe('signUp, for a Guest', () => {
+  it('creates no second account when the Guest’s session cannot be read', async () => {
+    const requests = serveGuestSignUp(() => ({ body: guestAwaitingConfirmation }));
+    const guest = await aGuest();
+    cannotRefreshTheSession(guest);
+    const before = requests.length;
+
+    await expect(
+      signUp(guest, 'guest@test.local', 'secret', { language: 'fr', confirmationUrl }),
+    ).rejects.toThrow('Failed to fetch');
+    expect(requests).toHaveLength(before);
+  });
+
   it('attaches the e-mail and password to the Guest’s own account, creating none', async () => {
     const requests = serveGuestSignUp(() => ({ body: guestAwaitingConfirmation }));
     const guest = await aGuest();
@@ -194,6 +215,15 @@ describe('becomeGuest', () => {
     await becomeGuest(signedIn, 'en');
 
     expect(requests.filter((r) => r.path.startsWith('/auth/v1/signup'))).toHaveLength(1);
+  });
+
+  it('creates no Guest over a session that cannot be read', async () => {
+    const requests = answerWith(() => ({ body: guestSession }));
+    const signedIn = client();
+    cannotRefreshTheSession(signedIn);
+
+    await expect(becomeGuest(signedIn, 'en')).rejects.toThrow('Failed to fetch');
+    expect(requests).toEqual([]);
   });
 
   it('creates one Guest for two first writes at once', async () => {
