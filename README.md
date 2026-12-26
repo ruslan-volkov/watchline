@@ -1,6 +1,8 @@
-# Watchline
+# Ostensibly
 
 Personal Movie & Series tracking — "a lighter TV Time". React Native (Expo) + Supabase.
+
+The app was called Watchline first: the repo and its identifiers keep `watchline` ([ADR 0037](docs/adr/0037-the-app-is-ostensibly-and-its-identifiers-stay-watchline.md)).
 
 ## Stack
 

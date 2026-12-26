@@ -1,6 +1,6 @@
-# Watchline
+# Ostensibly
 
-A personal tracker for the movies and series a user watches, shared quietly with a few friends. Watchline speaks French or English, the User's **Language**; the canonical terms below are English, and each UI line gives the label a person sees in French, then in English. English copy uses American spelling and sentence case, with a term written in lowercase inside a sentence (« ta watchlist », "your watchlist").
+A personal tracker for the movies and series a user watches, shared quietly with a few friends. Ostensibly speaks French or English, the User's **Language**; the canonical terms below are English, and each UI line gives the label a person sees in French, then in English. English copy uses American spelling and sentence case, with a term written in lowercase inside a sentence (« ta watchlist », "your watchlist").
 
 ## Language
 
@@ -233,7 +233,7 @@ _Avoid_: Dismiss, reject, decline
 ### Notifications
 
 **Notification**:
-A message Watchline sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+A message Ostensibly sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
@@ -265,17 +265,17 @@ Where a **Media**, **Season** or **Episode** stands on the **NAS**: **Wanted** (
 _Avoid_: Downloaded, available, ready
 
 **Download Notification**:
-The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Watchline. Upgrades of a file already there say nothing. UI: « Téléchargement terminé » / "Download complete".
+The **Notification** sent when the **NAS** finishes adding something, whether or not it was requested from Ostensibly. Upgrades of a file already there say nothing. UI: « Téléchargement terminé » / "Download complete".
 _Avoid_: Download alert, import notice
 
 ### Profile
 
 **User**:
-A person with a Watchline account. Their email is private and never shown to anyone.
+A person with an Ostensibly account. Their email is private and never shown to anyone.
 _Avoid_: Account, member
 
 **Guest**:
-A person trying Watchline on the web without having signed up. A Guest is not a **User**: they have their own **Watch Entries** but no **Username**, **Profile** or **Friends**, and their trial lives on one browser only. Signing up turns them into a User who keeps their Watch Entries. UI: « Invité » / "Guest".
+A person trying Ostensibly on the web without having signed up. A Guest is not a **User**: they have their own **Watch Entries** but no **Username**, **Profile** or **Friends**, and their trial lives on one browser only. Signing up turns them into a User who keeps their Watch Entries. UI: « Invité » / "Guest".
 _Avoid_: Visitor, anonymous user, trial user, demo
 
 **Profile**:
@@ -291,17 +291,17 @@ A **User** erasing their account and everything that belongs to it, for good. UI
 _Avoid_: Remove, close account, deactivate
 
 **Language**:
-What Watchline speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
+What Ostensibly speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
 _Avoid_: Locale, lang, translation
 
 **Usage Statistics**:
-What a person does in Watchline, recorded to improve it, only once they accept. Never their email, their searches or what they wrote. UI: « Statistiques d'usage » / "Usage statistics".
+What a person does in Ostensibly, recorded to improve it, only once they accept. Never their email, their searches or what they wrote. UI: « Statistiques d'usage » / "Usage statistics".
 _Avoid_: Analytics, tracking, telemetry
 
 **Error Report**:
-The record that something broke in Watchline, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only once they accepted **Usage Statistics**. Until then, or once they turn those off, Error Reports are anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
+The record that something broke in Ostensibly, sent so it can be fixed. It never holds what a person wrote, and it names the **User** or **Guest** only once they accepted **Usage Statistics**. Until then, or once they turn those off, Error Reports are anonymous, except native crashes on mobile, which then aren't sent at all. UI: « Rapport d'erreur » / "Error report".
 _Avoid_: Crash log, bug report, diagnostic
 
 **Feedback**:
-What a **User** or **Guest** writes, on purpose, to tell Watchline's maker about a problem or an idea. Unlike an **Error Report**, it holds their own words. Only the maker reads it, and it always says who sent it. UI: « Donner mon avis » / "Send feedback".
+What a **User** or **Guest** writes, on purpose, to tell Ostensibly's maker about a problem or an idea. Unlike an **Error Report**, it holds their own words. Only the maker reads it, and it always says who sent it. UI: « Donner mon avis » / "Send feedback".
 _Avoid_: Review, support ticket, suggestion, bug report

@@ -24,7 +24,7 @@ select is(
     where id in ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e',
                  '00000000-0000-0000-0000-00000000000f')),
   array['en', 'en', 'en'],
-  'a User whose sign-up sends a Language Watchline doesn''t speak starts in English');
+  'a User whose sign-up sends a Language Ostensibly doesn''t speak starts in English');
 
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","is_anonymous":false}', true);
@@ -42,7 +42,7 @@ select is_empty(
 select throws_ok(
   $$ update public.profiles set language = 'de'
       where id = '00000000-0000-0000-0000-00000000000a' $$,
-  '22P02', null, 'a Language Watchline doesn''t speak is refused');
+  '22P02', null, 'a Language Ostensibly doesn''t speak is refused');
 reset role;
 
 select is(pg_temp.language_of('00000000-0000-0000-0000-00000000000b'), 'en',
@@ -66,7 +66,7 @@ end;
 $$;
 
 select is(pg_temp.language_of('00000000-0000-0000-0000-000000000010'), 'fr',
-  'a User who signed up before Languages reads Watchline in French');
+  'a User who signed up before Languages reads Ostensibly in French');
 select col_not_null('public', 'profiles', 'language', 'every profile has a Language');
 
 select * from finish();

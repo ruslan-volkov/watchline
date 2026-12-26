@@ -1,11 +1,11 @@
 ---
 name: database-migrations
-description: "Write, test and ship a Supabase migration for Watchline: tables, columns, RLS policies, grants, functions, triggers. Use when a change touches the database schema or permissions, or when adding a file under supabase/migrations/."
+description: "Write, test and ship a Supabase migration for Ostensibly: tables, columns, RLS policies, grants, functions, triggers. Use when a change touches the database schema or permissions, or when adding a file under supabase/migrations/."
 ---
 
 # Database migrations
 
-Watchline's database is Supabase Postgres. The schema lives in `supabase/migrations/`, the permission tests in `supabase/tests/database/`. Clients reach tables through the Data API (PostgREST) as `authenticated`; Edge Functions reach them as `service_role`.
+Ostensibly's database is Supabase Postgres. The schema lives in `supabase/migrations/`, the permission tests in `supabase/tests/database/`. Clients reach tables through the Data API (PostgREST) as `authenticated`; Edge Functions reach them as `service_role`.
 
 ## Writing the file
 

@@ -25,7 +25,7 @@ describe('requestMovie', () => {
     });
   });
 
-  it('sends Radarr back every field its lookup returned, the ones Watchline doesn’t read included', async () => {
+  it('sends Radarr back every field its lookup returned, the ones Ostensibly doesn’t read included', async () => {
     const found = {
       title: 'Dune',
       tmdbId: 438631,

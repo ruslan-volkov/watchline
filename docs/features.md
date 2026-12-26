@@ -1,6 +1,6 @@
 # Feature map
 
-Every user-facing feature of Watchline, grouped by area, with the end-to-end flow that covers it. Terms follow `GLOSSARY.md`.
+Every user-facing feature of Ostensibly, grouped by area, with the end-to-end flow that covers it. Terms follow `GLOSSARY.md`.
 
 - **Mobile e2e**: a Maestro flow in `apps/mobile/.maestro/`, run by `npm run test:e2e`.
 - **Web e2e**: a test in `apps/web/e2e/` (Playwright), in `journey.e2e.ts` unless the row names another file.
@@ -10,16 +10,16 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Account
 
-| Feature                                      | Mobile e2e                           | Web e2e                          |
-| -------------------------------------------- | ------------------------------------ | -------------------------------- |
-| Sign up with email and password              | `subflows/sign-up.yaml` (every flow) | none                             |
-| Confirm the email from its link              | none                                 | none                             |
-| Sign in to an existing account               | none                                 | journey: sign in, search, Track… |
-| Onboarding: welcome, pick a username         | `subflows/sign-up.yaml`              | none                             |
-| Try Watchline as a Guest (anonymous sign-in) | —                                    | journey: search with no session… |
-| Edit the profile: username and photo         | none                                 | none                             |
-| Sign out                                     | none                                 | none                             |
-| Delete the account                           | none                                 | none                             |
+| Feature                                       | Mobile e2e                           | Web e2e                          |
+| --------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Sign up with email and password               | `subflows/sign-up.yaml` (every flow) | none                             |
+| Confirm the email from its link               | none                                 | none                             |
+| Sign in to an existing account                | none                                 | journey: sign in, search, Track… |
+| Onboarding: welcome, pick a username          | `subflows/sign-up.yaml`              | none                             |
+| Try Ostensibly as a Guest (anonymous sign-in) | —                                    | journey: search with no session… |
+| Edit the profile: username and photo          | none                                 | none                             |
+| Sign out                                      | none                                 | none                             |
+| Delete the account                            | none                                 | none                             |
 
 ## Search and Track
 
