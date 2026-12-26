@@ -11,7 +11,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: jest.requireActual('@/lib/i18n').i18n.t }),
 }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
-jest.mock('../../assets/logo-on-light-tile.svg', () => 'the tile logo');
+jest.mock('../../assets/logo-on-light-amber.svg', () => 'the amber logo');
 jest.mock('../../assets/logo-on-dark-transparent.svg', () => 'the logo for dark grounds');
 
 async function images(scheme: ColorScheme) {
@@ -27,7 +27,7 @@ async function images(scheme: ColorScheme) {
 
 describe('the written logo', () => {
   it.each([
-    ['light', 'the tile logo'],
+    ['light', 'the amber logo'],
     ['dark', 'the logo for dark grounds'],
   ] as const)('is drawn for the app’s %s theme', async (scheme, source) => {
     expect(await images(scheme)).toEqual([expect.objectContaining({ source })]);

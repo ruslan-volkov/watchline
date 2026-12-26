@@ -73,13 +73,13 @@ for (const image of images) {
 
 const copies = [
   { kitFile: 'app-icon-solid.svg', output: 'apps/web/public/favicon.svg' },
-  { kitFile: 'logo-on-light-tile.svg', output: 'apps/mobile/assets/logo-on-light-tile.svg' },
+  { kitFile: 'logo-on-light-amber.svg', output: 'apps/mobile/assets/logo-on-light-amber.svg' },
   {
     kitFile: 'logo-on-dark-transparent.svg',
     output: 'apps/mobile/assets/logo-on-dark-transparent.svg',
   },
   ...[
-    'logo-on-light-tile.svg',
+    'logo-on-light-amber.svg',
     'logo-on-light-amber-small.svg',
     'logo-on-dark-transparent.svg',
     'logo-on-dark-transparent-small.svg',

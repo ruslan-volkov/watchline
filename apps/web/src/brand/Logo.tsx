@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 const publicFiles = {
   page: {
-    light: { src: '/logo-on-light-tile.svg', width: 237, height: 50 },
+    light: { src: '/logo-on-light-amber.svg', width: 239, height: 37 },
     dark: { src: '/logo-on-dark-transparent.svg', width: 239, height: 37 },
     box: 'h-[50px]',
   },
