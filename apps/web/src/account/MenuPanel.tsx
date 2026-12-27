@@ -30,7 +30,7 @@ export function MenuPanel({
   }, [open]);
 
   return (
-    <div ref={menu} className="relative">
+    <div ref={menu} className="sm:relative">
       <button
         type="button"
         aria-expanded={open}
@@ -43,7 +43,7 @@ export function MenuPanel({
       {open ? (
         <div
           id={panelId}
-          className="absolute right-0 z-40 mt-sm flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-md rounded border border-border bg-surface p-md shadow-lg"
+          className="absolute right-screenPadding z-40 mt-sm flex max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-md overflow-y-auto overscroll-contain rounded border border-border bg-surface p-md shadow-lg sm:right-0"
         >
           {children}
         </div>

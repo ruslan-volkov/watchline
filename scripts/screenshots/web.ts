@@ -31,6 +31,15 @@ async function refuseStatistics(page: Page) {
   if (await refuse.isVisible()) await refuse.click();
 }
 
+const menuButton = 'header button[aria-expanded]';
+const menuPanel = `${menuButton} + div`;
+
+async function openMenu(page: Page) {
+  await page.locator(menuButton).click();
+  await page.locator(menuPanel).waitFor();
+  await page.waitForFunction('[...document.images].every((image) => image.complete)');
+}
+
 async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 },
@@ -56,6 +65,10 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await page.waitForLoadState('networkidle');
   await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
   await shot('03-search-end');
+  await openMenu(page);
+  await shot('04-menu');
+  await page.locator(menuPanel).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
+  await shot('05-menu-end');
   await page.close();
 }
 
@@ -100,8 +113,12 @@ async function capture() {
     await shot('04-home');
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
+    await page.goto(`${baseUrl}/search?q=o`);
+    await page.waitForLoadState('networkidle');
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
-    await shot('06-media-end');
+    await shot('06-search-end');
+    await openMenu(page);
+    await shot('07-menu');
     await page.close();
   }
   await browser.close();

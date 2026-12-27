@@ -2,11 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 
 import { i18n } from '../i18n/i18n';
-import { AboutFooter } from './AboutFooter';
+import { AboutSection } from './AboutSection';
 
 afterEach(() => i18n.changeLanguage('en'));
 
-describe('the About footer', () => {
+describe('the About section of the header’s menu', () => {
   it.each([
     [
       'en',
@@ -23,7 +23,7 @@ describe('the About footer', () => {
 
     const markup = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
-        <AboutFooter />
+        <AboutSection />
       </I18nextProvider>,
     );
 
