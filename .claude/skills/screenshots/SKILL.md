@@ -17,7 +17,7 @@ A visual change is reviewed from **pairs**: the same screen before (`master`) an
 1. **Two trees.** `git worktree add --detach <before> origin/master` and `git worktree add --detach <after> <PR head>`, then `npm ci` in each. Done when both install cleanly.
 2. **Capture.** Run each script once per tree, writing to `<shots>/before` and `<shots>/after`:
    - `scripts/screenshots/capture-web.sh <tree> <dir>`: builds the tree's web app against the local stack, serves it and its Edge Functions, and shoots five screens per theme. Set `SCREENSHOT_BROWSER=chrome` when Playwright's own Chromium isn't installed.
-   - `scripts/screenshots/capture-mobile.sh <tree> <dir>`: runs `scripts/screenshots/mobile.yaml` through the tree's `npm run test:e2e`, once per theme, so it builds and installs that tree's app. About 6 minutes per tree. It takes over the simulator and the local functions runtime, so run nothing else on them meanwhile.
+   - `scripts/screenshots/capture-mobile.sh <tree> <dir>`: runs `scripts/screenshots/mobile.yaml` through the tree's `npm run test:e2e`, once per theme, so it builds and installs that tree's app. About 6 minutes per tree. It holds one e2e slot for both themes (`apps/mobile/.maestro/README.md`), and waits when both are taken.
 
    Done when `before` and `after` hold the same file names.
 3. **Pair.** `npx tsx scripts/screenshots/pair.ts <shots>/before <shots>/after <shots>/pairs`.
