@@ -1,0 +1,69 @@
+appId: com.rvolkov.watchline.dev
+name: A Series added as Watching asks for the last Episode watched, and Marks up to it
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    id: search-input
+- inputText: The Watchers
+- tapOn:
+    id: search-result-tv-200005-untracked
+    point: 97%,50%
+- tapOn:
+    id: status-sheet-watching
+- extendedWaitUntil:
+    visible:
+      id: last-watched-s1e3
+    timeout: 20000
+- tapOn:
+    id: last-watched-s1e3
+- takeScreenshot: last-watched
+- tapOn:
+    id: last-watched-confirm
+- extendedWaitUntil:
+    visible:
+      id: toast-message-episodes-marked
+    timeout: 10000
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-watchlist
+- extendedWaitUntil:
+    visible:
+      id: watchlist-watching-tv-200005-next-s1e4-3-8
+    timeout: 20000
+
+- tapOn:
+    id: tabs-home
+- tapOn:
+    id: home-search
+- tapOn:
+    id: search-input
+- inputText: Office 14
+- tapOn:
+    id: search-result-tv-200002-untracked
+- extendedWaitUntil:
+    visible:
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-status-watching-idle
+- extendedWaitUntil:
+    visible:
+      id: last-watched-caught-up
+    timeout: 20000
+- tapOn:
+    id: last-watched-caught-up
+- extendedWaitUntil:
+    visible:
+      id: rating-skip
+    timeout: 10000
+- tapOn:
+    id: rating-skip
+- extendedWaitUntil:
+    visible:
+      id: media-progress-up-to-date-6-6
+    timeout: 10000

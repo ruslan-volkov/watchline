@@ -41,7 +41,6 @@ jest.mock('@/components/ProgressBar', () => ({ ProgressBar: () => null }));
 jest.mock('@/components/SectionHeader', () => ({ SectionHeader: () => null }));
 jest.mock('@/components/RatingSheet', () => ({ RatingSheet: () => null }));
 jest.mock('@/components/RatingStars', () => ({ RatingStars: () => null }));
-jest.mock('@/components/StatusSheet', () => ({ StatusSheet: () => null }));
 jest.mock('@/components/Toast', () => ({ Toast: () => null }));
 jest.mock('@/features/nas/DownloadControls', () => ({ DownloadRow: () => null }));
 jest.mock('@/features/recommendations/RecommendSheet', () => ({ RecommendSheet: () => null }));
