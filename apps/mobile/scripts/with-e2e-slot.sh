@@ -140,6 +140,7 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 echo "  slot $slot: $tree (pid $$)" >"$slot_dir/holder"
 echo "Using e2e slot $slot"
+caffeinate -i -w $$ 9>&- &
 
 stop_recorded_groups
 copy_supabase_project

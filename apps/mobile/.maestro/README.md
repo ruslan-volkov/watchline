@@ -48,8 +48,12 @@ donne. Une place a ses propres ressources, créées au premier usage puis réuti
   d'abord ce qu'un run tué net (`kill -9`) aurait laissé tourner.
 - La base de la place est recréée quand les migrations, `config.toml`, `seed.sql`, `roles.sql`, les
   modèles d'e-mail ou la version de la CLI Supabase changent d'un run à l'autre.
-- Un seul build et un seul démarrage du pilote Maestro à la fois. Si le pilote ne démarre pas, le
-  script réessaie une fois.
+- Un seul build et un seul démarrage du pilote Maestro à la fois.
+- Si le pilote ne démarre pas, ou meurt en cours de suite
+  ([maestro#3538](https://github.com/mobile-dev-inc/maestro/issues/3538)), le script relance les
+  flows perdus avec lui, trois essais en tout. Un flow qui échoue pour une autre raison n'est
+  jamais relancé.
+- Le Mac ne se met pas en veille pendant un run (capot ouvert).
 - Le simulateur du développeur et la stack `watchline-e2e` ne sont jamais touchés.
 
 L'état des places, leurs journaux (`functions.log`, `fake-arr.log`) et leur copie de `supabase/`

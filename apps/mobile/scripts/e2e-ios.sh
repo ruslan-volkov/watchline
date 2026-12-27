@@ -55,13 +55,26 @@ driver_is_listening() {
   [ -n "$driver" ] && lsof -nP -a -p "$driver" -iTCP -sTCP:LISTEN >/dev/null 2>&1
 }
 
-run_maestro() {
+split_options_from_flows() {
+  local arg previous=
+  options=()
+  flows=()
+  for arg in "$@"; do
+    if [[ "$arg" == -* || "$previous" == -* ]]; then options+=("$arg"); else flows+=("$arg"); fi
+    previous="$arg"
+  done
+  [ ${#flows[@]} -gt 0 ] || flows=(.maestro)
+}
+
+run_flows() {
   local maestro_pid
   driver_started=false
+  rm -f "$report"
   take_machine_lock maestro-startup
   xcrun simctl terminate "$E2E_UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
   maestro --udid "$E2E_UDID" test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" \
-    -e RADARR_PORT="$RADARR_PORT" -e SONARR_PORT="$SONARR_PORT" "$@" 8>&- &
+    -e RADARR_PORT="$RADARR_PORT" -e SONARR_PORT="$SONARR_PORT" \
+    --format junit --output "$report" ${options[@]+"${options[@]}"} "${flows[@]}" 8>&- &
   maestro_pid=$!
   while kill -0 "$maestro_pid" 2>/dev/null; do
     if driver_is_listening; then
@@ -74,17 +87,42 @@ run_maestro() {
   wait "$maestro_pid"
 }
 
+count_failed_flows() {
+  grep -c '<failure>' "$report" 2>/dev/null || true
+}
+
+flows_lost_with_the_driver() {
+  [ -f "$report" ] || return 0
+  awk '
+    /<testcase / { match($0, / file="[^"]*"/); file = substr($0, RSTART + 7, RLENGTH - 8) }
+    /<failure>maestro\.DeviceUnreachableException/ { print file }
+  ' "$report"
+}
+
+run_until_the_driver_survives() {
+  local attempt flow lost failed=0
+  for attempt in 1 2 3; do
+    if run_flows; then return "$failed"; fi
+    if [ "$driver_started" = false ]; then
+      echo "Maestro's driver did not start (attempt $attempt of 3)"
+      continue
+    fi
+    lost=()
+    while read -r flow; do lost+=("$flow"); done < <(flows_lost_with_the_driver)
+    if [ "$(count_failed_flows)" != "${#lost[@]}" ]; then failed=1; fi
+    if [ ${#lost[@]} -eq 0 ]; then return 1; fi
+    echo "Maestro's driver died (attempt $attempt of 3), flows lost with it: ${lost[*]}"
+    flows=("${lost[@]}")
+  done
+  return 1
+}
+
 take_machine_lock build
 build_and_install 8>&-
 release_machine_lock
 
-[ $# -gt 0 ] || set -- .maestro
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
-status=0
-run_maestro "$@" || status=$?
-if [ "$status" -ne 0 ] && [ "$driver_started" = false ]; then
-  echo "Maestro's driver did not start, trying once more"
-  status=0
-  run_maestro "$@" || status=$?
-fi
-exit "$status"
+report="$(mktemp -t watchline-e2e-report)"
+trap 'rm -f "$report"' EXIT
+split_options_from_flows "$@"
+run_until_the_driver_survives
