@@ -10,6 +10,12 @@ When reporting information to me, be extremely concise and sacrifice grammar for
 
 Before code that adds or changes a module's interface, trace what the change touches, sketch two shapes using `codebase-design`, and pick one.
 
+## Visual changes
+
+When a person asks for a change to how something looks (a screen, a layout, a size, where something sits), show it before building it: a quick sketch in the chat, with two or three options when there is a real choice. Build once they say which one is right. Use the `prototype` skill only when a sketch can't answer the question.
+
+A run with nobody to answer (started by a label or a schedule) builds what the ticket says, and names any visual choice it had to make at the top of the pull request.
+
 ## Verification checks
 
 Do these checks in this order before you report a code change as complete:
