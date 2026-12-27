@@ -41,8 +41,8 @@ migrations first, then its functions, which call database functions the migratio
 
 ## The web app on Vercel
 
-`apps/web` is a static site on Vercel (ADR 0005), at Vercel subdomains for now: no custom
-domain. `.github/workflows/deploy-web.yml` deploys it; Vercel's Git integration is off, so
+`apps/web` is a static site on Vercel (ADR 0005): production at `https://ostensibly.app`,
+staging at a Vercel subdomain. `.github/workflows/deploy-web.yml` deploys it; Vercel's Git integration is off, so
 nothing reaches Vercel any other way.
 Vite bakes the Supabase URL and anon key into the bundle, so each job builds on the runner
 (`vercel build`) against its own environment and uploads the result (`vercel deploy --prebuilt`).
@@ -103,8 +103,13 @@ To recreate them, once per project (`watchline-staging`, `watchline`):
    only way in.
 4. No environment variables in Vercel: the workflow writes the Vite env from GitHub's.
 
-The addresses are `https://watchline-app-staging.vercel.app` and `https://watchline-app.vercel.app`
-(each project's Settings → Domains; the same value is `WEB_URL` in each GitHub environment).
+The addresses are `https://watchline-app-staging.vercel.app` and `https://ostensibly.app` (each
+project's Settings → Domains; the same value is `WEB_URL` in each GitHub environment). In the
+production project, `www.ostensibly.app` and the old `watchline-app.vercel.app` redirect to
+`ostensibly.app` (308). The domain's DNS zone stays at OVHcloud, because it also holds the e-mail
+records ([E-mail confirmation](#e-mail-confirmation)): only the `A` record of `ostensibly.app` and
+the `CNAME` of `www` point to Vercel, with the values Vercel shows. An `AAAA` record on either
+would send some visitors elsewhere.
 
 ### Secrets and variables
 
@@ -173,7 +178,7 @@ The agent can't set these: a person sets them in the dashboard, once per project
 | Project    | Site URL                                   | Redirect URLs                                                                                                                                                                                     |
 | ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Staging    | `https://watchline-app-staging.vercel.app` | `watchlinestaging://confirm`, `watchlinedev://confirm`, `https://watchline-app-staging.vercel.app/confirm`, `https://watchline-staging-*-ruslanvolkovs-projects.vercel.app/**` (the web previews) |
-| Production | `https://watchline-app.vercel.app`         | `watchline://confirm`, `https://watchline-app.vercel.app/confirm`                                                                                                                                 |
+| Production | `https://ostensibly.app`                   | `watchline://confirm`, `https://ostensibly.app/confirm`, `https://watchline-app.vercel.app/confirm` (links already sent)                                                                          |
 
 `watchlinedev://confirm` is on staging for a dev build pointed at it. The local stack lists its own in
 `supabase/config.toml` (`additional_redirect_urls`).
@@ -575,7 +580,7 @@ One email per Error Report issue created or reopened in production, through a Wo
 an issue notification can't send email itself.
 
 1. **Workflow** (Workflows → New workflow): a **Webhook** trigger → **Email** → **Exit**.
-   - To: the account address, typed out. From: PostHog's test sender; there's no sending domain.
+   - To: the account address, typed out. From: PostHog's test sender.
    - Subject: `New Error Report issue in production`. Put the issue's name and link in it if the
      trigger's fields offer them; otherwise the body links to
      `https://eu.posthog.com/project/<project id>/error_tracking`.
