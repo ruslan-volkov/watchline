@@ -13,6 +13,8 @@
       "!packages/domain/src/db.ts",
       "!.claude/skills",
       "!**/*.svg",
+      // Go templates, which Biome reads as broken HTML.
+      "!supabase/templates",
       "!scripts/fixtures"
     ]
   },

@@ -510,19 +510,34 @@ statistics (ADR 0030).
 
 ## E-mail confirmation
 
-By default, Supabase requires e-mail confirmation at sign-up (no immediate session). For
-smooth personal use, turn it off:
-**Supabase Dashboard → Authentication → Sign In / Providers → Email → uncheck "Confirm email".**
-Without that, after signing up you open the link in the e-mail on the phone that signed up,
-which opens the app and signs you in ([Supabase URLs](#supabase-urls) lists the redirect URLs
-it needs).
+After signing up, a person opens the link in the e-mail on the device that signed up, which
+opens the app or the web app and signs them in ([Supabase URLs](#supabase-urls) lists the
+redirect URLs it needs). A person sets this up in each project's dashboard, in this order.
 
-When "Confirm email" is on, a Guest signing up (ADR 0007) gets GoTrue's **Change Email
-Address** e-mail, not the sign-up one: their e-mail is attached to the account they already
-have. Its default text reads "Confirm Change of Email". Paste `supabase/templates/email_change.html`
-and the subject from `supabase/config.toml` (`[auth.email.template.email_change]`) into
-**Authentication → Emails → Change Email Address**, in each project. The local stack reads
-the file itself.
+**1. The sender.** Scaleway Transactional Email sends the e-mails, from `ostensibly.app`. Its
+DNS records are at OVHcloud, beside those of the `contact@ostensibly.app` mailbox: keep one SPF
+record naming both, and leave the MX records to OVHcloud. In Scaleway's IAM, each project has an
+application of its own (`supabase-staging`, `supabase-production`) with a policy that allows
+`TransactionalEmailEmailSmtpCreate` only, and an API key. A key lasts a year at most, and
+sign-up e-mails stop when it expires. In **Authentication → Emails → SMTP Settings**:
+
+| Field        | Value                                                 |
+| ------------ | ----------------------------------------------------- |
+| Sender email | `noreply@ostensibly.app`                              |
+| Sender name  | `Ostensibly`                                          |
+| Host         | `smtp.tem.scaleway.com`                               |
+| Port         | `465`                                                 |
+| Username     | the one in the Scaleway domain's _SMTP configuration_ |
+| Password     | the API key's secret key                              |
+
+**2. The text.** Paste `supabase/templates/confirm_email.html`, and the subject from
+`supabase/config.toml`, into two templates of **Authentication → Emails**: **Confirm sign up**,
+and **Change email address**, which a Guest signing up gets because their e-mail is attached to
+the account they already have (ADR 0007). The logo is `email-logo.png` on the web app at the
+project's Site URL, so deploy the web app first. The local stack reads the file itself.
+
+**3. The switch.** **Authentication → Sign In / Providers → Email → "Confirm email"**. While it's
+off, accounts are confirmed at once and no e-mail is sent.
 
 ## Observability
 

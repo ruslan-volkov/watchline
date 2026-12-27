@@ -88,7 +88,14 @@ const splashImages = (['light', 'dark'] as const).flatMap((mode) => [
   },
 ]);
 
-type Image = { output: string; size: number } & ({ kitFile: string } | { svg: string });
+const EMAIL_LOGO_WIDTH = 262;
+const EMAIL_LARGEST_SCALE = 3;
+const emailLogoWidth = EMAIL_LOGO_WIDTH * EMAIL_LARGEST_SCALE;
+
+type Image = { output: string; size: number; height?: number } & (
+  | { kitFile: string }
+  | { svg: string }
+);
 
 const images: Image[] = [
   { output: 'apps/mobile/assets/icon.png', size: 1024, kitFile: 'app-icon-eight.svg' },
@@ -107,12 +114,18 @@ const images: Image[] = [
   { output: 'apps/mobile/assets/favicon.png', size: 64, kitFile: 'app-icon-solid.svg' },
   { output: 'apps/web/public/favicon-32.png', size: 32, kitFile: 'app-icon-solid.svg' },
   { output: 'apps/web/public/apple-touch-icon.png', size: 180, kitFile: 'app-icon-eight.svg' },
+  {
+    output: 'apps/web/public/email-logo.png',
+    size: emailLogoWidth,
+    height: Math.round(heightAt(readKit('logo-on-aubergine.svg'), emailLogoWidth)),
+    kitFile: 'logo-on-aubergine.svg',
+  },
   ...splashImages,
 ];
 
 for (const image of images) {
-  const size = String(image.size);
-  const args = ['-w', size, '-h', size, '-o', join(root, image.output)];
+  const height = image.height ?? image.size;
+  const args = ['-w', String(image.size), '-h', String(height), '-o', join(root, image.output)];
   if ('kitFile' in image)
     execFileSync('rsvg-convert', [...args, join(root, 'brand', image.kitFile)]);
   else execFileSync('rsvg-convert', args, { input: image.svg });
