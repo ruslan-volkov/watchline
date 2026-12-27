@@ -16,6 +16,7 @@ import {
 import type { Density } from '@watchline/tokens';
 
 import { Button } from '@/components/Button';
+import { PrivacyPolicyLink } from '@/components/PrivacyPolicyLink';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useAnalyticsConsent } from '@/contexts/AnalyticsContext';
@@ -418,6 +419,7 @@ export default function Profile() {
             trackColor={{ true: colors.accent }}
           />
         </Row>
+        <PrivacyPolicyLink />
 
         <SectionHeader>{t('profile.account.section')}</SectionHeader>
         <Row>

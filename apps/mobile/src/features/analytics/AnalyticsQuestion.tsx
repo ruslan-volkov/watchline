@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { PrivacyPolicyLink } from '@/components/PrivacyPolicyLink';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export function AnalyticsQuestion({ onAnswer }: { onAnswer: (shares: boolean) => void }) {
@@ -15,6 +16,7 @@ export function AnalyticsQuestion({ onAnswer }: { onAnswer: (shares: boolean) =>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
         {t('analyticsQuestion.body')}
       </Text>
+      <PrivacyPolicyLink />
       <View style={styles.answers}>
         <Button
           label={t('analyticsQuestion.refuse')}

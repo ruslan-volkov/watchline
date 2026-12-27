@@ -74,6 +74,9 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await shot('04-menu');
   await openAbout(page);
   await shot('05-menu-about-open');
+  await page.goto(`${baseUrl}/privacy`);
+  await page.waitForLoadState('networkidle');
+  await shot('06-privacy');
   await page.close();
 }
 
@@ -126,6 +129,10 @@ async function capture() {
     await shot('07-menu');
     await openAbout(page);
     await shot('08-menu-about-open');
+    await page.goto(`${baseUrl}/privacy`);
+    await shot('09-privacy');
+    await page.goto(`${baseUrl}/privacy?lang=fr`);
+    await shot('10-privacy-french');
     await page.close();
   }
   await browser.close();

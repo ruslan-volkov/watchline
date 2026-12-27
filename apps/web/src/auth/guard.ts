@@ -11,6 +11,8 @@ export const paths = {
 
 export const CONFIRM_PATH = '/confirm';
 
+export const PRIVACY_PATH = '/privacy';
+
 export function confirmationUrl(origin: string): string {
   return `${origin}${CONFIRM_PATH}`;
 }
@@ -28,6 +30,7 @@ const OPEN_PAGES = [paths.home, SEARCH_PATH, MEDIA_PATH].map(routePattern);
 export function areaOf(pathname: string): Area {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path === paths.signIn || path === paths.signUp || path === CONFIRM_PATH) return 'auth';
+  if (path === PRIVACY_PATH) return 'public';
   if (path === paths.accountSetup) return 'onboarding';
   if (OPEN_PAGES.some((page) => page.test(path))) return 'open';
   return 'app';

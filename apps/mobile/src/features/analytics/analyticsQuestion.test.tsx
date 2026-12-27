@@ -6,7 +6,9 @@ import { AnalyticsQuestion } from './AnalyticsQuestion';
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ colors: { accent: 'gold', surfaceAlt: 'grey' } }),
 }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+}));
 
 async function renderQuestion(onAnswer: (shares: boolean) => void) {
   const root = createRoot();

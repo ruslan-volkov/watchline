@@ -6,6 +6,7 @@ import { isGuest } from '@watchline/domain';
 import { AboutRow } from '../about/AboutRow';
 import { paths } from '../auth/guard';
 import { AnalyticsField } from '../lib/AnalyticsField';
+import { PrivacyLink } from '../privacy/PrivacyLink';
 import { toasts } from '../toast/appToasts';
 import { MenuPanel } from './MenuPanel';
 import { PreferenceFields } from './PreferenceFields';
@@ -23,6 +24,9 @@ export function AccountMenu() {
         <MenuPanel label={t('accountMenu.settings')} className={buttonClass}>
           <PreferenceFields />
           <AnalyticsField />
+          <p className="text-sm">
+            <PrivacyLink />
+          </p>
           <AboutRow />
         </MenuPanel>
         <Link to={paths.signIn} className={`shrink-0 ${buttonClass}`}>
@@ -62,6 +66,9 @@ export function AccountMenu() {
       >
         {guest ? t('guest.endTrial') : t('accountMenu.signOut')}
       </button>
+      <p className="text-sm">
+        <PrivacyLink />
+      </p>
       <AboutRow />
     </MenuPanel>
   );
