@@ -9,6 +9,7 @@ export interface SeriesProgress {
   watched: number;
   total: number;
   nextEpisode: CopyEpisode | null;
+  lastAired: CopyEpisode | null;
   isAired(episode: { airDate: string | null }): boolean;
   awaitingDate: boolean;
   defaultSeason: number | null;
@@ -42,6 +43,7 @@ export function seriesProgress(
     watched: numbered.filter(isWatched).length,
     total: numbered.length,
     nextEpisode,
+    lastAired: numbered.findLast(isAired) ?? null,
     isAired,
     awaitingDate: nextEpisode
       ? nextEpisode.airDate === null

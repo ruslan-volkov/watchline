@@ -51,7 +51,13 @@ name: Screenshots of the screens a visual change touches
     visible:
       id: search-result-tv-200005-watching
     timeout: 15000
+- tapOn:
+    id: last-watched-s1e3
+    optional: true
 - takeScreenshot: 04-search-watching
+- tapOn:
+    id: last-watched-later
+    optional: true
 
 - tapOn:
     id: search-input
@@ -64,6 +70,19 @@ name: Screenshots of the screens a visual change touches
       id: media-season-1
     timeout: 20000
 - tapOn:
+    id: media-status-watching-idle
+- extendedWaitUntil:
+    visible:
+      id: media-status-watching-selected
+    timeout: 10000
+- tapOn:
+    id: last-watched-s1e3
+    optional: true
+- takeScreenshot: 05-media-watching
+- tapOn:
+    id: last-watched-later
+    optional: true
+- tapOn:
     id: media-status-completed-idle
 - tapOn:
     text: Not Now|Pas maintenant
@@ -72,45 +91,45 @@ name: Screenshots of the screens a visual change touches
     visible:
       id: rating-skip
     timeout: 10000
-- takeScreenshot: 05-rating-sheet
+- takeScreenshot: 06-rating-sheet
 - tapOn:
     id: rating-skip
 - extendedWaitUntil:
     visible:
       id: media-status-completed-selected
     timeout: 10000
-- takeScreenshot: 06-media-completed
+- takeScreenshot: 07-media-completed
 - tapOn:
     id: media-back
-- takeScreenshot: 07-search-completed
+- takeScreenshot: 08-search-completed
 
 - tapOn:
     id: search-cancel
 - tapOn:
     id: tabs-watchlist
-- takeScreenshot: 08-watchlist
+- takeScreenshot: 09-watchlist
 - tapOn:
     id: tabs-library
-- takeScreenshot: 09-library
+- takeScreenshot: 10-library
 - tapOn:
     id: tabs-home
-- takeScreenshot: 10-home
+- takeScreenshot: 11-home
 - tapOn:
     id: tabs-profile
-- takeScreenshot: 11-profile
+- takeScreenshot: 12-profile
 - scrollUntilVisible:
     element:
       id: profile-nas
     direction: DOWN
     centerElement: true
-- takeScreenshot: 12-profile-nas
+- takeScreenshot: 13-profile-nas
 - scrollUntilVisible:
     element:
       id: delete-account
     direction: DOWN
 - scroll
-- takeScreenshot: 13-profile-end
+- takeScreenshot: 14-profile-end
 - tapOn:
     id: profile-about
     optional: true
-- takeScreenshot: 14-profile-about-open
+- takeScreenshot: 15-profile-about-open

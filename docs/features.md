@@ -23,12 +23,13 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Search and Track
 
-| Feature                                           | Mobile e2e                                                            | Web e2e                   |
-| ------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
-| Trending titles on an empty search                | `subflows/sign-up.yaml` (waits for it)                                | none                      |
-| Search the Catalogue                              | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
-| Search or Trending that failed, with a retry      | none                                                                  | none                      |
-| Track a Media from a search result, with a Status | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | both journeys             |
+| Feature                                               | Mobile e2e                                                            | Web e2e                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
+| Trending titles on an empty search                    | `subflows/sign-up.yaml` (waits for it)                                | none                      |
+| Search the Catalogue                                  | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
+| Search or Trending that failed, with a retry          | none                                                                  | none                      |
+| Track a Media from a search result, with a Status     | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | both journeys             |
+| Series set to Watching: pick the last Episode watched | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                         |
 
 ## Media detail
 
