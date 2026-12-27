@@ -99,6 +99,11 @@ name: Screenshots of the screens a visual change touches
     id: tabs-profile
 - scrollUntilVisible:
     element:
-      text: Sign out
+      id: delete-account
     direction: DOWN
+- scroll
 - takeScreenshot: 11-profile-end
+- tapOn:
+    id: profile-about
+    optional: true
+- takeScreenshot: 12-profile-about-open

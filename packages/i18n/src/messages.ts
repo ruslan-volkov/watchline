@@ -149,7 +149,6 @@ export const fr = {
   },
   about: {
     title: 'À propos',
-    source: 'Les informations et les images des films et des séries viennent de TMDB.',
     notice:
       'Cette application utilise TMDB et les API de TMDB, mais elle n’est ni soutenue, ni certifiée, ni approuvée de quelque manière que ce soit par TMDB.',
     tmdbSite: 'Le site de TMDB',
@@ -334,7 +333,6 @@ export const en: SharedMessages = {
   },
   about: {
     title: 'About',
-    source: 'Movie and series details and pictures come from TMDB.',
     notice:
       'This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.',
     tmdbSite: 'The TMDB website',

@@ -161,8 +161,9 @@ describe('Profile, offline', () => {
   });
 });
 
-it('credits TMDB on the Profile screen', async () => {
+it('ends the Profile screen with the About row', async () => {
   const screen = await renderProfile();
 
-  expect(screen.queryAll((node) => node.children.includes('about.notice'))).not.toHaveLength(0);
+  const buttons = screen.queryAll((node) => node.props.accessibilityRole === 'button');
+  expect(buttons.at(-1)?.props.testID).toBe('profile-about');
 });

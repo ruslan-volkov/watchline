@@ -37,6 +37,11 @@ const menuPanel = `${menuButton} + div`;
 async function openMenu(page: Page) {
   await page.locator(menuButton).click();
   await page.locator(menuPanel).waitFor();
+}
+
+async function openAbout(page: Page) {
+  const about = page.locator(menuPanel).getByRole('button', { name: 'About' });
+  if (await about.isVisible()) await about.click();
   await page.waitForFunction('[...document.images].every((image) => image.complete)');
 }
 
@@ -67,8 +72,8 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await shot('03-search-end');
   await openMenu(page);
   await shot('04-menu');
-  await page.locator(menuPanel).evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
-  await shot('05-menu-end');
+  await openAbout(page);
+  await shot('05-menu-about-open');
   await page.close();
 }
 
@@ -119,6 +124,8 @@ async function capture() {
     await shot('06-search-end');
     await openMenu(page);
     await shot('07-menu');
+    await openAbout(page);
+    await shot('08-menu-about-open');
     await page.close();
   }
   await browser.close();

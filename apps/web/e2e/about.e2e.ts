@@ -17,16 +17,19 @@ const french = {
 
 async function expectCreditInMenu(page: Page, menu: string, credit: typeof english) {
   await page.getByRole('banner').getByRole('button', { name: menu, exact: true }).click();
-  const about = page.getByRole('region', { name: credit.title, exact: true });
+  const panel = page.getByRole('banner');
+  await expect(panel.getByText(credit.notice)).toHaveCount(0);
+  const about = panel.getByRole('button', { name: credit.title, exact: true, expanded: false });
+  await about.focus();
+  await page.keyboard.press('Enter');
 
-  const tmdb = about.getByRole('link', { name: credit.link });
+  const tmdb = panel.getByRole('link', { name: credit.link });
   await expect(tmdb).toHaveAttribute('href', 'https://www.themoviedb.org');
   await expect
     .poll(() => tmdb.getByRole('img').evaluate((image) => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
 
-  const notice = about.getByText(credit.notice);
-  await notice.scrollIntoViewIfNeeded();
+  const notice = panel.getByText(credit.notice);
   await expect(notice).toBeInViewport({ ratio: 0.99 });
 }
 

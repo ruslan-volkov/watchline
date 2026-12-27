@@ -1,7 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 
 import type { Density } from '@watchline/tokens';
 
@@ -22,7 +32,7 @@ import {
 } from '@watchline/client';
 import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { usePushStatus } from '@/features/notifications/PushRegistrationContext';
-import { AboutSection } from '@/features/profile/AboutSection';
+import { AboutRow } from '@/features/profile/AboutRow';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
 import { saveSetting } from '@/features/profile/saveSetting';
 import { LANGUAGES, type Language } from '@watchline/i18n';
@@ -98,6 +108,7 @@ export default function Profile() {
   const configuredServices = SERVICES.filter((s) => nasConfig[s]);
   const notice = digestNotice(pushStatus);
   const tabBarClearance = useTabBarClearance();
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const changeSetting = (
     setting: string,
@@ -137,6 +148,7 @@ export default function Profile() {
       }
     >
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabBarClearance }}
         showsVerticalScrollIndicator={false}
       >
@@ -407,8 +419,6 @@ export default function Profile() {
           />
         </Row>
 
-        <AboutSection />
-
         <SectionHeader>{t('profile.account.section')}</SectionHeader>
         <Row>
           <Text style={[styles.label, { color: colors.textSecondary }]}>{session?.user.email}</Text>
@@ -420,6 +430,7 @@ export default function Profile() {
           style={{ marginTop: 16 }}
         />
         <DeleteAccountButton />
+        <AboutRow onOpened={() => scroll.current?.scrollToEnd()} />
       </ScrollView>
     </Screen>
   );
