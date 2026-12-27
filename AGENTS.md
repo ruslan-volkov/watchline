@@ -6,6 +6,10 @@ APIs change between Expo SDKs. Before writing Expo code, read the SDK major from
 
 When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision.
 
+## Worktrees
+
+Several sessions work on this repo at once, and the main checkout may hold another one's unfinished work. Before your first edit there, run `git fetch origin master`, create a worktree in `.claude/worktrees/` on a new branch from `origin/master`, and make every edit in it. Stay on the current branch only when the person asks for that, or when your session already has its own worktree.
+
 ## Module design
 
 Before code that adds or changes a module's interface, trace what the change touches, sketch two shapes using `codebase-design`, and pick one.
