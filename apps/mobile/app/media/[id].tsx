@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ProgressBar } from '@/components/ProgressBar';
 import { RatingSheet } from '@/components/RatingSheet';
 import { RatingStars } from '@/components/RatingStars';
+import { SlideSheet } from '@/components/SlideSheet';
 import { Toast, type ToastState } from '@/components/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { DownloadRow } from '@/features/nas/DownloadControls';
@@ -43,14 +44,16 @@ import {
   seasonSections,
   type WatchStatus,
 } from '@watchline/domain';
+import { episodesMarkedToast } from '@/features/watch/episodesMarked';
+import { LastWatchedPicker, startsUnmarked } from '@/features/watch/LastWatchedPicker';
 import { SeasonSection } from '@/features/watch/SeasonSection';
 import { StatusSegments } from '@/features/watch/StatusSegments';
 import { usePendingStatus } from '@/features/watch/usePendingStatus';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
+import { alertEpisodesNotSaved, alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { MediaHero } from '@/features/media/MediaHero';
-import { entryErrorMessage, progressCounts, progressText } from '@/lib/i18n';
+import { progressCounts, progressText } from '@/lib/i18n';
 import { progressCode } from '@/lib/testIds';
 
 export default function MediaDetail() {
@@ -77,6 +80,8 @@ export default function MediaDetail() {
   const rating = useRatingOffer('media_detail');
   const statusChange = usePendingStatus(entry?.status ?? null);
   const [recommendOpen, setRecommendOpen] = useState(false);
+  const [askingLastWatched, setAskingLastWatched] = useState(false);
+  const closeLastWatched = useCallback(() => setAskingLastWatched(false), []);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const [seasonOverrides, setSeasonOverrides] = useState<Record<number, boolean>>({});
@@ -95,6 +100,9 @@ export default function MediaDetail() {
       onSuccess: (change) => {
         successHaptic();
         rating.offer(change, title);
+        if (mediaType === 'tv' && series?.lastAired !== null && startsUnmarked(change)) {
+          setAskingLastWatched(true);
+        }
       },
       onFailure: alertStatusNotSaved,
     });
@@ -103,9 +111,6 @@ export default function MediaDetail() {
     await media.rate(value, notes);
     rating.close();
   };
-
-  const alertEpisodesNotSaved = (e: unknown) =>
-    Alert.alert(t('media.episodesNotSaved'), entryErrorMessage(e));
 
   const saveMarks = async (save: Promise<EntryChange>) => {
     try {
@@ -123,11 +128,7 @@ export default function MediaDetail() {
     try {
       const marked = await marking.mark(ref, { withEarlier: true });
       rating.offer(marked.change, title);
-      setToast({
-        code: 'episodes-marked',
-        message: t('media.episodesMarked', { count: marked.episodes.length }),
-        onUndo: () => void marked.undo().catch(alertEpisodesNotSaved),
-      });
+      setToast(episodesMarkedToast(marked));
     } catch (e) {
       alertEpisodesNotSaved(e);
     }
@@ -430,6 +431,21 @@ export default function MediaDetail() {
         <View style={{ height: 40 }} />
       </ScrollView>
 
+      <SlideSheet onClose={closeLastWatched}>
+        {askingLastWatched ? (
+          <LastWatchedPicker
+            tmdbId={tmdbId}
+            title={title}
+            tracked
+            onMarked={(marked) => {
+              closeLastWatched();
+              rating.offer(marked.change, title);
+              setToast(episodesMarkedToast(marked));
+            }}
+            onClose={closeLastWatched}
+          />
+        ) : null}
+      </SlideSheet>
       <RatingSheet
         {...rating.sheet}
         initialRating={entry?.rating}

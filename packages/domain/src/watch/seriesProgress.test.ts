@@ -373,3 +373,16 @@ describe('seriesProgress: completesSeason, for the Season confetti', () => {
     expect(completes(given, marking)).toBe(expected);
   });
 });
+
+describe('seriesProgress: the last Aired Episode', () => {
+  it.each([
+    ['skips Episodes not Aired yet or undated', twoSeasons, 'S2E1'],
+    ['ignores the Specials', series([season(0, [ep(0, 1)]), season(1, [ep(1, 1, null)])]), null],
+  ])('%s', (_case, copy, expected) => {
+    expect(label(seriesProgress(copy, marks(), TODAY).lastAired)).toBe(expected);
+  });
+
+  it('does not depend on what is Marked', () => {
+    expect(label(seriesProgress(twoSeasons, marks([1, 1]), TODAY).lastAired)).toBe('S2E1');
+  });
+});

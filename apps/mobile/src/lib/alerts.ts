@@ -37,6 +37,10 @@ export function alertMarkFailed(error: unknown) {
   Alert.alert(i18n.t('alerts.markFailed'), entryErrorMessage(error));
 }
 
+export function alertEpisodesNotSaved(error: unknown) {
+  Alert.alert(i18n.t('media.episodesNotSaved'), entryErrorMessage(error));
+}
+
 export function alertStatusNotSaved(error: unknown) {
   Alert.alert(i18n.t('alerts.statusNotSaved'), entryErrorMessage(error));
 }
