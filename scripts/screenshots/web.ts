@@ -51,6 +51,11 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
     await shot(`0${number + 1}-${path}-first-visit-scrolled`);
   }
+  await refuseStatistics(page);
+  await page.goto(`${baseUrl}/search?q=comet`);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+  await shot('03-search-end');
   await page.close();
 }
 
@@ -95,6 +100,8 @@ async function capture() {
     await shot('04-home');
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
+    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+    await shot('06-media-end');
     await page.close();
   }
   await browser.close();

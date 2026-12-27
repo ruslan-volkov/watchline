@@ -65,3 +65,9 @@ name: Sign up, pick a username, add a title to the watchlist
     centerElement: true
 - assertVisible:
     id: profile-language-label-fr
+- scrollUntilVisible:
+    element:
+      id: profile-about-tmdb
+    direction: DOWN
+    centerElement: true
+- assertVisible: Cette application utilise TMDB.*
