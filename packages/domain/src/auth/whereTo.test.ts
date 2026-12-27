@@ -82,6 +82,16 @@ describe('whereTo', () => {
     expect(guard({ session, profile: noUsername, area: 'open' })).toBe('onboarding');
   });
 
+  it.each([
+    ['no session', {}],
+    ['a session still loading', { initializing: true }],
+    ['a User with no Username yet', { session, profile: noUsername }],
+    ['a User whose profile failed', { session, profileError: new Error('offline') }],
+    ['a User', { session, profile: onboarded }],
+  ])('keeps a public page open for %s', (_who, state) => {
+    expect(guard({ ...state, area: 'public' })).toBe('stay');
+  });
+
   it.each(['auth', 'app', 'open'] as Area[])(
     'never sends a Guest, who has no Username, to onboarding from %s',
     (area) => {

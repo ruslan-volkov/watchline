@@ -2,7 +2,7 @@
 
 The texts for the App Store and Google Play pages, in French and English. A person copies them into the store consoles. Nothing in the repo sends them.
 
-A change to a text needs a new count. A feature named here has a row for mobile in `docs/features.md`. The privacy answers are not here: they belong to the store declarations of #437, and these texts must not say more than those do.
+A change to a text needs a new count. A feature named here has a row for mobile in `docs/features.md`. The privacy answers are not here: they are in `docs/store-declarations.md`, and these texts must not say more than those do.
 
 ## Name
 

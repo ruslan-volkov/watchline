@@ -10,16 +10,17 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Account
 
-| Feature                                       | Mobile e2e                           | Web e2e                          |
-| --------------------------------------------- | ------------------------------------ | -------------------------------- |
-| Sign up with email and password               | `subflows/sign-up.yaml` (every flow) | none                             |
-| Confirm the email from its link               | none                                 | none                             |
-| Sign in to an existing account                | none                                 | journey: sign in, search, Track… |
-| Onboarding: welcome, pick a username          | `subflows/sign-up.yaml`              | none                             |
-| Try Ostensibly as a Guest (anonymous sign-in) | —                                    | journey: search with no session… |
-| Edit the profile: username and photo          | none                                 | none                             |
-| Sign out                                      | none                                 | none                             |
-| Delete the account                            | none                                 | none                             |
+| Feature                                            | Mobile e2e                           | Web e2e                          |
+| -------------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Sign up with email and password                    | `subflows/sign-up.yaml` (every flow) | none                             |
+| Confirm the email from its link                    | none                                 | none                             |
+| Sign in to an existing account                     | none                                 | journey: sign in, search, Track… |
+| Onboarding: welcome, pick a username               | `subflows/sign-up.yaml`              | none                             |
+| Try Ostensibly as a Guest (anonymous sign-in)      | —                                    | journey: search with no session… |
+| Edit the profile: username and photo               | none                                 | none                             |
+| Sign out                                           | none                                 | none                             |
+| Delete the account                                 | none                                 | none                             |
+| Read the privacy policy, with or without a session | none                                 | `privacy.e2e.ts`                 |
 
 ## Search and Track
 

@@ -1,8 +1,10 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
-import { CONFIRM_PATH, MEDIA_PATH, paths } from './auth/guard';
+import { CONFIRM_PATH, MEDIA_PATH, paths, PRIVACY_PATH } from './auth/guard';
 import { reportRenderErrors } from './lib/renderErrors';
 import { analytics, followRoute } from './lib/webAnalytics';
+import { policyLanguage } from './privacy/policyLanguage';
+import { PrivacyPage } from './privacy/PrivacyPage';
 import { AccountSetupPage } from './routes/AccountSetupPage';
 import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './routes/HomePage';
@@ -35,6 +37,15 @@ const confirmRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: CONFIRM_PATH,
   component: ConfirmPage,
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: PRIVACY_PATH,
+  validateSearch: policyLanguage,
+  component: function Privacy() {
+    return <PrivacyPage forced={privacyRoute.useSearch().lang} />;
+  },
 });
 
 const accountSetupRoute = createRoute({
@@ -73,6 +84,7 @@ export const router = createRouter({
     signInRoute,
     signUpRoute,
     confirmRoute,
+    privacyRoute,
     accountSetupRoute,
     signedInRoute.addChildren([homeRoute, searchRoute, mediaRoute]),
   ]),

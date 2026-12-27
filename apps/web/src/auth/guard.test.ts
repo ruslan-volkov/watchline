@@ -33,6 +33,10 @@ describe('areaOf', () => {
     },
   );
 
+  it.each(['/privacy', '/privacy/'])('opens %s to everyone, whatever their session', (path) => {
+    expect(areaOf(path)).toBe('public');
+  });
+
   it('ignores a trailing slash', () => {
     expect(areaOf('/sign-in/')).toBe('auth');
   });
