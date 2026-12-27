@@ -380,6 +380,9 @@ It runs `private.delete_inactive_guests()` in SQL, so it needs no Vault secret a
 Function: pushing `0043` turns it on in each project, staging first. Whether each run
 succeeded is in `cron.job_run_details`.
 
+Since `0066`, it also queues each deleted Guest in `private.analytics_erasures`, so the
+`watchline-erase-analytics` job erases them from PostHog as it does after a Delete Account.
+
 ## Daily database event
 
 `0059_database_daily.sql` adds `watchline-database-daily` (`59 23 * * *`, UTC), which sends
