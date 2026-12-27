@@ -19,6 +19,12 @@ name: Now Watching and Catch-up read a Series' Episodes and Progress from the co
     id: status-sheet-watching
 - extendedWaitUntil:
     visible:
+      id: last-watched-s1e1
+    timeout: 20000
+- tapOn:
+    id: last-watched-later
+- extendedWaitUntil:
+    visible:
       id: search-result-tv-200005-watching
     timeout: 15000
 - tapOn:

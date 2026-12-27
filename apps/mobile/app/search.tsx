@@ -18,13 +18,16 @@ import { EmptyState } from '@/components/EmptyState';
 import { ListRow } from '@/components/ListRow';
 import { RatingSheet } from '@/components/RatingSheet';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SlideSheet } from '@/components/SlideSheet';
 import { StatusBadge } from '@/components/StatusBadge';
-import { StatusSheet } from '@/components/StatusSheet';
+import { StatusChoices } from '@/components/StatusChoices';
 import { Toast, type ToastState } from '@/components/Toast';
 import { controlEdge } from '@/components/controlEdge';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { MediaSummary, WatchStatus } from '@watchline/domain';
+import { episodesMarkedToast } from '@/features/watch/episodesMarked';
+import { LastWatchedPicker, startsUnmarked } from '@/features/watch/LastWatchedPicker';
 import { usePendingTracks } from '@/features/watch/usePendingTracks';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
 import { track } from '@/lib/analytics';
@@ -48,6 +51,10 @@ function useDebounced<T>(value: T, ms = 250): T {
   }, [value, ms]);
   return debounced;
 }
+
+type TrackSheet =
+  | { step: 'status'; summary: MediaSummary }
+  | { step: 'lastWatched'; summary: MediaSummary; tracked: boolean };
 
 const resultKey = (item: MediaSummary) => `${item.mediaType}-${item.tmdbId}`;
 
@@ -88,10 +95,18 @@ export default function Search() {
     track('search_performed', { query_length: q.length, result_count: results.length });
   }, [debounced, isLoading, results]);
 
-  const [selected, setSelected] = useState<MediaSummary | null>(null);
+  const [sheet, setSheet] = useState<TrackSheet | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [toast, setToast] = useState<ToastState | null>(null);
   const heldRemove = useRef<HeldRemove | null>(null);
   useEffect(() => () => heldRemove.current?.toastClosed(), []);
+
+  const settleLastWatched = (summary: MediaSummary, ask: boolean) =>
+    setSheet((shown) => {
+      if (shown?.step !== 'lastWatched' || resultKey(shown.summary) !== resultKey(summary))
+        return shown;
+      return ask ? { ...shown, tracked: true } : null;
+    });
 
   const startTrack = (summary: MediaSummary, status: WatchStatus, offerRating: boolean) =>
     void pending.run({
@@ -100,12 +115,20 @@ export default function Search() {
       onSuccess: (change) => {
         successHaptic();
         if (offerRating) rating.offer(change, summary.title);
+        settleLastWatched(summary, startsUnmarked(change));
       },
-      onFailure: (e) => alertTrackFailed(summary.title, e),
+      onFailure: (e) => {
+        settleLastWatched(summary, false);
+        alertTrackFailed(summary.title, e);
+      },
     });
 
   const chooseStatus = (summary: MediaSummary, status: WatchStatus) => {
-    setSelected(null);
+    setSheet(
+      summary.mediaType === 'tv' && status === 'watching'
+        ? { step: 'lastWatched', summary, tracked: false }
+        : null,
+    );
     startTrack(summary, status, true);
   };
 
@@ -237,7 +260,7 @@ export default function Search() {
                       onPress={() => {
                         Keyboard.dismiss();
                         tapHaptic();
-                        setSelected(item);
+                        setSheet({ step: 'status', summary: item });
                       }}
                       hitSlop={8}
                       accessibilityRole="button"
@@ -253,11 +276,27 @@ export default function Search() {
         />
       )}
 
-      <StatusSheet
-        title={selected?.title ?? null}
-        onChoose={(status) => selected && chooseStatus(selected, status)}
-        onClose={() => setSelected(null)}
-      />
+      <SlideSheet onClose={closeSheet}>
+        {sheet === null ? null : sheet.step === 'status' ? (
+          <StatusChoices
+            title={sheet.summary.title}
+            onChoose={(status) => chooseStatus(sheet.summary, status)}
+          />
+        ) : (
+          <LastWatchedPicker
+            key={resultKey(sheet.summary)}
+            tmdbId={sheet.summary.tmdbId}
+            title={sheet.summary.title}
+            tracked={sheet.tracked}
+            onMarked={(marked) => {
+              closeSheet();
+              rating.offer(marked.change, sheet.summary.title);
+              setToast(episodesMarkedToast(marked));
+            }}
+            onClose={closeSheet}
+          />
+        )}
+      </SlideSheet>
 
       <RatingSheet {...rating.sheet} />
       <Toast toast={toast} onDismiss={closeToast} />

@@ -72,6 +72,14 @@ export type MediaMessages = {
   ratingStars: {
     rate: string;
   };
+  lastWatched: {
+    question: string;
+    season: string;
+    choose: string;
+    markUpTo: string;
+    caughtUp: string;
+    later: string;
+  };
   statusSheet: {
     addAs: string;
   };
@@ -154,6 +162,14 @@ export const mediaFr: MediaMessages = {
   ratingStars: {
     rate: 'Noter {{rating}} sur 5',
   },
+  lastWatched: {
+    question: 'Dernier épisode vu ?',
+    season: 'S{{season}}',
+    choose: 'Choisis un épisode',
+    markUpTo: 'Marquer jusqu’à S{{season}}E{{episode}}',
+    caughtUp: 'Je suis à jour',
+    later: 'Plus tard',
+  },
   statusSheet: {
     addAs: 'Ajouter comme…',
   },
@@ -235,6 +251,14 @@ export const mediaEn: MediaMessages = {
   },
   ratingStars: {
     rate: 'Rate {{rating}} out of 5',
+  },
+  lastWatched: {
+    question: 'Last episode watched?',
+    season: 'S{{season}}',
+    choose: 'Pick an episode',
+    markUpTo: 'Mark up to S{{season}}E{{episode}}',
+    caughtUp: 'I’m caught up',
+    later: 'Later',
   },
   statusSheet: {
     addAs: 'Add as…',

@@ -159,7 +159,7 @@ Taking back a **Mark**. Unmarking an Episode that counts toward **Progress** on 
 _Avoid_: Uncheck, undo
 
 **Cascade**:
-Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents » / "This one + the earlier ones"); marking a whole **Season** at once isn't a Cascade and isn't asked.
+Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents » / "This one + the earlier ones", or « Dernier épisode vu ? » / "Last episode watched?" when a **Series** becomes **Watching** with nothing Marked); marking a whole **Season** at once isn't a Cascade and isn't asked.
 _Avoid_: Bulk mark, backfill
 
 **Progress**:

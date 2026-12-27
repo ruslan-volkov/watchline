@@ -16,20 +16,24 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Confirm the email from its link                    | none                                 | none                             |
 | Sign in to an existing account                     | none                                 | journey: sign in, search, Track… |
 | Onboarding: welcome, pick a username               | `subflows/sign-up.yaml`              | none                             |
+| Profile that couldn’t be loaded, with a retry      | none                                 | none                             |
 | Try Ostensibly as a Guest (anonymous sign-in)      | —                                    | journey: search with no session… |
-| Edit the profile: username and photo               | none                                 | none                             |
+| A Guest signs up and keeps their list              | —                                    | none                             |
+| Edit the profile: username and photo               | none                                 | —                                |
 | Sign out                                           | none                                 | none                             |
-| Delete the account                                 | none                                 | none                             |
+| Delete the account                                 | none                                 | —                                |
 | Read the privacy policy, with or without a session | none                                 | `privacy.e2e.ts`                 |
 
 ## Search and Track
 
-| Feature                                           | Mobile e2e                                                            | Web e2e                   |
-| ------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
-| Trending titles on an empty search                | `subflows/sign-up.yaml` (waits for it)                                | none                      |
-| Search the Catalogue                              | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
-| Search or Trending that failed, with a retry      | none                                                                  | none                      |
-| Track a Media from a search result, with a Status | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | both journeys             |
+| Feature                                               | Mobile e2e                                                            | Web e2e                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
+| Trending titles on an empty search                    | `subflows/sign-up.yaml` (waits for it)                                | none                      |
+| Search the Catalogue                                  | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
+| Search or Trending that failed, with a retry          | none                                                                  | none                      |
+| Track a Media from a search result, with a Status     | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | none                      |
+| Track a Media from its details, by picking a Status   | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys             |
+| Series set to Watching: pick the last Episode watched | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                         |
 
 ## Media detail
 
@@ -38,6 +42,8 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Change the Status with the segments                                         | `status-by-hand.yaml`, `dropped.yaml`  | none                               |
 | Series: Seasons, Episodes and Progress from the Catalogue copy              | `series-progress.yaml`                 | journey: sign in…                  |
 | Mark an Episode, and skip ahead to one                                      | `series-progress.yaml`, `dropped.yaml` | journey: sign in…                  |
+| Mark or unmark a whole Season                                               | none                                   | none                               |
+| Show and Mark Specials                                                      | none                                   | journey: sign in…                  |
 | Mark with a Cascade ("this one + the earlier ones")                         | `status-by-hand.yaml`                  | journey: sign in… (with a Special) |
 | Undo a Cascade from the toast                                               | `status-by-hand.yaml`                  | none                               |
 | Completed by hand Marks every Episode; refused while Episodes haven't Aired | `status-by-hand.yaml`                  | none                               |
@@ -46,23 +52,27 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Edit an existing rating                                                     | none                                   | none                               |
 | Pause and resume a Series                                                   | none                                   | none                               |
 | Remove a Media, with its undo toast                                         | none                                   | none                               |
-| Movie check (Mark a Movie watched)                                          | none                                   | none                               |
-| Mark celebrations (confetti, spray)                                         | none                                   | none                               |
+| Movie check (Mark a Movie watched)                                          | none                                   | —                                  |
+| Mark celebrations (confetti, spray)                                         | none                                   | —                                  |
 | Media not found                                                             | none                                   | none                               |
 | Media details that couldn’t be loaded, with a retry                         | none                                   | none                               |
 
 ## Home, Watchlist, Library
 
-| Feature                                               | Mobile e2e                                       | Web e2e                    |
-| ----------------------------------------------------- | ------------------------------------------------ | -------------------------- |
-| Home: Catch-up list, Mark the next Episode from it    | `now-watching.yaml`                              | none                       |
-| Home: calendar view                                   | none                                             | none                       |
-| Watchlist: Watching and Planned sections              | `onboarding-add-title.yaml`, `now-watching.yaml` | none                       |
-| Dropped leaves the Watchlist and Catch-up             | `dropped.yaml`                                   | none                       |
-| Library: shelves, Dropped shelf                       | `dropped.yaml`                                   | none                       |
-| Library: counters (movies, series, episodes, average) | none                                             | none                       |
-| Paused list, resume from it                           | none                                             | none                       |
-| State survives a reload                               | none                                             | journey: sign in… (reload) |
+| Feature                                               | Mobile e2e                                           | Web e2e                    |
+| ----------------------------------------------------- | ---------------------------------------------------- | -------------------------- |
+| Home: Catch-up list, Mark the next Episode from it    | `now-watching.yaml`                                  | —                          |
+| Home: calendar view                                   | none                                                 | —                          |
+| Home: pinch the calendar to change its columns        | none                                                 | —                          |
+| Watchlist: Watching and Planned sections              | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                          |
+| Watchlist: filter by Movies or Series                 | none                                                 | —                          |
+| Dropped leaves the Watchlist and Catch-up             | `dropped.yaml`                                       | —                          |
+| Library: shelves, Dropped shelf                       | `dropped.yaml`                                       | —                          |
+| Library: sort by recent, rating or title              | none                                                 | —                          |
+| Library: counters (movies, series, episodes, average) | none                                                 | —                          |
+| Paused list, resume from it                           | none                                                 | —                          |
+| Pull to refresh a list                                | `subflows/open-friends.yaml`, `recommendations.yaml` | —                          |
+| State survives a reload                               | none                                                 | journey: sign in… (reload) |
 
 ## Friends
 
@@ -70,6 +80,8 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | ----------------------------------------- | ----------------------------------------------------------- | ------- |
 | Search users and send a friend request    | `friends.yaml`, `rating-notes.yaml`, `recommendations.yaml` | —       |
 | Accept an incoming request in the app     | none (the friend accepts through the API)                   | —       |
+| Decline a request, or cancel a sent one   | none                                                        | —       |
+| Remove a Friend                           | none                                                        | —       |
 | See a Friend's activity                   | `friends.yaml`                                              | —       |
 | Hidden activity shows as hidden           | `friends.yaml`                                              | —       |
 | A Friend never reads your rating note     | `rating-notes.yaml`                                         | —       |
@@ -101,7 +113,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | --------------------------------------------------------- | --------------------------------- | --------------------------------------------------- |
 | Language, applied at once and kept on relaunch            | `onboarding-add-title.yaml`       | none                                                |
 | Theme (system, light, dark)                               | none                              | `logo.e2e.ts`: the logo follows the theme           |
-| Density (comfortable, compact)                            | none                              | none                                                |
+| Density (comfortable, compact)                            | none                              | —                                                   |
 | Notification preferences                                  | none                              | —                                                   |
 | Usage statistics switch (mobile), checkbox (web)          | none                              | none                                                |
 | Usage statistics question, asked once per device          | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts` |
