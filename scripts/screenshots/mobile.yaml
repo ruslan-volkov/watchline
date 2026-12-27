@@ -97,13 +97,20 @@ name: Screenshots of the screens a visual change touches
 - takeScreenshot: 10-home
 - tapOn:
     id: tabs-profile
+- takeScreenshot: 11-profile
+- scrollUntilVisible:
+    element:
+      id: profile-nas
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 12-profile-nas
 - scrollUntilVisible:
     element:
       id: delete-account
     direction: DOWN
 - scroll
-- takeScreenshot: 11-profile-end
+- takeScreenshot: 13-profile-end
 - tapOn:
     id: profile-about
     optional: true
-- takeScreenshot: 12-profile-about-open
+- takeScreenshot: 14-profile-about-open
