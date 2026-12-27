@@ -225,29 +225,6 @@ export default function Profile() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
         </Pressable>
 
-        <SectionHeader>{t('profile.nas.section')}</SectionHeader>
-        <Pressable
-          onPress={() => router.push('/nas')}
-          testID="profile-nas"
-          style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          accessibilityRole="button"
-        >
-          <Ionicons name="server-outline" size={22} color={colors.textSecondary} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.soonTitle, { color: colors.textPrimary }]}>
-              {t('profile.nas.title')}
-            </Text>
-            <Text style={[styles.soonText, { color: colors.textSecondary }]}>
-              {configuredServices.length > 0
-                ? t('profile.nas.configured', {
-                    services: configuredServices.map((s) => serviceLabels[s]).join(', '),
-                  })
-                : t('profile.nas.hint')}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
-        </Pressable>
-
         <SectionHeader>{t('profile.display.section')}</SectionHeader>
         <Row>
           <Text style={[styles.label, { color: colors.textPrimary }]}>
@@ -396,6 +373,29 @@ export default function Profile() {
             trackColor={{ true: colors.accent }}
           />
         </Row>
+
+        <SectionHeader>{t('profile.nas.section')}</SectionHeader>
+        <Pressable
+          onPress={() => router.push('/nas')}
+          testID="profile-nas"
+          style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="server-outline" size={22} color={colors.textSecondary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.soonTitle, { color: colors.textPrimary }]}>
+              {t('profile.nas.title')}
+            </Text>
+            <Text style={[styles.soonText, { color: colors.textSecondary }]}>
+              {configuredServices.length > 0
+                ? t('profile.nas.configured', {
+                    services: configuredServices.map((s) => serviceLabels[s]).join(', '),
+                  })
+                : t('profile.nas.hint')}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
+        </Pressable>
 
         <SectionHeader>{t('profile.privacy.section')}</SectionHeader>
         <Row>

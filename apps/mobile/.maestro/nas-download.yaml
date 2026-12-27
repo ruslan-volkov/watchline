@@ -10,6 +10,11 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
     id: search-cancel
 - tapOn:
     id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: profile-nas
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: profile-nas
 
