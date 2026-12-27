@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+if [ -z "${E2E_UDID:-}" ]; then
+  exec "$(dirname "$0")/with-e2e-slot.sh" "$0" "$@"
+fi
 
-DEVICE="${E2E_DEVICE:-iPhone 17 Pro}"
+cd "$(dirname "$0")/.."
 
 # CocoaPods crashes on a non-UTF-8 locale.
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
@@ -14,9 +16,6 @@ if [ -d /opt/homebrew/opt/openjdk ]; then
   export PATH="$JAVA_HOME/bin:$PATH"
 fi
 
-supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime
-eval "$(supabase status -o env)"
-
 # Release embeds the JS bundle, so the app needs no Metro server. EXPO_PUBLIC_* are baked
 # in at bundle time; shell values win over .env, so the build can't pick up prod keys.
 export APP_VARIANT=development
@@ -25,34 +24,67 @@ export EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
 export EXPO_PUBLIC_TMDB_ACCESS_TOKEN=
 export EXPO_PUBLIC_POSTHOG_KEY=
 
-# ios/ is generated and git-ignored. After an Expo SDK upgrade, delete it so it's regenerated.
-[ -d ios ] || npx expo prebuild --platform ios --no-install
+take_machine_lock() {
+  exec 8>>"$E2E_STATE/$1.lock"
+  lockf -s -t 0 8 && return
+  echo "Waiting for another run's $1"
+  lockf -s 8
+}
 
-(cd ios && pod install)
+release_machine_lock() {
+  exec 8>&-
+}
 
-# `expo run:ios` insists on opening Simulator.app, which not every Xcode install ships,
-# so drive the simulator headlessly instead.
-xcrun simctl boot "$DEVICE" 2>/dev/null || true
-xcodebuild -workspace ios/OstensiblyDev.xcworkspace -scheme OstensiblyDev \
-  -configuration Release -destination "platform=iOS Simulator,name=$DEVICE" \
-  -derivedDataPath ios/build build -quiet
-xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/OstensiblyDev.app
+build_and_install() {
+  # ios/ is generated and git-ignored. After an Expo SDK upgrade, delete it so it's regenerated.
+  [ -d ios ] || npx expo prebuild --platform ios --no-install
 
-node scripts/fake-arr.mjs >/dev/null &
-FAKE_ARR_PID=$!
+  (cd ios && pod install)
 
-# Adding a title (sync-media) and the recommendations flow go through Edge Functions. This
-# takes over the local stack's function runtime, from anything else serving functions on it.
-# sync-media must answer from its fixtures, the same Media as the app's offline search: an
-# explicit env file without a TMDB token keeps supabase/functions/.env out of the run.
-FUNCTIONS_ENV="$(mktemp)"
-printf 'TMDB_ACCESS_TOKEN=\n' >"$FUNCTIONS_ENV"
-supabase functions serve --env-file "$FUNCTIONS_ENV" >/dev/null 2>&1 &
-FUNCTIONS_PID=$!
-trap 'kill $FAKE_ARR_PID $FUNCTIONS_PID 2>/dev/null || true; rm -f "$FUNCTIONS_ENV"' EXIT
-until [ "$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/functions/v1/sync-media")" = 401 ]; do
-  sleep 1
-done
+  # `expo run:ios` insists on opening Simulator.app, which not every Xcode install ships,
+  # so drive the simulator headlessly instead.
+  xcodebuild -workspace ios/OstensiblyDev.xcworkspace -scheme OstensiblyDev \
+    -configuration Release -destination "platform=iOS Simulator,id=$E2E_UDID" \
+    -derivedDataPath ios/build build -quiet
+  xcrun simctl install "$E2E_UDID" ios/build/Build/Products/Release-iphonesimulator/OstensiblyDev.app
+}
+
+driver_is_listening() {
+  local driver
+  driver="$(pgrep -f "$E2E_UDID/.*/maestro-driver-iosUITests-Runner" | head -1)"
+  [ -n "$driver" ] && lsof -nP -a -p "$driver" -iTCP -sTCP:LISTEN >/dev/null 2>&1
+}
+
+run_maestro() {
+  local maestro_pid
+  driver_started=false
+  take_machine_lock maestro-startup
+  xcrun simctl terminate "$E2E_UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+  maestro --udid "$E2E_UDID" test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" \
+    -e RADARR_PORT="$RADARR_PORT" -e SONARR_PORT="$SONARR_PORT" "$@" 8>&- &
+  maestro_pid=$!
+  while kill -0 "$maestro_pid" 2>/dev/null; do
+    if driver_is_listening; then
+      driver_started=true
+      break
+    fi
+    sleep 1
+  done
+  release_machine_lock
+  wait "$maestro_pid"
+}
+
+take_machine_lock build
+build_and_install 8>&-
+release_machine_lock
 
 [ $# -gt 0 ] || set -- .maestro
-maestro test -e API_URL="$API_URL" -e ANON_KEY="$ANON_KEY" "$@"
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
+status=0
+run_maestro "$@" || status=$?
+if [ "$status" -ne 0 ] && [ "$driver_started" = false ]; then
+  echo "Maestro's driver did not start, trying once more"
+  status=0
+  run_maestro "$@" || status=$?
+fi
+exit "$status"

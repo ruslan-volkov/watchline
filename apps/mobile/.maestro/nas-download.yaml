@@ -20,7 +20,7 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
 
 - tapOn:
     id: nas-radarr-url
-- inputText: 127.0.0.1:7878
+- inputText: 127.0.0.1:${RADARR_PORT}
 - tapOn:
     id: nas-radarr-key
 - inputText: test-key
@@ -35,7 +35,7 @@ name: Connect the NAS, then download a movie and a series, choosing a Quality Pr
 # Tapping the section title puts the keyboard away, so it does not cover the next field.
 - tapOn:
     id: nas-sonarr-url
-- inputText: 127.0.0.1:8989
+- inputText: 127.0.0.1:${SONARR_PORT}
 - tapOn:
     id: nas-sonarr-header
 - tapOn:
