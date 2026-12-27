@@ -1,6 +1,7 @@
 import { useId, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PrivacyLink } from '../privacy/PrivacyLink';
 import type { Analytics } from './analytics';
 
 const answerButton =
@@ -29,6 +30,9 @@ export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
           </h2>
           <p id={`${id}-body`} className="text-sm text-textSecondary">
             {t('analytics.ask.body')}
+          </p>
+          <p className="text-sm">
+            <PrivacyLink />
           </p>
         </div>
         <div className="flex shrink-0 gap-sm">

@@ -5,7 +5,8 @@ export type Area =
   | 'app'
   /** A screen anyone may see with no session: the web's Media Search and Media details,
    *  where a passer-by tries Ostensibly before they are a Guest (ADR 0007). */
-  | 'open';
+  | 'open'
+  | 'public';
 
 export type Destination = 'wait' | 'error' | 'signIn' | 'onboarding' | 'app' | 'stay';
 
@@ -35,6 +36,7 @@ export function whereTo({
   initializing,
   area,
 }: GuardInput): Destination {
+  if (area === 'public') return 'stay';
   if (initializing) return 'wait';
   if (isGuest(session)) return area === 'root' || area === 'onboarding' ? 'app' : 'stay';
   if (session && !profile) return profileError ? 'error' : 'wait';

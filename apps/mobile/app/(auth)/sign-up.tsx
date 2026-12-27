@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
+import { PrivacyPolicyLink } from '@/components/PrivacyPolicyLink';
 import { useTheme } from '@/contexts/ThemeContext';
 import { signUp, useClient, useLanguage } from '@watchline/client';
 import { isLongEnoughPassword } from '@watchline/domain';
@@ -104,6 +105,7 @@ export default function SignUp() {
                   {t('signUp.signIn')}
                 </Link>
               </View>
+              <PrivacyPolicyLink align="center" />
             </>
           )}
         </View>

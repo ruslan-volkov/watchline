@@ -11,6 +11,7 @@ import { Logo } from '../brand/Logo';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
+import { PrivacyLink } from '../privacy/PrivacyLink';
 
 export function SignInPage() {
   const { t } = useTranslation();
@@ -90,6 +91,9 @@ export function SignInPage() {
         <Link to={paths.signUp} className="font-semibold text-accentInk">
           {t('signIn.signUp')}
         </Link>
+      </p>
+      <p className="mt-md text-center text-sm">
+        <PrivacyLink />
       </p>
     </main>
   );
