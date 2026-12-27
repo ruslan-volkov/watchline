@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
+import { AboutRow } from '../about/AboutRow';
 import { paths } from '../auth/guard';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { toasts } from '../toast/appToasts';
@@ -22,6 +23,7 @@ export function AccountMenu() {
         <MenuPanel label={t('accountMenu.settings')} className={buttonClass}>
           <PreferenceFields />
           <AnalyticsField />
+          <AboutRow />
         </MenuPanel>
         <Link to={paths.signIn} className={`shrink-0 ${buttonClass}`}>
           {t('guest.signIn')}
@@ -60,6 +62,7 @@ export function AccountMenu() {
       >
         {guest ? t('guest.endTrial') : t('accountMenu.signOut')}
       </button>
+      <AboutRow />
     </MenuPanel>
   );
 }

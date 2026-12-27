@@ -1,6 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
 
-import { AboutFooter } from '../about/AboutFooter';
 import { AccountMenu } from '../account/AccountMenu';
 import { GuestBanner } from '../account/GuestBanner';
 import { Logo } from '../brand/Logo';
@@ -22,7 +21,6 @@ export function SignedInLayout() {
       </header>
       <GuestBanner />
       <Outlet />
-      <AboutFooter />
     </div>
   );
 }
