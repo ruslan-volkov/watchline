@@ -73,6 +73,7 @@ export const fr: Policy = {
           'TMDB, la base de films et de séries, aux États-Unis : les recherches faites dans l’app mobile lui sont envoyées directement, avec ton adresse IP. Les affiches viennent de chez elle dans les deux apps, elle y reçoit donc aussi ton adresse IP. Les recherches sur le web passent par le serveur d’Ostensibly, sans ton adresse IP.',
           'Expo, puis Apple ou Google : l’identifiant de ton téléphone et le texte de chaque notification. Ces entreprises sont aux États-Unis.',
           'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation.',
+          'Cloudflare : conserve les sauvegardes chiffrées, dans l’Union européenne, et ne peut pas les lire. L’entreprise est aux États-Unis.',
           'OVHcloud : héberge la boîte contact@ostensibly.app, et reçoit donc ce que tu y écris.',
         ],
         'Certaines de ces entreprises sont hors de l’Union européenne, surtout aux États-Unis. Vercel et Expo adhèrent au cadre de protection des données UE-États-Unis (Data Privacy Framework). Supabase s’appuie sur les clauses contractuelles types de la Commission européenne. TMDB, Apple et Google traitent ce qu’ils reçoivent selon leurs propres politiques.',
@@ -87,6 +88,7 @@ export const fr: Policy = {
           'Les statistiques d’usage et les rapports d’erreur : 1 an, puis PostHog les supprime à son nettoyage suivant. L’identifiant auquel ils sont rattachés est gardé jusqu’à la suppression de ton compte.',
           'Les avis : 12 mois au plus, et jamais plus longtemps que ton compte.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
+          'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres et les avis sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
         ],
       ],
     },
@@ -95,7 +97,7 @@ export const fr: Policy = {
       blocks: [
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
         'Sans l’app : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
-        'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement et ne peuvent pas être récupérés. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
       ],
     },
     'usage-statistics': {
