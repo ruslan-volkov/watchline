@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(31);
 
 select set_config('app.now', '2026-12-01 12:00:00+00', true);
 
@@ -96,6 +96,18 @@ select ok(
 
 select is(private.delete_inactive_guests(), 4,
   'the cleanup deletes the four inactive Guests and says so');
+
+set local role service_role;
+select results_eq(
+  'select user_id from public.queued_analytics_erasures(100) order by user_id',
+  $$values ('00000000-0000-0000-0000-0000000000c1'::uuid),
+           ('00000000-0000-0000-0000-0000000000c5'::uuid),
+           ('00000000-0000-0000-0000-0000000000c8'::uuid),
+           ('00000000-0000-0000-0000-0000000000ca'::uuid)$$,
+  'the four deleted Guests are queued for erasure from PostHog');
+reset role;
+select is((select count(*)::int from private.analytics_erasures), 4,
+  'and nobody the cleanup kept is queued');
 
 select ok(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000c1'),
   'a Guest whose last sign-in was 30 days ago is deleted');
