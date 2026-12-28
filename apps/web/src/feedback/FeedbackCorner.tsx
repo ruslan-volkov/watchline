@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FeedbackContext, FeedbackSession } from '@watchline/client';
@@ -19,21 +19,19 @@ export function FeedbackCorner({
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
-  };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !corner.current?.contains(event.target as Node)) return;
-      setOpen(false);
-      button.current?.focus();
+      if (event.key === 'Escape' && corner.current?.contains(event.target as Node)) close();
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [open]);
+  }, [open, close]);
 
   return (
     <div ref={corner}>
