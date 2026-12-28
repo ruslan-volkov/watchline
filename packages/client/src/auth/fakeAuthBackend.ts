@@ -16,7 +16,7 @@ function user(id: string) {
 function sessionOf(userId: string) {
   return {
     access_token: `token-${userId}`,
-    refresh_token: 'refresh',
+    refresh_token: `refresh-${userId}`,
     token_type: 'bearer',
     expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -40,6 +40,7 @@ export interface Backend {
   refusal?: { code: string; message: string };
   refuseDeletion?: number;
   failReads?: number;
+  updatesReachingNoRow?: number;
   failPushTokenDeletes?: boolean;
   failLogout?: boolean;
 }
@@ -47,8 +48,9 @@ export interface Backend {
 export function serve(backend: Backend): SupabaseRequest[] {
   return answerWith((request) => {
     if (request.path.startsWith('/auth/v1/token?grant_type=refresh_token')) {
-      const guestWhoConfirmedTheirEmail = sessionOf('guest');
-      return { body: guestWhoConfirmedTheirEmail };
+      const { refresh_token } = request.body as { refresh_token: string };
+      const nowAUserIfTheyWereAGuest = sessionOf(refresh_token.replace('refresh-', ''));
+      return { body: nowAUserIfTheyWereAGuest };
     }
     if (request.path.startsWith('/auth/v1/token')) {
       const { email } = request.body as { email: string };
@@ -83,8 +85,13 @@ export function serve(backend: Backend): SupabaseRequest[] {
             body: backend.refusal ?? { message: 'refused', code: '42501' },
           };
         }
-        if (row && id) backend.profiles.set(id, { ...row, ...(request.body as object) });
-        return { status: 204 };
+        if (backend.updatesReachingNoRow) {
+          backend.updatesReachingNoRow--;
+          return { body: [] };
+        }
+        if (!row || !id) return { body: [] };
+        backend.profiles.set(id, { ...row, ...(request.body as object) });
+        return { body: [{ id }] };
       }
       if (backend.failReads) {
         backend.failReads--;
