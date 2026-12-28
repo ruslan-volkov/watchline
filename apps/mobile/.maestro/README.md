@@ -160,6 +160,5 @@ de recherche, une carte), iOS cache les enfants : on vise l'élément par son `t
 tape à l'endroit de l'enfant avec `point` (`point: 97%,50%` pour le « + » d'une ligne
 ou la coche d'une saison).
 
-- Le clavier recouvre le toast de la recherche : `pressKey: Enter` le ferme avant de retirer un titre.
 - Un compte neuf par exécution (e-mail horodaté) : les flows n'ont pas besoin de remise à zéro
   de la base.
