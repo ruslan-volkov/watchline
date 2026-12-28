@@ -1,14 +1,5 @@
-import { type ConsentStore, createAnalytics, loadingClient } from './analytics';
-import { fakeClient, memoryConsent } from './analyticsFakes';
-
-const unreadable: ConsentStore = {
-  read: () => {
-    throw new Error('localStorage is blocked');
-  },
-  write: () => {
-    throw new Error('localStorage is blocked');
-  },
-};
+import { createAnalytics, loadingClient } from './analytics';
+import { fakeClient, memoryConsent, unreadable } from './analyticsFakes';
 
 describe('createAnalytics', () => {
   it('records nothing, and never starts PostHog, for a User who opted out where errors go unreported', () => {
