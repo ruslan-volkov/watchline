@@ -74,6 +74,9 @@ l'app.
   dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
 - `deep-link.yaml` : un lien `watchlinedev://` ouvre son écran, app lancée puis au démarrage
   à froid (deux chemins distincts du scene delegate iOS).
+- `feedback.yaml` : depuis le Profil, « Send feedback » ouvre le formulaire ; Envoyer à vide
+  dit ce qui manque, Annuler garde le brouillon, l'envoi ferme la feuille, affiche le merci et
+  vide le brouillon.
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 > ⚠️ La stack locale `watchline-e2e` est partagée par tous les worktrees qui utilisent

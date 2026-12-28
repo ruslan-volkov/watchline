@@ -44,6 +44,7 @@ jest.mock('@/features/nas/NasConfigContext', () => ({ useNasConfig: () => ({ con
 jest.mock('@/features/notifications/PushRegistrationContext', () => ({
   usePushStatus: () => 'registered',
 }));
+jest.mock('@/features/feedback/FeedbackRow', () => ({ FeedbackRow: () => null }));
 jest.mock('@/features/profile/DeleteAccountButton', () => ({ DeleteAccountButton: () => null }));
 jest.mock('@/components/Screen', () => ({
   Screen: ({ children }: { children: React.ReactNode }) => children,
