@@ -54,7 +54,7 @@ import { alertEpisodesNotSaved, alertStatusNotSaved, askQualityProfile } from '@
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { MediaHero } from '@/features/media/MediaHero';
 import { progressCounts, progressText } from '@/lib/i18n';
-import { progressCode } from '@/lib/testIds';
+import { pauseCode, progressCode } from '@/lib/testIds';
 
 export default function MediaDetail() {
   const { colors } = useTheme();
@@ -295,7 +295,7 @@ export default function MediaDetail() {
               <Pressable
                 onPress={() => void media.pause(!entry.paused).catch(() => {})}
                 hitSlop={10}
-                testID={`media-pause-${entry.paused ? 'paused' : 'active'}`}
+                testID={`media-pause-${pauseCode(entry)}`}
                 accessibilityRole="button"
                 accessibilityLabel={entry.paused ? t('media.resume') : t('media.pause')}
               >

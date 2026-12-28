@@ -109,7 +109,8 @@ l'app.
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
 - `series-progress.yaml` : la fiche d'une série lit ses saisons et sa progression dans la
   copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
-  Cocher puis décocher la saison 1 entière met à jour la progression.
+  Cocher puis décocher la saison 1 entière met à jour la progression, à l'écran et en base
+  (`scripts/check-list.js` : l'écran change avant la réponse du serveur).
 - `now-watching.yaml` : une série suivie « En cours » apparaît dans la watchlist et dans « À
   rattraper » avec sa progression lue dans la copie du Catalogue ; on y coche le prochain épisode.
 - `last-watched.yaml` : ajouter une série « En cours » demande le dernier épisode vu et coche
@@ -121,7 +122,7 @@ l'app.
   dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
 - `pause-remove.yaml` : une série mise en pause quitte la watchlist, se retrouve dans la liste « En
   pause » et y est reprise ; retirée depuis la recherche, elle revient avec son **Status** et sa
-  progression après « Annuler » dans le toast.
+  progression après « Annuler » dans le toast. Sans « Annuler », elle est effacée en base.
 - `deep-link.yaml` : un lien `watchlinedev://` ouvre son écran, app lancée puis au démarrage
   à froid (deux chemins distincts du scene delegate iOS).
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).

@@ -34,6 +34,8 @@ name: Pause and resume a Series, then remove it from Media Search and undo
 
 - tapOn:
     id: tabs-watchlist
+- assertVisible:
+    id: watchlist-search
 - extendedWaitUntil:
     notVisible:
       id: watchlist-watching-tv-200005-.*
@@ -87,3 +89,33 @@ name: Pause and resume a Series, then remove it from Media Search and undo
       id: media-progress-next-s1e2-1-8
     timeout: 20000
 - takeScreenshot: remove-undone
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 1 marks
+
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-result-tv-200005-watching
+    point: 90%,50%
+- extendedWaitUntil:
+    visible:
+      id: toast-undo
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: toast-undo
+    timeout: 10000
+- assertVisible:
+    id: search-result-tv-200005-untracked
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 0 entries, 0 marks
