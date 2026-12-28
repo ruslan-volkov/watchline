@@ -8,6 +8,11 @@ on:
     paths: &web
       - "apps/web/**"
       - "packages/**"
+      # The files packages/functions forwards: scripts/sharedBackendFiles.test.ts keeps the list complete.
+      - "supabase/functions/sync-media/catalogue.ts"
+      - "supabase/functions/sync-media/fixtures.ts"
+      - "supabase/functions/sync-media/freshness.ts"
+      - "supabase/functions/recommend-media/rules.ts"
       - "package.json"
       - "package-lock.json"
       - "patches/**"

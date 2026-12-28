@@ -5,9 +5,10 @@ import type { ReportError } from '../_shared/errorReport.ts';
 import { json } from '../_shared/http.ts';
 import { createLog } from '../_shared/log.ts';
 import type { Notify } from '../_shared/notify.ts';
+import { isUuid } from '../_shared/uuid.ts';
 import { nudgeCopy, recommendationCopy } from './copy.ts';
 import { acceptedFriendIds } from './friends.ts';
-import { cleanMessage, isUuid, nudgeBlock } from './rules.ts';
+import { cleanMessage, nudgeBlock } from './rules.ts';
 import { sendNudge, sendRecommendation } from './send.ts';
 import { senderOf } from './sender.ts';
 

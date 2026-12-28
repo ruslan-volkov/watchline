@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { seedUser } from './seedUser';
+import { signInOnFirstVisit } from './signIn';
 
 const english = {
   title: 'About',
@@ -52,11 +53,7 @@ test.describe('on a small phone, the header’s menu credits TMDB', () => {
 
   test('to a User', async ({ page }) => {
     const user = await seedUser('about');
-    await page.goto('/sign-in');
-    await page.getByRole('button', { name: 'Refuse', exact: true }).click();
-    await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill(user.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signInOnFirstVisit(page, user);
     await page.getByRole('button', { name: user.username }).click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');

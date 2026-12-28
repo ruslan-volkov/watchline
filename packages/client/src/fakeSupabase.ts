@@ -1,3 +1,4 @@
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 import type { SessionStorage } from './createClient';
 
 export function memoryStorage(seed: Record<string, string> = {}): SessionStorage {
@@ -14,14 +15,8 @@ export function memoryStorage(seed: Record<string, string> = {}): SessionStorage
 }
 
 export function replyWith(body: unknown): jest.Mock {
-  const fetchMock = jest.fn().mockImplementation(
-    async () =>
-      new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-  );
-  global.fetch = fetchMock as unknown as typeof fetch;
+  const fetchMock = jest.fn(fakeFetch(() => jsonReply(body)).fetch);
+  global.fetch = fetchMock;
   return fetchMock;
 }
 
@@ -40,20 +35,13 @@ export function answerWith(
   handler: (request: SupabaseRequest) => SupabaseReply,
 ): SupabaseRequest[] {
   const requests: SupabaseRequest[] = [];
-  global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
-    const request: SupabaseRequest = {
-      method: init?.method ?? 'GET',
-      path: url.pathname + url.search,
-      body: typeof init?.body === 'string' && init.body ? JSON.parse(init.body) : undefined,
-    };
+  const { fetch } = fakeFetch(({ method, url, body }) => {
+    const request = { method, path: url.pathname + url.search, body };
     requests.push(request);
-    const { status = 200, body } = handler(request);
-    return new Response(body === undefined ? null : JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }) as unknown as typeof fetch;
+    const reply = handler(request);
+    return jsonReply(reply.body, { status: reply.status });
+  });
+  global.fetch = jest.fn(fetch);
   return requests;
 }
 

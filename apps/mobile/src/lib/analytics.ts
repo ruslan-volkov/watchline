@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Track } from '@watchline/client';
-import { Constants, type MediaType } from '@watchline/domain';
+import { Constants, isUuid, type MediaType } from '@watchline/domain';
 import { postHogAnalytics } from './analyticsClient';
 import { type AnalyticsClient, type AnalyticsProperties, createAnalytics } from './analyticsCore';
 import { apiKey, appEnv, errorReports, host } from './errorReports';
@@ -53,12 +53,7 @@ export function screenNameFromPath(pathname: string): string {
   if (pathname === '/' || pathname === '') return '/';
   return pathname
     .split('/')
-    .map((segment) =>
-      /^\d+$/.test(segment) ||
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)
-        ? '[id]'
-        : segment,
-    )
+    .map((segment) => (/^\d+$/.test(segment) || isUuid(segment) ? '[id]' : segment))
     .join('/');
 }
 

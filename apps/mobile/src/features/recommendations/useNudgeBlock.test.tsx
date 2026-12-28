@@ -2,10 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'test-renderer';
 
 import { ClientProvider, createClient, createMediaProvider } from '@watchline/client';
-import type {
-  NudgeBlock,
-  nudgeBlock,
-} from '../../../../../supabase/functions/recommend-media/rules';
+import type { NudgeBlock, nudgeBlock } from '@watchline/functions/recommend-media/rules';
 import { useNudgeBlock } from './useNudgeBlock';
 
 const client = createClient({

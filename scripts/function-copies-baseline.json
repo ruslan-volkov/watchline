@@ -56,5 +56,62 @@
       "packages/domain/src/watch/timelineMarks.test.ts"
     ],
     "reason": "Copied before this check existed"
+  },
+  {
+    "name": "/\"[^\"]*\"/g",
+    "files": [
+      "packages/client/src/errorReports/errorReport.ts",
+      "supabase/functions/_shared/describeError.ts"
+    ],
+    "reason": "ADR 0009: the Edge Functions mask their errors without importing a package"
+  },
+  {
+    "name": "marks",
+    "files": [
+      "packages/domain/src/watch/nowWatchingCard.test.ts",
+      "packages/domain/src/watch/seriesProgress.test.ts",
+      "packages/domain/src/watch/timelineMarks.test.ts"
+    ],
+    "reason": "Copied before the check saw destructured names"
+  },
+  {
+    "name": "const realFetch = global.fetch;",
+    "files": [
+      "packages/client/src/nas/settingsApi.test.ts",
+      "packages/client/src/nas/webhookApi.test.ts"
+    ],
+    "reason": "Copied before the check saw statements"
+  },
+  {
+    "name": "const call: Call = { fn, args, order: [] };",
+    "files": [
+      "supabase/functions/_shared/push.test.ts",
+      "supabase/functions/daily-digest/store.test.ts"
+    ],
+    "reason": "Copied before the check saw statements"
+  },
+  {
+    "name": "/watchline/i",
+    "files": [
+      "apps/mobile/src/i18n/messages.test.ts",
+      "apps/web/src/i18n/messages.test.ts",
+      "apps/web/src/privacy/policy.test.ts",
+      "supabase/functions/_shared/messages.test.ts"
+    ],
+    "reason": "Copied before the check saw patterns"
+  },
+  {
+    "name": "/\\.test\\.tsx?$/",
+    "files": [
+      "apps/mobile/src/lib/queryKeyFactories.test.ts",
+      "scripts/enumCopies.test.ts",
+      "scripts/strykerJestConfig.test.ts"
+    ],
+    "reason": "Copied before the check saw patterns"
+  },
+  {
+    "name": "/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i",
+    "files": ["packages/domain/src/uuid.ts", "supabase/functions/_shared/uuid.ts"],
+    "reason": "ADR 0009: the Edge Functions keep their own copy of the UUID pattern"
   }
 ]

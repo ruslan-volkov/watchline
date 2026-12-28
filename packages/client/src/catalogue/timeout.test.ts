@@ -1,24 +1,11 @@
 import { createCatalogueFunctionProvider } from '@watchline/client';
+import { fakeFetch, stalled, stalledBody } from '@watchline/functions/_shared/fakeFetch';
 import { createTmdbMediaProvider } from './tmdb';
 
 const realFetch = global.fetch;
 afterEach(() => {
   global.fetch = realFetch;
 });
-
-const stallingHeaders = ((_url: string, init?: RequestInit) =>
-  new Promise<Response>((_resolve, reject) => {
-    init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-  })) as typeof fetch;
-
-const stallingBody = (async (_url: string, init?: RequestInit) =>
-  new Response(
-    new ReadableStream({
-      start(controller) {
-        init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
-      },
-    }),
-  )) as typeof fetch;
 
 const TIMEOUT_MS = 20;
 
@@ -35,10 +22,10 @@ const providers = {
 
 describe.each(Object.entries(providers))('a Media Search when %s stalls', (_, provider) => {
   it.each([
-    ['its headers', stallingHeaders],
-    ['its body', stallingBody],
-  ])('fails with a TimeoutError on %s, so the screen can stop waiting', async (_part, stalling) => {
-    global.fetch = stalling;
+    ['its headers', stalled],
+    ['its body', stalledBody],
+  ])('fails with a TimeoutError on %s, so the screen can stop waiting', async (_part, answer) => {
+    global.fetch = fakeFetch(answer).fetch;
 
     await expect(provider.search('dune')).rejects.toMatchObject({ name: 'TimeoutError' });
   });

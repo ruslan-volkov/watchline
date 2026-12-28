@@ -4,11 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { COPY_MAX_AGE_HOURS, MediaSyncError } from '../media/syncMedia';
 import { refreshCopy } from './refreshCopy';
 import { useClient } from '../clientContext';
-import type {
-  CatalogueErrorKind,
-  CatalogueRef,
-} from '../../../../supabase/functions/sync-media/catalogue';
-import { isFresh } from '../../../../supabase/functions/sync-media/freshness';
+import type { CatalogueErrorKind, CatalogueRef } from '@watchline/functions/sync-media/catalogue';
+import { isFresh } from '@watchline/functions/sync-media/freshness';
 import type { MediaCopy } from '@watchline/domain';
 
 export function useRevalidateCopy(

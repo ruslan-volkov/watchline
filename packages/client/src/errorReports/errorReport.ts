@@ -1,3 +1,4 @@
+import { isUuid } from '@watchline/domain';
 import { type AnalyticsEvent, isAnalyticsEvent } from '../analytics/events';
 import { cleanExceptionList, type ReportedException } from './exceptionList';
 
@@ -52,7 +53,6 @@ const SINGLE_QUOTED = /(^|[^\p{L}\p{N}])'[^']*'/gu;
 const CURLY_DOUBLE_QUOTED = /“[^”]*”/g;
 const CURLY_SINGLE_QUOTED = /‘[^’]*’/g;
 const ADDRESS_QUERY = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s?#()]*)[?#][^\s()]*?(?=(?::\d+)*(?:[\s)]|$))/gi;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROUTE_SEGMENT = [
   /^[a-z][a-z0-9-]*$/i,
   /^\[(\.\.\.)?[a-z][a-z0-9]*\]$/i,
@@ -74,7 +74,7 @@ export function maskMessage(text: string): string {
 }
 
 const isTemplateSegment = (segment: string) =>
-  !UUID.test(segment) && ROUTE_SEGMENT.some((pattern) => pattern.test(segment));
+  !isUuid(segment) && ROUTE_SEGMENT.some((pattern) => pattern.test(segment));
 
 function routeTemplate(route: string | null): string | null {
   if (route === '/') return route;

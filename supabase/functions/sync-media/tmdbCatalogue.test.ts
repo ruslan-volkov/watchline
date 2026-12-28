@@ -1,3 +1,4 @@
+import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { CatalogueError } from './catalogue';
 import { tmdbCatalogue } from './tmdbCatalogue';
 
@@ -5,32 +6,22 @@ const series = { mediaType: 'tv', tmdbId: 1 } as const;
 
 const noWait = async () => {};
 
-function answering(status: number, body: unknown = {}) {
-  const calls: { url: string; init?: RequestInit }[] = [];
-  const fetch = (async (url: string, init?: RequestInit) => {
-    calls.push({ url, init });
-    return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
-  }) as typeof globalThis.fetch;
-  return { fetch, calls };
-}
+const answering = (status: number, body: unknown = {}) =>
+  fakeFetch(() => jsonReply(body, { status }));
 
-function byLanguage(fr: unknown, en: unknown) {
-  return (async (url: string) => {
-    const body = new URL(url).searchParams.get('language') === 'en-US' ? en : fr;
-    return { ok: true, status: 200, json: async () => body } as Response;
-  }) as typeof globalThis.fetch;
-}
+const byLanguage = (fr: unknown, en: unknown) =>
+  fakeFetch(({ url }) => jsonReply(url.searchParams.get('language') === 'en-US' ? en : fr)).fetch;
 
 describe('the TMDB Catalogue', () => {
   it('asks TMDB in French and in English with the access token', async () => {
-    const { fetch, calls } = answering(200, { title: 'Dune' });
+    const { fetch, requests } = answering(200, { title: 'Dune' });
     await tmdbCatalogue({ token: 'secret', fetch }).fetch({ mediaType: 'movie', tmdbId: 438631 });
-    expect(calls.map((c) => c.url).sort()).toEqual([
+    expect(requests.map(({ url }) => url.href).sort()).toEqual([
       'https://api.themoviedb.org/3/movie/438631?language=en-US',
       'https://api.themoviedb.org/3/movie/438631?language=fr-FR',
     ]);
-    for (const call of calls) {
-      expect(call.init?.headers).toMatchObject({ Authorization: 'Bearer secret' });
+    for (const { headers } of requests) {
+      expect(headers.get('Authorization')).toBe('Bearer secret');
     }
   });
 
@@ -91,9 +82,9 @@ describe('the TMDB Catalogue', () => {
   });
 
   it('raises "unavailable" when TMDB cannot be reached', async () => {
-    const fetch = (async () => {
+    const { fetch } = fakeFetch(() => {
       throw new TypeError('network down');
-    }) as typeof globalThis.fetch;
+    });
     await expect(
       tmdbCatalogue({ token: 't', fetch, sleep: noWait }).fetch(series),
     ).rejects.toMatchObject({
@@ -110,15 +101,14 @@ describe('the TMDB Catalogue', () => {
 
   describe('a Series and its Seasons', () => {
     function routes(answers: Record<string, unknown>, english: Record<string, unknown> = {}) {
-      return (async (url: string) => {
-        const { pathname, searchParams } = new URL(url);
+      return fakeFetch(({ url: { pathname, searchParams } }) => {
         const path = pathname.replace(/^\/3/, '');
         const inEnglish = searchParams.get('language') === 'en-US' && path in english;
         const body = inEnglish ? english[path] : answers[path];
-        if (body === undefined) return { ok: false, status: 500, json: async () => ({}) };
-        if (body === 404) return { ok: false, status: 404, json: async () => ({}) };
-        return { ok: true, status: 200, json: async () => body };
-      }) as typeof globalThis.fetch;
+        if (body === undefined) return jsonReply({}, { status: 500 });
+        if (body === 404) return jsonReply({}, { status: 404 });
+        return jsonReply(body);
+      }).fetch;
     }
     const show = {
       name: 'Show',

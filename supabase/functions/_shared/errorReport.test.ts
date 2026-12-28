@@ -1,17 +1,16 @@
 import { createErrorReporter, type ErrorReportRuntime } from './errorReport';
+import { type Answer, fakeFetch, jsonReply } from './fakeFetch';
 
 const DEPLOYED = { POSTHOG_KEY: 'phc_test', APP_ENV: 'staging', SB_EXECUTION_ID: 'exec-1' };
 
-function runtime(vars: Record<string, string> = DEPLOYED) {
-  const sent: { url: string; body: Record<string, unknown> }[] = [];
+const accepted: Answer = () => jsonReply({ status: 'Ok' });
+
+function runtime(vars: Record<string, string> = DEPLOYED, answer = accepted) {
+  const { fetch, requests: sent } = fakeFetch(answer);
   const work: Promise<unknown>[] = [];
-  const fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
-    return new Response('{"status":"Ok"}');
-  });
   const deps: ErrorReportRuntime = {
     env: (name) => vars[name],
-    fetch: fetch as unknown as typeof globalThis.fetch,
+    fetch,
     waitUntil: (promise) => {
       work.push(promise);
     },
@@ -19,9 +18,9 @@ function runtime(vars: Record<string, string> = DEPLOYED) {
   };
   const settled = async () => {
     await Promise.all(work);
-    return sent;
+    return sent.map(({ url, body }) => ({ url: url.href, body: body as Record<string, unknown> }));
   };
-  return { deps, fetch, work, settled };
+  return { deps, sent, work, settled };
 }
 
 function thrownAt(stack: string[], message = 'TMDB_ACCESS_TOKEN is not set') {
@@ -39,7 +38,7 @@ function callFrom(consent?: string) {
 
 describe('an Error Report from an Edge Function', () => {
   it('posts one $exception event to PostHog EU after the response', async () => {
-    const { deps, fetch, work, settled } = runtime();
+    const { deps, sent: requests, work, settled } = runtime();
     const report = createErrorReporter('sync-media', deps);
 
     report(thrownAt(['handle (file:///var/tmp/functions/sync-media/index.ts:40:5)']), {
@@ -48,7 +47,7 @@ describe('an Error Report from an Edge Function', () => {
 
     expect(work).toHaveLength(1);
     const [sent] = await settled();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(1);
     expect(sent.url).toBe('https://eu.i.posthog.com/i/v0/e/');
     expect(sent.body).toMatchObject({ api_key: 'phc_test', event: '$exception' });
   });
@@ -197,7 +196,7 @@ describe('an Error Report from an Edge Function', () => {
   });
 
   it('sends nothing without a PostHog key', () => {
-    const { deps, fetch, work } = runtime({ APP_ENV: 'development' });
+    const { deps, sent, work } = runtime({ APP_ENV: 'development' });
 
     createErrorReporter('catalogue', deps)(new Error('boom'), {
       status: 500,
@@ -205,19 +204,20 @@ describe('an Error Report from an Edge Function', () => {
       userId: 'u1',
     });
 
-    expect(fetch).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
     expect(work).toEqual([]);
   });
 
   it('swallows a failed send: one attempt, no retry', async () => {
-    const { deps, fetch, work } = runtime();
-    fetch.mockRejectedValueOnce(new Error('offline'));
+    const { deps, sent, work } = runtime(DEPLOYED, () => {
+      throw new Error('offline');
+    });
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     createErrorReporter('catalogue', deps)(new Error('boom'), { status: 500 });
 
     await expect(Promise.all(work)).resolves.toBeDefined();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/^catalogue: the Error Report was not sent \(Error: offline/),
     );

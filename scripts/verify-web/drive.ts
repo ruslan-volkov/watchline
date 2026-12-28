@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type BrowserContextOptions, chromium, expect, type Page } from '@playwright/test';
 
 import { type SeededUser, seedUser } from '../../apps/web/e2e/seedUser';
+import { submitSignIn } from '../../apps/web/e2e/signIn';
 
 export { expect };
 
@@ -15,7 +16,10 @@ interface Drive {
   rows(name: string, sql: string): string;
 }
 
-const database = 'supabase_db_watchline-e2e';
+const config = readFileSync(join(__dirname, '../../supabase/config.toml'), 'utf8');
+const project = /^project_id = "(.+)"$/m.exec(config)?.[1];
+if (!project) throw new Error('supabase/config.toml has no project_id');
+const database = `supabase_db_${project}`;
 
 export async function drive(
   feature: string,
@@ -63,9 +67,7 @@ export async function drive(
       user,
       signIn: async () => {
         await page.goto('/sign-in');
-        await page.getByLabel('Email').fill(user.email);
-        await page.getByLabel('Password').fill(user.password);
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await submitSignIn(page, user);
         await page.getByRole('searchbox', { name: 'Search' }).waitFor();
       },
       step,

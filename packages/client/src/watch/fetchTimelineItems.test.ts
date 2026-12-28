@@ -1,5 +1,5 @@
-import { type Client, createClient } from '@watchline/client';
-import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith, readRows } from '../fakeSupabase';
 import { fetchTimelineItems } from './api';
 
 function itemRow(entryId: string, date: string | null) {
@@ -21,21 +21,7 @@ function itemRow(entryId: string, date: string | null) {
   };
 }
 
-let client: Client;
-const realFetch = global.fetch;
-
-beforeEach(() => {
-  client = createClient({
-    storage: memoryStorage(),
-    url: 'http://127.0.0.1:54321',
-    anonKey: 'anon-key',
-  });
-});
-
-afterEach(() => {
-  client.auth.stopAutoRefresh();
-  global.fetch = realFetch;
-});
+const client = clientForEachTest();
 
 describe('fetchTimelineItems', () => {
   it('reads every Timeline item over several pages, once each', async () => {
@@ -48,7 +34,7 @@ describe('fetchTimelineItems', () => {
     ];
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const items = await fetchTimelineItems(client, 'fr', 2);
+    const items = await fetchTimelineItems(client(), 'fr', 2);
 
     expect(items.map((i) => i.entryId)).toEqual(['e1', 'e2', 'e3', 'e4', 'e5']);
     expect(items[0]).toMatchObject({ mediaId: 'm-e1', kind: 'release', episode: null });
@@ -74,7 +60,7 @@ describe('fetchTimelineItems', () => {
       };
       answerWith(({ path }) => ({ body: readRows([row], path) }));
 
-      const [item] = await fetchTimelineItems(client, language);
+      const [item] = await fetchTimelineItems(client(), language);
 
       expect(item.title).toBe(shown);
       expect(item.episode).toEqual({ seasonNumber: 1, episodeNumber: 2, title: episodeShown });
@@ -84,12 +70,12 @@ describe('fetchTimelineItems', () => {
   it('returns no items when nothing is coming up', async () => {
     answerWith(({ path }) => ({ body: readRows([], path) }));
 
-    await expect(fetchTimelineItems(client, 'fr')).resolves.toEqual([]);
+    await expect(fetchTimelineItems(client(), 'fr')).resolves.toEqual([]);
   });
 
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchTimelineItems(client, 'fr')).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchTimelineItems(client(), 'fr')).rejects.toMatchObject({ message: 'boom' });
   });
 });

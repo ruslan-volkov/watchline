@@ -1,3 +1,5 @@
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
+
 export interface Call {
   method: string;
   path: string;
@@ -10,25 +12,13 @@ export class NotJson {
 
 export function fakeArr(handler: (call: Call) => unknown): Call[] {
   const calls: Call[] = [];
-  global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
-    const call: Call = {
-      method: init?.method ?? 'GET',
-      path: url.replace(/^https?:\/\/[^/]+\/api\/v3/, ''),
-      body: init?.body ? JSON.parse(init.body as string) : undefined,
-    };
+  const { fetch } = fakeFetch(({ method, url, body }) => {
+    const call = { method, path: url.pathname.replace('/api/v3', '') + url.search, body };
     calls.push(call);
     const answer = handler(call);
-    return {
-      ok: true,
-      status: 200,
-      text: async () =>
-        answer instanceof NotJson
-          ? answer.text
-          : answer === undefined
-            ? ''
-            : JSON.stringify(answer),
-    };
-  }) as unknown as typeof fetch;
+    return answer instanceof NotJson ? new Response(answer.text) : jsonReply(answer);
+  });
+  global.fetch = jest.fn(fetch);
   return calls;
 }
 

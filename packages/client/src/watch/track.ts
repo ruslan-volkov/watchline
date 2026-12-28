@@ -1,6 +1,6 @@
 import type { EntryWithMedia, MediaRow, WatchEntryRow, WatchStatus } from '@watchline/domain';
 
-import { isFresh } from '../../../../supabase/functions/sync-media/freshness';
+import { isFresh } from '@watchline/functions/sync-media/freshness';
 import { COPY_MAX_AGE_HOURS, type CopyFreshness, type MediaSync } from '../media/syncMedia';
 
 /**

@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 import { alertChangeFailed, alertLanguageNotSaved } from '@/lib/alerts';
+import { renderOnceBeforeTests } from '@/lib/firstRenderTesting';
 
 import Profile from '../../../app/(tabs)/profile';
 
@@ -99,13 +100,11 @@ function ignoreSwitchNativeResets() {
   });
 }
 
-const FIRST_RENDER_LOADS_REACT_NATIVE_MS = 30_000;
-
-beforeAll(async () => {
+renderOnceBeforeTests(async () => {
   ignoreSwitchNativeResets();
   await renderProfile();
   jest.restoreAllMocks();
-}, FIRST_RENDER_LOADS_REACT_NATIVE_MS);
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
