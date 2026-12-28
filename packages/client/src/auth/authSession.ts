@@ -40,6 +40,13 @@ export interface AuthSession {
 
 const PROFILE_READ_RETRIES = 2;
 
+class ProfileNotSavedError extends Error {
+  constructor() {
+    super('The profile change reached no row');
+    this.name = 'ProfileNotSavedError';
+  }
+}
+
 const UNKNOWN = Symbol('unknown user');
 
 function userOf(session: Session | null, profile: Profile | null): SignedInUser | null {
@@ -130,6 +137,26 @@ export function createAuthSession({
     }
   }
 
+  async function writeProfile(userId: string, patch: TablesUpdate<'profiles'>) {
+    const { data, error } = await client
+      .from('profiles')
+      .update(patch)
+      .eq('id', userId)
+      .select('id');
+    if (error) throw error;
+    return data.length > 0;
+  }
+
+  async function saveProfile(userId: string, patch: TablesUpdate<'profiles'>) {
+    if (await writeProfile(userId, patch)) return;
+    if (!isGuest(state.session)) {
+      const { error } = await client.auth.refreshSession();
+      if (error) throw error;
+      if (await writeProfile(userId, patch)) return;
+    }
+    throw new ProfileNotSavedError();
+  }
+
   return {
     start() {
       let active = true;
@@ -170,8 +197,9 @@ export function createAuthSession({
       const saved = state.profile;
       const { username, ...shownAtOnce } = patch;
       if (saved) set({ profile: { ...saved, ...shownAtOnce } });
-      const { error } = await client.from('profiles').update(patch).eq('id', userId);
-      if (error) {
+      try {
+        await saveProfile(userId, patch);
+      } catch (error) {
         if (state.session?.user.id === userId) set({ profile: saved });
         await fetchProfile(userId);
         throw error;

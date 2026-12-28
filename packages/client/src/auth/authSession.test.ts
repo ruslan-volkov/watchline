@@ -184,6 +184,52 @@ describe('createAuthSession', () => {
     expect(auth.getState().profile).toMatchObject({ username: 'marin', theme_preference: 'dark' });
   });
 
+  it('rolls a change that reaches no row back to what is stored, and fails', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
+    serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+    backend.updatesReachingNoRow = 2;
+
+    const saving = auth.updateProfile({ username: 'marin', theme_preference: 'dark' });
+
+    expect(auth.getState().profile?.theme_preference).toBe('dark');
+    await expect(saving).rejects.toThrow();
+    expect(auth.getState().profile).toMatchObject({
+      username: 'user-u1',
+      theme_preference: 'system',
+    });
+  });
+
+  it('saves a Username sent before the session of a Guest who just signed up is refreshed', async () => {
+    const backend: Backend = { profiles: new Map([['u1', profileOf('u1', { username: null })]]) };
+    const requests = serve(backend);
+    const { auth } = start('u1');
+    await until(auth, settled);
+    backend.updatesReachingNoRow = 1;
+
+    await auth.updateProfile({ username: 'marin' });
+
+    expect(requests.some(isRefresh)).toBe(true);
+    expect(backend.profiles.get('u1')?.username).toBe('marin');
+    expect(auth.getState().profile?.username).toBe('marin');
+  });
+
+  it('fails a Guest’s profile change without refreshing their session', async () => {
+    const backend: Backend = { profiles: new Map([['guest', profileOf('guest')]]) };
+    const requests = serve(backend);
+    const { auth, client } = start();
+    await until(auth, settled);
+    await client.auth.signInAnonymously();
+    await until(auth, (s) => s.profile?.id === 'guest');
+    backend.updatesReachingNoRow = 1;
+
+    await expect(auth.updateProfile({ theme_preference: 'dark' })).rejects.toThrow();
+
+    expect(requests.some(isRefresh)).toBe(false);
+    expect(auth.getState().profile?.theme_preference).toBe('system');
+  });
+
   it('rolls a refused profile change back even when the profile cannot be read again', async () => {
     const backend: Backend = { profiles: new Map([['u1', profileOf('u1')]]) };
     serve(backend);
@@ -279,4 +325,8 @@ function isProfileRead(request: SupabaseRequest) {
 
 function isPatch(request: SupabaseRequest) {
   return request.method === 'PATCH';
+}
+
+function isRefresh(request: SupabaseRequest) {
+  return request.path.includes('grant_type=refresh_token');
 }
