@@ -191,6 +191,15 @@ function's name, the first line of the statements, or the expression. The check
 can't see a near-copy (one changed text or an extra line in the middle), three
 repeated statements, a repeat inside one file, or repeated JSX and object fields.
 
+## A tool has one version everywhere
+
+The Supabase CLI, Deno and `hog` are each installed from several files. Change a
+version in all of them at once: `scripts/toolVersions.test.ts` finds every copy in
+`.github/`, the shell scripts and each `package.json`, and names the file that
+disagrees. It can't see a version set in EAS or on a person's machine, or whether
+`hog-sha256` belongs to its `hog-version`. A new tool goes in
+`scripts/toolVersions.ts`.
+
 ## Derive, do not store
 
 If a value can be worked out from another value you already hold, work it out.

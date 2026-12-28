@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { exactVersion } from './toolVersions';
 
 const repo = path.join(__dirname, '..');
 const functionsDir = path.join(repo, 'supabase/functions');
@@ -15,7 +16,7 @@ const edgeFunctions = readdirSync(functionsDir).filter((name) =>
 
 describe('the Valibot pins', () => {
   it('pin the client to one exact version', () => {
-    expect(clientPin).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(clientPin).toMatch(exactVersion);
   });
 
   it.each(['supabase/functions/sync-media/deno.json', 'supabase/functions/catalogue/deno.json'])(
