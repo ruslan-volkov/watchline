@@ -1,3 +1,4 @@
+import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import movie693134 from '../sync-media/recordings/movie-693134.json';
 import tv1396 from '../sync-media/recordings/tv-1396.json';
@@ -8,17 +9,13 @@ const today = () => '2026-12-01';
 
 function recordedTmdb() {
   const recorded: Record<string, unknown> = { '/tv/1396': tv1396, '/movie/693134': movie693134 };
-  const calls: URL[] = [];
-  const fetch = (async (input: string) => {
-    const url = new URL(input);
-    calls.push(url);
+  const { fetch, requests } = fakeFetch(({ url }) => {
     const body = recorded[url.pathname.replace(/^\/3/, '')];
-    if (!body || url.searchParams.get('language') !== 'fr-FR') {
-      return { ok: false, status: 404, json: async () => ({}) } as Response;
-    }
-    return { ok: true, status: 200, json: async () => body } as Response;
-  }) as typeof globalThis.fetch;
-  return { catalogue: tmdbCatalogue({ token: 't', fetch }), calls };
+    if (!body || url.searchParams.get('language') !== 'fr-FR')
+      return jsonReply({}, { status: 404 });
+    return jsonReply(body);
+  });
+  return { catalogue: tmdbCatalogue({ token: 't', fetch }), requests };
 }
 
 function get(path: string, catalogue: ReturnType<typeof recordedTmdb>['catalogue']) {
@@ -34,17 +31,17 @@ describe('a cold Media details request to TMDB', () => {
     const tmdb = recordedTmdb();
     const res = await get('/media/tv/1396?language=fr', tmdb.catalogue);
     expect(res.status).toBe(200);
-    expect(tmdb.calls.map((url) => [url.pathname, url.searchParams.get('language')])).toEqual([
-      ['/3/tv/1396', 'fr-FR'],
-    ]);
+    expect(
+      tmdb.requests.map(({ url }) => [url.pathname, url.searchParams.get('language')]),
+    ).toEqual([['/3/tv/1396', 'fr-FR']]);
   });
 
   it('asks TMDB once for a Movie, in the Language asked for', async () => {
     const tmdb = recordedTmdb();
     await get('/media/movie/693134?language=fr', tmdb.catalogue);
-    expect(tmdb.calls.map((url) => [url.pathname, url.searchParams.get('language')])).toEqual([
-      ['/3/movie/693134', 'fr-FR'],
-    ]);
+    expect(
+      tmdb.requests.map(({ url }) => [url.pathname, url.searchParams.get('language')]),
+    ).toEqual([['/3/movie/693134', 'fr-FR']]);
   });
 
   it('describes a Series with its Seasons, Specials left out, and its release line', async () => {
@@ -75,9 +72,7 @@ describe('a cold Media details request to TMDB', () => {
 
 describe('the missing-translation fallback on a details request to TMDB', () => {
   function tmdbAnswering(body: unknown) {
-    const fetch = (async () =>
-      ({ ok: true, status: 200, json: async () => body }) as Response) as typeof globalThis.fetch;
-    return tmdbCatalogue({ token: 't', fetch });
+    return tmdbCatalogue({ token: 't', fetch: fakeFetch(() => jsonReply(body)).fetch });
   }
 
   it('falls back to the other Language, then to the original title', async () => {

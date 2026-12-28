@@ -6,15 +6,13 @@ import {
   posthogPersonsFromEnv,
 } from './analyticsErasure';
 import { memoryErasureQueue as memoryQueue } from './analyticsErasureFakes';
+import { fakeFetch, jsonReply, stalled } from './fakeFetch';
 
 function postHogAnswering(...statuses: number[]) {
-  const requests: { url: string; init: RequestInit }[] = [];
-  const fetch = jest.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    requests.push({ url: String(url), init: init ?? {} });
+  return fakeFetch(() => {
     const status = statuses.length > 1 ? (statuses.shift() as number) : statuses[0];
-    return new Response(JSON.stringify({ persons_queued_for_deletion: 1 }), { status });
+    return jsonReply({ persons_queued_for_deletion: 1 }, { status });
   });
-  return { fetch: fetch as unknown as typeof globalThis.fetch, requests };
 }
 
 const erasing = (fetch: typeof globalThis.fetch, timeoutMs?: number) =>
@@ -35,11 +33,11 @@ describe('erasing persons in PostHog', () => {
     await erasing(posthog.fetch)(['ada', 'bob']);
 
     expect(posthog.requests).toHaveLength(1);
-    const [{ url, init }] = posthog.requests;
-    expect(url).toBe('https://eu.posthog.com/api/projects/12345/persons/bulk_delete/');
-    expect(init.method).toBe('POST');
-    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer phx_personal');
-    expect(JSON.parse(String(init.body))).toEqual({
+    const [{ url, method, headers, body }] = posthog.requests;
+    expect(url.href).toBe('https://eu.posthog.com/api/projects/12345/persons/bulk_delete/');
+    expect(method).toBe('POST');
+    expect(headers.get('Authorization')).toBe('Bearer phx_personal');
+    expect(body).toEqual({
       distinct_ids: ['ada', 'bob'],
       delete_events: true,
     });
@@ -56,12 +54,7 @@ describe('erasing persons in PostHog', () => {
   });
 
   it('gives up on a PostHog that never answers', async () => {
-    const stalled = ((_url: string, init?: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-      })) as unknown as typeof globalThis.fetch;
-
-    await expect(erasing(stalled, 10)(['ada'])).rejects.toThrow();
+    await expect(erasing(fakeFetch(stalled).fetch, 10)(['ada'])).rejects.toThrow();
   });
 
   it('is not configured without the personal API key or the project id', () => {
@@ -110,7 +103,7 @@ describe('retrying the queued erasures', () => {
 
     expect(await eraseQueued(queue, erasing(posthog.fetch))).toEqual({ erased: 2 });
 
-    expect(JSON.parse(String(posthog.requests[0].init.body)).distinct_ids).toEqual(['ada', 'bob']);
+    expect(posthog.requests[0].body).toMatchObject({ distinct_ids: ['ada', 'bob'] });
     expect(queue.queued.size).toBe(0);
   });
 

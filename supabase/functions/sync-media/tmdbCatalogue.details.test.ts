@@ -1,15 +1,12 @@
+import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { CatalogueError } from './catalogue';
 import { tmdbCatalogue } from './tmdbCatalogue';
 
 const series = { mediaType: 'tv', tmdbId: 1 } as const;
 
 function answering(body: unknown, status = 200) {
-  const urls: URL[] = [];
-  const fetch = (async (url: string) => {
-    urls.push(new URL(url));
-    return { ok: status === 200, status, json: async () => body } as Response;
-  }) as typeof globalThis.fetch;
-  return { catalogue: tmdbCatalogue({ token: 't', fetch }), urls };
+  const { fetch, requests } = fakeFetch(() => jsonReply(body, { status }));
+  return { catalogue: tmdbCatalogue({ token: 't', fetch }), requests };
 }
 
 const translation = (iso_639_1: string, iso_3166_1: string, data: Record<string, string>) => ({
@@ -22,7 +19,7 @@ describe('Media details from TMDB', () => {
   it('asks once, in the Language asked for, with the translations appended', async () => {
     const tmdb = answering({ name: 'Show' });
     await tmdb.catalogue.details(series, 'en');
-    expect(tmdb.urls.map(String)).toEqual([
+    expect(tmdb.requests.map(({ url }) => url.href)).toEqual([
       'https://api.themoviedb.org/3/tv/1?language=en-US&append_to_response=translations',
     ]);
   });
@@ -121,18 +118,11 @@ describe('Media details from TMDB', () => {
   });
 
   function routing(bodies: Record<string, unknown>) {
-    const urls: URL[] = [];
-    const fetch = (async (url: string) => {
-      const asked = new URL(url);
-      urls.push(asked);
-      const body = bodies[asked.pathname.replace(/^\/3/, '')];
-      return {
-        ok: body !== undefined,
-        status: body ? 200 : 404,
-        json: async () => body,
-      } as Response;
-    }) as typeof globalThis.fetch;
-    return { catalogue: tmdbCatalogue({ token: 't', fetch }), urls };
+    const { fetch, requests } = fakeFetch(({ url }) => {
+      const body = bodies[url.pathname.replace(/^\/3/, '')];
+      return body === undefined ? jsonReply({}, { status: 404 }) : jsonReply(body);
+    });
+    return { catalogue: tmdbCatalogue({ token: 't', fetch }), requests };
   }
 
   const special = (air_date: string) => ({
@@ -170,7 +160,9 @@ describe('Media details from TMDB', () => {
       title: { fr: 'Deux', en: null },
       airDate: '2026-11-08',
     });
-    expect(tmdb.urls.map((url) => [url.pathname, url.searchParams.get('language')])).toEqual([
+    expect(
+      tmdb.requests.map(({ url }) => [url.pathname, url.searchParams.get('language')]),
+    ).toEqual([
       ['/3/tv/1', 'fr-FR'],
       ['/3/tv/1/season/2', 'fr-FR'],
     ]);
@@ -218,7 +210,7 @@ describe('Media details from TMDB', () => {
     });
     const details = await tmdb.catalogue.details(series, 'fr');
     expect(details.nextEpisode).toBeNull();
-    expect(tmdb.urls).toHaveLength(1);
+    expect(tmdb.requests).toHaveLength(1);
   });
 
   it('gives no last Episode when only a Special has aired', async () => {
@@ -235,7 +227,7 @@ describe('Media details from TMDB', () => {
     });
     const details = await tmdb.catalogue.details(series, 'fr');
     expect(details.lastEpisode).toBeNull();
-    expect(tmdb.urls).toHaveLength(1);
+    expect(tmdb.requests).toHaveLength(1);
   });
 
   it('raises "not found" for a Media TMDB does not know', async () => {

@@ -4,7 +4,7 @@ const reactNative = ['react-native', 'react-native-[^/]+', '@react-native[^/]*/[
 const expo = ['expo', 'expo-[^/]+', '@expo/[^/]+'];
 const analytics = ['posthog-react-native', 'posthog-js'];
 const denoOnlySpecifiers = '^(npm|jsr|https?):';
-const fakes = '^(apps|packages)/.*/(fake[A-Z][^/]*|[^/]+Fakes)[.]tsx?$';
+const fakes = '^(apps|packages|supabase/functions)/.*/(fake[A-Z][^/]*|[^/]+Fakes)[.]tsx?$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -117,7 +117,7 @@ module.exports = {
       comment:
         'A fake (fakeX.ts, xFakes.ts) stands in for a real service in tests: production code never imports it.',
       severity: 'error',
-      from: { path: '^(apps|packages)/', pathNot: `[.]test[.]tsx?$|${fakes}` },
+      from: { path: '^(apps|packages|supabase/functions)/', pathNot: `[.]test[.]tsx?$|${fakes}` },
       to: { path: fakes },
     },
     {

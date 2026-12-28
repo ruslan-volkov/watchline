@@ -1,3 +1,8 @@
+import {
+  fakeFetch,
+  jsonReply,
+  type SentRequest,
+} from '../../../../supabase/functions/_shared/fakeFetch';
 import { webCatalogues } from './catalogue';
 
 const config = {
@@ -7,23 +12,23 @@ const config = {
 };
 
 describe('webCatalogues', () => {
-  const fetchMock = jest.fn();
+  let requests: SentRequest[];
   beforeEach(() => {
-    fetchMock.mockReset();
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => [] });
-    global.fetch = fetchMock as never;
+    const fake = fakeFetch(() => jsonReply([]));
+    global.fetch = fake.fetch;
+    requests = fake.requests;
   });
 
   it('searches through the Catalogue Edge Function in the User’s Language, with the anon key and the analytics consent', async () => {
     await webCatalogues(config)('en').search('dune');
 
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(
+    const [{ url, headers }] = requests;
+    expect(url.href).toBe(
       'https://project.supabase.co/functions/v1/catalogue/search?language=en&q=dune',
     );
-    expect(init.headers).toEqual({
+    expect(Object.fromEntries(headers.entries())).toEqual({
       apikey: 'anon-key',
-      Authorization: 'Bearer anon-key',
+      authorization: 'Bearer anon-key',
       'x-analytics-consent': 'no',
     });
   });
@@ -31,7 +36,7 @@ describe('webCatalogues', () => {
   it('reads Trending through the function too', async () => {
     await webCatalogues(config)('fr').trending();
 
-    expect(fetchMock.mock.calls[0][0]).toBe(
+    expect(requests[0].url.href).toBe(
       'https://project.supabase.co/functions/v1/catalogue/trending?language=fr',
     );
   });
