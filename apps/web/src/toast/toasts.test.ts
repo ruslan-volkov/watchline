@@ -179,4 +179,13 @@ describe('createToasts', () => {
 
     expect(undo).toHaveBeenCalledTimes(1);
   });
+
+  it('thanks a person whose Feedback was sent, then hides the thanks after a few seconds', () => {
+    const toasts = createToasts();
+    toasts.feedbackSent();
+
+    expect(toasts.getState().map((toast) => toast.message)).toEqual(['shared:feedback.thanks']);
+    jest.advanceTimersByTime(6_000);
+    expect(toasts.getState()).toEqual([]);
+  });
 });

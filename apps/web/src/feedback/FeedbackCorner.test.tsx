@@ -1,0 +1,374 @@
+/** @jest-environment jsdom */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { I18nextProvider } from 'react-i18next';
+
+import {
+  type Client,
+  ClientProvider,
+  type FeedbackContext,
+  type FeedbackSession,
+  type MediaProvider,
+} from '@watchline/client';
+import { i18n } from '../i18n/i18n';
+import { toasts } from '../toast/appToasts';
+import { FeedbackCorner } from './FeedbackCorner';
+
+const CONTEXT: FeedbackContext = {
+  app: 'web',
+  appVersion: '4ea48c4b1f0e',
+  os: 'Firefox',
+  osVersion: '134',
+  screen: '/media/:type/:tmdbId',
+  appEnv: 'production',
+};
+
+const USER: FeedbackSession = { user: { id: 'u1', email: 'ana@example.com' } };
+const GUEST: FeedbackSession = { user: { id: 'guest', is_anonymous: true } };
+
+type Answer = 'ok' | 'limit' | 'offline' | 'hang';
+
+function fakeSupabase(session: FeedbackSession | null) {
+  const calls: string[] = [];
+  const sent: Record<string, unknown>[] = [];
+  const answers: Answer[] = [];
+  let release = () => {};
+  let current = session;
+  const client = {
+    auth: {
+      getSession: async () => ({ data: { session: current }, error: null }),
+      signInAnonymously: async () => {
+        calls.push('guest');
+        current = GUEST;
+        return { data: { session: current }, error: null };
+      },
+    },
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      calls.push(fn);
+      const answer = answers.shift() ?? 'ok';
+      if (answer === 'hang') await new Promise<void>((resolve) => (release = resolve));
+      if (answer === 'limit') return { data: null, error: { code: 'WL429', message: 'limit' } };
+      if (answer === 'offline') return { data: null, error: { code: '', message: 'offline' } };
+      sent.push(args);
+      return { data: null, error: null };
+    },
+  };
+  return {
+    client: client as unknown as Client,
+    calls,
+    sent,
+    answer: (...next: Answer[]) => answers.push(...next),
+    release: () => release(),
+  };
+}
+
+const mounted: { root: Root; container: HTMLElement }[] = [];
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  for (const { root, container } of mounted.splice(0)) {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+  for (const toast of toasts.getState()) toasts.dismiss(toast.id);
+  jest.useRealTimers();
+  await i18n.changeLanguage('en');
+});
+
+async function renderCorner(session: FeedbackSession | null) {
+  const supabase = fakeSupabase(session);
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  mounted.push({ root, container });
+  await act(async () =>
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <ClientProvider
+          client={supabase.client}
+          supabaseUrl="http://localhost"
+          catalogue={{} as MediaProvider}
+          track={() => undefined}
+          session={null}
+          language="en"
+          welcomesGuests
+        >
+          <main>
+            <button type="button" aria-label="On the page" />
+          </main>
+          <FeedbackCorner session={session} context={CONTEXT} />
+        </ClientProvider>
+      </I18nextProvider>,
+    ),
+  );
+
+  const query = <T extends Element>(selector: string) => container.querySelector<T>(selector);
+  const button = (name: string) =>
+    [...container.querySelectorAll('button')].find((found) => found.textContent === name) ?? null;
+  const labelled = <T extends HTMLElement>(name: string) => {
+    const label = [...container.querySelectorAll('label')].find((found) =>
+      found.textContent?.startsWith(name),
+    );
+    if (!label) return null;
+    return (label.control ?? null) as T | null;
+  };
+  const panel = () => query<HTMLElement>('[role="dialog"]');
+  const message = () => labelled<HTMLTextAreaElement>('Your message');
+  const describedBy = (element: Element | null) =>
+    (element?.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .filter(Boolean);
+
+  const setValue = (element: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+    const prototype = Object.getPrototypeOf(element);
+    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  return {
+    ...supabase,
+    container,
+    panel,
+    message,
+    labelled,
+    describedBy,
+    corner: () => button('Send feedback'),
+    button,
+    text: () => panel()?.textContent ?? '',
+    alerts: () =>
+      [...container.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent),
+    open: () => act(async () => button('Send feedback')?.click()),
+    click: (name: string) => act(async () => button(name)?.click()),
+    pick: (kind: 'A problem' | 'An idea') =>
+      act(async () => labelled<HTMLInputElement>(kind)?.click()),
+    write: (value: string) =>
+      act(async () => {
+        const field = message();
+        if (field) setValue(field, value);
+      }),
+    typeEmail: (value: string) =>
+      act(async () => {
+        const field = labelled<HTMLInputElement>('Email (optional)');
+        if (field) setValue(field, value);
+      }),
+    press: (key: string) =>
+      act(async () => {
+        (document.activeElement ?? document.body).dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true }),
+        );
+      }),
+    send: () => act(async () => button('Send')?.click()),
+  };
+}
+
+describe('the Send feedback corner of the main pages', () => {
+  it.each([
+    ['a visitor', null],
+    ['a Guest', GUEST],
+    ['a User', USER],
+  ])('offers the button to %s, with the panel closed', async (_who, session) => {
+    const corner = await renderCorner(session);
+
+    expect(corner.corner()).not.toBeNull();
+    expect(corner.corner()?.getAttribute('aria-expanded')).toBe('false');
+    expect(corner.panel()).toBeNull();
+  });
+
+  it('opens a panel that leaves the page usable, with the message focused and nothing chosen', async () => {
+    const corner = await renderCorner(USER);
+
+    await corner.open();
+
+    const panel = corner.panel();
+    expect(panel?.getAttribute('aria-modal')).toBeNull();
+    expect(corner.corner()?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(corner.message());
+    expect(corner.message()?.placeholder).toBe('Tell us everything');
+    expect(corner.labelled<HTMLInputElement>('A problem')?.checked).toBe(false);
+    expect(corner.labelled<HTMLInputElement>('An idea')?.checked).toBe(false);
+    expect(corner.text()).toContain('0 / 2000');
+    expect(corner.text()).toContain('It is not anonymous.');
+    expect(panel?.querySelector('a')?.getAttribute('href')).toBe('/privacy');
+
+    await act(async () =>
+      corner.container.querySelector<HTMLButtonElement>('[aria-label="On the page"]')?.click(),
+    );
+    expect(corner.panel()).not.toBeNull();
+  });
+
+  it('lays the fields out message first, then the kind, the reply and the context line', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+
+    const order = [
+      'Your message',
+      'A problem',
+      'An idea',
+      'You can reply to me by email',
+      'Sent with',
+    ];
+    const positions = order.map((text) => corner.text().indexOf(text));
+
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it('follows the kind in the message placeholder', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+
+    await corner.pick('A problem');
+    expect(corner.message()?.placeholder).toBe('What happened? What did you expect?');
+
+    await corner.pick('An idea');
+    expect(corner.message()?.placeholder).toBe('What would you like to be able to do?');
+  });
+
+  it.each([
+    ['Escape', (corner: Awaited<ReturnType<typeof renderCorner>>) => corner.press('Escape')],
+    ['Close', (corner: Awaited<ReturnType<typeof renderCorner>>) => corner.click('Close')],
+  ])('closes with %s, gives focus back to the button and keeps the draft', async (_how, close) => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    await corner.pick('An idea');
+    await corner.write('Sort by date');
+
+    await close(corner);
+
+    expect(corner.panel()).toBeNull();
+    expect(document.activeElement).toBe(corner.corner());
+    await corner.open();
+    expect(corner.message()?.value).toBe('Sort by date');
+    expect(corner.labelled<HTMLInputElement>('An idea')?.checked).toBe(true);
+  });
+
+  it('shows a User an unticked reply checkbox with their account email', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+
+    const reply = corner.labelled<HTMLInputElement>('You can reply to me by email');
+    expect(reply?.type).toBe('checkbox');
+    expect(reply?.checked).toBe(false);
+    expect(corner.text()).toContain('ana@example.com');
+    expect(corner.labelled('Email (optional)')).toBeNull();
+    expect(corner.text()).not.toContain('sent as a guest');
+  });
+
+  it('shows a Guest the optional email field with its hint, and no guest notice', async () => {
+    const corner = await renderCorner(GUEST);
+    await corner.open();
+
+    const email = corner.labelled<HTMLInputElement>('Email (optional)');
+    expect(email?.type).toBe('email');
+    expect(corner.describedBy(email)).toEqual(['Only used to reply to this message.']);
+    expect(corner.labelled('You can reply to me by email')).toBeNull();
+    expect(corner.text()).not.toContain('sent as a guest');
+  });
+
+  it('tells a visitor their feedback will be sent as a guest', async () => {
+    const corner = await renderCorner(null);
+    await corner.open();
+
+    expect(corner.labelled('Email (optional)')).not.toBeNull();
+    expect(corner.text()).toContain('Your feedback will be sent as a guest.');
+  });
+
+  it('says in the form what is missing when Send is pressed, and sends nothing', async () => {
+    const corner = await renderCorner(null);
+    await corner.open();
+    expect(corner.alerts()).toEqual([]);
+
+    await corner.send();
+
+    expect(corner.message()?.getAttribute('aria-invalid')).toBe('true');
+    expect(corner.describedBy(corner.message())).toContain('Write a message.');
+    expect(corner.text()).toContain('Choose a problem or an idea.');
+    expect(document.activeElement).toBe(corner.message());
+    expect(corner.calls).toEqual([]);
+  });
+
+  it('catches a mistyped email', async () => {
+    const corner = await renderCorner(GUEST);
+    await corner.open();
+    await corner.pick('A problem');
+    await corner.write('The Home row is empty');
+    await corner.typeEmail('ana@example');
+
+    await corner.send();
+
+    const email = corner.labelled<HTMLInputElement>('Email (optional)');
+    expect(email?.getAttribute('aria-invalid')).toBe('true');
+    expect(corner.describedBy(email)).toContain("This address doesn't look valid.");
+    expect(corner.calls).toEqual([]);
+  });
+
+  it('creates no Guest while a visitor opens and types, then one on Send, and thanks them', async () => {
+    const corner = await renderCorner(null);
+    await corner.open();
+    await corner.pick('A problem');
+    await corner.write('The Home row is empty');
+    expect(corner.calls).toEqual([]);
+
+    await corner.send();
+
+    expect(corner.calls).toEqual(['guest', 'send_feedback']);
+    expect(corner.sent[0]).toMatchObject({
+      p_kind: 'problem',
+      p_message: 'The Home row is empty',
+      p_app: 'web',
+      p_screen: '/media/:type/:tmdbId',
+      p_language: 'en',
+    });
+    expect(corner.panel()).toBeNull();
+    expect(document.activeElement).toBe(corner.corner());
+    expect(toasts.getState().map((toast) => toast.message)).toEqual(['shared:feedback.thanks']);
+
+    await corner.open();
+    expect(corner.message()?.value).toBe('');
+  });
+
+  it('reads Sending… and cannot be pressed again while sending', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    await corner.pick('An idea');
+    await corner.write('Sort by date');
+    corner.answer('hang');
+
+    await corner.send();
+
+    const sending = corner.button('Sending…');
+    expect(sending?.disabled).toBe(true);
+    await act(async () => corner.release());
+    expect(corner.panel()).toBeNull();
+  });
+
+  it.each([
+    ['offline', "It couldn't be sent. Your message is still here: try again."],
+    ['limit', 'No more feedback can be sent right now. Try again tomorrow.'],
+  ] as const)('keeps the draft and says why when sending fails (%s)', async (answer, said) => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    await corner.pick('An idea');
+    await corner.write('Sort by date');
+    corner.answer(answer);
+
+    await corner.send();
+
+    expect(corner.panel()).not.toBeNull();
+    expect(corner.alerts()).toEqual([said]);
+    expect(corner.message()?.value).toBe('Sort by date');
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('speaks French', async () => {
+    await i18n.changeLanguage('fr');
+    const corner = await renderCorner(null);
+
+    expect(corner.button('Donner mon avis')).not.toBeNull();
+    await act(async () => corner.button('Donner mon avis')?.click());
+    expect(corner.text()).toContain("Ton avis sera envoyé en tant qu'invité.");
+    expect(corner.button('Envoyer')).not.toBeNull();
+    expect(corner.button('Fermer')).not.toBeNull();
+  });
+});

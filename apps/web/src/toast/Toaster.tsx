@@ -1,17 +1,21 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { WEB_NAMESPACE } from '../i18n/messages';
 import { toasts } from './appToasts';
 
+const CLEAR_OF_THE_FEEDBACK_CORNER = 'top-0 sm:top-auto sm:bottom-0 sm:pr-[24rem]';
+
 export function Toaster() {
-  const { t } = useTranslation();
+  const { t } = useTranslation([WEB_NAMESPACE, SHARED_NAMESPACE]);
   const shown = useSyncExternalStore(toasts.subscribe, toasts.getState);
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-sm p-md"
+      className={`pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-sm p-md ${CLEAR_OF_THE_FEEDBACK_CORNER}`}
     >
       {shown.map((toast) => (
         <div
