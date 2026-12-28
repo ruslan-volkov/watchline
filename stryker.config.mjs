@@ -26,6 +26,7 @@ export default {
     '/supabase/*',
     '!/supabase/functions',
     '/supabase/functions/*',
+    '!/supabase/functions/_shared',
     '!/supabase/functions/sync-media',
     '.sandcastle',
     'docs',

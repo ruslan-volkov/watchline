@@ -63,6 +63,20 @@ test resolves itself, or let pending promises finish with
 `setTimeout(resolve, 0)`. The Biome plugin in `lint/fixed-waits/` refuses any
 other `setTimeout` in tests and fakes.
 
+## A faked network call answers with a real `Response`
+
+A hand-made reply such as `{ ok: true, json }` lacks `headers` and `text()`, and
+its body can be read twice, so a test passes on code that fails against a real
+server. Use `fakeFetch` from `supabase/functions/_shared/fakeFetch.ts`, in the
+apps and packages too: it is typed as `fetch`, keeps the requests made, and comes
+with `jsonReply`, `stalled` and `stalledBody`. `replyWith`, `answerWith` and
+`fakeArr` in `packages/client` are built on it.
+
+The Biome plugin in `lint/fetch-casts/` refuses a cast to `typeof fetch`, in any
+file, and any cast assigned to `global.fetch`. It can't see a cast to
+`Response`, a cast through an alias of the type, or an untyped `jest.fn()`
+assigned without a cast.
+
 ## A split the token limit forced is in scope
 
 No file goes over 5000 tokens, so a one-line fix to an oversized file arrives

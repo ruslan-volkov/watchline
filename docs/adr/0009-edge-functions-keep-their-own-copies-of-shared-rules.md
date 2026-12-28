@@ -6,6 +6,8 @@ The copies today also include the Catalogue function's response types (a copy of
 
 The other direction is allowed for a few modules: the apps import `sync-media`'s `fixtures.ts`, `freshness.ts` and the `CatalogueRef` type of `catalogue.ts` (ADR 0006, #127), and the mobile app imports `recommend-media/rules.ts` for its Recommendation and Nudge sheets. Both Deno and the apps' bundlers load these modules, so they hold data and pure functions, with type imports only.
 
+**Amended: tests share one fake `fetch` the same way.** `_shared/fakeFetch.ts` imports nothing, and the tests in `apps/`, `packages/client` and `supabase/functions` all import it from there. It is the one place all three can reach, so there is no copy to keep in step. Only tests and other fakes may import it (`only-tests-import-fakes` in `.dependency-cruiser.cjs`).
+
 **Amended: Jest compares the enumeration copies with `packages/domain/src/db.ts` (`scripts/enumCopies.test.ts`), and `MESSAGE_MAX_LENGTH` with the migrations (`scripts/databaseLimits.test.ts`).** The other copies above are still checked by nothing.
 
 ## Considered Options

@@ -1,17 +1,13 @@
+import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { CatalogueError } from './catalogue';
 import { tmdbCatalogue } from './tmdbCatalogue';
 
 function listing(lists: Record<string, { 'fr-FR': unknown[]; 'en-US': unknown[] }>) {
-  const urls: URL[] = [];
-  const fetch = (async (input: string) => {
-    const url = new URL(input);
-    urls.push(url);
+  return fakeFetch(({ url }) => {
     const list = lists[url.pathname.replace(/^\/3/, '')];
     const language = url.searchParams.get('language') as 'fr-FR' | 'en-US';
-    if (!list) return { ok: false, status: 404, json: async () => ({}) } as Response;
-    return { ok: true, status: 200, json: async () => ({ results: list[language] }) } as Response;
-  }) as typeof globalThis.fetch;
-  return { fetch, urls };
+    return list ? jsonReply({ results: list[language] }) : jsonReply({}, { status: 404 });
+  });
 }
 
 const dune = {
@@ -55,7 +51,7 @@ const person = { id: 1, media_type: 'person', name: 'Denis Villeneuve' };
 
 describe('Media Search through TMDB', () => {
   it('asks TMDB in both Languages and gives each result its text in each', async () => {
-    const { fetch, urls } = listing({
+    const { fetch, requests } = listing({
       '/search/multi': { 'fr-FR': [dune.fr, dark.fr, person], 'en-US': [dune.en, dark.en, person] },
     });
 
@@ -81,8 +77,11 @@ describe('Media Search through TMDB', () => {
         releaseDate: null,
       },
     ]);
-    expect(urls.map((u) => u.searchParams.get('language')).sort()).toEqual(['en-US', 'fr-FR']);
-    for (const url of urls) {
+    expect(requests.map(({ url }) => url.searchParams.get('language')).sort()).toEqual([
+      'en-US',
+      'fr-FR',
+    ]);
+    for (const { url } of requests) {
       expect(url.searchParams.get('query')).toBe('dune');
       expect(url.searchParams.get('include_adult')).toBe('false');
     }
@@ -97,10 +96,10 @@ describe('Media Search through TMDB', () => {
   });
 
   it('asks nothing for a blank query', async () => {
-    const { fetch, urls } = listing({});
+    const { fetch, requests } = listing({});
 
     expect(await tmdbCatalogue({ token: 't', fetch }).search('   ')).toEqual([]);
-    expect(urls).toEqual([]);
+    expect(requests).toEqual([]);
   });
 
   it('raises "unavailable" when TMDB fails', async () => {
@@ -113,9 +112,9 @@ describe('Media Search through TMDB', () => {
   });
 
   it('keeps the search text out of the message when TMDB cannot be reached', async () => {
-    const fetch = (async (input: string) => {
-      throw new TypeError(`error sending request for url (${input}): connection refused`);
-    }) as typeof globalThis.fetch;
+    const { fetch } = fakeFetch(({ url }) => {
+      throw new TypeError(`error sending request for url (${url}): connection refused`);
+    });
 
     const failure = tmdbCatalogue({ token: 't', fetch, sleep: async () => {} }).search('zanzibar');
 
@@ -130,7 +129,7 @@ describe('Media Search through TMDB', () => {
 
 describe('Trending through TMDB', () => {
   it('lists this week’s Media in both Languages, leaving people out', async () => {
-    const { fetch, urls } = listing({
+    const { fetch, requests } = listing({
       '/trending/all/week': { 'fr-FR': [person, dark.fr, dune.fr], 'en-US': [dune.en, dark.en] },
     });
 
@@ -140,6 +139,6 @@ describe('Trending through TMDB', () => {
       [70523, 'Dark', 'Dark'],
       [693134, 'Dune : Deuxième partie', 'Dune: Part Two'],
     ]);
-    expect(urls).toHaveLength(2);
+    expect(requests).toHaveLength(2);
   });
 });

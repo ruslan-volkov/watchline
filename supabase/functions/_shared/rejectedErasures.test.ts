@@ -1,20 +1,21 @@
 import { eraseQueued, posthogPersons } from './analyticsErasure';
 import { memoryErasureQueue } from './analyticsErasureFakes';
+import { fakeFetch, jsonReply } from './fakeFetch';
 
-type Answer = (userIds: string[]) => number;
+type StatusFor = (userIds: string[]) => number;
 
-function postHog(answer: Answer) {
+function postHog(statusFor: StatusFor) {
   const requests: string[][] = [];
-  const fetch = (async (_url: string, init?: RequestInit) => {
-    const userIds: string[] = JSON.parse(String(init?.body)).distinct_ids;
+  const { fetch } = fakeFetch(({ body }) => {
+    const userIds = (body as { distinct_ids: string[] }).distinct_ids;
     requests.push(userIds);
-    return new Response('{}', { status: answer(userIds) });
-  }) as unknown as typeof globalThis.fetch;
+    return jsonReply({}, { status: statusFor(userIds) });
+  });
   return { erase: posthogPersons({ apiKey: 'phx_personal', projectId: '12345', fetch }), requests };
 }
 
 const rejecting =
-  (...bad: string[]): Answer =>
+  (...bad: string[]): StatusFor =>
   (userIds) =>
     userIds.some((id) => bad.includes(id)) ? 400 : 202;
 
