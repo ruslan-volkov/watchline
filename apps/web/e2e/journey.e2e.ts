@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
 
@@ -20,11 +21,9 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await page.getByRole('link', { name: 'Sign in' }).click();
   await submitSignIn(page, user);
 
-  const search = page.getByRole('searchbox', { name: 'Search' });
-  await search.fill('high tide');
-  await expect(page).toHaveURL(/\/search\?q=high/);
+  const highTide = await searchHighTide(page);
   await expectNoSidewaysScroll(page);
-  await page.getByRole('link', { name: /High Tide/ }).click();
+  await highTide.click();
 
   await expect(page).toHaveURL(/\/media\/tv\/200001$/);
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
@@ -81,9 +80,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await page.goto('/');
   const accept = page.getByRole('button', { name: 'Accept' });
   await accept.click();
-  await page.getByRole('searchbox', { name: 'Search' }).fill('high tide');
-  await expect(page).toHaveURL(/\/search\?q=high/);
-  await page.getByRole('link', { name: /High Tide/ }).click();
+  await (await searchHighTide(page)).click();
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
   expect(guests).toEqual([]);
   await expect(banner).toBeHidden();

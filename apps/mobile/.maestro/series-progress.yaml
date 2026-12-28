@@ -36,3 +36,19 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 - assertVisible:
     id: media-episode-s1e2-unwatched
 - takeScreenshot: series-progress
+
+- tapOn:
+    id: media-season-1
+    point: 97%,50%
+- extendedWaitUntil:
+    visible:
+      id: media-progress-up-to-date-6-8
+    timeout: 10000
+- tapOn:
+    id: media-season-1
+    point: 97%,50%
+- extendedWaitUntil:
+    visible:
+      id: media-progress-next-s1e1-0-8
+    timeout: 10000
+- takeScreenshot: season-unmarked

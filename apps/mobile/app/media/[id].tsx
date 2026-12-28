@@ -295,6 +295,7 @@ export default function MediaDetail() {
               <Pressable
                 onPress={() => void media.pause(!entry.paused).catch(() => {})}
                 hitSlop={10}
+                testID={`media-pause-${entry.paused ? 'paused' : 'active'}`}
                 accessibilityRole="button"
                 accessibilityLabel={entry.paused ? t('media.resume') : t('media.pause')}
               >

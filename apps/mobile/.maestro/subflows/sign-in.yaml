@@ -1,0 +1,14 @@
+appId: com.rvolkov.watchline.dev
+---
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 20000
+- tapOn:
+    id: sign-in-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-in-password
+- inputText: ${output.password}
+- tapOn:
+    id: sign-in-submit
