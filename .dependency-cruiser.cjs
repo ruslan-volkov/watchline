@@ -67,13 +67,13 @@ module.exports = {
     {
       name: 'client-imports-only-domain',
       comment:
-        'client imports domain and the sync-media files it shares with the Edge Function, no other workspace (ADR 0006).',
+        'client imports domain, the sync-media files it shares with the Edge Function and, in tests, the shared fake fetch: no other workspace (ADR 0006).',
       severity: 'error',
       from: { path: '^packages/client/' },
       to: {
         path: '^(apps|packages|supabase)/',
         pathNot:
-          '^(packages/(client|domain)/|supabase/functions/sync-media/(catalogue|freshness|fixtures)[.]ts$)',
+          '^(packages/(client|domain)/|supabase/functions/(sync-media/(catalogue|freshness|fixtures)|_shared/fakeFetch)[.]ts$)',
       },
     },
     {
