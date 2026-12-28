@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { seedUser } from './seedUser';
+import { submitSignIn } from './signIn';
 
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -17,9 +18,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await page.goto('/');
   await page.getByRole('button', { name: 'Refuse' }).click();
   await page.getByRole('link', { name: 'Sign in' }).click();
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password').fill(user.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await submitSignIn(page, user);
 
   const search = page.getByRole('searchbox', { name: 'Search' });
   await search.fill('high tide');

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type BrowserContextOptions, chromium, expect, type Page } from '@playwright/test';
 
 import { type SeededUser, seedUser } from '../../apps/web/e2e/seedUser';
+import { submitSignIn } from '../../apps/web/e2e/signIn';
 
 export { expect };
 
@@ -63,9 +64,7 @@ export async function drive(
       user,
       signIn: async () => {
         await page.goto('/sign-in');
-        await page.getByLabel('Email').fill(user.email);
-        await page.getByLabel('Password').fill(user.password);
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await submitSignIn(page, user);
         await page.getByRole('searchbox', { name: 'Search' }).waitFor();
       },
       step,

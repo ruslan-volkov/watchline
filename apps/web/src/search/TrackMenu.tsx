@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { WatchStatus } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+
+import { useMenu } from '../lib/useMenu';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
 
@@ -17,25 +18,7 @@ export function TrackMenu({
 }) {
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const panelId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOnOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open]);
+  const { open, menu, panelId, toggle, close } = useMenu();
 
   return (
     <div ref={menu} className="relative shrink-0">
@@ -45,7 +28,7 @@ export function TrackMenu({
         aria-controls={panelId}
         aria-label={t('search.trackAs', { title })}
         disabled={busy}
-        onClick={() => setOpen((wasOpen) => !wasOpen)}
+        onClick={toggle}
         className="rounded border border-border px-md py-sm font-semibold text-accentInk disabled:opacity-50"
       >
         {t('search.track')}
@@ -60,7 +43,7 @@ export function TrackMenu({
               <button
                 type="button"
                 onClick={() => {
-                  setOpen(false);
+                  close();
                   onTrack(status);
                 }}
                 className="w-full rounded px-md py-sm text-left hover:bg-surfaceAlt"

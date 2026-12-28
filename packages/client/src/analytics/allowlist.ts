@@ -1,4 +1,5 @@
 import { type AnalyticsEvent, EVENT_PROPERTIES, isAnalyticsEvent } from './events';
+import { withoutQuery } from '../withoutQuery';
 
 type FlatValue = string | number | boolean | null;
 type FlatProperties = Record<string, FlatValue>;
@@ -77,7 +78,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 function flatValue(value: unknown): FlatValue | undefined {
-  if (typeof value === 'string') return value.replace(/[?#].*$/s, '');
+  if (typeof value === 'string') return withoutQuery(value);
   if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
   return undefined;
 }
