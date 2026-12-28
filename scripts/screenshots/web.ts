@@ -1,6 +1,7 @@
 import { type Browser, chromium, type Page } from '@playwright/test';
 
 import { seedUser } from '../../apps/web/e2e/seedUser';
+import { submitSignIn } from '../../apps/web/e2e/signIn';
 
 const [baseUrl, outDir] = process.argv.slice(2);
 if (!baseUrl || !outDir) {
@@ -99,13 +100,10 @@ async function capture() {
     await page.getByLabel('Email').waitFor();
     await shot('00-sign-in-first-visit');
     await refuseStatistics(page);
-    await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill('not-the-password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await submitSignIn(page, { email: user.email, password: 'not-the-password' });
     await page.getByRole('alert').first().waitFor();
     await shot('01-sign-in-error');
-    await page.getByLabel('Password').fill(user.password);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await submitSignIn(page, user);
     await page.getByRole('searchbox', { name: 'Search' }).waitFor();
     if (scheme === 'light') await track(page);
 

@@ -1,5 +1,5 @@
-import { type Client, createClient } from '@watchline/client';
-import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith, readRows } from '../fakeSupabase';
 import { fetchProgress, fetchProgressForEntries } from './api';
 
 function markRow(id: string, entryId: string, episode: number) {
@@ -12,21 +12,7 @@ function markRow(id: string, entryId: string, episode: number) {
   };
 }
 
-let client: Client;
-const realFetch = global.fetch;
-
-beforeEach(() => {
-  client = createClient({
-    storage: memoryStorage(),
-    url: 'http://127.0.0.1:54321',
-    anonKey: 'anon-key',
-  });
-});
-
-afterEach(() => {
-  client.auth.stopAutoRefresh();
-  global.fetch = realFetch;
-});
+const client = clientForEachTest();
 
 const ids = (marks: { id: string }[]) => marks.map((m) => m.id);
 
@@ -41,7 +27,7 @@ describe('fetchProgress', () => {
     ];
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const marks = await fetchProgress(client, 'e1', 2);
+    const marks = await fetchProgress(client(), 'e1', 2);
 
     expect(ids(marks)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
     expect(requests).toHaveLength(3);
@@ -51,7 +37,7 @@ describe('fetchProgress', () => {
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchProgress(client, 'e1')).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchProgress(client(), 'e1')).rejects.toMatchObject({ message: 'boom' });
   });
 });
 
@@ -66,7 +52,7 @@ describe('fetchProgressForEntries', () => {
     ];
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const marks = await fetchProgressForEntries(client, ['e1', 'e2'], 2);
+    const marks = await fetchProgressForEntries(client(), ['e1', 'e2'], 2);
 
     expect(ids(marks)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
     expect(requests).toHaveLength(3);
@@ -76,14 +62,14 @@ describe('fetchProgressForEntries', () => {
   it('reads nothing for no Watch Entries', async () => {
     const requests = answerWith(() => ({ body: [] }));
 
-    await expect(fetchProgressForEntries(client, [])).resolves.toEqual([]);
+    await expect(fetchProgressForEntries(client(), [])).resolves.toEqual([]);
     expect(requests).toEqual([]);
   });
 
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchProgressForEntries(client, ['e1'])).rejects.toMatchObject({
+    await expect(fetchProgressForEntries(client(), ['e1'])).rejects.toMatchObject({
       message: 'boom',
     });
   });

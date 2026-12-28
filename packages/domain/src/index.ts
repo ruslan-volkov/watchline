@@ -68,6 +68,7 @@ export {
   type Countdown,
   type AirDate,
 } from './time/timeGrouping';
+export { isUuid } from './uuid';
 export {
   groupByMonth,
   byMonthScrollTarget,

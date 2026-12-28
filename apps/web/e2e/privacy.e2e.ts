@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { seedUser } from './seedUser';
+import { signInOnFirstVisit } from './signIn';
 
 test('the privacy policy opens with no session, in the language asked for', async ({ page }) => {
   await page.goto('/privacy');
@@ -47,11 +48,7 @@ test('the policy is one click from the question, sign-in, sign-up and the menu',
 
 test('a User reads the policy without being sent away', async ({ page }) => {
   const user = await seedUser('privacy');
-  await page.goto('/sign-in');
-  await page.getByRole('button', { name: 'Refuse', exact: true }).click();
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password').fill(user.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await signInOnFirstVisit(page, user);
   await page.getByRole('button', { name: user.username }).click();
   await page.getByRole('link', { name: 'Privacy policy' }).click();
 

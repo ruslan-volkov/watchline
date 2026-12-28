@@ -160,13 +160,22 @@ checks one.
 
 Two copies of a function drift apart, and a fix reaches only one. When a second
 file needs one, move it to where both can import it: a package,
-`supabase/functions/_shared/`, or a `fake*.ts` beside the tests.
+`supabase/functions/_shared/`, or a `fake*.ts` beside the tests. The same goes for
+steps repeated inside two tests or components, and for a regular expression.
 
-`scripts/checkCopies.ts` enforces this: it fails when a change adds an identical
-function to a second file, whatever its parameters are called, and names the
-original. `scripts/function-copies-baseline.json` lists the copies allowed, each
-with its reason, and only shrinks unless an ADR allows a new one. The check can't
-see a near-copy, or a function under 20 tokens.
+`scripts/checkCopies.ts` enforces this. It names the original when a change adds
+to a second file one of these, whatever the local names and types are:
+
+- a top-level function of 20 tokens or more;
+- four or more statements in a row, wherever they sit, with at least 40 tokens
+  outside the lines that only call a hook;
+- a regular expression of 10 characters or more, slashes and flags included.
+
+`scripts/function-copies-baseline.json` lists the copies allowed, each with its
+reason, and only shrinks unless an ADR allows a new one. An entry's `name` is the
+function's name, the first line of the statements, or the expression. The check
+can't see a near-copy (one changed text or an extra line in the middle), three
+repeated statements, a repeat inside one file, or repeated JSX and object fields.
 
 ## Derive, do not store
 

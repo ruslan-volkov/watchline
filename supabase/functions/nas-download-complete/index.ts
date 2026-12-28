@@ -5,9 +5,8 @@ import { errorReporter } from '../_shared/errorReport.ts';
 import { json } from '../_shared/http.ts';
 import { createLog } from '../_shared/log.ts';
 import { notifier } from '../_shared/push.ts';
+import { isUuid } from '../_shared/uuid.ts';
 import { describeEvent } from './event.ts';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const log = createLog('nas-download-complete');
 const report = errorReporter('nas-download-complete');
@@ -19,7 +18,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
 
   const token = new URL(req.url).searchParams.get('token') ?? '';
-  if (!UUID.test(token)) return json({ error: 'unauthorized' }, 401);
+  if (!isUuid(token)) return json({ error: 'unauthorized' }, 401);
 
   let body: unknown;
   try {

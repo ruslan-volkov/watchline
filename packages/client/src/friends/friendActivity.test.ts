@@ -1,22 +1,8 @@
-import { type Client, createClient } from '@watchline/client';
-import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith, readRows } from '../fakeSupabase';
 import { fetchFriendActivity, fetchFriendsWatching } from './api';
 
-let client: Client;
-const realFetch = global.fetch;
-
-beforeEach(() => {
-  client = createClient({
-    storage: memoryStorage(),
-    url: 'http://127.0.0.1:54321',
-    anonKey: 'anon-key',
-  });
-});
-
-afterEach(() => {
-  client.auth.stopAutoRefresh();
-  global.fetch = realFetch;
-});
+const client = clientForEachTest();
 
 describe('fetchFriendsWatching', () => {
   it("reads each Friend's latest Watching entry through friends_watching", async () => {
@@ -37,7 +23,7 @@ describe('fetchFriendsWatching', () => {
       ],
     }));
 
-    await expect(fetchFriendsWatching(client, 'fr')).resolves.toEqual([
+    await expect(fetchFriendsWatching(client(), 'fr')).resolves.toEqual([
       {
         id: 'e1',
         user_id: 'ana',
@@ -69,7 +55,7 @@ describe('fetchFriendsWatching', () => {
     }));
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const entries = await fetchFriendsWatching(client, 'fr', 2);
+    const entries = await fetchFriendsWatching(client(), 'fr', 2);
 
     expect(entries.map((e) => e.user_id).sort()).toEqual(['f1', 'f2', 'f3', 'f4', 'f5']);
     expect(requests).toHaveLength(3);
@@ -100,7 +86,7 @@ describe('fetchFriendsWatching', () => {
         ],
       }));
 
-      const [entry] = await fetchFriendsWatching(client, language);
+      const [entry] = await fetchFriendsWatching(client(), language);
 
       expect(entry.media).toEqual({
         tmdb_id: 1,
@@ -114,7 +100,7 @@ describe('fetchFriendsWatching', () => {
   it('throws when the database refuses the read', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchFriendsWatching(client, 'fr')).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchFriendsWatching(client(), 'fr')).rejects.toMatchObject({ message: 'boom' });
   });
 });
 
@@ -164,7 +150,7 @@ describe('fetchFriendActivity', () => {
     ];
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const entries = await fetchFriendActivity(client, 'ana', 'fr', 2);
+    const entries = await fetchFriendActivity(client(), 'ana', 'fr', 2);
 
     expect(ids(entries)).toEqual(['e2', 'e4', 'e1', 'e5', 'e3']);
     expect(requests).toHaveLength(3);
@@ -186,7 +172,7 @@ describe('fetchFriendActivity', () => {
       return { body };
     });
 
-    const entries = await fetchFriendActivity(client, 'ana', 'fr', 2);
+    const entries = await fetchFriendActivity(client(), 'ana', 'fr', 2);
 
     expect(ids(entries)).toEqual(['e4', 'e1', 'e2', 'e3']);
   });
@@ -202,7 +188,7 @@ describe('fetchFriendActivity', () => {
       row.media = { ...row.media, title: 'Le Bureau', title_en: english };
       const requests = answerWith(({ path }) => ({ body: readRows([row], path) }));
 
-      const [entry] = await fetchFriendActivity(client, 'ana', language);
+      const [entry] = await fetchFriendActivity(client(), 'ana', language);
 
       expect(entry.media).toEqual({
         tmdb_id: 1,
@@ -217,7 +203,7 @@ describe('fetchFriendActivity', () => {
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchFriendActivity(client, 'ana', 'fr')).rejects.toMatchObject({
+    await expect(fetchFriendActivity(client(), 'ana', 'fr')).rejects.toMatchObject({
       message: 'boom',
     });
   });
