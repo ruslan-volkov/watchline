@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 import { ClientProvider, createClient, createMediaProvider } from '@watchline/client';
+import { renderOnceBeforeTests } from '@/lib/firstRenderTesting';
 import { i18n } from '@/lib/i18n';
 
 import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
@@ -127,15 +128,13 @@ async function type(screen: TestInstance, query: string) {
   jest.useRealTimers();
 }
 
-const FIRST_RENDER_LOADS_REACT_NATIVE_MS = 30_000;
-
-beforeAll(async () => {
+renderOnceBeforeTests(async () => {
   await i18n.changeLanguage('en');
   global.fetch = fakeFetch(answer).fetch;
   answer.mockImplementation(replying(404, {}));
   await show(<MediaDetail />);
   unmount();
-}, FIRST_RENDER_LOADS_REACT_NATIVE_MS);
+});
 
 afterEach(() => {
   unmount();

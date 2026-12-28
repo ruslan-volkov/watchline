@@ -198,6 +198,15 @@ An app or a package imports a backend file by name, as
 relative path into `supabase/functions` from `apps/` or `packages/`. It can't see a
 path in a string, such as `jest.mock('../…')`, and leaves `scripts/` alone.
 
+## A tool has one version everywhere
+
+The Supabase CLI, Deno and `hog` are each installed from several files. Change a
+version in all of them at once: `scripts/toolVersions.test.ts` finds every copy in
+`.github/`, the shell scripts and each `package.json`, and names the file that
+disagrees. It can't see a version set in EAS or on a person's machine, or whether
+`hog-sha256` belongs to its `hog-version`. A new tool goes in
+`scripts/toolVersions.ts`.
+
 ## Derive, do not store
 
 If a value can be worked out from another value you already hold, work it out.

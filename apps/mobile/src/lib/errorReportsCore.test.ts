@@ -1,31 +1,6 @@
-import { type AnalyticsClient, type ConsentStore, createAnalytics } from './analyticsCore';
+import { type ConsentStore, createAnalytics } from './analyticsCore';
+import { fakeClient, memoryConsent } from './analyticsFakes';
 import { type BeforeSend, type ErrorReportClient, createErrorReports } from './errorReportsCore';
-
-function fakeAnalyticsClient() {
-  const sent: string[] = [];
-  let optedOut = false;
-  const client: AnalyticsClient = {
-    capture: (event) => {
-      if (!optedOut) sent.push(event);
-    },
-    screen: (name) => {
-      if (!optedOut) sent.push(`$screen ${name}`);
-    },
-    identify: () => undefined,
-    reset: () => {
-      optedOut = false;
-    },
-    dropQueue: () => undefined,
-    register: () => undefined,
-    optIn: () => {
-      optedOut = false;
-    },
-    optOut: () => {
-      optedOut = true;
-    },
-  };
-  return { client, sent };
-}
 
 function sdkException(error: Error, handled: boolean) {
   return {
@@ -95,10 +70,6 @@ function fakeErrorClient({ storedId = 'anonymous-1' }: { storedId?: string } = {
   };
 }
 
-function memoryConsent(value: string | null = null): ConsentStore {
-  return { read: async () => value, write: async () => undefined };
-}
-
 async function setup({
   consent = memoryConsent('on'),
   appEnv = 'production',
@@ -108,7 +79,7 @@ async function setup({
   appEnv?: 'development' | 'staging' | 'production';
   storedId?: string;
 } = {}) {
-  const analyticsClient = fakeAnalyticsClient();
+  const analyticsClient = fakeClient();
   const errors = fakeErrorClient({ storedId });
   const errorReports = createErrorReports({ start: errors.start, appEnv, release: '1.4.0' });
   const analytics = createAnalytics({

@@ -41,3 +41,12 @@ export function memoryConsent(
   };
   return store;
 }
+
+export const unreadable: ConsentStore = {
+  read: () => {
+    throw new Error('localStorage is blocked');
+  },
+  write: () => {
+    throw new Error('localStorage is blocked');
+  },
+};
