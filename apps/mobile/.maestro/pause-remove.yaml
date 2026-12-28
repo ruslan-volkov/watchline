@@ -70,12 +70,12 @@ name: Pause and resume a Series, then remove it from Media Search and undo
 - tapOn:
     id: search-input
 - inputText: The Watchers
-- pressKey: Enter
 - tapOn:
     id: search-result-tv-200005-watching
     point: 90%,50%
 - assertVisible:
     id: search-result-tv-200005-untracked
+- takeScreenshot: remove-toast
 - tapOn:
     id: toast-undo
 - extendedWaitUntil:
