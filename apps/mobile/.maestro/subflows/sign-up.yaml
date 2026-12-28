@@ -37,19 +37,6 @@ appId: com.rvolkov.watchline.dev
 - tapOn:
     id: onboarding-username
 - inputText: ${output.username}
-- repeat:
-    times: 3
-    while:
-      notVisible:
-        id: onboarding-continue
-    commands:
-      - tapOn:
-          text: Not Now|Pas maintenant
-          optional: true
-      - tapOn:
-          id: onboarding-username
-      - eraseText
-      - inputText: ${output.username}
 - tapOn:
     id: onboarding-continue
 - assertVisible:

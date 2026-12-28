@@ -53,6 +53,8 @@ donne. Une place a ses propres ressources, créées au premier usage puis réuti
   ([maestro#3538](https://github.com/mobile-dev-inc/maestro/issues/3538)), le script relance les
   flows perdus avec lui, trois essais en tout. Un flow qui échoue pour une autre raison n'est
   jamais relancé.
+- Sur ces simulateurs, iOS ne propose pas d'enregistrer les mots de passe (réglage
+  `allowPasswordAutoFill`) : la fenêtre, parfois tardive, recouvrait l'app au milieu d'un flow.
 - Le Mac ne se met pas en veille pendant un run (capot ouvert).
 - Le simulateur du développeur et la stack `watchline-e2e` ne sont jamais touchés.
 

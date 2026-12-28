@@ -73,12 +73,24 @@ release_slot() {
   rm -f "$slot_dir/holder"
 }
 
+stop_ios_offering_to_save_passwords() {
+  local container='data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles'
+  local settings="$HOME/Library/Developer/CoreSimulator/Devices/$E2E_UDID/$container/Library/ConfigurationProfiles/UserSettings.plist"
+  local offers=':restrictedBool:allowPasswordAutoFill:value'
+  if [ "$(/usr/libexec/PlistBuddy -c "Print $offers" "$settings" 2>/dev/null || true)" = false ]; then return; fi
+  xcrun simctl shutdown "$E2E_UDID"
+  /usr/libexec/PlistBuddy -c "Set $offers false" "$settings" >/dev/null 2>&1 ||
+    /usr/libexec/PlistBuddy -c "Add $offers bool false" "$settings"
+  xcrun simctl bootstatus "$E2E_UDID" -b >/dev/null
+}
+
 prepare_simulator() {
   local name="Ostensibly e2e $slot"
   E2E_UDID="$(xcrun simctl list devices available | sed -nE "s/^ *$name \(([0-9A-F-]{36})\).*/\1/p" | head -1)"
   [ -n "$E2E_UDID" ] || E2E_UDID="$(xcrun simctl create "$name" 'iPhone 17 Pro')"
   export E2E_UDID
   xcrun simctl bootstatus "$E2E_UDID" -b >/dev/null
+  stop_ios_offering_to_save_passwords
   xcrun simctl ui "$E2E_UDID" appearance light
 }
 
