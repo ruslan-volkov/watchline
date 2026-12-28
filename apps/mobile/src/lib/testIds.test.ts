@@ -4,6 +4,7 @@ import {
   episodeCode,
   mediaCode,
   storedMediaCode,
+  pauseCode,
   progressCode,
   rowCode,
   segmentCode,
@@ -81,5 +82,12 @@ describe('segmentCode', () => {
   it('tells a disabled segment from an idle one', () => {
     expect(segmentCode({ selected: false, pending: false, disabled: true })).toBe('disabled');
     expect(segmentCode({ selected: false, pending: false, disabled: false })).toBe('idle');
+  });
+});
+
+describe('pauseCode', () => {
+  it('tells a Paused entry from one in the active views', () => {
+    expect(pauseCode({ paused: true })).toBe('paused');
+    expect(pauseCode({ paused: false })).toBe('active');
   });
 });

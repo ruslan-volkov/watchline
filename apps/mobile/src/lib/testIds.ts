@@ -32,6 +32,8 @@ export function trackCode(row: RowState, status: WatchStatus | undefined): strin
   return row === 'tracked' && status ? kebab(status) : 'untracked';
 }
 
+export const pauseCode = (entry: { paused: boolean }) => (entry.paused ? 'paused' : 'active');
+
 export const statusCode = (status: WatchStatus) => kebab(status);
 
 export function segmentCode({ selected, pending, disabled }: SegmentState): string {

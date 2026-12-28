@@ -1,0 +1,121 @@
+appId: com.rvolkov.watchline.dev
+name: Pause and resume a Series, then remove it from Media Search and undo
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    id: search-input
+- inputText: The Watchers
+- tapOn:
+    id: search-result-tv-200005-untracked
+- extendedWaitUntil:
+    visible:
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-episode-s1e1-unwatched
+- extendedWaitUntil:
+    visible:
+      id: media-progress-next-s1e2-1-8
+    timeout: 10000
+- tapOn:
+    id: media-pause-active
+- extendedWaitUntil:
+    visible:
+      id: media-pause-paused
+    timeout: 10000
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-cancel
+
+- tapOn:
+    id: tabs-watchlist
+- assertVisible:
+    id: watchlist-search
+- extendedWaitUntil:
+    notVisible:
+      id: watchlist-watching-tv-200005-.*
+    timeout: 10000
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-paused
+- extendedWaitUntil:
+    visible:
+      id: paused-tv-200005
+    timeout: 10000
+- takeScreenshot: paused-list
+- tapOn:
+    id: paused-tv-200005
+    point: 90%,50%
+- extendedWaitUntil:
+    notVisible:
+      id: paused-tv-200005
+    timeout: 10000
+- tapOn:
+    id: paused-back
+- tapOn:
+    id: tabs-watchlist
+- extendedWaitUntil:
+    visible:
+      id: watchlist-watching-tv-200005-next-s1e2-1-8
+    timeout: 20000
+
+- tapOn:
+    id: watchlist-search
+- tapOn:
+    id: search-input
+- inputText: The Watchers
+- pressKey: Enter
+- tapOn:
+    id: search-result-tv-200005-watching
+    point: 90%,50%
+- assertVisible:
+    id: search-result-tv-200005-untracked
+- tapOn:
+    id: toast-undo
+- extendedWaitUntil:
+    visible:
+      id: search-result-tv-200005-watching
+    timeout: 10000
+- tapOn:
+    id: search-result-tv-200005-watching
+- extendedWaitUntil:
+    visible:
+      id: media-progress-next-s1e2-1-8
+    timeout: 20000
+- takeScreenshot: remove-undone
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 1 marks
+
+- tapOn:
+    id: media-back
+- tapOn:
+    id: search-result-tv-200005-watching
+    point: 90%,50%
+- extendedWaitUntil:
+    visible:
+      id: toast-undo
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible:
+      id: toast-undo
+    timeout: 10000
+- assertVisible:
+    id: search-result-tv-200005-untracked
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 0 entries, 0 marks

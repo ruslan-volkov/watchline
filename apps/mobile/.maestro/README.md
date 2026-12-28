@@ -85,9 +85,18 @@ l'app.
 - `onboarding-add-title.yaml` : inscription, pseudo, ajout d'un titre, présence dans la watchlist,
   puis passage en français sur le Profil : l'app change de **Language** tout de suite, et la
   garde au relancement malgré l'appareil en anglais.
+- `sign-out-sign-in.yaml` : ajout d'un titre, déconnexion depuis le Profil, puis connexion avec le
+  même compte : le titre est toujours dans la watchlist.
+- `delete-account.yaml` : « Annuler » laisse le compte en place ; confirmer ramène à l'écran de
+  connexion, qui refuse ensuite les mêmes identifiants. `scripts/check-sign-in.js` demande à l'API
+  la raison du refus : l'écran affiche aussi une erreur quand elle est injoignable.
 - `friends.yaml` : demande d'ami, activité visible, puis « Activité masquée ». L'amie est un
   second utilisateur créé et piloté par l'API (`scripts/*.js`, qui reçoivent `API_URL` et
   `ANON_KEY` via `maestro test -e`) : pas besoin d'un second simulateur.
+- `friend-requests.yaml` : l'amie envoie une demande par l'API (`scripts/request-from-friend.js`),
+  refusée, puis une autre, acceptée ; on la retire ensuite de la liste d'amis. Deux personnes
+  n'ont jamais qu'une ligne `friendships` : renvoyer une demande échoue si le refus ou le retrait
+  n'a pas effacé la précédente.
 - `nas-download.yaml` : relie l'app à un Radarr et un Sonarr, puis télécharge un film et une
   série. Pour le film, un appui long ouvre le choix du profil de qualité, puis on annule et
   on télécharge avec le profil par défaut ; pour la série, l'appui long choisit un autre
@@ -100,6 +109,8 @@ l'app.
   l'ami (piloté par l'API) voit l'activité mais jamais le commentaire.
 - `series-progress.yaml` : la fiche d'une série lit ses saisons et sa progression dans la
   copie du Catalogue ; cocher un épisode, puis en sauter un, déplace le prochain épisode.
+  Cocher puis décocher la saison 1 entière met à jour la progression, à l'écran et en base
+  (`scripts/check-list.js` : l'écran change avant la réponse du serveur).
 - `now-watching.yaml` : une série suivie « En cours » apparaît dans la watchlist et dans « À
   rattraper » avec sa progression lue dans la copie du Catalogue ; on y coche le prochain épisode.
 - `last-watched.yaml` : ajouter une série « En cours » demande le dernier épisode vu et coche
@@ -109,6 +120,9 @@ l'app.
   « Celui-ci + les précédents » remet la série « À voir ».
 - `dropped.yaml` : une série « Abandonné » quitte la watchlist et « À rattraper », apparaît
   dans la bibliothèque sous « Abandonné », et cocher son épisode suivant la remet « En cours ».
+- `pause-remove.yaml` : une série mise en pause quitte la watchlist, se retrouve dans la liste « En
+  pause » et y est reprise ; retirée depuis la recherche, elle revient avec son **Status** et sa
+  progression après « Annuler » dans le toast. Sans « Annuler », elle est effacée en base.
 - `deep-link.yaml` : un lien `watchlinedev://` ouvre son écran, app lancée puis au démarrage
   à froid (deux chemins distincts du scene delegate iOS).
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
@@ -143,7 +157,9 @@ Un flow ne lit jamais le texte de l'app : il survit à un changement de formulat
 Un `accessibilityLabel` est du texte : aucun flow ne s'en sert comme sélecteur. Un `testID`
 manquant s'ajoute au composant, sans toucher son texte. Sous un élément accessible (une ligne
 de recherche, une carte), iOS cache les enfants : on vise l'élément par son `testID` et on
-tape à l'endroit de l'enfant avec `point` (`point: 97%,50%` pour le « + » d'une ligne).
+tape à l'endroit de l'enfant avec `point` (`point: 97%,50%` pour le « + » d'une ligne
+ou la coche d'une saison).
 
+- Le clavier recouvre le toast de la recherche : `pressKey: Enter` le ferme avant de retirer un titre.
 - Un compte neuf par exécution (e-mail horodaté) : les flows n'ont pas besoin de remise à zéro
   de la base.
