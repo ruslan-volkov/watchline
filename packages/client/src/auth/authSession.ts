@@ -195,7 +195,7 @@ export function createAuthSession({
       const userId = state.session?.user.id;
       if (!userId) return;
       const saved = state.profile;
-      const { username, ...shownAtOnce } = patch;
+      const { username: _shownOnceSaved, ...shownAtOnce } = patch;
       if (saved) set({ profile: { ...saved, ...shownAtOnce } });
       try {
         await saveProfile(userId, patch);
@@ -204,8 +204,9 @@ export function createAuthSession({
         await fetchProfile(userId);
         throw error;
       }
-      if (username !== undefined && state.session?.user.id === userId && state.profile) {
-        set({ profile: { ...state.profile, username } });
+      if (reading?.userId === userId) await reading.done;
+      if (state.session?.user.id === userId && state.profile) {
+        set({ profile: { ...state.profile, ...patch } });
       }
     },
 
