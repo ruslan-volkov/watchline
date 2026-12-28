@@ -197,6 +197,15 @@ describe('the Send feedback corner of the main pages', () => {
     expect(corner.panel()).not.toBeNull();
   });
 
+  it('counts the message as it will be stored, without the spaces around it', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+
+    await corner.write('  🎬 é\n\n');
+
+    expect(corner.text()).toContain('3 / 2000');
+  });
+
   it('lays the fields out message first, then the kind, the reply and the context line', async () => {
     const corner = await renderCorner(USER);
     await corner.open();
@@ -284,6 +293,11 @@ describe('the Send feedback corner of the main pages', () => {
     expect(corner.message()?.getAttribute('aria-invalid')).toBe('true');
     expect(corner.describedBy(corner.message())).toContain('Write a message.');
     expect(corner.text()).toContain('Choose a problem or an idea.');
+    for (const kind of ['A problem', 'An idea']) {
+      const radio = corner.labelled<HTMLInputElement>(kind);
+      expect(radio?.getAttribute('aria-invalid')).toBe('true');
+      expect(corner.describedBy(radio)).toEqual(['Choose a problem or an idea.']);
+    }
     expect(document.activeElement).toBe(corner.message());
     expect(corner.calls).toEqual([]);
   });

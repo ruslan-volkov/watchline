@@ -8,10 +8,11 @@ import {
   type FeedbackSession,
   useFeedbackForm,
 } from '@watchline/client';
+import { Constants, feedbackMessageLength, storedFeedbackMessage } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { PrivacyLink } from '../privacy/PrivacyLink';
 
-const KINDS = ['problem', 'idea'] as const;
+const KINDS = Constants.public.Enums.feedback_kind;
 
 const field = 'w-full rounded border border-controlBorder bg-bg px-sm py-sm text-textPrimary';
 const label = 'text-sm font-semibold text-textSecondary';
@@ -39,7 +40,7 @@ function Message({
   const { t } = useTranslation(SHARED_NAMESPACE);
   const id = useId();
   const { draft, errors, messageLimit } = form;
-  const count = `${Array.from(draft.message).length} / ${messageLimit}`;
+  const count = `${feedbackMessageLength(storedFeedbackMessage(draft.message))} / ${messageLimit}`;
   const placeholder = draft.kind
     ? t(`feedback.placeholder_${draft.kind}`)
     : t('feedback.placeholder');
@@ -86,11 +87,7 @@ function Kind({
   const name = useId();
   const { draft, errors } = form;
   return (
-    <fieldset
-      aria-invalid={errors.kind ? true : undefined}
-      aria-describedby={errors.kind ? `${name}-error` : undefined}
-      className="flex flex-col gap-xs"
-    >
+    <fieldset className="flex flex-col gap-xs">
       <div className="flex flex-wrap gap-x-lg gap-y-xs">
         {KINDS.map((kind, index) => (
           <label key={kind} className="flex items-center gap-sm">
@@ -99,6 +96,8 @@ function Kind({
               type="radio"
               name={name}
               checked={draft.kind === kind}
+              aria-invalid={errors.kind ? true : undefined}
+              aria-describedby={errors.kind ? `${name}-error` : undefined}
               onChange={() => form.update({ kind })}
             />
             {t(`feedback.kind_${kind}`)}
