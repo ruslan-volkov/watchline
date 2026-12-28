@@ -6,7 +6,7 @@ import { createRoot, type TestInstance } from 'test-renderer';
 import { ClientProvider, createClient, createMediaProvider } from '@watchline/client';
 import { i18n } from '@/lib/i18n';
 
-import { fakeFetch, jsonReply } from '../../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 
 import MediaDetail from '../../../app/media/[id]';
 import Search from '../../../app/search';

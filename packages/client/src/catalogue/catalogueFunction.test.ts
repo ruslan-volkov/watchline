@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { fakeFetch } from '../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch } from '@watchline/functions/_shared/fakeFetch';
 import { answerWith, replyWith } from '../fakeSupabase';
 import { mediaDetailsQuery } from '../media/mediaDetails';
 import { createCatalogueFunctionProvider } from '@watchline/client';

@@ -14,7 +14,7 @@ import {
   FIXTURES,
   type FixtureMedia,
   type FixtureSeason,
-} from '../../../../supabase/functions/sync-media/fixtures';
+} from '@watchline/functions/sync-media/fixtures';
 
 const GENERIC_NAME = {
   season: { fr: (n: number) => `Saison ${n}`, en: (n: number) => `Season ${n}` },
