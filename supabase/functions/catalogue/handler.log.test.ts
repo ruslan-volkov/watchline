@@ -1,3 +1,4 @@
+import { fakeFetch } from '../_shared/fakeFetch';
 import { CatalogueError, type CatalogueRef } from '../sync-media/catalogue';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import { recordedLog, uncapped } from './capTesting';
@@ -32,9 +33,9 @@ function failing(error: unknown): CatalogueSource {
 
 describe('the log of a failed Media Search', () => {
   it('names the search route but not the search text when TMDB cannot be reached', async () => {
-    const fetch = (async (input: string) => {
-      throw new TypeError(`error sending request for url (${input}): connection refused`);
-    }) as typeof globalThis.fetch;
+    const { fetch } = fakeFetch(({ url }) => {
+      throw new TypeError(`error sending request for url (${url}): connection refused`);
+    });
     const tmdb = tmdbCatalogue({ token: 't', fetch, sleep: async () => {} });
 
     const { outcome, logged } = await get(searchPath, tmdb);

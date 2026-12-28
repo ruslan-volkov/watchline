@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { fakeFetch, jsonReply, stalled, stalledBody } from './fakeFetch';
 import type { PushMessage, Recipient } from './notify';
 import { READ_PAGE_SIZE } from './pages';
 import { expoPush, supabaseStore } from './push';
@@ -104,37 +105,22 @@ describe('expoPush: send', () => {
     },
   ];
 
-  const hangingFetch: typeof fetch = (_input, init) =>
-    new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-    });
-
   it('gives up on Expo when it does not answer within the timeout', async () => {
-    const push = expoPush({ fetch: hangingFetch, timeoutMs: 20 });
+    const push = expoPush({ fetch: fakeFetch(stalled).fetch, timeoutMs: 20 });
 
     await expect(push.send(messages)).rejects.toMatchObject({ name: 'TimeoutError' });
   });
 
   it('reports a timeout when Expo stalls while sending its answer', async () => {
-    const stallingBody: typeof fetch = async (_input, init) =>
-      new Response(
-        new ReadableStream({
-          start(controller) {
-            init?.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
-          },
-        }),
-        { status: 200 },
-      );
-    const push = expoPush({ fetch: stallingBody, timeoutMs: 20 });
+    const push = expoPush({ fetch: fakeFetch(stalledBody).fetch, timeoutMs: 20 });
 
     await expect(push.send(messages)).rejects.toMatchObject({ name: 'TimeoutError' });
   });
 
   it('returns the tickets Expo answers with', async () => {
-    const answer: typeof fetch = async () =>
-      new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] }), { status: 200 });
+    const { fetch } = fakeFetch(() => jsonReply({ data: [{ status: 'ok', id: 'ticket-1' }] }));
 
-    await expect(expoPush({ fetch: answer }).send(messages)).resolves.toEqual([
+    await expect(expoPush({ fetch }).send(messages)).resolves.toEqual([
       { status: 'ok', id: 'ticket-1' },
     ]);
   });

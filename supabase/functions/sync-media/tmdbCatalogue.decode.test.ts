@@ -1,3 +1,4 @@
+import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { CatalogueError } from './catalogue';
 import { tmdbCatalogue } from './tmdbCatalogue';
 
@@ -5,15 +6,11 @@ const movie = { mediaType: 'movie', tmdbId: 7 } as const;
 const series = { mediaType: 'tv', tmdbId: 1 } as const;
 
 function routes(answers: Record<string, unknown>) {
-  const urls: URL[] = [];
-  const fetch = (async (input: string) => {
-    const url = new URL(input);
-    urls.push(url);
+  const { fetch, requests } = fakeFetch(({ url }) => {
     const body = answers[url.pathname.replace(/^\/3/, '')];
-    if (body === undefined) return { ok: false, status: 404, json: async () => ({}) } as Response;
-    return { ok: true, status: 200, json: async () => body } as Response;
-  }) as typeof globalThis.fetch;
-  return { catalogue: tmdbCatalogue({ token: 't', fetch, sleep: async () => {} }), urls };
+    return body === undefined ? jsonReply({}, { status: 404 }) : jsonReply(body);
+  });
+  return { catalogue: tmdbCatalogue({ token: 't', fetch, sleep: async () => {} }), requests };
 }
 
 describe('reading TMDB’s replies', () => {
@@ -31,10 +28,10 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('does not ask again for a reply it cannot read', async () => {
-    const { catalogue, urls } = routes({ '/movie/7': { title: 7, original_title: 'Film' } });
+    const { catalogue, requests } = routes({ '/movie/7': { title: 7, original_title: 'Film' } });
 
     await expect(catalogue.fetch(movie)).rejects.toMatchObject({ kind: 'unavailable' });
-    expect(urls).toHaveLength(2);
+    expect(requests).toHaveLength(2);
   });
 
   it('reads a Movie whose texts, images and date are missing or null', async () => {

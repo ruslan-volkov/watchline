@@ -1,3 +1,4 @@
+import { fakeFetch, jsonReply } from '../../../../supabase/functions/_shared/fakeFetch';
 import { replyWith } from '../fakeSupabase';
 import { CatalogueReplyError } from './catalogueReplyError';
 import { createTmdbMediaProvider } from './tmdb';
@@ -126,13 +127,7 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('fails on a reply that is not JSON, as a reply it cannot read', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => {
-        throw new SyntaxError('Unexpected token <');
-      },
-    }) as unknown as typeof fetch;
+    global.fetch = fakeFetch(() => new Response('<html>Sign in</html>')).fetch;
 
     await expect(tmdbMediaProvider.trending()).rejects.toMatchObject({
       name: 'CatalogueReplyError',
@@ -141,9 +136,7 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('answers null for a Media TMDB does not know, and still fails a Media Search on a 404', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, status: 404 }) as unknown as typeof fetch;
+    global.fetch = fakeFetch(() => jsonReply({}, { status: 404 })).fetch;
 
     expect(await tmdbMediaProvider.getDetails(999999999, 'movie')).toBeNull();
     expect(await tmdbMediaProvider.getDetails(999999999, 'tv')).toBeNull();
@@ -151,9 +144,7 @@ describe('reading TMDB’s replies', () => {
   });
 
   it('fails with the status when TMDB cannot answer', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch;
+    global.fetch = fakeFetch(() => jsonReply({}, { status: 503 })).fetch;
 
     await expect(tmdbMediaProvider.getDetails(1, 'movie')).rejects.toMatchObject({
       name: 'CatalogueReplyError',

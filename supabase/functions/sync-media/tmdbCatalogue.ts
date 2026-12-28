@@ -241,7 +241,7 @@ export function tmdbCatalogue(deps: {
   }
 
   function waitBefore(res: Response, attempt: number): number | null {
-    const retryAfter = res.headers?.get('Retry-After')?.trim();
+    const retryAfter = res.headers.get('Retry-After')?.trim();
     if (!retryAfter || !/^\d+$/.test(retryAfter)) return backoff(attempt);
     const ms = Number(retryAfter) * 1000;
     return ms <= RETRY_AFTER_CEILING_MS ? ms : null;
