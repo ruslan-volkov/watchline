@@ -22,7 +22,11 @@ import {
   type FeedbackSession,
   useFeedbackForm,
 } from '@watchline/client';
-import { type Enums, feedbackMessageLength, storedFeedbackMessage } from '@watchline/domain';
+import {
+  Constants as Database,
+  feedbackMessageLength,
+  storedFeedbackMessage,
+} from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 
 import { controlEdge } from '@/components/controlEdge';
@@ -33,7 +37,7 @@ import { appEnv } from '@/lib/errorReports';
 const PROFILE_ROUTE_THE_ONLY_WAY_IN = '/profile';
 const FOCUS_ONCE_SLID_IN_MS = 300;
 
-const KINDS: Enums<'feedback_kind'>[] = ['problem', 'idea'];
+const KINDS = Database.public.Enums.feedback_kind;
 
 function feedbackContext(): FeedbackContext {
   return {
