@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 
 import { useAuth } from '@watchline/client';
 
-import type { WebBuild } from '../feedback/webFeedbackContext';
 import { type AnalyticsClient, createAnalytics, loadingClient } from './analytics';
 import { type PostHogSetup, postHogClient } from './posthogClient';
 import { type ErrorReportSource, postHogConfig } from './posthogConfig';
+import { webBuildFrom } from './webBuild';
 
 const CONSENT_KEY = 'watchline-analytics-consent';
 
@@ -20,10 +20,7 @@ async function startPostHog(
 const config = postHogConfig(import.meta.env);
 const reportsErrors = Boolean(config?.options.capture_exceptions);
 
-export const webBuild: WebBuild = {
-  release: import.meta.env.VITE_RELEASE ?? 'unknown',
-  appEnv: config?.appEnv ?? 'development',
-};
+export const webBuild = webBuildFrom(import.meta.env);
 
 const anonymousId = crypto.randomUUID();
 let route: string | null = null;

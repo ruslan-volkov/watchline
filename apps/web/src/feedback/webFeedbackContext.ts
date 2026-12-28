@@ -1,9 +1,6 @@
-import type { AppEnv, FeedbackContext } from '@watchline/client';
+import type { FeedbackContext } from '@watchline/client';
 
-export interface WebBuild {
-  release: string;
-  appEnv: AppEnv;
-}
+import type { WebBuild } from '../lib/webBuild';
 
 const SHORT_RELEASE_LENGTH = 12;
 
