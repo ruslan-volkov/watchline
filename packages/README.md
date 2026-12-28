@@ -9,6 +9,8 @@ packages/<name>/
   src/<feature>/    implementation, with its tests beside it
 ```
 
+`packages/functions` is the exception: it holds no code and has no `index.ts`. Its `exports` names the few `supabase/functions` files the apps and packages may import, one forwarding file each (`docs/adr/0009-edge-functions-keep-their-own-copies-of-shared-rules.md`).
+
 `npm run check` enforces how packages import, export and test each other. It cannot decide these:
 
 - **What to make public.** Export a function when an app or another package needs it, along with the types in its signature. Query functions and helpers that only the package's own code calls stay out.

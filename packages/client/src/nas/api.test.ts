@@ -9,7 +9,7 @@ import {
   fakeFetch,
   jsonReply,
   stalledBody,
-} from '../../../../supabase/functions/_shared/fakeFetch';
+} from '@watchline/functions/_shared/fakeFetch';
 
 const target = { url: 'http://192.168.1.20:7878', apiKey: 'key' };
 

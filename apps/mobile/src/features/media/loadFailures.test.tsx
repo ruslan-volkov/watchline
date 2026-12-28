@@ -7,7 +7,7 @@ import { ClientProvider, createClient, createMediaProvider } from '@watchline/cl
 import { renderOnceBeforeTests } from '@/lib/firstRenderTesting';
 import { i18n } from '@/lib/i18n';
 
-import { fakeFetch, jsonReply } from '../../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 
 import MediaDetail from '../../../app/media/[id]';
 import Search from '../../../app/search';

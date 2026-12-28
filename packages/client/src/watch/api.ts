@@ -1,4 +1,4 @@
-import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 import type { Client } from '../createClient';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import { inLanguage, type Language, mediaInLanguage } from '../language/inLanguage';

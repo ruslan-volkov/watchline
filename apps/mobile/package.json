@@ -12,6 +12,7 @@
     "@tanstack/react-query-persist-client": "^5.108.7",
     "@watchline/client": "*",
     "@watchline/domain": "*",
+    "@watchline/functions": "*",
     "@watchline/i18n": "*",
     "@watchline/tokens": "*",
     "base64-arraybuffer": "^1.0.2",

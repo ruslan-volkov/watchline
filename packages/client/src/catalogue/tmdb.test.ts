@@ -1,4 +1,4 @@
-import { fakeFetch, jsonReply } from '../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 import { replyWith } from '../fakeSupabase';
 import { CatalogueReplyError } from './catalogueReplyError';
 import { createTmdbMediaProvider } from './tmdb';

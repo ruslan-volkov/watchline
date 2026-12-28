@@ -7,7 +7,7 @@ import { type EntryChange, fetchMediaCopy } from './api';
 import { watchKeys } from './watchKeys';
 import { useClient, useLanguage } from '../clientContext';
 import { EntryError, type MarkRef, seriesProgress, type WatchStatus } from '@watchline/domain';
-import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
 import { useRevalidateCopy } from './useRevalidateCopy';
