@@ -88,6 +88,7 @@ function Kind({
   const { draft, errors } = form;
   return (
     <fieldset className="flex flex-col gap-xs">
+      <legend className={label}>{t('feedback.kindLabel')}</legend>
       <div className="flex flex-wrap gap-x-lg gap-y-xs">
         {KINDS.map((kind, index) => (
           <label key={kind} className="flex items-center gap-sm">

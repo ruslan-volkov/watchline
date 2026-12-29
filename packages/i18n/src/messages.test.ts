@@ -306,6 +306,7 @@ const cases: [key: string, values: object, french: string, english: string][] = 
     "Qu'aimerais-tu pouvoir faire ?",
     'What would you like to be able to do?',
   ],
+  ['feedback.kindLabel', {}, 'De quoi s’agit-il ?', 'What is it?'],
   ['feedback.kind_problem', {}, 'Un problème', 'A problem'],
   ['feedback.kind_idea', {}, 'Une idée', 'An idea'],
   [

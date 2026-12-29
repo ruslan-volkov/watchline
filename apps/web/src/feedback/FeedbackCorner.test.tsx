@@ -245,6 +245,14 @@ describe('the Send feedback corner of the main pages', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
+  it('names the problem or idea choice as a group', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+
+    const group = corner.labelled<HTMLInputElement>('A problem')?.closest('fieldset');
+    expect(group?.querySelector('legend')?.textContent).toBe('What is it?');
+  });
+
   it('follows the kind in the message placeholder', async () => {
     const corner = await renderCorner(USER);
     await corner.open();
