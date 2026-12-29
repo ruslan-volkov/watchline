@@ -29,6 +29,7 @@ const names = query ? ['custom'] : (flag('pages')?.split(',') ?? Object.keys(pag
 const themes = flag('themes')?.split(',') ?? ['light', 'dark'];
 const widths = (flag('widths')?.split(',') ?? ['1280']).map(Number);
 const full = flags.includes('--full');
+const busy = flags.includes('--busy') ? '&busy=1' : '';
 const out = `test-results/visual-prototype/${variant}`;
 mkdirSync(out, { recursive: true });
 
@@ -43,7 +44,7 @@ for (const width of widths) {
   page.on('console', (m) => m.type() === 'error' && console.error(`console: ${m.text()}`));
   for (const name of names) {
     for (const theme of themes) {
-      const address = `http://localhost:5203/visual-prototype.html?framed=1&variant=${variant}&${query ?? pages[name]}${theme === 'dark' ? '&dark=1' : ''}`;
+      const address = `http://localhost:5203/visual-prototype.html?framed=1&variant=${variant}&${query ?? pages[name]}${theme === 'dark' ? '&dark=1' : ''}${busy}`;
       await page.goto(address, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       const sideways = await page.evaluate(
@@ -51,7 +52,7 @@ for (const width of widths) {
       );
       if (sideways > 0)
         console.error(`SIDEWAYS OVERFLOW of ${sideways}px: ${name} ${theme} ${width}`);
-      const file = `${out}/${name}-${theme}-${width}${full ? '-full' : ''}.png`;
+      const file = `${out}/${name}-${theme}-${width}${busy ? '-busy' : ''}${full ? '-full' : ''}.png`;
       await page.screenshot({ path: file, fullPage: full });
       console.log(file);
     }

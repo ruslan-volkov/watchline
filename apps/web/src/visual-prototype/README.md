@@ -102,3 +102,30 @@ Each direction takes its own position on these, the more different from the othe
 - Restyle the toast with `.dir-<name> .proto-toast` (its markup is in `main.tsx`).
 - Start `index.tsx` with a comment: the idea in two lines, then your answers to the three open
   questions and any change to the navigation.
+
+## Round 2
+
+The person liked D and F, prefers F's Media page, liked E as a mode to switch to in Settings, and
+asked what happens when several things come out on the same day.
+
+| Key | Folder                 | The idea                                                                                   |
+| --- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| G   | `directions/matinee2`  | F, grown up: "Tonight" holds everything out today, and same-day releases are grouped.      |
+| H   | `directions/orbit2`    | D with F's Media page; on the spiral a dot is a day, not a title.                          |
+| I   | `directions/week`      | F's softness with D's dots: Home is led by a strip of days, each a dot sized by its count. |
+| –   | `console-mode`         | E as a layout mode, drawn in the Matinee and Orbit looks (`skin-matinee`, `skin-orbit`).    |
+
+Everything above still holds for a round 2 direction, plus:
+
+- **Several releases on one day** must look intended. The switcher's `busy days` button (`busy=1`, and
+  `--busy` in `shoot.mjs`) puts five releases on today and three on one day in February. Nothing may
+  rank same-day titles by size or pick one of them silently: a person must see how many there are
+  and reach each one's Mark. Check Home as a list and as a month, with and without `busy days`.
+- **The Media page is F's** (`directions/matinee/Media.tsx`): the poster and the entry as one sticky
+  column on the left; title, facts, overview and Seasons on the right; Seasons fold, the one in
+  progress open, with "Open all"; under 900px it stacks. Redraw it in your look, don't re-lay it out.
+- **Console mode**: the account menu has a "Layout" choice, Standard or Console. Console calls
+  `set({ mode: 'console' })`; `main.tsx` then shows `console-mode` in place of the direction, and keeps
+  `mode` in the address from page to page. Console mode's own account menu switches back with
+  `set({ mode: '' })`.
+- Round 1's folders stay as they are: copy from them, don't edit them.

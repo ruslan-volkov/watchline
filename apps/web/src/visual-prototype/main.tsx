@@ -31,6 +31,28 @@ const directions = {
   D: direction('Orbit', () => import('./directions/orbit')),
   E: direction('Console', () => import('./directions/console')),
   F: direction('Matinee', () => import('./directions/matinee')),
+  G: direction('Matinee II', () => import('./directions/matinee2')),
+  H: direction('Orbit II', () => import('./directions/orbit2')),
+  I: direction('Week', () => import('./directions/week')),
+};
+/** `mode=console` in the address shows Console as a layout mode, in the look of the direction it was switched on from. */
+const ConsoleMode = lazy(() => import('./console-mode'));
+const consoleSkins: Partial<Record<Key, 'matinee' | 'orbit'>> = {
+  D: 'orbit',
+  F: 'matinee',
+  G: 'matinee',
+  H: 'orbit',
+  I: 'matinee',
+};
+/** Several releases on one day: five out today, three on the same day in February. */
+const busyDays: Record<string, number> = {
+  severance: 0,
+  silo: 0,
+  'the-pitt': 0,
+  'dune-part-three': 0,
+  'ice-age-boiling-point': 38,
+  'godzilla-x-kong-supernova': 38,
+  'the-legend-of-zelda': 38,
 };
 type Key = keyof typeof directions;
 const keys = Object.keys(directions) as Key[];
@@ -41,21 +63,26 @@ const slugs: Record<Key, string> = {
   D: 'orbit',
   E: 'console',
   F: 'matinee',
+  G: 'matinee2',
+  H: 'orbit2',
+  I: 'week',
 };
 
 interface Shown extends Place {
   variant: Key;
   dark: boolean;
   fresh: boolean;
+  busy: boolean;
 }
 const params = new URLSearchParams(location.search);
-const own = ['variant', 'page', 'dark', 'new', 'width', 'framed'];
+const own = ['variant', 'page', 'dark', 'new', 'busy', 'width', 'framed'];
 const initial: Shown = {
   variant: keys.find((k) => k === params.get('variant')) ?? 'A',
   page: params.get('page') ?? 'home',
   q: Object.fromEntries([...params].filter(([key]) => !own.includes(key))),
   dark: params.has('dark'),
   fresh: params.has('new'),
+  busy: params.has('busy'),
 };
 const filled = (q: Record<string, string>) =>
   Object.fromEntries(Object.entries(q).filter(([, v]) => v));
@@ -66,11 +93,12 @@ const addressOf = (s: Shown, extra: Record<string, string> = {}) =>
     ...filled(s.q),
     ...(s.dark ? { dark: '1' } : {}),
     ...(s.fresh ? { new: '1' } : {}),
+    ...(s.busy ? { busy: '1' } : {}),
     ...extra,
   })}`;
 /** The address the real app would have. */
 const realAddress = ({ page, q }: Place) => {
-  const { id, ...rest } = filled(q);
+  const { id, mode: _mode, ...rest } = filled(q);
   const query = new URLSearchParams(rest).toString();
   return `${page === 'home' ? '/' : page === 'media' ? `/media/${id ?? ''}` : `/${page}`}${query ? `?${query}` : ''}`;
 };
@@ -97,7 +125,12 @@ function Framed() {
   useEffect(() => {
     document.documentElement.className = shown.dark ? 'dark' : 'light';
   }, [shown.dark]);
-  useEffect(() => (shown.fresh ? store.empty() : store.fill()), [shown.fresh]);
+  useEffect(() => {
+    if (shown.fresh) return store.empty();
+    store.fill();
+    if (shown.busy)
+      store.set(store.get().map((i) => (i.id in busyDays ? { ...i, outIn: busyDays[i.id] } : i)));
+  }, [shown.fresh, shown.busy]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page or direction starts at the top
   useEffect(() => void window.scrollTo(0, 0), [shown.page, shown.variant, shown.q.id]);
   useEffect(() => {
@@ -114,17 +147,19 @@ function Framed() {
     return {
       ...shown,
       confirmRemove: false,
-      go: (page, q = {}) => move({ page, q }),
+      // The layout mode is a setting, so it survives a change of page.
+      go: (page, q = {}) => move({ page, q: { mode: shown.q.mode ?? '', ...q } }),
       set: (q) => move({ page: shown.page, q: { ...shown.q, ...q } }),
       toast: (text, undo) => setToast({ text, undo }),
     };
   }, [shown]);
   const { Direction } = directions[shown.variant];
+  const skin = shown.q.mode === 'console' ? consoleSkins[shown.variant] : undefined;
   return (
     <NavContext value={nav}>
-      <div className={`dir dir-${slugs[shown.variant]}`}>
+      <div className={skin ? `dir dir-console-mode skin-${skin}` : `dir dir-${slugs[shown.variant]}`}>
         <Suspense fallback={null}>
-          <Direction key={shown.variant} />
+          {skin ? <ConsoleMode key={skin} skin={skin} /> : <Direction key={shown.variant} />}
         </Suspense>
         <div role="status" className="proto-toast-place">
           {toast ? (
@@ -158,8 +193,8 @@ const jumps: [string, Place][] = [
   ['Movie', { page: 'media', q: { id: 'past-lives' } }],
   ['Search', { page: 'search', q: {} }],
 ];
-const samePlace = (a: Place, b: Place) =>
-  a.page === b.page && JSON.stringify(filled(a.q)) === JSON.stringify(filled(b.q));
+const placeOnly = ({ mode: _mode, ...q }: Record<string, string>) => JSON.stringify(filled(q));
+const samePlace = (a: Place, b: Place) => a.page === b.page && placeOnly(a.q) === placeOnly(b.q);
 
 function Shell() {
   const [shown, setShown] = useState(initial);
@@ -213,12 +248,21 @@ function Shell() {
         </div>
         <div>
           {jumps.map(([name, place]) =>
-            knob(name, samePlace(shown, place), () => setShown({ ...shown, ...place })),
+            knob(name, samePlace(shown, place), () =>
+              setShown({ ...shown, page: place.page, q: { mode: shown.q.mode ?? '', ...place.q } }),
+            ),
           )}
           <code>{realAddress(shown)}</code>
           {knob('phone', phone, () => setPhone(!phone))}
           {knob('dark', shown.dark, () => setShown({ ...shown, dark: !shown.dark }))}
           {knob('new person', shown.fresh, () => setShown({ ...shown, fresh: !shown.fresh }))}
+          {knob('busy days', shown.busy, () => setShown({ ...shown, busy: !shown.busy }))}
+          {knob('console mode', shown.q.mode === 'console', () =>
+            setShown({
+              ...shown,
+              q: { ...shown.q, mode: shown.q.mode === 'console' ? '' : 'console' },
+            }),
+          )}
         </div>
       </div>
       <div className="proto-stage">
