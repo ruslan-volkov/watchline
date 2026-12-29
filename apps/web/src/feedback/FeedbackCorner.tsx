@@ -6,6 +6,7 @@ import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { isAMenuOpen } from '../lib/useMenu';
 import { toasts } from '../toast/appToasts';
 import { FeedbackForm } from './FeedbackForm';
+import { feedbackPanel } from './feedbackPanel';
 
 const BEFORE_A_MENU_CLOSES_ITSELF = { capture: true };
 
@@ -25,6 +26,11 @@ export function FeedbackCorner({
     setOpen(false);
     button.current?.focus();
   }, []);
+
+  useEffect(() => {
+    feedbackPanel.setOpen(open);
+    return () => feedbackPanel.setOpen(false);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

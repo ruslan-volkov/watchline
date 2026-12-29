@@ -12,6 +12,7 @@ import {
 } from '@watchline/client';
 import { i18n } from '../i18n/i18n';
 import { useMenu } from '../lib/useMenu';
+import { Toaster } from '../toast/Toaster';
 import { toasts } from '../toast/appToasts';
 import { FeedbackCorner } from './FeedbackCorner';
 
@@ -116,6 +117,7 @@ async function renderCorner(session: FeedbackSession | null) {
             <button type="button" aria-label="Open section" aria-expanded="true" />
           </main>
           <FeedbackCorner session={session} context={CONTEXT} />
+          <Toaster />
         </ClientProvider>
       </I18nextProvider>,
     ),
@@ -177,6 +179,7 @@ async function renderCorner(session: FeedbackSession | null) {
           new KeyboardEvent('keydown', { key, bubbles: true }),
         );
       }),
+    toastClasses: () => (query<HTMLElement>('[role="status"]')?.className ?? '').split(/\s+/),
     send: () => act(async () => button('Send')?.click()),
   };
 }
@@ -313,6 +316,25 @@ describe('the Send feedback corner of the main pages', () => {
 
     expect(corner.panel()).not.toBeNull();
     expect(corner.container.querySelector('[aria-label="Menu items"]')).toBeNull();
+  });
+
+  it('keeps toasts at the top on a narrow screen and centred above the button on a wide one', async () => {
+    const corner = await renderCorner(USER);
+
+    expect(corner.toastClasses()).toEqual(
+      expect.arrayContaining(['top-0', 'sm:top-auto', 'sm:bottom-[3.5rem]']),
+    );
+    expect(corner.toastClasses()).not.toContain('sm:pr-[24rem]');
+  });
+
+  it('moves toasts clear of the panel on a wide screen only while it is open', async () => {
+    const corner = await renderCorner(USER);
+
+    await corner.open();
+    expect(corner.toastClasses()).toContain('sm:pr-[24rem]');
+
+    await corner.click('Close');
+    expect(corner.toastClasses()).not.toContain('sm:pr-[24rem]');
   });
 
   it('shows a User an unticked reply checkbox with their account email', async () => {
