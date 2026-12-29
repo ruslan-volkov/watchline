@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "prototype:navigation": "vite --port 5199 --open /navigation-prototype.html",
+    "prototype:structure": "vite --port 5201 --open /structure-prototype.html",
     "build": "vite build",
     "preview": "vite preview",
     "latency": "vite --config latency/vite.config.ts --mode latency"
