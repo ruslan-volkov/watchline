@@ -44,11 +44,9 @@ const consoleSkins: Partial<Record<Key, 'matinee' | 'orbit'>> = {
   H: 'orbit',
   I: 'matinee',
 };
-/** Several releases on one day: five out today, three on the same day in February. */
+/** On top of the three Series out today: five out today, three on the same day in February. */
 const busyDays: Record<string, number> = {
   severance: 0,
-  silo: 0,
-  'the-pitt': 0,
   'dune-part-three': 0,
   'ice-age-boiling-point': 38,
   'godzilla-x-kong-supernova': 38,

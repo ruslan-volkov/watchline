@@ -118,7 +118,8 @@ asked what happens when several things come out on the same day.
 Everything above still holds for a round 2 direction, plus:
 
 - **Several releases on one day** must look intended. The switcher's `busy days` button (`busy=1`, and
-  `--busy` in `shoot.mjs`) puts five releases on today and three on one day in February. Nothing may
+  `--busy` in `shoot.mjs`) puts five releases on today and three on one day in February; without it the data already has
+  three Series with an Episode out today and two in 4 days. Nothing may
   rank same-day titles by size or pick one of them silently: a person must see how many there are
   and reach each one's Mark. Check Home as a list and as a month, with and without `busy days`.
 - **The Media page is F's** (`directions/matinee/Media.tsx`): the poster and the entry as one sticky

@@ -38,16 +38,18 @@ export interface Entry {
 export type Item = Media & { entry: Entry | null };
 
 // status, days since touched, rating, watched Episodes, days to the next date, paused
+// Three Series have an Episode out today (Slow Horses, The Pitt, The Last of Us), two in 4 days.
 type Seed = [Status, number, number?, number?, number?, boolean?];
 const seeds: Record<string, Seed> = {
   Severance: ['watching', 1, 5, 14, 4],
-  'The Bear': ['watching', 3, 4, 31, -40],
+  'The Bear': ['watching', 3, 4, 31, 4],
   'Slow Horses': ['watching', 0, 0, 34, 0],
   Andor: ['watching', 9, 4.5, 12, -240],
   Shōgun: ['watching', 16, 0, 3, -600],
   Silo: ['watching', 2, 4, 29, 1],
   Hacks: ['watching', 6, 4, 44, -3],
-  'The Pitt': ['watching', 5, 0, 30, 9],
+  'The Pitt': ['watching', 5, 0, 30, 0],
+  'The Last of Us': ['watching', 7, 4.5, 11, 0],
   Foundation: ['watching', 60, 3, 13, -500, true],
   Pachinko: ['plan_to_watch', 20, 0, 0, -1700],
   'Blue Eye Samurai': ['plan_to_watch', 31, 0, 0, -1100],
