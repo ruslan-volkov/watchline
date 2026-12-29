@@ -1,6 +1,15 @@
 // PROTOTYPE, throwaway: the "orbit2" direction's own controls. Every one is a dot, a pill or a circle.
 // A poster is a circle only on the spiral; everywhere a title is read off it, it keeps its 2:3 shape.
-import type { CSSProperties, ReactNode } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   canComplete,
@@ -189,6 +198,230 @@ export function MediaLink({
   );
 }
 
+/** One line of a `Picker`. `dot` is a Status's colour key; `why` says why it can't be chosen. */
+export interface Choice<K extends string> {
+  key: K;
+  name: string;
+  dot?: string;
+  why?: string;
+}
+
+/** How long a typed letter waits for the next one before the search starts again. */
+const typingPause = 600;
+
+/**
+ * The look's own dropdown, in place of a native select: a button and, when open, a list drawn as
+ * every other open panel here (the More menu, the account menu). The list sits in the top layer, so
+ * no card's `overflow: hidden` clips it; it opens under the button, or over it when there is more
+ * room there, and slides in from the viewport's edges.
+ *
+ * Keys, as a select-only combobox: Enter, Space and the arrows open; arrows, Home, End and typed
+ * letters move; Enter or Space chooses; Escape or Tab closes without choosing. Focus stays on the
+ * button throughout. It draws the button and the list only: its caller wraps them and adds the arrow.
+ */
+export function Picker<K extends string>({
+  label,
+  labelledBy,
+  value,
+  choices,
+  pick,
+  placeholder = '',
+}: {
+  label?: string;
+  labelledBy?: string;
+  value: K | null;
+  choices: Choice<K>[];
+  pick: (key: K) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  // The ring on the active line is for the keyboard; a pointer has its own hover.
+  const [byKeys, setByKeys] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: '', at: 0 });
+  const id = useId();
+  const last = choices.length - 1;
+  const chosen = choices.findIndex((c) => c.key === value);
+  const start = Math.max(chosen, 0);
+
+  const show = (at = start, keys = false) => {
+    setActive(at);
+    setByKeys(keys);
+    setOpen(true);
+    // Safari doesn't focus a button it is clicked on, and the keys are read from the button.
+    button.current?.focus();
+  };
+  const move = (at: number) => {
+    setActive(Math.min(last, Math.max(0, at)));
+    setByKeys(true);
+  };
+  const choose = (at: number) => {
+    const choice = choices.at(at);
+    if (!choice || choice.why) return;
+    setOpen(false);
+    if (choice.key !== value) pick(choice.key);
+  };
+
+  useLayoutEffect(() => {
+    const list = panel.current;
+    const trigger = button.current;
+    if (!open || !list || !trigger) return;
+    list.showPopover?.();
+    const place = () => {
+      const [gap, edge] = [6, 8];
+      const from = trigger.getBoundingClientRect();
+      const [wide, tall] = [document.documentElement.clientWidth, window.innerHeight];
+      list.style.minWidth = `${Math.min(Math.max(from.width, 208), wide - 2 * edge)}px`;
+      list.style.maxHeight = '';
+      // Its own size, not the one its opening animation gives it.
+      const size = { width: list.offsetWidth, height: list.offsetHeight };
+      const below = tall - from.bottom - gap - edge;
+      const above = from.top - gap - edge;
+      const up = size.height > below && above > below;
+      const height = Math.min(size.height, Math.max(up ? above : below, 96));
+      // Along the button's left edge; along its right one when that would leave the viewport.
+      const left = from.left + size.width > wide - edge ? from.right - size.width : from.left;
+      list.style.maxHeight = `${height}px`;
+      list.style.top = `${up ? from.top - gap - height : from.bottom + gap}px`;
+      list.style.left = `${Math.max(edge, Math.min(left, wide - edge - size.width))}px`;
+      list.dataset.side = up ? 'up' : 'down';
+    };
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!list.contains(target) && !trigger.contains(target)) setOpen(false);
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    document.addEventListener('pointerdown', outside);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      document.removeEventListener('pointerdown', outside);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && byKeys)
+      document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, byKeys, active, id]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const { key } = event;
+    const now = Date.now();
+    const typing = now - typed.current.at < typingPause && typed.current.text !== '';
+    const isLetter =
+      key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      (key !== ' ' || typing);
+    if (isLetter) {
+      event.preventDefault();
+      event.stopPropagation();
+      const from = open ? active : start;
+      const find = (text: string) => {
+        // The same letter again goes to the next name that starts with it.
+        const again = [...text].every((letter) => letter === text[0]);
+        return choices
+          .map((_, n) => (from + n + (again ? 1 : 0)) % choices.length)
+          .find((n) => choices[n].name.toLowerCase().startsWith(again ? text[0] : text));
+      };
+      const letter = key.toLowerCase();
+      const text = (typing ? typed.current.text : '') + letter;
+      // Letters that match nothing together start again from the last one.
+      const found = find(text) ?? find(letter);
+      typed.current = { text: find(text) === undefined ? letter : text, at: now };
+      if (open && found !== undefined) move(found);
+      if (!open) show(found, true);
+      return;
+    }
+    typed.current = { text: '', at: 0 };
+    if (!open) {
+      if (['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        show(key === 'Home' ? 0 : key === 'End' ? last : start, true);
+      }
+      return;
+    }
+    // While the list is open every key is its own: nothing behind it (the page's shortcuts) hears one.
+    event.stopPropagation();
+    if (key === 'Tab') return setOpen(false);
+    event.preventDefault();
+    if (key === 'Escape') setOpen(false);
+    else if (key === 'ArrowDown') move(active + 1);
+    else if (key === 'ArrowUp') move(active - 1);
+    else if (key === 'Home' || key === 'PageUp') move(0);
+    else if (key === 'End' || key === 'PageDown') move(last);
+    else if (key === 'Enter' || key === ' ') choose(active);
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-activedescendant={open ? `${id}-${active}` : undefined}
+        aria-label={label}
+        aria-labelledby={labelledBy}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKeyDown}
+        // A button is pressed when Space comes up: the key already did its work going down.
+        onKeyUp={(event) => event.key === ' ' && event.preventDefault()}
+        onBlur={() => setOpen(false)}
+        className="o-pick"
+      >
+        <span className="o-pick__value">{choices[chosen]?.name ?? placeholder}</span>
+      </button>
+      {open ? (
+        <div
+          ref={panel}
+          id={id}
+          popover="manual"
+          role="listbox"
+          aria-label={label}
+          aria-labelledby={labelledBy}
+          // Pressing on the list must not take the focus from the button.
+          onMouseDown={(event) => event.preventDefault()}
+          className={`o-pop o-base ${byKeys ? 'is-keys' : ''}`}
+        >
+          {choices.map((choice, n) => (
+            // biome-ignore lint/a11y/useFocusableInteractive: the button keeps the focus and names the active option
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are read on the button
+            <div
+              key={choice.key}
+              id={`${id}-${n}`}
+              role="option"
+              aria-selected={n === chosen}
+              aria-disabled={choice.why ? true : undefined}
+              onPointerMove={() => {
+                if (n !== active) setActive(n);
+                if (byKeys) setByKeys(false);
+              }}
+              onClick={() => choose(n)}
+              className={`o-opt ${n === active ? 'is-active' : ''}`}
+            >
+              {choice.dot ? <i className={`o-key o-key--${choice.dot}`} /> : null}
+              <span className="o-opt__name">
+                {choice.name}
+                {choice.why ? <small>{choice.why}</small> : null}
+              </span>
+              {n === chosen ? <Icon name="check" className="o-opt__check" /> : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * The Status pill is the control, in its Status's logo colour. With no entry it reads "Add".
  * `quiet` is for a view that holds one Status: the pill gives up its fill and keeps a dot of it.
@@ -212,25 +445,49 @@ export function StatusSelect({
       className={`o-status o-status--${status ?? 'add'} ${wide ? 'o-status--wide' : ''} ${quiet && status ? 'o-status--quiet' : ''} ${item.entry?.paused ? 'is-paused' : ''}`}
     >
       {quiet && status ? <i className={`o-key o-key--${status}`} /> : null}
-      <select
-        aria-label={status ? `Status of ${item.title}` : `Add ${item.title} to my lists`}
-        value={status ?? ''}
-        onChange={(e) => setStatus(e.target.value as Status)}
-      >
-        {status ? null : (
-          <option value="" disabled>
-            {add}
-          </option>
-        )}
-        {statuses.map((s) => (
-          <option key={s} value={s} disabled={s === 'completed' && early}>
-            {statusNames[s]}
-            {s === 'completed' && early ? ' (not all out yet)' : ''}
-          </option>
-        ))}
-      </select>
+      <Picker<Status>
+        label={status ? `Status of ${item.title}` : `Add ${item.title} to my lists`}
+        value={status ?? null}
+        placeholder={add}
+        choices={statuses.map((s) => ({
+          key: s,
+          name: statusNames[s],
+          dot: s,
+          why: s === 'completed' && early ? 'Not all out yet' : undefined,
+        }))}
+        pick={setStatus}
+      />
       <Icon name="down" />
     </span>
+  );
+}
+
+/** "Sort by" and its choices, as the same dropdown in a pill. */
+export function SortPicker<K extends string>({
+  value,
+  choices,
+  pick,
+  label = 'Sort by',
+}: {
+  value: K;
+  choices: Record<K, string>;
+  pick: (key: K) => void;
+  label?: string;
+}) {
+  const id = useId();
+  return (
+    <div className="o-sort">
+      <span id={id}>{label}</span>
+      <span className="o-sort__pill">
+        <Picker<K>
+          labelledBy={id}
+          value={value}
+          choices={(Object.keys(choices) as K[]).map((key) => ({ key, name: choices[key] }))}
+          pick={pick}
+        />
+        <Icon name="down" />
+      </span>
+    </div>
   );
 }
 
@@ -245,7 +502,13 @@ export function MarkButton({ item, as = 'pill' }: { item: Item; as?: 'pill' | 'r
     item.kind === 'Movie' ? `Mark ${item.title} as watched` : `Mark ${item.title} ${code}`;
   if (as === 'round')
     return (
-      <button type="button" onClick={mark} aria-label={label} className="o-round o-round--mark">
+      <button
+        type="button"
+        onClick={mark}
+        aria-label={label}
+        title={label}
+        className="o-round o-round--mark"
+      >
         <Icon name="check" />
       </button>
     );
@@ -369,11 +632,27 @@ export function RatingEdit({ item }: { item: Item }) {
   );
 }
 
+/** Does the line beside a Progress already name the Season ("S6 E5 · Sayonara")? Then the count can be bare. */
+export const seasonBeside = (line?: string | null) =>
+  line && /^S\d+ E\d+/.test(line) ? 'bare' : 'named';
+
 /**
  * Progress as dots. A Season already watched is one large dot, the Season the person is in is one
  * small dot per Episode, the Seasons ahead are large empty ones. A Movie is a single dot.
+ *
+ * The number beside them counts what the small dots show: the Season in progress ("S6 · 4/6"), the
+ * first Season of a Series not started, and the whole Series once every Episode is watched. `season`
+ * is `bare` where the Episode line next to it already names the Season ("4/6").
  */
-export function ProgressDots({ item, count = true }: { item: Item; count?: boolean }) {
+export function ProgressDots({
+  item,
+  count = true,
+  season = 'named',
+}: {
+  item: Item;
+  count?: boolean;
+  season?: 'named' | 'bare';
+}) {
   const all = total(item);
   const watched = item.entry?.watched ?? 0;
   if (!all) {
@@ -395,20 +674,30 @@ export function ProgressDots({ item, count = true }: { item: Item; count?: boole
     );
   }
   let start = 0;
-  const seasons = item.seasons.map((season) => {
+  const seasons = item.seasons.map((episodes, n) => {
     const from = start;
-    start += season.length;
+    start += episodes.length;
     return {
+      n: n + 1,
       from,
-      length: season.length,
-      seen: Math.min(Math.max(watched - from, 0), season.length),
+      length: episodes.length,
+      seen: Math.min(Math.max(watched - from, 0), episodes.length),
     };
   });
   const current = seasons.find((s) => s.seen < s.length);
   const at = (index: number) => fade(all > 1 ? index / (all - 1) : 1);
+  const whole = `${watched} of ${all}`;
   return (
     <span className="o-dots">
-      <span role="img" aria-label={`${watched} of ${all} episodes watched`} className="o-dots__run">
+      <span
+        role="img"
+        aria-label={
+          current
+            ? `Season ${current.n}: ${current.seen} of ${current.length} episodes watched, ${whole} in all`
+            : `${whole} episodes watched`
+        }
+        className="o-dots__run"
+      >
         {seasons.map((s) =>
           s === current ? (
             <span key={s.from} className="o-dots__season">
@@ -432,7 +721,9 @@ export function ProgressDots({ item, count = true }: { item: Item; count?: boole
       </span>
       {count ? (
         <span aria-hidden="true" className="o-dots__count">
-          {watched}/{all}
+          {current
+            ? `${season === 'named' ? `S${current.n} · ` : ''}${current.seen}/${current.length}`
+            : `${watched}/${all}`}
         </span>
       ) : null}
     </span>

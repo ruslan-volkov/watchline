@@ -67,7 +67,7 @@
     align-content: start;
     gap: 12px;
     border-radius: 30px;
-    padding: 12px 14px 14px 12px;
+    padding: 12px 16px 14px 12px;
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line);
     grid-template-columns: 80px minmax(0, 1fr);
@@ -112,10 +112,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The Mark is the round check, in the same corner of every card: over the count, as far from
+     the card's edge as Catch-up's is from its own. */
   .ja-card__mark {
     display: flex;
     min-width: 0;
     align-self: end;
+    justify-content: flex-end;
+    grid-column: 2;
   }
   /* The Progress is the card's last line, edge to edge: the dots, then the count at the right. */
   .ja-card__progress {
@@ -123,7 +127,7 @@
     min-width: 0;
     min-height: 16px;
     align-items: center;
-    padding: 0 2px 0 4px;
+    padding-left: 4px;
     grid-column: 1 / -1;
   }
   .ja-card__progress .o-dots,
@@ -236,7 +240,7 @@
   .ja-day__card {
     min-width: 0;
     border-radius: 30px;
-    padding: 0 14px 0 16px;
+    padding: 0 16px;
     background: var(--card);
     box-shadow: inset 0 0 0 1px var(--line);
   }
@@ -253,12 +257,12 @@
   .ja-row .o-row__main {
     border-radius: 12px;
   }
-  .ja-row__acts {
+  /* What is out carries its Progress, then its Mark: the round check at the row's end. */
+  .ja-row__progress {
     display: flex;
+    min-width: 0;
     flex: none;
     align-items: center;
-    justify-content: flex-end;
-    gap: 16px;
   }
   .ja-day__fold {
     margin: 2px 0 14px 54px;
@@ -367,7 +371,7 @@
   /* The column narrows: first the count beside the Progress goes, then a row's actions drop under
      its title, then the day's name moves over its card. */
   @container ja-main (max-width: 719px) {
-    .ja-row__acts .o-dots__count {
+    .ja-row__progress .o-dots__count {
       display: none;
     }
   }
@@ -423,26 +427,20 @@
     }
     .ja-day--out .ja-row {
       flex-wrap: wrap;
-      padding: 10px 0 12px;
+      padding: 9px 0 12px;
     }
     .ja-day--out .o-row__main {
-      flex-basis: 100%;
+      flex-basis: 0;
     }
-    .ja-row__acts {
-      min-width: 0;
-      flex: 1;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      gap: 10px 16px;
+    .ja-row__progress {
+      order: 1;
+      flex-basis: 100%;
       padding-left: 56px;
     }
-    .ja-row__acts .o-btn {
-      order: -1;
-    }
-    .ja-row__acts .o-dots {
+    .ja-row__progress .o-dots {
       max-width: 100%;
     }
-    .ja-row__acts .o-dots__count {
+    .ja-row__progress .o-dots__count {
       display: block;
     }
     .ja-day--later {
@@ -562,7 +560,7 @@
     margin-left: -12px;
     border-color: transparent;
   }
-  .ja-tile .o-tile__foot .o-status--quiet select {
+  .ja-tile .o-tile__foot .o-status--quiet .o-pick {
     padding-left: 11px;
   }
   .ja-tile .o-tile__foot .o-status--quiet:hover,

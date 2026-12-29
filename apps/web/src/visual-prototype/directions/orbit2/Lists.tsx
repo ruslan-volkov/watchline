@@ -19,13 +19,14 @@ import {
 import {
   Count,
   fade,
-  Icon,
   MarkButton,
   MediaLink,
   MoreMenu,
   Poster,
   ProgressDots,
   RatingDots,
+  SortPicker,
+  seasonBeside,
   StatusSelect,
   Switch,
   vars,
@@ -87,13 +88,17 @@ function Counters({ items }: { items: Item[] }) {
   );
 }
 
-function Cell({ item, column }: { item: Item; column: Column }) {
+/** `beside` is the columns of the row: with "Next episode" among them the Season is already named. */
+function Cell({ item, column, beside }: { item: Item; column: Column; beside: Column[] }) {
   if (column === 'next')
     return <span className="o-cell o-cell--text">{nextUp(item)?.line ?? 'Up to date'}</span>;
   if (column === 'progress')
     return (
       <span className="o-cell">
-        <ProgressDots item={item} />
+        <ProgressDots
+          item={item}
+          season={beside.includes('next') ? seasonBeside(nextUp(item)?.line) : 'named'}
+        />
       </span>
     );
   if (column === 'rating')
@@ -143,7 +148,7 @@ function Rows({ rows, list }: { rows: Item[]; list: ListKey }) {
               </span>
             </MediaLink>
             {shown.map((c) => (
-              <Cell key={c} item={i} column={c} />
+              <Cell key={c} item={i} column={c} beside={shown} />
             ))}
             <span className="o-cell o-cell--status">
               <StatusSelect item={i} wide quiet={!mixed.includes(list)} />
@@ -176,7 +181,10 @@ function Posters({ rows, list }: { rows: Item[]; list: ListKey }) {
             {i.entry?.paused && list !== 'paused' ? ' · Paused' : ''}
           </p>
           <div className="o-tile__dots">
-            <ProgressDots item={i} />
+            <ProgressDots
+              item={i}
+              season={list === 'now' ? seasonBeside(nextUp(i)?.line) : 'named'}
+            />
             {i.entry?.rating ? <RatingDots item={i} /> : null}
           </div>
           <div className="o-tile__foot">
@@ -227,19 +235,7 @@ export function Lists() {
           <i className={`o-key o-key--${keyOf[list]}`} />
           {lists[list].name}
         </h2>
-        <label className="o-sort">
-          <span>Sort by</span>
-          <span className="o-sort__pill">
-            <select value={sort} onChange={(e) => set({ sort: e.target.value })}>
-              {(Object.keys(sorts) as Sort[]).map((key) => (
-                <option key={key} value={key}>
-                  {sorts[key]}
-                </option>
-              ))}
-            </select>
-            <Icon name="down" />
-          </span>
-        </label>
+        <SortPicker value={sort} choices={sorts} pick={(key) => set({ sort: key })} />
         <Switch
           label="Show as"
           options={{

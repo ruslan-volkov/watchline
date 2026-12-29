@@ -404,16 +404,20 @@
     color: var(--s-ink);
     font: 700 14px / 1 var(--body);
   }
-  .o-status select {
+  .o-status .o-pick {
     width: 100%;
     height: 100%;
-    appearance: none;
     border-radius: inherit;
     padding: 0 30px 0 14px;
-    background: transparent;
     color: inherit;
     font: inherit;
+    text-align: left;
+  }
+  .o-pick__value {
+    display: block;
+    overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .o-status .o-icon {
     position: absolute;
@@ -422,6 +426,10 @@
     height: 16px;
     pointer-events: none;
     stroke-width: 2.6;
+    transition: transform 0.15s;
+  }
+  :is(.o-status, .o-sort__pill):has(.o-pick[aria-expanded="true"]) > .o-icon {
+    transform: rotate(180deg);
   }
   .o-status--wide {
     width: 100%;
@@ -437,14 +445,14 @@
     font-size: 15.5px;
     font-weight: 800;
   }
-  .o-status--add select {
+  .o-status--add .o-pick {
     padding-left: 20px;
   }
   .o-row .o-status--add {
     height: 38px;
     font-size: 14px;
   }
-  .o-row .o-status--add select {
+  .o-row .o-status--add .o-pick {
     padding-left: 14px;
   }
   .o-status--watching {
@@ -484,7 +492,7 @@
     left: 13px;
     pointer-events: none;
   }
-  .o-status--quiet select {
+  .o-status--quiet .o-pick {
     padding-left: 32px;
   }
   .o-status--quiet .o-icon {
@@ -494,7 +502,7 @@
   .o-tile .o-status--quiet .o-key {
     display: none;
   }
-  .o-tile .o-status--quiet select {
+  .o-tile .o-status--quiet .o-pick {
     padding-left: 14px;
   }
 
@@ -502,42 +510,102 @@
     position: relative;
     flex: none;
   }
+  /* Every open panel is one card: the More menu, the account menu and a dropdown's list. The
+     edge is 4.5 on the card (5.4 in the dark theme); a line is 42px tall and a pill when pointed at. */
+  .o-menu__panel,
+  .o-pop {
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border: 2px solid var(--edge);
+    border-radius: 26px;
+    padding: 8px;
+    background: var(--card);
+    box-shadow:
+      0 2px 6px rgb(26 11 32 / 0.1),
+      0 18px 44px rgb(26 11 32 / 0.28);
+    color: var(--ink);
+    font-family: var(--body);
+  }
   .o-menu__panel {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    z-index: 40;
-    display: flex;
     width: 236px;
-    flex-direction: column;
-    border: 2px solid var(--edge);
-    border-radius: 24px;
-    padding: 8px;
-    background: var(--card);
-    box-shadow: 0 16px 40px rgb(26 11 32 / 0.28);
-    color: var(--ink);
   }
-  .o-menu__panel button {
+  /* A dropdown's list lives in the top layer (it is a popover), placed from its button by the
+     script: no card's overflow clips it. */
+  .o-pop {
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    overflow-y: auto;
+    margin: 0;
+    animation: dir-orbit2-drop 0.14s ease-out;
+    overscroll-behavior: contain;
+    transform-origin: 50% 0;
+  }
+  .o-pop[data-side="up"] {
+    transform-origin: 50% 100%;
+  }
+  .o-menu__panel button,
+  .o-opt {
     display: flex;
     height: 42px;
+    flex: none;
     align-items: center;
     gap: 10px;
-    border-radius: 999px;
-    padding: 0 12px;
-    font: 600 14px / 1 var(--body);
+    border-radius: 21px;
+    padding: 0 14px;
+    font: 600 14.5px / 1.2 var(--body);
     text-align: left;
   }
-  .o-menu__panel button:hover {
+  .o-opt {
+    cursor: pointer;
+    user-select: none;
+  }
+  .o-menu__panel button:hover:not(:disabled),
+  .o-opt.is-active {
     background: var(--tint);
   }
-  .o-menu__panel button:disabled {
-    opacity: 0.45;
+  /* The line the keyboard is on wears the look's focus ring (16.8 on the card, 11.6 in the dark). */
+  .o-pop.is-keys .o-opt.is-active {
+    outline: 3px solid var(--ring);
+    outline-offset: -3px;
   }
-  .o-menu__panel .o-icon {
+  .o-menu__panel button:disabled,
+  .o-opt[aria-disabled="true"] {
+    cursor: default;
+  }
+  .o-menu__panel button:disabled,
+  .o-opt[aria-disabled="true"] > :is(.o-key, .o-opt__name) {
+    opacity: 0.5;
+  }
+  .o-opt[aria-selected="true"] {
+    font-weight: 800;
+  }
+  .o-opt__name {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+  /* Why a line can't be chosen, under its name. */
+  .o-opt__name small {
+    font: 500 12px / 1.2 var(--body);
+  }
+  .o-opt__check {
+    stroke-width: 2.8;
+  }
+  .o-menu__panel .o-icon,
+  .o-opt .o-icon {
     width: 16px;
     height: 16px;
   }
-  .o-menu__panel .o-key {
+  .o-menu__panel .o-key,
+  .o-opt .o-key {
     margin: 0 2.5px;
   }
   .o-menu__move {
@@ -2250,7 +2318,7 @@
     border-radius: 999px;
     color: var(--ink);
   }
-  .o-sort__pill select {
+  .o-sort__pill :is(select, .o-pick) {
     height: 100%;
     appearance: none;
     border-radius: inherit;
@@ -2259,12 +2327,16 @@
     color: inherit;
     font: 700 14px var(--body);
   }
+  .o-sort__pill:hover {
+    background: var(--tint);
+  }
   .o-sort__pill .o-icon {
     position: absolute;
     right: 11px;
     width: 16px;
     height: 16px;
     pointer-events: none;
+    transition: transform 0.15s;
   }
   .o-table ul,
   .o-results {
@@ -2380,39 +2452,30 @@
     grid-row: 2;
     grid-column: 2;
   }
+  /* The poster, plain: inset on the card's own ground, with the hairline every card has. */
   .o-ticket__art {
-    position: relative;
     display: grid;
-    overflow: hidden;
     place-items: center;
-    padding: 30px 24px;
-    background: var(--ground);
+    padding: 24px 22px 4px;
   }
-  .o-ticket__mark {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 148%;
-    max-width: none;
-    transform: translate(-50%, -50%) rotate(-8deg);
-  }
-  /* The poster, ringed with the fade. */
   .o-ticket__poster {
     position: relative;
-    width: 172px;
-    border-radius: 28px;
-    padding: 5px;
-    background: linear-gradient(170deg, var(--fade-out), var(--fade-mid) 45%, var(--fade-in));
-    box-shadow: 0 0 0 7px var(--ground);
+    width: 200px;
+    overflow: hidden;
+    border-radius: 24px;
   }
-  .o-ticket__poster .o-poster {
-    border-radius: 23px;
+  .o-ticket__poster::after {
+    position: absolute;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--line);
+    content: "";
+    inset: 0;
+    pointer-events: none;
   }
   .o-entry {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    border-top: 3px dotted var(--edge);
     padding: 20px 22px 22px;
   }
   .o-entry__eyebrow {
@@ -2717,16 +2780,15 @@
     .o-ticket {
       display: contents;
     }
+    /* Stacked, the poster stands alone over the title, small enough to leave the title in view. */
     .o-ticket__art {
       order: 1;
-      border-radius: 34px;
-      padding: 24px;
-    }
-    .o-ticket__mark {
-      width: min(148%, 560px);
+      padding: 0;
+      place-items: start;
     }
     .o-ticket__poster {
       width: 148px;
+      border-radius: 22px;
     }
     .o-media__head {
       order: 2;
@@ -2734,7 +2796,6 @@
     }
     .o-entry {
       order: 3;
-      border-top: 0;
       border-radius: 34px;
       background: var(--card);
       box-shadow: inset 0 0 0 1px var(--line);
@@ -2811,6 +2872,15 @@
     * {
       transition: none !important;
     }
+    .o-pop {
+      animation: none;
+    }
+  }
+}
+@keyframes dir-orbit2-drop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }
 @keyframes dir-orbit2-pop {

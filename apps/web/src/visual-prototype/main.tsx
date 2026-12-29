@@ -34,6 +34,11 @@ const directions = {
   L: direction('Board', () => import('./directions/board')),
   M: direction('Split', () => import('./directions/split')),
   N: direction('Bento', () => import('./directions/bento')),
+  O: direction('Agenda · Matinee', () => import('./looks/matinee')),
+  P: direction('Agenda · Ink', () => import('./looks/ink')),
+  Q: direction('Agenda · Sticker', () => import('./looks/sticker')),
+  R: direction('Agenda · Berry', () => import('./looks/berry')),
+  S: direction('Agenda · Glow', () => import('./looks/glow')),
 };
 /** `mode=console` in the address shows Console as a layout mode, in the look of the direction it was switched on from. */
 const ConsoleMode = lazy(() => import('./console-mode'));
@@ -45,6 +50,11 @@ const consoleSkins: Partial<Record<Key, 'matinee' | 'orbit'>> = {
   L: 'orbit',
   M: 'orbit',
   N: 'orbit',
+  O: 'matinee',
+  P: 'orbit',
+  Q: 'orbit',
+  R: 'orbit',
+  S: 'matinee',
 };
 /** On top of the three Series out today: five out today, three on the same day in February. */
 const busyDays: Record<string, number> = {
@@ -66,6 +76,11 @@ const slugs: Record<Key, string> = {
   L: 'orbit2 dir-board',
   M: 'orbit2 dir-split',
   N: 'orbit2 dir-bento',
+  O: 'orbit2 dir-agenda look-matinee',
+  P: 'orbit2 dir-agenda look-ink',
+  Q: 'orbit2 dir-agenda look-sticker',
+  R: 'orbit2 dir-agenda look-berry',
+  S: 'orbit2 dir-agenda look-glow',
 };
 
 interface Shown extends Place {

@@ -6,7 +6,16 @@ import { useState } from 'react';
 
 import { type Dated, dateIn, home, useItems, useNav, whenText } from '../../kit';
 import { byDay, type Day, EmptyHome, Months, TimelineSwitch } from '../orbit2/Home';
-import { Count, Heading, MarkButton, MediaLink, Poster, ProgressDots, vars } from '../orbit2/parts';
+import {
+  Count,
+  Heading,
+  MarkButton,
+  MediaLink,
+  Poster,
+  ProgressDots,
+  seasonBeside,
+  vars,
+} from '../orbit2/parts';
 
 const longDate = (days: number) =>
   dateIn(days).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -76,8 +85,9 @@ function useDays() {
 }
 
 /**
- * One title out today: the poster, its name and Episode, its own Mark, and its Progress as the
- * card's last line. A card with a row to itself lays the same four out side by side.
+ * One title out today: the poster, its name and Episode, its Progress as the card's last line, and
+ * its own Mark as the round check in the card's corner, over the count. A card with a row to
+ * itself lays the same four out side by side, the check at the end as on the rail.
  */
 function TodayCard({ row }: { row: Dated }) {
   const { item, line } = row;
@@ -92,10 +102,10 @@ function TodayCard({ row }: { row: Dated }) {
           <p className="ja-card__line">{line}</p>
         </div>
         <div className="ja-card__mark">
-          <MarkButton item={item} />
+          <MarkButton item={item} as="round" />
         </div>
         <div className="ja-card__progress">
-          <ProgressDots item={item} />
+          <ProgressDots item={item} season={seasonBeside(line)} />
         </div>
       </div>
     </li>
@@ -175,12 +185,12 @@ function RailDay({ day, out }: { day: Day; out: boolean }) {
                   <span className="o-row__sub">{line}</span>
                 </span>
               </MediaLink>
-              {out ? (
-                <span className="ja-row__acts">
-                  {item.kind === 'Series' ? <ProgressDots item={item} /> : null}
-                  <MarkButton item={item} />
+              {out && item.kind === 'Series' ? (
+                <span className="ja-row__progress">
+                  <ProgressDots item={item} season={seasonBeside(line)} />
                 </span>
               ) : null}
+              {out ? <MarkButton item={item} as="round" /> : null}
             </li>
           ))}
         </ul>

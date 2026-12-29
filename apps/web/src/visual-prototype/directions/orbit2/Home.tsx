@@ -26,6 +26,7 @@ import {
   MediaLink,
   Poster,
   ProgressDots,
+  seasonBeside,
   StatusSelect,
   Switch,
   vars,
@@ -172,7 +173,9 @@ function DayPanel({ day, colour }: { day: Day; colour: string }) {
         <p className="o-hero__line">{only.line}</p>
         <div className="o-hero__actions">
           <MarkButton item={only.item} as="pop" />
-          {only.item.kind === 'Series' ? <ProgressDots item={only.item} /> : null}
+          {only.item.kind === 'Series' ? (
+            <ProgressDots item={only.item} season={seasonBeside(only.line)} />
+          ) : null}
         </div>
       </>
     );
@@ -347,7 +350,9 @@ function DayCard({ day, out = false }: { day: Day; out?: boolean }) {
             </MediaLink>
             {out ? (
               <span className="o-dayrow__acts">
-                {d.item.kind === 'Series' ? <ProgressDots item={d.item} /> : null}
+                {d.item.kind === 'Series' ? (
+                  <ProgressDots item={d.item} season={seasonBeside(d.line)} />
+                ) : null}
                 <MarkButton item={d.item} />
               </span>
             ) : null}

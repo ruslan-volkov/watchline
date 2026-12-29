@@ -11,7 +11,6 @@ import {
   facts,
   isAired,
   type Item,
-  Mark,
   nextUp,
   statusNames,
   total,
@@ -294,8 +293,7 @@ export function Media() {
         <p className="o-media__overview">{item.overview || 'No synopsis.'}</p>
       </div>
       <aside className="o-ticket" aria-label="Your entry">
-        <div className="o-ticket__art o-night">
-          <Mark className="o-ticket__mark" />
+        <div className="o-ticket__art">
           <div className="o-ticket__poster">
             <Poster item={item} />
           </div>

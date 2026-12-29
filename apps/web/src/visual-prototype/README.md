@@ -170,3 +170,40 @@ How a round 3 option is built:
 - Everything in "Already decided", "Rules" and round 2's "Several releases on one day" still holds.
   The default data has three Series out today and two in 4 days; `busy days` makes it five today.
 - Lists still answers: table, posters or a switch; where the counters go (`counters()`).
+
+## Round 4
+
+The person chose **J Agenda** for Home and Lists, keeps Console as a layout mode, and gives the web
+its own design values. Then: "can you build J Agenda with different looks?" So the pages are now
+fixed (J's Home and Lists, H's navigation and Media page) and only the look varies.
+
+| Key | Folder          | The look                                                                               |
+| --- | --------------- | -------------------------------------------------------------------------------------- |
+| J   | (Orbit II)      | The baseline: aubergine pill, yellow for the chosen thing, dots, Gabarito.             |
+| O   | `looks/matinee` | Light, warm and soft: cream, white cards, the amber-to-pink fade as the accent.        |
+| P   | `looks/ink`     | A quiet tool: near-black on cream, hairlines, small radii, yellow for one action only. |
+| Q   | `looks/sticker` | Bold and playful: thick outlines, hard shadows, flat fills in the logo's colours.      |
+| R   | `looks/berry`   | Raspberry leads: a white ground, aubergine ink, raspberry as the one accent.           |
+| S   | `looks/glow`    | Atmosphere: a soft wash of the fade, translucent cards, a frosted navigation.          |
+
+How a look is built:
+
+- **A look is one stylesheet**, `looks/<name>/style.css`. Its `index.tsx` re-exports J and is
+  already written. The markup cannot change: no edits to `directions/`, `kit.tsx` or `main.tsx`
+  (five looks are being built at once). Pseudo-elements are allowed.
+- The wrapper has the classes `dir dir-orbit2 dir-agenda look-<name>`. **Every rule starts with
+  `.dir.look-<name>`** (dark: `.dark .dir.look-<name>`): two classes, so it beats the
+  `.dir-orbit2 …` and `.dir-agenda …` rules it overrides whatever order the stylesheets load in.
+- Start from the variables. H defines its colours on `.dir-orbit2` and `.dir-orbit2 .o-base`
+  (a light ground), and on `.dark .dir-orbit2`, `.dir-orbit2 .o-night` and `.dark .dir-orbit2
+  .o-base` (an aubergine ground): see the top of `directions/orbit2/style.css`. Redefine them for
+  the same five places, then restyle what the variables do not reach: type, radii, shadows,
+  outlines, the navigation, the tabs, the cards, the Mark button, the Status control and its open
+  list, the More and account menus, Progress dots, Rating, the date rail, the toast, the Media page.
+- The look's first comment lists **its design values** (colours with their contrast, type, radii,
+  shadows): the web gets its own, so this list is what would be adopted.
+- Still binding: both themes; 320px to 1440px with no sideways scrolling; contrast computed (text
+  4.5:1, large text and control edges 3:1, a focus ring of 3:1 on every control); no logo mark as
+  decoration, no display-size word, no picture or pattern behind the poster on the Media page; the
+  logo itself comes from the existing files (a look may switch which one shows with CSS).
+- Fonts: `@import url(...)` from Google Fonts as the first line.
