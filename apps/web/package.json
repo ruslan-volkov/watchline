@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "latency": "vite --config latency/vite.config.ts --mode latency"
+    "latency": "vite --config latency/vite.config.ts --mode latency",
+    "prototype:visual": "vite --port 5203 --strictPort --open /visual-prototype.html",
+    "prototype:visual:shoot": "node src/visual-prototype/shoot.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.1",
