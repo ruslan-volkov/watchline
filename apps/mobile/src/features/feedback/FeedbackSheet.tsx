@@ -209,7 +209,11 @@ function FeedbackComposer({ session, onCancel, onSent }: Omit<Props, 'visible'>)
             </Text>
           </View>
 
-          <View style={styles.kinds} accessibilityRole="radiogroup">
+          <View
+            style={styles.kinds}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('feedback.kindLabel')}
+          >
             {KINDS.map((kind) => {
               const chosen = draft.kind === kind;
               return (
