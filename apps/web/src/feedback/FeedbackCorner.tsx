@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { FeedbackContext, FeedbackSession } from '@watchline/client';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { isAMenuOpen } from '../lib/useMenu';
 import { toasts } from '../toast/appToasts';
 import { FeedbackForm } from './FeedbackForm';
+
+const BEFORE_A_MENU_CLOSES_ITSELF = { capture: true };
 
 export function FeedbackCorner({
   context,
@@ -15,7 +18,6 @@ export function FeedbackCorner({
 }) {
   const { t } = useTranslation(SHARED_NAMESPACE);
   const [open, setOpen] = useState(false);
-  const corner = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
@@ -27,14 +29,15 @@ export function FeedbackCorner({
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && corner.current?.contains(event.target as Node)) close();
+      if (event.key === 'Escape' && !escapeBelongsToSomethingElse()) close();
     };
-    document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    document.addEventListener('keydown', closeOnEscape, BEFORE_A_MENU_CLOSES_ITSELF);
+    return () =>
+      document.removeEventListener('keydown', closeOnEscape, BEFORE_A_MENU_CLOSES_ITSELF);
   }, [open, close]);
 
   return (
-    <div ref={corner}>
+    <>
       <button
         ref={button}
         type="button"
@@ -70,6 +73,10 @@ export function FeedbackCorner({
           />
         </section>
       ) : null}
-    </div>
+    </>
   );
+}
+
+function escapeBelongsToSomethingElse() {
+  return isAMenuOpen() || document.querySelector('dialog[open]') !== null;
 }

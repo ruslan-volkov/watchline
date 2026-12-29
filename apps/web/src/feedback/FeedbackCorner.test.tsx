@@ -11,6 +11,7 @@ import {
   type MediaProvider,
 } from '@watchline/client';
 import { i18n } from '../i18n/i18n';
+import { useMenu } from '../lib/useMenu';
 import { toasts } from '../toast/appToasts';
 import { FeedbackCorner } from './FeedbackCorner';
 
@@ -62,6 +63,22 @@ function fakeSupabase(session: FeedbackSession | null) {
   };
 }
 
+function PageMenu() {
+  const { open, menu, panelId, toggle } = useMenu();
+  return (
+    <div ref={menu}>
+      <button
+        type="button"
+        aria-label="Page menu"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={toggle}
+      />
+      {open ? <button type="button" id={panelId} aria-label="Menu items" /> : null}
+    </div>
+  );
+}
+
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
 beforeEach(() => jest.useFakeTimers());
@@ -95,6 +112,8 @@ async function renderCorner(session: FeedbackSession | null) {
         >
           <main>
             <button type="button" aria-label="On the page" />
+            <PageMenu />
+            <button type="button" aria-label="Open section" aria-expanded="true" />
           </main>
           <FeedbackCorner session={session} context={CONTEXT} />
         </ClientProvider>
@@ -250,6 +269,50 @@ describe('the Send feedback corner of the main pages', () => {
     await corner.open();
     expect(corner.message()?.value).toBe('Sort by date');
     expect(corner.labelled<HTMLInputElement>('An idea')?.checked).toBe(true);
+  });
+
+  it('closes on Escape pressed with the focus on the page', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    const onThePage = corner.container.querySelector<HTMLButtonElement>(
+      '[aria-label="On the page"]',
+    );
+    await act(async () => onThePage?.focus());
+
+    await corner.press('Escape');
+
+    expect(corner.panel()).toBeNull();
+    expect(document.activeElement).toBe(corner.corner());
+  });
+
+  it('leaves the panel open when Escape is for a dialog open on the page', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    dialog.append(document.createElement('button'));
+    document.body.append(dialog);
+    await act(async () => dialog.querySelector('button')?.focus());
+
+    await corner.press('Escape');
+    dialog.remove();
+
+    expect(corner.panel()).not.toBeNull();
+  });
+
+  it('leaves the panel open when Escape is for a menu open on the page', async () => {
+    const corner = await renderCorner(USER);
+    await corner.open();
+    const menuButton = corner.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Page menu"]',
+    );
+    await act(async () => menuButton?.click());
+    await act(async () => menuButton?.focus());
+
+    await corner.press('Escape');
+
+    expect(corner.panel()).not.toBeNull();
+    expect(corner.container.querySelector('[aria-label="Menu items"]')).toBeNull();
   });
 
   it('shows a User an unticked reply checkbox with their account email', async () => {
