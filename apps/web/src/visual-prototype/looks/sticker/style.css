@@ -1,3 +1,1591 @@
-/* PROTOTYPE, throwaway: the "sticker" look of J Agenda. Every rule starts with .dir.look-sticker. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400..800&display=swap");
+
+/* PROTOTYPE, throwaway: the "sticker" look of J Agenda. Every rule starts with .dir.look-sticker.
+
+   Everything is a sticker: one aubergine outline, one hard shadow with no blur, flat fills in the
+   logo's colours, and a thing you press goes down onto the page. The dark theme turns it over: an
+   aubergine page, cream outlines and shadows, the same fills.
+
+   THE DESIGN VALUES (contrast: WCAG ratio, computed; "light / dark" where the themes differ)
+
+   Grounds
+   - Page          #FBFAF8 cream / #2B1433 aubergine
+   - Card          #FFFFFF / #1A0B20: cards, bars, controls, open lists
+   - Tint          #F4EEE3 / #3A1F45: hover, the next Episode's row, a fact's tag, a missing poster
+
+   Inks
+   - Ink           #2B1433 / #FBFAF8: text, every outline, every shadow.
+                   On page, card, tint: 16.1, 16.8, 14.5 / 16.1, 18.1, 13.8
+   - Second ink    #5E4A66 / #CDBDD3: the quieter line. 7.6, 7.9, 6.9 / 9.5, 10.6, 8.1
+   - On a fill     #2B1433 in both themes, never the second ink
+
+   Fills: four, each with one meaning, the same hex in both themes
+   - Yellow    #F5C518  the one you are on and the one to press: the page and the tab you are on,
+                        the pressed half of a switch, today, the Mark, "Add", the tick on a chosen
+                        line, the invitation on an empty Home. Aubergine on it 10.3. On white it is 1.6, so it always has its outline.
+   - Amber     #FEA121  out and under way: a date already out, "Watching", a Season in progress,
+                        the next Episode's block. Aubergine on it 8.3.
+   - Pink      #F9318D  done: a watched Episode (dot and checkbox), a finished Season, "Completed".
+                        Aubergine on it 4.7. As a dot on the card 3.6 / 5.3.
+   - Raspberry #E0457B  yours: your Rating, your account, and the focus ring. The deep aubergine
+                        #1A0B20 on it 4.8 (the account's letter). As a dot on the card 4.0 / 4.8.
+   - No fill means not started: "Plan to watch" and a date still to come are the card, outlined.
+     "Dropped" is the ink itself, the page's colour written on it: 16.1.
+   - A count is always an ink dot (16.1). A heading has no dot: colour is never decoration.
+   - Raspberry as ink (the Remove cross): #B8245A / #FF8DB3, 6.1 / 8.7 on the card.
+
+   The focus ring: raspberry #E0457B, 3px, 2px away from the control, in both themes.
+   - Against the page, card, tint: 3.8, 4.0, 3.4 / 4.2, 4.8, 3.6
+   - Against the outline it stands beside: 4.2 (aubergine) / 3.8 (cream)
+   - Where a ring must be drawn inside a fill (the tab you are on, in a strip that scrolls) it is
+     aubergine, 3px, 3px in from the cell's edge: 10.3 on yellow. On the amber block: aubergine, 8.3.
+     On the toast: yellow on aubergine 10.3 / aubergine on cream 16.1.
+
+   Type
+   - Headings: Bricolage Grotesque 800. A heavy grotesque with cut, slightly uneven joins: it reads
+     as lettering on a sticker, friendly without being a toy, and its optical sizes hold from a
+     19px card title to a 60px one. h1 40/1.05 (-0.02em), h2 24/1.15, a card's title 19 to 22, a
+     tile's 17, a Media title 36 to 60, the day on a date tile 20.
+   - Text: DM Sans. Plain, geometric, round dots like the Progress dots, and it has the 700 and
+     800 a control's name needs. Body 16/1.45, a control 700 14 to 15, the second line 13 to 14.5,
+     the line over a heading 700 13 in capitals (+0.07em), a count 800.
+   - No italic and no serif: Fraunces stays in the logo.
+
+   Outline: 2px, solid, the ink. One width. Dashed means not there yet (an Episode not out, a
+   month with nothing, a paused entry).
+
+   Radii: 20 (cards, bars, open lists) · 12 (controls, date tiles, large posters) · 8 (small
+   posters, tags, checkboxes) · a cell inside a strip takes the strip's radius less its outline ·
+   round only for what counts: dots and counts.
+
+   Shadow: one, `3px 3px 0` in the ink, no blur.
+   - On whatever stands on the page (cards, bars, strips, poster tiles, open lists, the toast)
+     and on a button, wherever it is.
+   - Not on what is printed on a card: a row, a Status, a tag, a date tile.
+   - Pressed: the thing moves 3px right and down and its shadow is gone.
+
+   What this look changes beyond colour: the navigation is a white outlined bar with the amber
+   logo (dark: the deep card with the yellow one), under 1040px the mark in its aubergine tile;
+   the invitation on an empty Home has no mark and a heading the size of every page's; under a
+   poster the More menu hangs from the tile so it stays inside the page. */
+
+/* --- The values: a light ground. `.o-night` (the navigation, the invitation) and `.o-base` (an
+   open list) are the same ground here: nothing in this look is an aubergine block. ------------- */
+.dir.look-sticker,
+.dir.look-sticker .o-base,
+.dir.look-sticker .o-night {
+  --ground: #fbfaf8;
+  --card: #ffffff;
+  --tint: #f4eee3;
+  --ink: #2b1433;
+  --ink2: #5e4a66;
+  --edge: #2b1433;
+  --line: #2b1433;
+  --fill-out: #2b1433;
+  --fade-out: #f9318d;
+  --fade-mid: #f9318d;
+  --fade-in: #f9318d;
+  --ring: #e0457b;
+  --sticker: #2b1433;
+  --drop: 3px 3px 0 #2b1433;
+  --pop: 3px 3px 0 #2b1433;
+  --raspberry-ink: #b8245a;
+  --chosen: #f5c518;
+  --on-chosen: #2b1433;
+  --dropped: #2b1433;
+  --dropped-edge: #2b1433;
+}
+.dark .dir.look-sticker,
+.dark .dir.look-sticker .o-base,
+.dark .dir.look-sticker .o-night {
+  --ground: #2b1433;
+  --card: #1a0b20;
+  --tint: #3a1f45;
+  --ink: #fbfaf8;
+  --ink2: #cdbdd3;
+  --edge: #fbfaf8;
+  --line: #fbfaf8;
+  --fill-out: #fbfaf8;
+  --fade-out: #f9318d;
+  --fade-mid: #f9318d;
+  --fade-in: #f9318d;
+  --ring: #e0457b;
+  --sticker: #fbfaf8;
+  --drop: 3px 3px 0 #fbfaf8;
+  --pop: 3px 3px 0 #fbfaf8;
+  --raspberry-ink: #ff8db3;
+  --chosen: #f5c518;
+  --on-chosen: #2b1433;
+  --dropped: #fbfaf8;
+  --dropped-edge: #fbfaf8;
+}
+
 .dir.look-sticker {
+  --on-fill: #2b1433;
+  --r-l: 20px;
+  --r-m: 12px;
+  --r-s: 8px;
+  --display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --body: "DM Sans", system-ui, sans-serif;
+  --accent: "DM Sans", system-ui, sans-serif;
+  color: var(--ink);
+  font-family: var(--body);
+
+  .o-root {
+    background: var(--ground);
+  }
+  :where(button, a, select, input, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* --- Type ---------------------------------------------------------------------------------- */
+
+  .o-accent {
+    font: 700 13px / 1.3 var(--body);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .o-pagehead .o-accent {
+    color: var(--ink2);
+    font-size: 13px;
+  }
+  .o-h1 {
+    font: 800 40px / 1.05 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .o-h2 {
+    font: 800 24px / 1.15 var(--display);
+    letter-spacing: -0.01em;
+  }
+  /* A heading's dot was decoration: this look keeps its colours for what they mean. */
+  .o-h2--fade::before,
+  .o-h2--mid::before,
+  .o-h2--raspberry::before {
+    display: none;
+  }
+  .o-link {
+    border-radius: var(--r-s);
+  }
+
+  /* --- Small parts --------------------------------------------------------------------------- */
+
+  /* A count is an ink dot, everywhere: the ground on the ink, 16.1. */
+  .o-count {
+    background: var(--ink);
+    color: var(--ground);
+    font: 800 0.56em / 1 var(--body);
+  }
+  .o-chip {
+    height: 24px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-s);
+    padding: 0 8px;
+    background: var(--card);
+    color: var(--ink);
+    font: 700 12.5px / 1 var(--body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .o-bright {
+    --fade-out: #f9318d;
+    --fade-mid: #f9318d;
+    --fade-in: #f9318d;
+  }
+  /* A Status's key: not started is the card, under way amber, done pink, dropped the ink. */
+  .o-key {
+    width: 11px;
+    height: 11px;
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .o-key--plan_to_watch {
+    --k: var(--card);
+  }
+  .o-key--watching {
+    --k: var(--amber);
+  }
+  .o-key--completed {
+    --k: var(--pink);
+  }
+  .o-key--dropped {
+    --k: var(--ink);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .o-key--paused {
+    --k: var(--tint);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  /* --- Buttons: outlined, raised by the one shadow, pressed flat ------------------------------- */
+
+  .o-btn,
+  .o-round {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    box-shadow: var(--drop);
+    color: var(--ink);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s,
+      background-color 0.12s;
+  }
+  .o-btn {
+    height: 40px;
+    padding: 0 16px;
+    font: 700 14px / 1 var(--body);
+  }
+  .o-btn:hover,
+  .o-round:hover {
+    background: var(--tint);
+  }
+  .o-btn:active,
+  .o-round:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-btn--small {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .o-btn__dot {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-s);
+    background: var(--on-fill);
+    box-shadow: none;
+    color: var(--yellow);
+  }
+  .o-btn--pop {
+    height: 46px;
+    border-color: var(--fill-out);
+    padding: 0 18px 0 10px;
+    background: var(--yellow);
+    box-shadow: var(--drop);
+    color: var(--on-fill);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .o-btn--pop:hover,
+  .o-round--mark:hover {
+    background: #ffd84d;
+  }
+  .o-btn--pop .o-btn__dot {
+    width: 26px;
+    height: 26px;
+    background: var(--on-fill);
+    color: var(--yellow);
+  }
+  /* The quiet one ("…") shows its outline when it is pointed at, focused or open. */
+  .o-round--quiet {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink2);
+  }
+  .o-round--quiet:hover,
+  .o-round--quiet[aria-expanded="true"] {
+    border-color: var(--ink);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .o-round--quiet:active {
+    transform: none;
+  }
+  /* The Mark: the yellow check, the one thing on a card that is raised. */
+  .o-round--mark {
+    border-color: var(--fill-out);
+    background: var(--yellow);
+    box-shadow: var(--drop);
+    color: var(--on-fill);
+  }
+  .o-round--mark .o-icon {
+    stroke-width: 3;
+  }
+
+  /* --- The Status control ---------------------------------------------------------------------- */
+
+  .o-status {
+    height: 38px;
+    border: 2px solid var(--s-edge, var(--fill-out));
+    border-radius: var(--r-m);
+    background: var(--s-bg);
+    color: var(--s-ink);
+    font: 700 14px / 1 var(--body);
+  }
+  .o-status .o-pick {
+    padding: 0 30px 0 12px;
+  }
+  /* The ring goes around the whole control, as far from its outline as everywhere else. */
+  .o-status .o-pick:focus-visible,
+  .o-sort__pill .o-pick:focus-visible {
+    outline-offset: 4px;
+  }
+  /* Room for the descenders: the value clips what overflows it. */
+  .o-pick__value {
+    line-height: 1.4;
+  }
+  .o-status--plan_to_watch {
+    --s-bg: var(--card);
+    --s-ink: var(--ink);
+    --s-edge: var(--ink);
+  }
+  .o-status--add {
+    --s-bg: var(--yellow);
+    --s-ink: var(--on-fill);
+    height: 46px;
+    box-shadow: var(--drop);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .o-status--add:hover {
+    --s-bg: #ffd84d;
+  }
+  .o-status--add:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-status--add .o-pick {
+    padding-left: 16px;
+  }
+  .o-row .o-status--add {
+    height: 38px;
+    font-size: 14px;
+  }
+  .o-row .o-status--add .o-pick {
+    padding-left: 12px;
+  }
+  .o-status--watching {
+    --s-bg: var(--amber);
+    --s-ink: var(--on-fill);
+  }
+  .o-status--completed {
+    --s-bg: var(--pink);
+    --s-ink: var(--on-fill);
+  }
+  .o-status--dropped {
+    --s-bg: var(--ink);
+    --s-ink: var(--ground);
+    --s-edge: var(--ink);
+    border-color: var(--ink);
+  }
+  .o-status.is-paused {
+    border-style: dashed;
+    border-color: var(--s-edge, var(--fill-out));
+  }
+  .o-status--quiet {
+    --s-edge: var(--ink);
+    height: 38px;
+    border-width: 2px;
+    border-color: var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .o-status--quiet:hover,
+  .o-status--quiet:focus-within {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-status--quiet .o-key {
+    left: 12px;
+  }
+  .o-status--quiet .o-pick {
+    padding-left: 32px;
+  }
+  .o-tile .o-status--quiet .o-pick {
+    padding-left: 12px;
+  }
+
+  /* --- Open panels: the More menu, the account menu, a dropdown's list --------------------------- */
+
+  .o-menu__panel,
+  .o-pop {
+    gap: 2px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    padding: 6px;
+    background: var(--card);
+    box-shadow: var(--drop);
+    color: var(--ink);
+  }
+  .o-menu__panel {
+    top: calc(100% + 8px);
+  }
+  .o-menu__panel button,
+  .o-opt {
+    height: 40px;
+    border-radius: var(--r-m);
+    padding: 0 10px 0 12px;
+    font: 600 14.5px / 1.2 var(--body);
+  }
+  .o-menu__panel button:hover:not(:disabled),
+  .o-opt.is-active {
+    background: var(--tint);
+  }
+  .o-pop.is-keys .o-opt.is-active {
+    outline: 3px solid var(--ring);
+    outline-offset: -3px;
+  }
+  .o-opt[aria-selected="true"] {
+    font-weight: 800;
+  }
+  /* The chosen line wears the Mark's check: aubergine on yellow, 10.3. */
+  .o-opt .o-opt__check {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--fill-out);
+    border-radius: var(--r-s);
+    padding: 2px;
+    background: var(--yellow);
+    color: var(--on-fill);
+    stroke-width: 3;
+  }
+  .o-menu__panel--account {
+    gap: 12px;
+    padding: 16px 16px;
+  }
+  .o-menu__panel--account b {
+    font: 800 19px var(--display);
+  }
+  .o-layout {
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .o-layout__name {
+    font: 800 15px / 1 var(--display);
+  }
+  .o-layout .o-switch {
+    box-shadow: none;
+  }
+  .o-layout .o-switch button {
+    height: 32px;
+    padding: 0 14px;
+  }
+
+  /* --- Progress and Rating: dots stay dots. Watched is pink (3.6 on the card, 5.3 in the dark
+     theme), not yet is a ring in the ink. ------------------------------------------------------- */
+
+  .o-dots__run {
+    gap: 4px 5px;
+  }
+  .o-dots__season {
+    gap: 4px 2px;
+  }
+  .o-dot {
+    width: 9px;
+    height: 9px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .o-dot--season {
+    width: 13px;
+    height: 13px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .o-dot.is-on {
+    background: var(--pink);
+    box-shadow: inset 0 0 0 2px var(--fill-out);
+  }
+  .o-rating__dots i,
+  .o-rate button i {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .o-rating__dots i {
+    width: 12px;
+    height: 12px;
+  }
+  .o-rating__dots i.is-on,
+  .o-rate button.is-on i {
+    background: var(--raspberry);
+    box-shadow: inset 0 0 0 2px var(--fill-out);
+  }
+  .o-rating__dots i.is-half,
+  .o-rate button.is-half i {
+    background: linear-gradient(90deg, var(--raspberry) 50%, transparent 50%);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .o-rate legend b {
+    font: 800 15px var(--display);
+  }
+  .o-rate button {
+    border-radius: var(--r-m);
+  }
+  .o-rate button i {
+    width: 30px;
+    height: 30px;
+  }
+  .o-rate button.is-half i {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  /* --- A switch: one strip, cut in cells; the chosen cell is yellow ------------------------------ */
+
+  .o-switch {
+    gap: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    padding: 0;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .o-switch button {
+    height: 36px;
+    border-radius: 0;
+    padding: 0 14px;
+    color: var(--ink);
+    font: 700 13.5px / 1 var(--body);
+  }
+  .o-switch button + button {
+    border-left: 2px solid var(--ink);
+  }
+  .o-switch button:first-of-type {
+    border-radius: 10px 0 0 10px;
+  }
+  .o-switch button:last-of-type {
+    border-radius: 0 10px 10px 0;
+  }
+  .o-switch button:hover {
+    background: var(--tint);
+  }
+  .o-switch button[aria-pressed="true"],
+  .o-layout .o-switch button[aria-pressed="true"]:hover {
+    background: var(--yellow);
+    color: var(--on-fill);
+  }
+  .o-switch button:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* --- Posters and rows -------------------------------------------------------------------------- */
+
+  .o-poster {
+    border: 2px solid var(--ink);
+    background: var(--tint);
+  }
+  .o-poster--none {
+    padding: 10%;
+    background: var(--tint);
+    color: var(--ink);
+    font: 800 clamp(13px, 1.5vw, 20px) / 1.1 var(--display);
+  }
+  .o-poster--none.o-poster--round,
+  .o-poster--initials {
+    padding: 0;
+    font: 800 13px / 1 var(--display);
+  }
+  .o-thumb {
+    border-radius: var(--r-s);
+  }
+  .o-row {
+    min-height: 72px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    padding: 6px 10px 6px 12px;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .o-row:hover {
+    box-shadow: var(--drop);
+  }
+  .o-row__main {
+    border-radius: var(--r-s);
+  }
+  .o-row__title {
+    font: 700 16px / 1.3 var(--body);
+  }
+  .o-card {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+
+  /* --- Navigation: a white bar, outlined; the page you are on is yellow ------------------------- */
+
+  .o-top__pill {
+    height: 64px;
+    gap: 4px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    padding: 0 9px 0 16px;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .dark & .o-top__pill,
+  .dark & .o-nav--bottom {
+    box-shadow: var(--drop);
+  }
+  .o-logo {
+    border-radius: var(--r-s);
+  }
+  /* On a light bar the written logo is the amber one, the file the brand gives for a web header. */
+  .o-logo__written {
+    content: url("/logo-on-light-amber-small.svg");
+  }
+  .dark & .o-logo__written {
+    content: normal;
+  }
+  .o-nav__link {
+    height: 40px;
+    border: 2px solid transparent;
+    border-radius: var(--r-m);
+    padding: 0 12px;
+    color: var(--ink);
+    font: 700 15px / 1 var(--body);
+  }
+  .o-nav__link:hover {
+    background: var(--tint);
+  }
+  .o-nav__link[aria-current] {
+    border-color: var(--fill-out);
+    background: var(--yellow);
+    color: var(--on-fill);
+  }
+  .o-nav__link .o-count {
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .o-nav__link[aria-current] .o-count {
+    background: var(--on-fill);
+    color: #fbfaf8;
+  }
+  .o-search {
+    height: 42px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    padding: 0 12px;
+    background: var(--card);
+    color: var(--ink2);
+  }
+  .o-search input {
+    font: 500 15px var(--body);
+  }
+  .o-top__feedback {
+    height: 40px;
+    border-radius: var(--r-m);
+    font: 700 14px / 1 var(--body);
+  }
+  .o-top__feedback:hover {
+    background: var(--tint);
+  }
+  /* The account is yours, so it is raspberry: the deep aubergine on it, 4.8. */
+  .o-account {
+    width: 42px;
+    height: 42px;
+    border: 2px solid var(--fill-out);
+    border-radius: var(--r-m);
+    background: var(--raspberry);
+    color: var(--deep);
+    font: 800 19px / 1 var(--display);
+  }
+  @media (max-width: 1039px) {
+    .o-top__pill {
+      padding-left: 9px;
+    }
+    /* The mark alone on a light bar goes in its aubergine tile: the brand's own app icon. */
+    .o-logo {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: var(--r-m);
+      background: url("/proto-brand/app-icon-eight.svg") center / cover;
+    }
+    .o-logo__mark {
+      display: none;
+    }
+    .dark & .o-logo {
+      width: auto;
+      height: auto;
+      padding: 2px;
+      background: none;
+    }
+    .dark & .o-logo__mark {
+      display: block;
+    }
+  }
+  @media (max-width: 899px) {
+    .o-top__pill {
+      height: 62px;
+      padding: 0 8px 0 6px;
+    }
+    .dark & .o-top__pill {
+      padding-left: 10px;
+    }
+    .o-nav--bottom {
+      height: 66px;
+      gap: 2px;
+      border: 2px solid var(--ink);
+      border-radius: var(--r-l);
+      padding: 4px;
+      background: var(--card);
+      box-shadow: var(--drop);
+    }
+    .o-nav--bottom .o-nav__link {
+      height: 100%;
+      gap: 3px;
+      padding: 0 3px;
+      font-size: 10.5px;
+    }
+    .o-nav--bottom .o-nav__link .o-count {
+      top: 2px;
+      font-size: 11px;
+    }
+  }
+  .o-foot {
+    font: 600 14px var(--body);
+  }
+
+  /* --- The invitation (nobody's lists yet) and "coming to the web": a card on yellow, no mark, and
+     a heading the size of every page's. Aubergine on yellow: 10.3. ------------------------------- */
+
+  .o-hero,
+  .dark & .o-hero.o-night {
+    --ground: #f5c518;
+    --card: #ffffff;
+    --tint: #fff3c2;
+    --ink: #2b1433;
+    --ink2: #2b1433;
+    --edge: #2b1433;
+    --ring: #2b1433;
+  }
+  .o-hero {
+    display: block;
+    border: 2px solid var(--fill-out);
+    border-radius: var(--r-l);
+    padding: 26px 30px 28px;
+    background: var(--yellow);
+    box-shadow: var(--drop);
+    color: var(--on-fill);
+  }
+  .dark & .o-hero.o-night {
+    border-color: #fbfaf8;
+    box-shadow: 3px 3px 0 #fbfaf8;
+  }
+  .o-hero--empty {
+    padding: 26px 30px 28px;
+  }
+  .o-hero__mark {
+    display: none;
+  }
+  .o-hero__text,
+  .o-hero--empty .o-hero__text {
+    gap: 6px;
+    padding: 0;
+  }
+  .o-hero__eyebrow {
+    color: var(--on-fill);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .o-hero__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font: 800 40px / 1.05 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .o-hero--empty .o-count {
+    background: var(--on-fill);
+    color: #fbfaf8;
+    font-size: 0.56em;
+  }
+  .o-hero__line {
+    color: var(--on-fill);
+    font-size: 17px;
+  }
+  @media (max-width: 599px) {
+    .o-hero,
+    .o-hero--empty {
+      padding: 20px 18px 22px;
+    }
+    .o-hero__title {
+      font-size: 32px;
+    }
+  }
+
+  /* --- Home as months ---------------------------------------------------------------------------- */
+
+  .o-year__range {
+    color: var(--ink);
+    font: 800 20px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+  .o-year__line::before {
+    top: 27px;
+    border-top: 2px solid var(--ink);
+  }
+  /* A month: a tile on the line. Dashed with nothing in it, yellow for this one. */
+  .o-year__bead {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
+    font: 800 16px / 1 var(--display);
+  }
+  .o-year__bead:not(.is-full, .is-now) {
+    border-style: dashed;
+    background: var(--ground);
+    color: var(--ink2);
+  }
+  .o-year__bead.is-full {
+    border-color: var(--ink);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .o-year__bead.is-now {
+    border-color: var(--fill-out);
+    background: var(--yellow);
+    color: var(--on-fill);
+  }
+  .o-day {
+    border-radius: var(--r-s);
+  }
+  .o-day__frame .o-poster {
+    border-radius: var(--r-s);
+  }
+  /* The day on a poster's corner: a small date tile. */
+  .o-day__dot {
+    top: -6px;
+    left: -6px;
+    min-width: 30px;
+    height: 30px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-s);
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
+    font: 800 14px / 1 var(--display);
+  }
+  .o-day__dot.is-today {
+    border-color: var(--fill-out);
+    background: var(--yellow);
+    box-shadow: none;
+    color: var(--on-fill);
+  }
+  .o-tray {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    padding: 5px 5px 8px;
+    background: var(--card);
+  }
+  .o-tray .o-day__dot {
+    min-width: 28px;
+    height: 28px;
+    box-shadow: none;
+  }
+  .o-tray .o-day__dot.is-today {
+    box-shadow: none;
+  }
+  .o-tray .o-day__frame .o-poster {
+    border-radius: var(--r-s);
+  }
+  .o-shelf .o-tray {
+    border-radius: var(--r-m);
+    padding: 8px 8px 12px;
+  }
+  .o-shelf {
+    border-top: 2px solid var(--ink);
+  }
+  .o-shelf h2 {
+    font: 800 30px / 1 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .o-shelf h2 small {
+    color: var(--ink2);
+    font: 700 15px var(--body);
+  }
+
+  /* --- Trending, and the Lists as posters --------------------------------------------------------- */
+
+  .o-grid,
+  .o-trend {
+    gap: 30px 22px;
+
+    @media (max-width: 599px) {
+      gap: 24px 14px;
+    }
+  }
+  .o-tile__poster,
+  .o-tile__link {
+    border-radius: var(--r-m);
+  }
+  .o-tile__poster .o-poster {
+    border-radius: var(--r-m);
+    box-shadow: var(--drop);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s;
+  }
+  .o-tile__poster:hover .o-poster {
+    transform: none;
+  }
+  .o-tile__link:active .o-poster,
+  button.o-tile__poster:active .o-poster {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-tile__poster .o-round--mark {
+    right: 10px;
+    bottom: 10px;
+    width: 44px;
+    height: 44px;
+    border-color: #2b1433;
+    box-shadow: 3px 3px 0 #2b1433;
+  }
+  .o-tile__poster .o-round--mark:active {
+    box-shadow: 0 0 0 transparent;
+  }
+  /* Over a poster the ring needs its own ground: a band of the page between the button and the ring. */
+  .o-tile__poster .o-round--mark:focus-visible {
+    box-shadow: 0 0 0 3px var(--ground);
+    outline-offset: 3px;
+  }
+  .o-tile__rank {
+    top: -8px;
+    left: -8px;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
+    font: 800 19px / 1 var(--display);
+  }
+  .o-tile__title {
+    margin-top: 12px;
+    font: 800 17px / 1.2 var(--display);
+  }
+
+  /* --- Lists as rows ------------------------------------------------------------------------------ */
+
+  .o-sort {
+    font: 600 14px var(--body);
+  }
+  .o-sort__pill {
+    height: 40px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    box-shadow: var(--drop);
+    color: var(--ink);
+  }
+  .o-sort__pill :is(select, .o-pick) {
+    padding: 0 34px 0 12px;
+    font: 700 14px var(--body);
+  }
+  .o-sort__pill:hover {
+    background: var(--tint);
+  }
+  /* Pressed at once, with no easing: the list is placed from where the button stands. */
+  .o-sort__pill:active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-table ul,
+  .o-results {
+    gap: 10px;
+  }
+  @media (min-width: 1040px) {
+    .o-table__head {
+      padding: 0 12px 8px 14px;
+      font: 700 13px var(--body);
+    }
+    .o-table__head span:first-child {
+      padding-left: 54px;
+    }
+  }
+
+  /* --- Media ------------------------------------------------------------------------------------- */
+
+  .o-ticket {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  /* The poster on the card's own ground: an outline, nothing behind it. */
+  .o-ticket__art {
+    padding: 22px 22px 2px;
+  }
+  .o-ticket__poster {
+    overflow: visible;
+    border-radius: var(--r-m);
+  }
+  .o-ticket__poster .o-poster {
+    border-radius: var(--r-m);
+  }
+  .o-ticket__poster::after {
+    content: none;
+  }
+  .o-entry__eyebrow {
+    font: 800 20px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+  .o-entry__big b {
+    font: 800 32px / 0.9 var(--display);
+    letter-spacing: -0.02em;
+  }
+  /* What comes next is out and waiting: a block on amber. Aubergine on it: 8.3. */
+  .o-next,
+  .dark & .o-next {
+    --ink: #2b1433;
+    --ink2: #2b1433;
+    --ring: #2b1433;
+  }
+  .o-next {
+    border: 2px solid var(--fill-out);
+    border-radius: var(--r-m);
+    padding: 12px 14px 16px;
+    background: var(--amber);
+    color: var(--on-fill);
+  }
+  .o-next__name {
+    font: 800 18px / 1.2 var(--display);
+  }
+  .o-next .o-btn--pop {
+    border-color: #2b1433;
+    box-shadow: 3px 3px 0 #2b1433;
+  }
+  .o-next .o-btn--pop:active {
+    box-shadow: 0 0 0 transparent;
+  }
+  .o-notes {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    padding: 10px 12px;
+    background: var(--card);
+    font: 500 15px / 1.45 var(--body);
+  }
+  .o-entry__acts {
+    gap: 10px 7px;
+  }
+  .o-entry__acts .o-btn {
+    height: 36px;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  /* The kind is a tag, as the facts under the title are. */
+  .o-media__kind {
+    display: inline-flex;
+    height: 28px;
+    align-items: center;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-s);
+    padding: 0 9px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1;
+  }
+  .o-media__title {
+    margin-top: 12px;
+    font: 800 clamp(36px, 4.6vw, 60px) / 0.98 var(--display);
+    letter-spacing: -0.025em;
+  }
+  .o-facts li {
+    height: 32px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-s);
+    padding: 0 11px;
+    background: var(--tint);
+    color: var(--ink);
+    font: 700 14px / 1 var(--body);
+  }
+  .o-facts .o-facts__genre {
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .o-media__overview {
+    font-size: 17px;
+  }
+  .o-season {
+    margin-top: 12px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .o-season--now {
+    box-shadow: var(--drop);
+  }
+  .o-season__fold {
+    border-radius: 18px;
+    padding: 10px 18px 10px 10px;
+  }
+  /* A Season's tile: the card (not started), amber (under way), pink with a tick (watched). */
+  .o-season__ring {
+    width: 46px;
+    height: 46px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    color: var(--ink);
+    font: 800 19px / 1 var(--display);
+  }
+  .o-season--now .o-season__ring {
+    border: 2px solid var(--fill-out);
+    background: var(--amber);
+    box-shadow: none;
+    color: var(--on-fill);
+  }
+  .o-season--done .o-season__ring {
+    border-color: var(--fill-out);
+    background: var(--pink);
+    color: var(--on-fill);
+  }
+  .o-season__name {
+    font: 800 19px / 1.2 var(--display);
+  }
+  .o-season__name small {
+    font: 600 13.5px / 1.3 var(--body);
+  }
+  .o-season__dots .o-dot {
+    width: 10px;
+    height: 10px;
+  }
+  .o-season__dots {
+    gap: 4px;
+  }
+  .o-season__arrow {
+    color: var(--ink);
+  }
+  .o-eps {
+    padding: 0 10px 10px;
+  }
+  .o-ep {
+    border-radius: var(--r-m);
+    padding: 6px 14px 6px 8px;
+  }
+  /* An Episode's checkbox: a small tile. Watched is pink with the tick (aubergine on pink, 4.7);
+     the next one to watch is raised; one not out yet is dashed. */
+  .o-ep input {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-s);
+    background-color: var(--card);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s;
+  }
+  .o-ep input:hover:enabled {
+    transform: none;
+  }
+  .o-ep input:checked {
+    border-color: var(--fill-out);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B1433' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.500 4.500 4.500 8.500-9.500'/%3E%3C/svg%3E")
+      center / 16px no-repeat,
+      var(--pink);
+  }
+  .o-eps li.is-next input:not(:checked) {
+    border: 2px solid var(--ink);
+  }
+  .o-eps li.is-next input:enabled:not(:checked) {
+    box-shadow: var(--drop);
+  }
+  .o-eps li.is-next input:disabled {
+    border-style: dashed;
+  }
+  .o-eps li.is-next input:enabled:not(:checked):active {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-ep input:disabled {
+    border-style: dashed;
+    background-color: transparent;
+  }
+  .o-ep__n {
+    font: 800 14px / 1 var(--display);
+  }
+  .o-chip--next {
+    height: 22px;
+    border-color: var(--ink);
+    padding: 0 7px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 11.5px;
+  }
+  @media (max-width: 899px) {
+    .o-ticket {
+      border: 0;
+      box-shadow: none;
+    }
+    .o-ticket__poster {
+      width: 148px;
+    }
+    .o-ticket__poster .o-poster {
+      box-shadow: var(--drop);
+    }
+    .o-entry {
+      border: 2px solid var(--ink);
+      border-radius: var(--r-l);
+      background: var(--card);
+      box-shadow: var(--drop);
+    }
+  }
+  @media (max-width: 599px) {
+    .o-season__ring {
+      width: 42px;
+      height: 42px;
+    }
+    .o-ep {
+      border-radius: var(--r-m);
+    }
+  }
+  .o-alike__item {
+    border-radius: var(--r-m);
+  }
+  .o-alike__item .o-poster {
+    margin-bottom: 8px;
+    border-radius: var(--r-m);
+    box-shadow: var(--drop);
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s;
+  }
+  .o-alike__item:hover .o-poster {
+    transform: none;
+  }
+  .o-alike__item:active .o-poster {
+    box-shadow: 0 0 0 transparent;
+    transform: translate(3px, 3px);
+  }
+  .o-alike__title {
+    font: 800 15.5px / 1.25 var(--display);
+  }
+
+  /* --- The toast: the card turned over (the ground on the ink, 16.1), its Undo the yellow button -- */
+
+  .proto-toast {
+    --ring: #f5c518;
+  }
+  .dark & .proto-toast {
+    --ring: #2b1433;
+  }
+  .proto-toast {
+    min-height: 54px;
+    border: 0;
+    border-radius: var(--r-m);
+    padding: 9px 9px 9px 20px;
+    background: var(--ink);
+    box-shadow:
+      0 0 0 2px var(--ground),
+      3px 3px 0 2px var(--ink);
+    color: var(--ground);
+    font: 600 14.5px / 1.3 var(--body);
+  }
+  .proto-toast:not(:has(button)) {
+    padding-right: 20px;
+  }
+  .proto-toast button {
+    height: 36px;
+    border: 2px solid #2b1433;
+    border-radius: var(--r-s);
+    padding: 0 14px;
+    background: var(--yellow);
+    color: var(--on-fill);
+    font-weight: 800;
+  }
+
+  /* === Agenda's own parts ========================================================================= */
+
+  .ja-head {
+    margin: 16px 0 24px;
+  }
+  .ja-head .o-accent {
+    margin-bottom: 6px;
+  }
+
+  /* Today's cards. */
+  .ja-card {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    padding: 12px 14px 12px 12px;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .ja-card__poster,
+  .ja-card__poster .o-poster {
+    border-radius: var(--r-s);
+  }
+  .ja-card__title {
+    font: 800 19px / 1.18 var(--display);
+    letter-spacing: -0.01em;
+  }
+  @container ja-slot (min-width: 560px) {
+    .ja-card {
+      padding: 12px 18px 12px 12px;
+    }
+    .ja-card__title {
+      font-size: 22px;
+    }
+  }
+
+  /* The rail: a date is a tile on a line. Amber for a day already out (aubergine on it, 8.3), the
+     card for a day still to come. */
+  .ja-day:not(:last-child)::before {
+    top: calc((var(--row) + var(--bead)) / 2);
+    bottom: calc((var(--row) - var(--bead)) / -2 - 12px);
+    left: calc(var(--when) + var(--ja-gap) + var(--bead) / 2 - 1px);
+    border-left: 2px solid var(--ink);
+  }
+  .o-bead {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    background: var(--card);
+    color: var(--ink2);
+    font: 700 10.5px / 1 var(--body);
+  }
+  .o-bead b {
+    color: var(--ink);
+    font: 800 20px / 0.9 var(--display);
+  }
+  .ja-day--out .o-bead {
+    border-color: var(--fill-out);
+    background: var(--amber);
+    color: var(--on-fill);
+  }
+  .ja-day--out .o-bead b {
+    color: var(--on-fill);
+  }
+  .o-bead__count,
+  .ja-day__bead .o-bead__count {
+    top: -8px;
+    right: -9px;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px var(--ground);
+    color: var(--ground);
+    font: 800 12px / 1 var(--body);
+  }
+  .ja-day__when {
+    font: 700 15px / 1.25 var(--body);
+  }
+  .ja-day__card {
+    border: 2px solid var(--ink);
+    border-radius: var(--r-l);
+    padding: 0 14px;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .ja-row + .ja-row,
+  .o-catch__row + .o-catch__row {
+    border-top: 2px solid var(--ink);
+  }
+  .ja-row .o-row__main {
+    border-radius: var(--r-s);
+  }
+  .ja-day__end {
+    width: 16px;
+    height: 16px;
+    margin-top: 6px;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    box-shadow: none;
+  }
+  .ja-cluster__when {
+    border-bottom: 2px solid var(--ink);
+    font: 700 13.5px / 1 var(--body);
+  }
+  .ja-cluster__when .o-count {
+    min-width: 20px;
+    height: 20px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 11.5px;
+  }
+  .ja-later__item,
+  .ja-later__item .o-poster {
+    border-radius: var(--r-s);
+  }
+  .ja-card__poster .o-poster--none,
+  .ja-later__item .o-poster--none {
+    font-size: 12.5px;
+  }
+  .ja-later__title {
+    font: 600 13.5px / 1.3 var(--body);
+  }
+  @container ja-main (max-width: 599px) {
+    .ja-day:not(:last-child)::before {
+      top: var(--bead);
+      bottom: -18px;
+      left: calc(var(--bead) / 2 - 1px);
+    }
+    .ja-day__bead {
+      font-size: 9.5px;
+    }
+    .ja-day__bead b {
+      font-size: 17px;
+    }
+    .ja-day__card {
+      border-radius: var(--r-l);
+    }
+    .ja-day__end {
+      margin-top: 3px;
+    }
+  }
+
+  /* Catch up: a card like the others. */
+  .o-catch {
+    padding: 20px 16px 20px;
+  }
+  .o-catch .o-h2 .o-count {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .o-catch .o-row__main {
+    border-radius: var(--r-s);
+  }
+  .o-catch .o-row__title {
+    font-size: 15px;
+  }
+  .o-catch > .o-btn {
+    margin-top: 8px;
+  }
+
+  /* The counters: a quiet line, without its dots. */
+  .ja-stat {
+    font: 500 14.5px / 1.4 var(--body);
+  }
+  .ja-stat dd {
+    font: 800 16px / 1.2 var(--display);
+  }
+  .ja-stat::after {
+    display: none;
+  }
+  .ja-stats {
+    gap: 2px 16px;
+    margin-bottom: 6px;
+  }
+
+  /* The six views: one strip, cut in cells, the open one yellow (aubergine on yellow, 10.3). The
+     strip scrolls sideways when it must, so a cell's focus ring is drawn inside it. */
+  .ja-tabs {
+    gap: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--r-m);
+    padding: 0;
+    background: var(--card);
+    box-shadow: var(--drop);
+  }
+  .ja-tab {
+    height: 42px;
+    gap: 8px;
+    border-radius: 0;
+    padding: 0 14px 0 16px;
+    color: var(--ink);
+    font: 700 15px / 1 var(--body);
+  }
+  .ja-tab + .ja-tab {
+    border-left: 2px solid var(--ink);
+  }
+  .ja-tab:hover {
+    background: var(--tint);
+  }
+  .ja-tab:focus-visible {
+    outline-offset: -6px;
+  }
+  .ja-tab .o-count,
+  .ja-tab:hover .o-count {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: none;
+    color: var(--ink2);
+    font-size: 13px;
+  }
+  .ja-tab[aria-current] {
+    background: var(--yellow);
+    color: var(--on-fill);
+  }
+  .ja-tab[aria-current]:focus-visible {
+    outline-color: var(--on-fill);
+  }
+  .ja-tab[aria-current] .o-count {
+    min-width: 24px;
+    height: 24px;
+    margin-right: -6px;
+    padding: 0 6px;
+    background: var(--on-fill);
+    color: #fbfaf8;
+    font-size: 12.5px;
+  }
+
+  /* Under a poster, in a view that holds one Status, the Status is plain text until pointed at. */
+  .ja-tile .o-tile__title {
+    font-size: 17px;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet {
+    height: 34px;
+    margin-left: -12px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet .o-pick {
+    padding-left: 10px;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet:hover,
+  .ja-tile .o-tile__foot .o-status--quiet:focus-within {
+    border-color: var(--ink);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .ja-tile .o-tile__foot .o-round {
+    width: 34px;
+    height: 34px;
+    margin-right: -4px;
+    border-radius: var(--r-m);
+  }
+
+  /* Under a poster the More menu hangs from the tile, not from its button, so the first column's
+     menu stays inside the page: centred under the tile, or along the tile's outer edge when the
+     wall is two columns. */
+  .ja-tile .o-tile__foot {
+    position: relative;
+  }
+  .ja-tile .o-menu {
+    position: static;
+  }
+  .ja-tile .o-menu__panel {
+    right: auto;
+    left: 50%;
+    width: 216px;
+    margin-left: -108px;
+  }
+  @media (max-width: 599px) {
+    .ja-tile .o-menu__panel {
+      left: 0;
+      margin-left: 0;
+    }
+    .ja-tile:nth-child(even) .o-menu__panel {
+      right: 0;
+      left: auto;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .ja-tabs {
+      width: 100%;
+      max-width: 100%;
+      margin-right: 0;
+      margin-left: 0;
+      border-radius: var(--r-m);
+      padding: 0;
+    }
+  }
 }

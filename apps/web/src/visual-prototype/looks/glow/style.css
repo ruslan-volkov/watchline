@@ -1,3 +1,1492 @@
-/* PROTOTYPE, throwaway: the "glow" look of J Agenda. Every rule starts with .dir.look-glow. */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..600&family=Fraunces:ital,opsz,wght@1,9..144,400..600&family=Outfit:wght@400..600&display=swap");
+
+/* PROTOTYPE, throwaway: the "glow" look of J Agenda (S). Every rule starts with .dir.look-glow.
+
+   Light and depth in place of outlines and fills: a fixed, very soft wash of the logo's fade under
+   translucent cards, and the fade itself kept for light (the chosen thing, the main action, focus).
+
+   DESIGN VALUES. Each ratio is the WCAG contrast at its worst: against the wash's strongest point
+   (the amber corner, the pink corner, and in the dark theme the pools overlapping), seen through
+   the glass with its filter applied. Light first, dark second. Floating glass (the navigation, the
+   toast, a disc on a poster) is computed over black in the light theme and over white in the dark.
+
+   Colours
+   - ground             #fdf9f5 / #160919. The wash on it: amber #fea121 at 15% (14%) from the top
+                        left, pink #f9318d at 10% (17%) from the bottom right, and in the dark theme a
+                        third pool, raspberry #e0457b at 7%. Each fades to nothing over about a
+                        viewport, in nine eased stops; it is fixed and has no shape or edge.
+   - card (glass)       white at 60% / #422850 at 42%. Solid fallback #fffcfa / #28152f.
+   - floating glass     white at 86% / #2a1533 at 84%: the navigation, the bottom bar, a disc on a poster.
+   - open panel         #fffdfc / #2a1634, solid: the More menu, the account menu, an open list.
+   - pane               white at 66% / white at 6%: the fill of a control.
+   - lit pane           #ffffff / #3a2346: the chosen tab, the pressed switch, the current page.
+   - tint               #6b3a7d at 7.5% / white at 7%: counts, chips, the "next" block, a hover.
+   - ink                #2b1433 / #fbf7f4. Page 14.0 / 14.5, card 15.6 / 13.3, tint 12.6 / 10.8,
+                        navigation 12.2 / 9.6, open panel 14.7 / 12.9.
+   - second ink         #5c4865 / #cfc0d6. Page 6.8 / 8.9, card 7.6 / 8.2, tint 6.1 / 6.7,
+                        navigation 5.9 / 5.9, open panel 7.2 / 7.9.
+   - edge               #877190 / #b29cbd: the 1px edge of every control, the ring of an empty dot.
+                        Page 3.7 / 6.2, card 4.1 / 5.7, tint 3.3 / 4.6, navigation 3.2 / 4.1,
+                        the search field 3.9 / 3.4.
+   - the fade           #c96600, #e2551a, #ec2582 / #f5c518, #fea121, #ff4d9d: watched dots, the line
+                        under the chosen thing, the ring of the main action. Page 3.3, 3.2, 3.4 /
+                        9.5, 7.6, 5.0; card 3.6, 3.5, 3.8 / 8.7, 7.0, 4.6; lit pane 3.9 to 4.1 / 8.5 to 4.5.
+                        A tick on it is white (3.8 at worst) / aubergine #2b1433 (5.4 at worst).
+   - raspberry          #dc3f77 / #f0558b for a Rating's dots: page 3.5 / 4.7, card 3.9 / 4.3.
+                        As text #b8245a / #ff8db3: page 5.1 / 7.1, card 5.7 / 6.6.
+   - focus ring         #d81b78 / #ffb648, 3px, 2px off the control. Page 4.0 / 8.8, card 4.5 / 8.1,
+                        tint 3.6 / 6.6, navigation 3.5 / 5.9, open panel 4.2 / 7.9. Under it a glow
+                        goes out; on a poster it gets a band of the ground; in the bottom bar it is
+                        drawn inside the link.
+   - Status lights      plan #eeb200 / #f5c518, watching #f0761a / #fea121, completed #ec2582 /
+                        #ff4d9d, dropped is the edge colour and unlit. Never alone: the Status is
+                        always written beside its light.
+   - toast              the other theme's glass: #2b1433 at 86% with #fdf9f5 on it (10.5) / white at
+                        96% with #2b1433 on it (15.4).
+   - hairlines          ink at 9% (a separator) and at 16% (the date rail) / white at 10% and 20%.
+
+   Type (Google Fonts)
+   - Outfit 600 for headings: round, open and light on its feet at a weight where Gabarito needed
+     800; its circles sit well with the pills and the dots. h1 40/1.02, -0.02em. h2 22/1.15.
+     A Media title clamp(36px, 4.6vw, 60px)/1. A card's title 18.5, a poster's 16.5. Numerals
+     (a date, a count of Episodes) are Outfit 500.
+   - DM Sans for text: quiet, low contrast, close to Outfit's shapes. 16/1.45 at 400; a row's
+     title 15.5 at 600; controls 13.5 to 15 at 600; second lines 13 to 14.5 at 400 or 500.
+   - Fraunces italic 500, the logo's typeface, for the few accents (the date over "Today",
+     "Your entry"): 18 to 20.
+   - No weight over 600 anywhere.
+
+   Radii
+   - card 26; the Media entry card 32; a list's row 22; an open panel 20, its lines 14.
+   - controls are pills; the main action and a checkbox are circles.
+   - poster 14 (20 on the wall of posters, 18 on the Media page, 10 for a thumbnail).
+
+   Shadows and blurs
+   - card: a 1px inner edge of light (white at 80% / 8%), a hairline of 4.5% ink around it, and a
+     wide shadow in the fade's two colours from under it: amber to the left, pink to the right,
+     50px blur pulled in by 38px (in the dark theme, black at 75% over 70px).
+   - card in progress (the open Season): the same, the two colours at 80% and 70%.
+   - the chosen thing: a 2px line of the fade under its name, and the two colours as a 16px glow
+     under its pane.
+   - the main action (Mark, "Add"): a 2px ring of the fade around a solid inside, and a 16px halo
+     of amber and pink under it. Pointed at, the ring fills.
+   - a light: a dot with 3px of its own colour at 18% around it and 10px of glow.
+   - filters: a card blur(18px) saturate(1.35) / blur(22px) saturate(1.5); floating glass
+     blur(22px) saturate(1.8) / blur(26px) saturate(1.7). Without backdrop-filter the floating
+     glass is the solid panel colour; with prefers-reduced-transparency every glass is solid. */
+
+/* --- The colours ------------------------------------------------------------------------------ */
+
+/* Light. Orbit II's aubergine blocks (`.o-night`) are light glass here, so the five places hold two
+   sets of values, not three. */
+.dir.look-glow,
+.dir.look-glow :is(.o-base, .o-night) {
+  --ground: #fdf9f5;
+  --wash-a: rgb(254 161 33 / 0.15);
+  --wash-b: rgb(249 49 141 / 0.1);
+  --wash-c: transparent;
+  --card-glass: rgb(255 255 255 / 0.6);
+  --card-solid: #fffcfa;
+  --float-glass: rgb(255 255 255 / 0.86);
+  --solid: #fffdfc;
+  --pane: rgb(255 255 255 / 0.66);
+  --lit: #ffffff;
+  --lit-solid: #ffffff;
+  --tint: rgb(107 58 125 / 0.075);
+  --ink: #2b1433;
+  --ink2: #5c4865;
+  --edge: #877190;
+  --line: rgb(43 20 51 / 0.09);
+  --rail: rgb(43 20 51 / 0.16);
+  --rim: rgb(255 255 255 / 0.8);
+  --fade-a: #c96600;
+  --fade-b: #e2551a;
+  --fade-c: #ec2582;
+  --on-fade: #ffffff;
+  --ring: #d81b78;
+  --raspberry-ink: #b8245a;
+  --rasp: #dc3f77;
+  --glow-a: rgb(254 161 33 / 0.6);
+  --glow-b: rgb(249 49 141 / 0.5);
+  --st-plan: #eeb200;
+  --st-watching: #f0761a;
+  --st-completed: #ec2582;
+  --st-dropped: #877190;
+  --none-a: #ffe3bb;
+  --none-b: #ffd0e1;
+  --m1: #df7b00;
+  --m2: #e4730b;
+  --m3: #e96c15;
+  --m4: #ee6420;
+  --m5: #f1573b;
+  --m6: #f44a56;
+  --m7: #f63e72;
+  --m8: #f9318d;
+  --logo: url("/logo-on-light-amber-small.svg");
+  --toast: rgb(43 20 51 / 0.86);
+  --toast-solid: #2b1433;
+  --toast-ink: #fdf9f5;
+  --toast-fade: linear-gradient(115deg, #f5c518, #fea121 40%, #ff4d9d);
+  --toast-ring: #ffb648;
+  --frost-on: blur(18px) saturate(1.35);
+  --frost-float-on: blur(22px) saturate(1.8);
+  --shadow-card:
+    inset 0 0 0 1px var(--rim), 0 0 0 1px rgb(124 60 110 / 0.045), 0 1px 2px rgb(92 40 90 / 0.04),
+    -20px 30px 50px -38px rgb(254 161 33 / 0.5), 20px 30px 50px -38px rgb(249 49 141 / 0.42);
+  --shadow-card-lit:
+    inset 0 0 0 1px var(--rim), 0 0 0 1px rgb(249 49 141 / 0.12), 0 1px 2px rgb(92 40 90 / 0.05),
+    -24px 30px 56px -36px rgb(254 161 33 / 0.8), 24px 30px 56px -36px rgb(249 49 141 / 0.7);
+  --shadow-key: 0 1px 2px rgb(60 24 70 / 0.07);
+  --shadow-chosen:
+    0 0 0 1px rgb(43 20 51 / 0.05), 0 1px 2px rgb(60 24 70 / 0.1),
+    -7px 10px 16px -10px var(--glow-a), 7px 10px 16px -10px var(--glow-b);
+  --shadow-float:
+    inset 0 0 0 1px var(--rim), 0 0 0 1px rgb(124 60 110 / 0.06), 0 2px 6px rgb(60 24 70 / 0.05),
+    0 18px 44px -20px rgb(150 50 110 / 0.4);
+  --shadow-panel:
+    0 0 0 1px rgb(43 20 51 / 0.08), 0 2px 6px rgb(43 20 51 / 0.06),
+    0 22px 56px -14px rgb(43 20 51 / 0.3), 0 30px 70px -30px rgb(249 49 141 / 0.3);
+  --shadow-poster: 0 10px 22px -14px rgb(43 20 51 / 0.5);
+  --halo:
+    0 1px 2px rgb(60 24 70 / 0.1), -5px 7px 16px -7px rgb(254 161 33 / 0.85),
+    5px 7px 16px -7px rgb(249 49 141 / 0.7);
+  --sticker: transparent;
+  --pop: none;
+  --chosen: var(--lit);
+  --on-chosen: var(--ink);
+  --dropped: var(--st-dropped);
+  --dropped-edge: var(--st-dropped);
+  --card: var(--card-glass);
+  --float: var(--float-glass);
+  --frost: var(--frost-on);
+  --frost-float: var(--frost-float-on);
+  --fade-out: var(--fade-a);
+  --fade-mid: var(--fade-b);
+  --fade-in: var(--fade-c);
+  --fade-line: linear-gradient(115deg, var(--fade-a), var(--fade-b) 45%, var(--fade-c));
+}
+/* Dark: deep aubergine, and the fade as it is on the logo's own ground. */
+.dark .dir.look-glow,
+.dark .dir.look-glow :is(.o-base, .o-night) {
+  --ground: #160919;
+  --wash-a: rgb(254 161 33 / 0.14);
+  --wash-b: rgb(249 49 141 / 0.17);
+  --wash-c: rgb(224 69 123 / 0.07);
+  --card-glass: rgb(66 40 80 / 0.42);
+  --card-solid: #28152f;
+  --float-glass: rgb(42 21 51 / 0.84);
+  --solid: #2a1634;
+  --pane: rgb(255 255 255 / 0.06);
+  --lit: #3a2346;
+  --lit-solid: #2f1a39;
+  --tint: rgb(255 255 255 / 0.07);
+  --ink: #fbf7f4;
+  --ink2: #cfc0d6;
+  --edge: #b29cbd;
+  --line: rgb(255 255 255 / 0.1);
+  --rail: rgb(255 255 255 / 0.2);
+  --rim: rgb(255 255 255 / 0.08);
+  --fade-a: #f5c518;
+  --fade-b: #fea121;
+  --fade-c: #ff4d9d;
+  --on-fade: #2b1433;
+  --ring: #ffb648;
+  --raspberry-ink: #ff8db3;
+  --rasp: #f0558b;
+  --glow-a: rgb(254 161 33 / 0.55);
+  --glow-b: rgb(249 49 141 / 0.6);
+  --st-plan: #f5c518;
+  --st-watching: #fea121;
+  --st-completed: #ff4d9d;
+  --st-dropped: #b29cbd;
+  --none-a: #6a4319;
+  --none-b: #6b1f4d;
+  --m1: #f5c518;
+  --m2: #f8b91b;
+  --m3: #fbad1e;
+  --m4: #fea121;
+  --m5: #fd853c;
+  --m6: #fc6957;
+  --m7: #fa4d72;
+  --m8: #f9318d;
+  --logo: url("/logo-on-dark-transparent-small.svg");
+  --toast: rgb(255 255 255 / 0.96);
+  --toast-solid: #ffffff;
+  --toast-ink: #2b1433;
+  --toast-fade: linear-gradient(115deg, #c96600, #e2551a 45%, #ec2582);
+  --toast-ring: #d81b78;
+  --frost-on: blur(22px) saturate(1.5);
+  --frost-float-on: blur(26px) saturate(1.7);
+  --shadow-card:
+    inset 0 0 0 1px var(--rim), inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 30px 70px -36px rgb(0 0 0 / 0.75);
+  --shadow-card-lit:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 30px 70px -36px rgb(0 0 0 / 0.75), -26px 32px 64px -38px rgb(254 161 33 / 0.55),
+    26px 32px 64px -38px rgb(249 49 141 / 0.62);
+  --shadow-key: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-chosen:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1), -8px 10px 20px -10px var(--glow-a),
+    8px 10px 20px -10px var(--glow-b);
+  --shadow-float:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 20px 50px -18px rgb(0 0 0 / 0.8);
+  --shadow-panel:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 2px 6px rgb(0 0 0 / 0.3),
+    0 26px 60px -12px rgb(0 0 0 / 0.75);
+  --shadow-poster: 0 12px 26px -14px rgb(0 0 0 / 0.8);
+  --halo: -6px 7px 20px -7px rgb(254 161 33 / 0.75), 6px 7px 20px -7px rgb(249 49 141 / 0.8);
+}
+/* Without the filter, or when the person asks for less transparency, glass is a solid ground. */
+@media (prefers-reduced-transparency: reduce) {
+  .dir.look-glow,
+  .dir.look-glow :is(.o-base, .o-night),
+  .dark .dir.look-glow,
+  .dark .dir.look-glow :is(.o-base, .o-night) {
+    --card: var(--card-solid);
+    --float: var(--solid);
+    --toast: var(--toast-solid);
+    --frost: none;
+    --frost-float: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dir.look-glow,
+  .dir.look-glow :is(.o-base, .o-night),
+  .dark .dir.look-glow,
+  .dark .dir.look-glow :is(.o-base, .o-night) {
+    --float: var(--solid);
+    --toast: var(--toast-solid);
+    --frost: none;
+    --frost-float: none;
+  }
+}
+
 .dir.look-glow {
+  --display: "Outfit", "DM Sans", system-ui, sans-serif;
+  --body: "DM Sans", system-ui, sans-serif;
+  --accent: "Fraunces", Georgia, serif;
+  font-synthesis: none;
+  font-optical-sizing: auto;
+
+  /* --- The ground: the wash, fixed behind everything ----------------------------------------- */
+
+  .o-root {
+    isolation: isolate;
+    background: var(--ground);
+  }
+  .o-root::before {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: -1;
+    height: 100lvh;
+    background:
+      radial-gradient(
+        ellipse max(95vw, 760px) max(90vh, 760px) at 0% 0%,
+        var(--wash-a) 0%,
+        color-mix(in srgb, var(--wash-a) 92%, transparent) 12%,
+        color-mix(in srgb, var(--wash-a) 75%, transparent) 25%,
+        color-mix(in srgb, var(--wash-a) 54%, transparent) 38%,
+        color-mix(in srgb, var(--wash-a) 35%, transparent) 50%,
+        color-mix(in srgb, var(--wash-a) 20%, transparent) 62%,
+        color-mix(in srgb, var(--wash-a) 9%, transparent) 75%,
+        color-mix(in srgb, var(--wash-a) 3%, transparent) 88%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse max(95vw, 760px) max(90vh, 760px) at 100% 100%,
+        var(--wash-b) 0%,
+        color-mix(in srgb, var(--wash-b) 92%, transparent) 12%,
+        color-mix(in srgb, var(--wash-b) 75%, transparent) 25%,
+        color-mix(in srgb, var(--wash-b) 54%, transparent) 38%,
+        color-mix(in srgb, var(--wash-b) 35%, transparent) 50%,
+        color-mix(in srgb, var(--wash-b) 20%, transparent) 62%,
+        color-mix(in srgb, var(--wash-b) 9%, transparent) 75%,
+        color-mix(in srgb, var(--wash-b) 3%, transparent) 88%,
+        transparent 100%
+      ),
+      radial-gradient(
+        ellipse max(60vw, 520px) max(60vh, 520px) at 82% 6%,
+        var(--wash-c) 0%,
+        color-mix(in srgb, var(--wash-c) 75%, transparent) 25%,
+        color-mix(in srgb, var(--wash-c) 35%, transparent) 50%,
+        color-mix(in srgb, var(--wash-c) 9%, transparent) 75%,
+        transparent 100%
+      );
+    content: "";
+    pointer-events: none;
+  }
+
+  /* --- Type: Outfit for headings, DM Sans for text, Fraunces italic for the few accents ------- */
+
+  :is(
+      .o-h1,
+      .o-h2,
+      .ja-card__title,
+      .o-tile__title,
+      .o-media__title,
+      .o-season__name,
+      .o-next__name,
+      .o-hero__title
+    ) {
+    font-weight: 600;
+  }
+  :is(
+      .o-bead b,
+      .o-entry__big b,
+      .o-year__bead,
+      .o-day__dot,
+      .o-tile__rank,
+      .o-season__ring,
+      .o-ep__n,
+      .ja-stat dd,
+      .o-account,
+      .o-rate legend b,
+      .o-layout__name,
+      .o-poster--initials
+    ) {
+    font-weight: 500;
+  }
+  :is(
+      .o-btn,
+      .o-status,
+      .o-nav__link,
+      .o-top__feedback,
+      .ja-tab,
+      .o-switch button,
+      .o-row__title,
+      .ja-day__when,
+      .o-count,
+      .o-chip,
+      .o-bead,
+      .o-bead__count,
+      .o-facts li,
+      .o-alike__title,
+      .o-dots__count,
+      .o-rating,
+      .o-table__head,
+      .o-day__title,
+      .o-tray__head,
+      .ja-cluster__when,
+      .o-year__bead small
+    ) {
+    font-weight: 600;
+  }
+  :is(
+      .o-opt,
+      .o-menu__panel button,
+      .o-search input,
+      .o-foot,
+      .o-entry__big,
+      .o-next__when,
+      .o-ep__name,
+      .o-ep__date,
+      .o-alike__note,
+      .o-season__name small,
+      .ja-later__title,
+      .o-sort,
+      .o-rate legend,
+      .proto-toast
+    ) {
+    font-weight: 500;
+  }
+  .o-accent {
+    color: var(--ink2);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .o-h1 {
+    font-size: 40px;
+    letter-spacing: -0.02em;
+  }
+  .o-h2 {
+    gap: 11px;
+    font-size: 22px;
+    letter-spacing: -0.012em;
+  }
+  /* A heading's dot is a small light. */
+  .o-h2--fade::before,
+  .o-h2--mid::before,
+  .o-h2--raspberry::before {
+    --d: var(--fade-out);
+    width: 9px;
+    height: 9px;
+    margin: 0 2px;
+    background: var(--d);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--d) 16%, transparent),
+      0 0 12px 1px color-mix(in srgb, var(--d) 60%, transparent);
+  }
+  .o-h2--mid::before {
+    --d: var(--fade-mid);
+  }
+  .o-h2--raspberry::before {
+    --d: var(--fade-in);
+  }
+  .o-pagehead .o-accent {
+    font-size: 18px;
+  }
+  .o-count {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-h1 .o-count {
+    font-size: 0.42em;
+  }
+  .o-chip {
+    background: var(--tint);
+  }
+  .o-link {
+    border-radius: 10px;
+  }
+
+  /* --- Glass: the cards ------------------------------------------------------------------------ */
+
+  /* A card is translucent, with a light inner edge and a wide, faint shadow in the fade's two
+     colours. The filter is on the cards that are few and large; a list's rows are the same glass
+     without it, since only the wash is ever behind them. */
+  :is(.ja-card, .ja-day__card, .o-card, .o-ticket, .o-season, .o-row) {
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  :is(.ja-card, .ja-day__card, .o-card, .o-ticket, .o-season) {
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+  .ja-card,
+  .ja-day__card,
+  .o-card {
+    border-radius: 26px;
+  }
+
+  /* --- Buttons --------------------------------------------------------------------------------- */
+
+  .o-btn {
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+    transition:
+      transform 0.12s,
+      background-color 0.15s,
+      box-shadow 0.2s;
+  }
+  .o-btn:hover {
+    background: var(--lit);
+  }
+  .o-round {
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+    transition:
+      transform 0.12s,
+      background-color 0.15s,
+      box-shadow 0.2s;
+  }
+  .o-round:hover {
+    background: var(--lit);
+  }
+  .o-round--quiet {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .o-round--quiet:hover,
+  .o-round--quiet[aria-expanded="true"] {
+    background: var(--tint);
+  }
+  /* The one main action is a ring of the fade with a halo under it: Mark, and "Add". */
+  .o-round.o-round--mark,
+  .o-btn.o-btn--pop,
+  .o-btn.o-btn--mark,
+  .o-status.o-status--add {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--lit-solid), var(--lit-solid)) padding-box,
+      var(--fade-line) border-box;
+    box-shadow: var(--halo);
+    color: var(--ink);
+  }
+  .o-round.o-round--mark:hover {
+    background: var(--fade-line) border-box;
+    color: var(--on-fade);
+  }
+  .o-btn.o-btn--pop:hover,
+  .o-btn.o-btn--mark:hover,
+  .o-status.o-status--add:hover {
+    background:
+      linear-gradient(var(--lit-solid), var(--lit-solid)) padding-box,
+      var(--fade-line) border-box;
+    box-shadow:
+      var(--halo),
+      0 0 22px -4px var(--glow-b);
+  }
+  .o-round--mark .o-icon {
+    stroke-width: 2.4;
+  }
+  .o-btn--pop {
+    font-weight: 600;
+  }
+  .o-btn__dot,
+  .o-btn--pop .o-btn__dot {
+    width: 26px;
+    height: 26px;
+    background: var(--fade-line);
+    box-shadow: none;
+    color: var(--on-fade);
+  }
+  .o-btn__dot .o-icon {
+    stroke-width: 2.6;
+  }
+
+  /* --- The Status control ---------------------------------------------------------------------- */
+
+  /* Glass, with the Status as a small light at its left. The name is always written beside it. */
+  .o-status {
+    --k: var(--st-plan);
+    height: 36px;
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+    color: var(--ink);
+    transition:
+      background-color 0.15s,
+      box-shadow 0.2s;
+  }
+  .o-status:hover {
+    background: var(--lit);
+  }
+  .o-status::before {
+    position: absolute;
+    left: 12px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--k);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--k) 18%, transparent),
+      0 0 10px color-mix(in srgb, var(--k) 70%, transparent);
+    content: "";
+    pointer-events: none;
+  }
+  .o-status .o-pick {
+    padding: 0 27px 0 29px;
+  }
+  .o-pick__value {
+    line-height: 1.4;
+  }
+  .o-status .o-icon {
+    right: 9px;
+    color: var(--ink2);
+    stroke-width: 2.2;
+  }
+  .o-status--watching {
+    --k: var(--st-watching);
+  }
+  .o-status--completed {
+    --k: var(--st-completed);
+  }
+  .o-status--dropped {
+    --k: var(--st-dropped);
+    border-color: var(--edge);
+  }
+  .o-status--dropped::before {
+    box-shadow: none;
+  }
+  .o-status.is-paused {
+    border-style: dashed;
+    border-color: var(--edge);
+  }
+  .o-status--add,
+  .o-row .o-status--add {
+    height: 40px;
+    font-weight: 600;
+  }
+  .o-status--add {
+    height: 46px;
+  }
+  .o-status--add::before,
+  .o-status--quiet::before {
+    content: none;
+  }
+  .o-status--add .o-pick,
+  .o-row .o-status--add .o-pick {
+    padding-left: 16px;
+  }
+  .o-status--add .o-icon {
+    color: var(--ink);
+  }
+  .o-status--quiet {
+    border-width: 1px;
+    border-color: var(--edge);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink2);
+    font-weight: 500;
+  }
+  .o-status--quiet:hover,
+  .o-status--quiet:focus-within {
+    background: var(--pane);
+    color: var(--ink);
+  }
+  .o-status--quiet .o-pick {
+    padding-left: 29px;
+  }
+  .o-tile .o-status--quiet .o-pick {
+    padding-left: 14px;
+  }
+
+  /* A Status's own light: in a quiet control, in the More menu and in an open list. */
+  .o-key {
+    --k: var(--st-plan);
+    width: 9px;
+    height: 9px;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--k) 18%, transparent),
+      0 0 10px color-mix(in srgb, var(--k) 70%, transparent);
+  }
+  .o-key--watching {
+    --k: var(--st-watching);
+  }
+  .o-key--completed {
+    --k: var(--st-completed);
+  }
+  .o-key--dropped {
+    --k: var(--st-dropped);
+    box-shadow: none;
+  }
+  .o-key--paused {
+    --k: transparent;
+    box-shadow: inset 0 0 0 2px var(--ink2);
+  }
+  .o-key--all {
+    --k: conic-gradient(
+      var(--st-plan),
+      var(--st-watching),
+      var(--st-completed),
+      var(--rasp),
+      var(--st-plan)
+    );
+    box-shadow: 0 0 10px color-mix(in srgb, var(--st-completed) 50%, transparent);
+  }
+  .o-status--quiet .o-key {
+    left: 12px;
+  }
+  .o-menu__panel .o-key,
+  .o-opt .o-key {
+    margin: 0 4.5px 0 3.5px;
+  }
+
+  /* --- Open panels: the More menu, the account menu, a dropdown's list ------------------------- */
+
+  /* Solid, not glass: a panel opens over posters and over other cards' text, and it is read. */
+  .o-menu__panel,
+  .o-pop {
+    gap: 1px;
+    border: 0;
+    border-radius: 20px;
+    padding: 6px;
+    background: var(--solid);
+    box-shadow: var(--shadow-panel);
+  }
+  .o-menu__panel {
+    top: calc(100% + 8px);
+  }
+  .o-menu__panel button,
+  .o-opt {
+    height: 40px;
+    border-radius: 14px;
+    padding: 0 12px;
+    font-size: 14.5px;
+  }
+  .o-menu__panel button:hover:not(:disabled),
+  .o-opt.is-active {
+    background: var(--tint);
+  }
+  .o-opt[aria-selected="true"] {
+    font-weight: 600;
+  }
+  /* An open list is its control's child in the markup, so the tick is named through both. */
+  :is(.o-status, .o-sort__pill) .o-pop .o-opt__check {
+    color: var(--ring);
+    stroke-width: 2.6;
+  }
+  .o-opt__name small {
+    color: var(--ink2);
+    font-weight: 400;
+  }
+  .o-menu__panel--account {
+    gap: 12px;
+    border-radius: 24px;
+    padding: 18px 18px 16px;
+  }
+  .o-menu__panel--account b {
+    font-weight: 600;
+  }
+  .o-layout {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+  }
+
+  /* --- Progress and Rating: watched is lit ----------------------------------------------------- */
+
+  .o-dot {
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-dot--season {
+    width: 13px;
+    height: 13px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-dot.is-on {
+    box-shadow: 0 0 7px color-mix(in srgb, var(--c) 65%, transparent);
+  }
+  .o-dots__count {
+    font-weight: 600;
+  }
+  .o-rating__dots i,
+  .o-rate button i {
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-rating__dots i.is-on,
+  .o-rate button.is-on i {
+    background: var(--rasp);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--rasp) 60%, transparent);
+  }
+  .o-rating__dots i.is-half,
+  .o-rate button.is-half i {
+    background: linear-gradient(90deg, var(--rasp) 50%, transparent 50%);
+    box-shadow: inset 0 0 0 1.5px var(--rasp);
+  }
+  .o-rate button i {
+    width: 28px;
+    height: 28px;
+  }
+  /* The ring goes round the dot, inside the button's own 44px, clear of the dots beside it. */
+  .o-rate button:focus-visible {
+    outline-offset: -5px;
+  }
+  .o-rate button.is-on i {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--rasp) 55%, transparent);
+  }
+  .o-rate legend b {
+    font-size: 15px;
+  }
+  /* The fade is the theme's own wherever Orbit II switched to the logo's brightest one. */
+  .o-bright {
+    --fade-out: var(--fade-a);
+    --fade-mid: var(--fade-b);
+    --fade-in: var(--fade-c);
+  }
+
+  /* --- The switch, and the chosen thing: a lit pane with a line of the fade under its name ------ */
+
+  .o-switch {
+    border: 1px solid var(--edge);
+    padding: 3px;
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+  }
+  .o-switch button {
+    position: relative;
+    color: var(--ink2);
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .o-switch button:hover {
+    color: var(--ink);
+  }
+  .o-switch button[aria-pressed="true"] {
+    background: var(--lit);
+    box-shadow: var(--shadow-chosen);
+    color: var(--ink);
+  }
+  :is(
+      .o-switch button[aria-pressed="true"],
+      .ja-tab[aria-current],
+      .o-nav__link[aria-current]
+    )::after {
+    position: absolute;
+    right: 14px;
+    bottom: 5px;
+    left: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--fade-line);
+    box-shadow: 0 0 8px var(--glow-b);
+    content: "";
+    pointer-events: none;
+  }
+  .o-switch button[aria-pressed="true"]::after {
+    right: 12px;
+    bottom: 3px;
+    left: 12px;
+  }
+  /* These three stand on their own layer for that line, so the one with the focus goes over its
+     neighbours: its ring is whole. */
+  :is(.o-switch button, .ja-tab, .o-nav__link):focus-visible {
+    z-index: 1;
+  }
+  /* In the bottom bar a link is as tall as the bar: its ring is drawn inside it, on the glass, not
+     half on whatever scrolls behind. */
+  .o-nav--bottom .o-nav__link:focus-visible {
+    outline-offset: -3px;
+  }
+  /* With the focus, a glow steps back: the ring stands on plain ground. */
+  :is(
+      .o-switch button[aria-pressed="true"],
+      .ja-tab[aria-current],
+      .o-nav__link[aria-current],
+      .o-round.o-round--mark,
+      .o-btn.o-btn--pop,
+      .o-btn.o-btn--mark
+    ):focus-visible,
+  .o-status.o-status--add:focus-within {
+    box-shadow: none;
+  }
+  /* The navigation floats over the page, top and (under 900px) bottom: what takes the focus
+     scrolls clear of it. */
+  :where(button, a, input, [tabindex]) {
+    scroll-margin: 92px 0 20px;
+
+    @media (max-width: 899px) {
+      scroll-margin: 84px 0 92px;
+    }
+  }
+
+  /* --- Posters and rows ------------------------------------------------------------------------ */
+
+  .o-poster {
+    background: var(--tint);
+  }
+  .o-poster--none {
+    background: linear-gradient(160deg, var(--none-a), var(--none-b));
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .o-thumb {
+    border-radius: 10px;
+    box-shadow: var(--shadow-poster);
+  }
+  .o-row {
+    min-height: 68px;
+    border-radius: 22px;
+    padding: 7px 10px 7px 12px;
+    transition:
+      background-color 0.15s,
+      box-shadow 0.2s;
+  }
+  .o-row:hover {
+    background: var(--lit);
+    box-shadow: var(--shadow-card);
+  }
+  .dark & .o-row:hover {
+    background: rgb(84 54 100 / 0.5);
+  }
+  .o-row__main {
+    border-radius: 12px;
+  }
+  .o-row__title {
+    font-size: 15.5px;
+  }
+
+  /* --- Navigation: a frosted pill -------------------------------------------------------------- */
+
+  .o-top__pill,
+  .dark & .o-top__pill,
+  .o-nav--bottom,
+  .dark & .o-nav--bottom {
+    background: var(--float);
+    box-shadow: var(--shadow-float);
+    -webkit-backdrop-filter: var(--frost-float);
+    backdrop-filter: var(--frost-float);
+  }
+  .o-logo__written {
+    content: var(--logo);
+  }
+  /* The mark alone, under 1040px: the same drawing in the fade its ground asks for (brand/README). */
+  .o-logo__mark circle:nth-child(1) {
+    fill: var(--m1);
+  }
+  .o-logo__mark circle:nth-child(2) {
+    fill: var(--m2);
+  }
+  .o-logo__mark circle:nth-child(3) {
+    fill: var(--m3);
+  }
+  .o-logo__mark circle:nth-child(4) {
+    fill: var(--m4);
+  }
+  .o-logo__mark circle:nth-child(5) {
+    fill: var(--m5);
+  }
+  .o-logo__mark circle:nth-child(6) {
+    fill: var(--m6);
+  }
+  .o-logo__mark circle:nth-child(7) {
+    fill: var(--m7);
+  }
+  .o-logo__mark circle:nth-child(8) {
+    fill: var(--m8);
+  }
+  .o-nav__link {
+    position: relative;
+    color: var(--ink2);
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .o-nav__link:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-nav__link[aria-current] {
+    background: var(--lit);
+    box-shadow: var(--shadow-chosen);
+    color: var(--ink);
+  }
+  /* What is new: a count with a little of the fade's light around it. */
+  .o-nav__link .o-count,
+  .o-nav__link[aria-current] .o-count {
+    background: var(--lit-solid);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--fade-in) 45%, transparent),
+      0 0 10px var(--glow-b);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .o-search {
+    height: 42px;
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: inset 0 1px 2px rgb(43 20 51 / 0.06);
+  }
+  .o-search input {
+    font-size: 14.5px;
+  }
+  .o-top__feedback {
+    color: var(--ink2);
+  }
+  .o-top__feedback:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-account {
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+    color: var(--ink);
+    font-size: 17px;
+  }
+  .o-account:hover,
+  .o-account[aria-expanded="true"] {
+    background: var(--lit);
+  }
+  @media (max-width: 899px) {
+    .o-nav--bottom .o-nav__link[aria-current]::after {
+      right: 28%;
+      bottom: 4px;
+      left: 28%;
+    }
+  }
+  .o-foot {
+    color: var(--ink2);
+  }
+
+  /* --- Home ------------------------------------------------------------------------------------ */
+
+  .ja-card {
+    padding: 12px 16px 14px 12px;
+  }
+  .ja-card__poster,
+  .ja-card__poster .o-poster {
+    border-radius: 14px;
+  }
+  .ja-card__poster .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .ja-card__title {
+    font-size: 18.5px;
+    letter-spacing: -0.012em;
+  }
+  /* The rail is a thin line of light between the dates, and a date is a bead of glass. */
+  .ja-day:not(:last-child)::before {
+    width: 2px;
+    margin-left: 0.5px;
+    border-left: 0;
+    border-radius: 2px;
+    background: var(--rail);
+  }
+  .o-bead {
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    color: var(--ink2);
+  }
+  .o-bead b {
+    font-size: 19px;
+  }
+  .o-bead__count,
+  .ja-day__bead .o-bead__count {
+    background: var(--ink);
+    box-shadow: 0 2px 6px rgb(43 20 51 / 0.25);
+    color: var(--ground);
+  }
+  .ja-row + .ja-row,
+  .o-catch__row + .o-catch__row {
+    border-top: 1px solid var(--line);
+  }
+  .ja-day__end {
+    width: 14px;
+    height: 14px;
+    margin-top: 7px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .ja-cluster__when {
+    border-bottom: 1px solid var(--line);
+  }
+  .ja-cluster__when .o-count {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .ja-later__item,
+  .ja-later__item .o-poster {
+    border-radius: 14px;
+  }
+  .ja-later__item .o-poster,
+  .o-day__frame .o-poster,
+  .o-alike__item .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .o-catch {
+    padding: 22px 18px 20px;
+  }
+  .o-catch .o-h2 .o-count {
+    background: var(--tint);
+    color: var(--ink);
+  }
+
+  /* With nothing on the lists, the page head is a plain one: no mark, no display-size word. */
+  .o-hero,
+  .o-hero--empty {
+    display: block;
+    overflow: visible;
+    margin: 14px 0 0;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+  }
+  .o-hero__mark {
+    display: none;
+  }
+  .o-hero__text,
+  .o-hero--empty .o-hero__text {
+    gap: 4px;
+    padding: 0;
+  }
+  .o-hero__eyebrow {
+    color: var(--ink2);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  .o-hero__title {
+    font-size: 40px;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .o-hero__line {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .o-hero--empty .o-count {
+    background: var(--tint);
+    color: var(--ink);
+    font-size: 0.42em;
+  }
+
+  /* The Timeline by month. */
+  .o-year__line::before {
+    top: 29px;
+    height: 2px;
+    border-top: 0;
+    border-radius: 2px;
+    background: var(--rail);
+  }
+  .o-year__bead {
+    border: 1px solid var(--rail);
+    background: var(--ground);
+    box-shadow: none;
+    color: var(--ink2);
+  }
+  .o-year__bead.is-full {
+    border-color: var(--edge);
+    background: var(--lit-solid);
+    box-shadow: var(--shadow-key);
+    color: var(--ink);
+  }
+  .o-year__bead.is-now {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--lit-solid), var(--lit-solid)) padding-box,
+      var(--fade-line) border-box;
+    box-shadow: var(--halo);
+    color: var(--ink);
+  }
+  .o-day,
+  .o-day__frame .o-poster {
+    border-radius: 14px;
+  }
+  /* The day, on its poster: a small disc of the same frosted glass as the navigation. */
+  .o-day__dot {
+    background: var(--float);
+    box-shadow: var(--shadow-float);
+    color: var(--ink);
+    font-size: 14px;
+    -webkit-backdrop-filter: var(--frost-float);
+    backdrop-filter: var(--frost-float);
+  }
+  .o-day__dot.is-today,
+  .o-tray .o-day__dot.is-today {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--lit-solid), var(--lit-solid)) padding-box,
+      var(--fade-line) border-box;
+    box-shadow: var(--halo);
+    color: var(--ink);
+  }
+  .o-tray {
+    background: var(--tint);
+  }
+  .o-tray .o-day__dot {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--rim);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .o-shelf {
+    border-top: 1px solid var(--line);
+  }
+  .o-shelf h2 {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .o-shelf h2 small {
+    font-weight: 500;
+  }
+
+  /* Trending, and the Lists as posters. */
+  .o-tile__poster,
+  .o-tile__link,
+  .o-tile__poster .o-poster {
+    border-radius: 20px;
+  }
+  .o-tile__poster .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .o-tile__poster .o-round--mark {
+    border-color: transparent;
+    box-shadow:
+      var(--halo),
+      0 4px 14px rgb(0 0 0 / 0.35);
+  }
+  /* Over a poster the ring stands in a band of the ground, inside it and outside it. */
+  .o-tile__poster .o-round.o-round--mark:focus-visible {
+    box-shadow: 0 0 0 11px var(--ground);
+  }
+  .o-tile__rank {
+    top: -7px;
+    left: -7px;
+    width: 40px;
+    height: 40px;
+    background: var(--float);
+    box-shadow: var(--shadow-float);
+    color: var(--ink);
+    font-size: 18px;
+    -webkit-backdrop-filter: var(--frost-float);
+    backdrop-filter: var(--frost-float);
+  }
+  .o-tile__title {
+    font-size: 16.5px;
+    letter-spacing: -0.005em;
+  }
+
+  /* --- Lists ----------------------------------------------------------------------------------- */
+
+  .ja-stat::after {
+    width: 7px;
+    height: 7px;
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent),
+      0 0 9px color-mix(in srgb, var(--c) 65%, transparent);
+  }
+  .ja-stat {
+    gap: 6px;
+  }
+  /* The six views stand on the page; the open one is the lit pane. The strip keeps room under
+     itself for that pane's glow, which its own scrolling would cut. */
+  .ja-tabs {
+    max-width: calc(100% + 20px);
+    gap: 4px;
+    margin: -6px -10px 4px;
+    border-radius: 0;
+    padding: 6px 10px 22px;
+    background: none;
+  }
+  .ja-tab {
+    position: relative;
+    color: var(--ink2);
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .ja-tab:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .ja-tab .o-count,
+  .ja-tab:hover .o-count {
+    background: var(--tint);
+    color: var(--ink2);
+  }
+  .ja-tab[aria-current] {
+    background: var(--lit);
+    box-shadow: var(--shadow-chosen);
+    color: var(--ink);
+  }
+  .ja-tab[aria-current] .o-count {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .ja-tab[aria-current]::after {
+    right: 12px;
+    left: 16px;
+  }
+  @media (max-width: 599px) {
+    .ja-tabs {
+      max-width: none;
+      margin: -6px calc(-1 * var(--pad)) 4px;
+      padding: 6px var(--pad) 22px;
+    }
+  }
+  .ja-tile .o-tile__foot .o-status--quiet {
+    border-color: transparent;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet:hover,
+  .ja-tile .o-tile__foot .o-status--quiet:focus-within {
+    border-color: var(--edge);
+  }
+  .o-sort__pill {
+    border: 1px solid var(--edge);
+    background: var(--pane);
+    box-shadow: var(--shadow-key);
+  }
+  .o-sort__pill:hover {
+    background: var(--lit);
+  }
+  .o-sort__pill .o-pick {
+    font-weight: 600;
+  }
+  .o-sort__pill .o-icon {
+    color: var(--ink2);
+  }
+  @media (min-width: 1040px) {
+    .o-table__head {
+      padding: 0 10px 8px 12px;
+    }
+  }
+
+  /* --- Media ----------------------------------------------------------------------------------- */
+
+  /* The poster and the entry stand on plain glass: nothing but the page's wash is behind them. */
+  .o-ticket {
+    border-radius: 32px;
+  }
+  .o-ticket__poster {
+    border-radius: 18px;
+    box-shadow: var(--shadow-poster);
+  }
+  .o-ticket__poster::after {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .o-entry__eyebrow,
+  .o-media__kind {
+    font-size: 20px;
+  }
+  .o-entry__eyebrow {
+    color: var(--ink);
+  }
+  .o-media__kind {
+    color: var(--raspberry-ink);
+  }
+  .o-entry__big b {
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+  .o-next {
+    border-radius: 20px;
+    background: var(--tint);
+  }
+  .o-next__when span {
+    font-weight: 600;
+  }
+  .o-next__name {
+    font-size: 17px;
+  }
+  .o-notes {
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--pane);
+  }
+  .o-media__title {
+    font-size: clamp(36px, 4.6vw, 60px);
+    line-height: 1;
+    letter-spacing: -0.028em;
+  }
+  .o-facts li {
+    height: 30px;
+    padding: 0 13px;
+    background: var(--tint);
+    font-size: 13.5px;
+  }
+  .o-facts .o-facts__genre {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--rail);
+    font-weight: 500;
+  }
+  .o-media__overview {
+    font-size: 17px;
+  }
+  .o-season,
+  .o-season__fold {
+    border-radius: 26px;
+  }
+  /* The Season in progress is the lit one. */
+  .o-season--now {
+    box-shadow: var(--shadow-card-lit);
+  }
+  .o-season__ring {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--edge);
+    font-size: 17px;
+  }
+  .o-season--now .o-season__ring {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--lit-solid), var(--lit-solid)) padding-box,
+      var(--fade-line) border-box;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .o-season--done .o-season__ring {
+    border-color: transparent;
+    background: var(--c);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--c) 55%, transparent);
+    color: var(--on-fade);
+  }
+  .o-season__ring .o-icon {
+    stroke-width: 2.6;
+  }
+  .o-season__name {
+    font-size: 18px;
+  }
+  .o-ep {
+    border-radius: 16px;
+    padding: 6px 16px 6px 9px;
+  }
+  .o-ep:hover {
+    background: var(--tint);
+  }
+  .o-eps li.is-next .o-ep {
+    background: var(--tint);
+  }
+  .o-ep input {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--edge);
+    background: var(--pane);
+  }
+  .o-ep input:checked {
+    border-color: transparent;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.500 4.500 4.500 8.500-9.500'/%3E%3C/svg%3E")
+      center / 15px no-repeat,
+      var(--c);
+    box-shadow: 0 0 9px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .dark & .o-ep input:checked {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B1433' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.500 4.500 4.500 8.500-9.500'/%3E%3C/svg%3E")
+      center / 15px no-repeat,
+      var(--c);
+  }
+  .o-eps li.is-next input:not(:checked) {
+    border: 2px solid var(--ink);
+  }
+  .o-ep input:disabled {
+    border-style: dashed;
+    background: none;
+  }
+  .o-ep__name {
+    font-size: 15px;
+  }
+  .o-chip--next {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .o-alike__item {
+    border-radius: 16px;
+  }
+  .o-alike__item .o-poster {
+    border-radius: 16px;
+  }
+  @media (max-width: 899px) {
+    .o-ticket__poster {
+      border-radius: 16px;
+    }
+    .o-entry {
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: var(--shadow-card);
+      -webkit-backdrop-filter: var(--frost);
+      backdrop-filter: var(--frost);
+    }
+  }
+  @media (max-width: 599px) {
+    .o-season,
+    .o-season__fold {
+      border-radius: 24px;
+    }
+    .o-ep {
+      border-radius: 16px;
+    }
+  }
+
+  /* --- The toast: the other theme's glass ------------------------------------------------------ */
+
+  .proto-toast,
+  .dark & .proto-toast {
+    --ring: var(--toast-ring);
+    min-height: 52px;
+    background: var(--toast);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 18px 44px -12px rgb(26 11 32 / 0.5);
+    color: var(--toast-ink);
+    -webkit-backdrop-filter: var(--frost-float);
+    backdrop-filter: var(--frost-float);
+  }
+  .proto-toast button {
+    height: 36px;
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--toast-solid), var(--toast-solid)) padding-box,
+      var(--toast-fade) border-box;
+    color: var(--toast-ink);
+    font-weight: 600;
+  }
 }

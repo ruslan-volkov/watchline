@@ -1,3 +1,1332 @@
-/* PROTOTYPE, throwaway: the "berry" look of J Agenda. Every rule starts with .dir.look-berry. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap");
+
+/* PROTOTYPE, throwaway: R, the "berry" look of J Agenda. Every rule starts with .dir.look-berry.
+
+   THE LOOK. A white page, aubergine ink, and one accent: raspberry, for where you are and what you
+   can do. Hairlines and pale berry panels do the rest. Yellow means the Rating, and only that.
+
+   ITS DESIGN VALUES (contrast computed, WCAG; light on white / pale berry / rose, dark on the
+   ground / card / tint)
+
+   Colours                  light                            dark
+   ground                   #ffffff                          #1e0d25
+   card                     #ffffff                          #2a1633
+   tint, panels and strips  #fdf1f5                          #3a2145
+   tint2, small fills       #f9e1ea                          #4a2b52
+   ink, text                #2b1433  16.8 / 15.3 / 13.6      #fbf6f9  17.3 / 15.6 / 13.3
+   ink2, quiet text         #6b5571  6.6 / 6.0 / 5.4         #cdb8d0  10.0 / 9.0 / 7.7
+   edge, quiet controls     #9a7f98  3.6 / 3.3 / 2.9 (a)     #a588ac  5.9 / 5.3 / 4.5
+   line, decoration         #f0dfe7  none needed             #452b50  none needed
+   berry: text, fills with  #c02860  5.7 / 5.1 / 4.6         #ff8ab3  8.4 / 7.6 / 6.4 (5.4 on tint2)
+     a check, focus ring
+   on berry                 #ffffff  5.7                     #2b1433  7.6
+   berry, pointed at        #a31f50  white on it 7.3         #ffa6c6  ink on it 9.2
+   bright raspberry: lines  #e0457b  4.0 / 3.6 / 3.2         #f0588d  5.7 / 5.1 / 4.4
+     and edges, never text
+   Progress, first to last  #b8245a, #e0457b, #f9318d        #e85088, #fb6fa0, #ff9cc0
+                            (3.6 at the palest)              (5.2 at the darkest, 4.7 on the card)
+   Rating star              #f5c518, edge #946800 (5.0)      #f5c518  11.3 / 10.2 / 8.7
+   Plan to watch            #8a66cf  4.3 / 3.9               #a98ae8  6.6 / 5.9 / 5.1
+   Watching                 #d06c00  3.6 / 3.2               #ff9a3d  8.7 / 7.9 / 6.7
+   Completed                #4a2358  12.6 / 11.4             #f3e6f7  15.3 / 13.9 / 11.8
+   Dropped, with a bar      #857a89  4.1 / 3.7               #94859a  5.3 / 4.8 / 4.1
+     cut through the dot
+   (a) no control sits on tint2.
+
+   Type. Plus Jakarta Sans for everything: geometric, but its open round letters stay warm, and it
+   holds up at 13px. 400 to 700, no black weights. Page title 31, Media title 30 to 44, section 19,
+   card title 16.5, row title and body 15, second line 13 to 14, counts 11.5 to 12.5. Words are
+   spaced 0.05em wider, as its own space is narrow. Fraunces italic 500, 17 to 20, for the date over
+   a page title and the two small names on the Media page.
+
+   Radii. 18 cards; 16 tab strip and open panels; 14 large posters, dates, toast; 12 controls;
+   10 menu lines and small posters; 8 chips and thumbnails. A circle is kept for the Mark, the
+   Episode checkbox, the dots, the arrows and the account.
+
+   Shadows. low, for Today's cards and the Media entry; high, for what opens over the page.
+     light: 0 1px 2px ink 5%, 0 6px 18px -6px ink 10%;  0 2px 6px ink 6%, 0 18px 44px -8px ink 24%
+     dark:  black at 20% and 40%;  black at 30% and 70%
+   Everything else has a 1px line or a tint, not both. */
+
+/* --- Colours: a light ground, everywhere (this look has no dark block on a light page). --------- */
+.dir.look-berry,
+.dir.look-berry .o-night,
+.dir.look-berry .o-base {
+  --ground: #ffffff;
+  --card: #ffffff;
+  --tint: #fdf1f5;
+  --tint2: #f9e1ea;
+  --ink: #2b1433;
+  --ink2: #6b5571;
+  --edge: #9a7f98;
+  --line: #f0dfe7;
+  --berry: #c02860;
+  --berry-press: #a31f50;
+  --on-berry: #ffffff;
+  --bright: #e0457b;
+  --raspberry-ink: var(--berry);
+  --ring: var(--berry);
+  --fade-out: #b8245a;
+  --fade-mid: #e0457b;
+  --fade-in: #f9318d;
+  --chosen: var(--berry);
+  --on-chosen: var(--on-berry);
+  --sticker: transparent;
+  --pop: none;
+  --plan: #8a66cf;
+  --watching: #d06c00;
+  --completed: #4a2358;
+  --dropped: #857a89;
+  --dropped-edge: transparent;
+  --low: 0 1px 2px rgb(43 20 51 / 0.05), 0 6px 18px -6px rgb(43 20 51 / 0.1);
+  --high: 0 2px 6px rgb(43 20 51 / 0.06), 0 18px 44px -8px rgb(43 20 51 / 0.24);
+  --star-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='%23f5c518' stroke='%23946800' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star-half: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23f5c518'/%3E%3Cstop offset='.5' stop-color='%23f5c518' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='url(%23h)' stroke='%23946800' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='none' stroke='%239a7f98' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.5 4.5 4.5 8.500-9.500'/%3E%3C/svg%3E");
+}
+.dark .dir.look-berry,
+.dark .dir.look-berry .o-night,
+.dark .dir.look-berry .o-base {
+  --ground: #1e0d25;
+  --card: #2a1633;
+  --tint: #3a2145;
+  --tint2: #4a2b52;
+  --ink: #fbf6f9;
+  --ink2: #cdb8d0;
+  --edge: #a588ac;
+  --line: #452b50;
+  --berry: #ff8ab3;
+  --berry-press: #ffa6c6;
+  --on-berry: #2b1433;
+  --bright: #f0588d;
+  --fade-out: #e85088;
+  --fade-mid: #fb6fa0;
+  --fade-in: #ff9cc0;
+  --plan: #a98ae8;
+  --watching: #ff9a3d;
+  --completed: #f3e6f7;
+  --dropped: #94859a;
+  --low: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 20px -8px rgb(0 0 0 / 0.4);
+  --high: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 44px -8px rgb(0 0 0 / 0.7);
+  --star-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='%23f5c518' stroke='%23f5c518' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star-half: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='h'%3E%3Cstop offset='.5' stop-color='%23f5c518'/%3E%3Cstop offset='.5' stop-color='%23f5c518' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='url(%23h)' stroke='%23f5c518' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z' fill='none' stroke='%23a588ac' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b1433' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.5 4.5 4.5 8.500-9.500'/%3E%3C/svg%3E");
+}
+
 .dir.look-berry {
+  --display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  word-spacing: 0.05em;
+
+  :where(button, a, select, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* --- Type and small parts ---------------------------------------------------------------- */
+
+  .o-accent {
+    font-weight: 500;
+  }
+  .o-quiet {
+    font-size: 14px;
+  }
+  .o-h1 {
+    gap: 6px 10px;
+    font: 700 31px / 1.15 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .o-h2 {
+    gap: 8px;
+    font: 700 19px / 1.25 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .o-h2::before {
+    display: none;
+  }
+  .o-pagehead .o-accent {
+    font-size: 17px;
+  }
+  .o-count {
+    min-width: 24px;
+    height: 24px;
+    border-radius: var(--r-s);
+    padding: 0 7px;
+    background: var(--tint);
+    color: var(--berry);
+    font-size: 12.5px;
+  }
+  .o-chip {
+    border-radius: var(--r-s);
+    background: var(--tint2);
+    font-weight: 600;
+  }
+
+  /* The four Statuses, away from the accent and from the Rating's yellow. */
+  .o-key {
+    width: 10px;
+    height: 10px;
+    box-shadow: none;
+  }
+  .o-key--plan_to_watch {
+    --k: var(--plan);
+  }
+  .o-key--watching {
+    --k: var(--watching);
+  }
+  .o-key--completed {
+    --k: var(--completed);
+  }
+  .o-key--dropped {
+    --k: linear-gradient(var(--dropped) 36%, var(--card) 36% 64%, var(--dropped) 64%);
+    box-shadow: none;
+  }
+  .o-key--paused {
+    box-shadow: inset 0 0 0 2px var(--ink2);
+  }
+  .o-key--all {
+    --k: var(--edge);
+  }
+
+  /* --- Buttons ----------------------------------------------------------------------------- */
+
+  .o-btn {
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .o-btn:hover {
+    border-color: var(--berry);
+    background: var(--tint);
+    color: var(--berry);
+  }
+  .o-btn--small {
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .o-btn--pop {
+    height: 44px;
+    border-color: transparent;
+    padding: 0 18px;
+    background: var(--berry);
+    box-shadow: none;
+    color: var(--on-berry);
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .o-btn--pop:hover {
+    border-color: transparent;
+    background: var(--berry-press);
+    color: var(--on-berry);
+  }
+  .o-btn--pop .o-btn__dot {
+    width: 18px;
+    height: 18px;
+    background: none;
+    color: inherit;
+  }
+  .o-round {
+    border-width: 1px;
+  }
+  .o-round--quiet {
+    border-radius: var(--r-m);
+  }
+  .o-round--quiet:hover,
+  .o-round--quiet[aria-expanded="true"] {
+    background: var(--tint);
+    color: var(--berry);
+  }
+  /* The Mark: a berry check in a circle. Round means "watched" and nothing else here. */
+  .o-round--mark {
+    border: 0;
+    background: var(--berry);
+    box-shadow: none;
+    color: var(--on-berry);
+  }
+  .o-round--mark:hover {
+    background: var(--berry-press);
+  }
+  .o-round--mark .o-icon {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.6;
+  }
+
+  /* --- The Status control: a plain field, the Status as its dot --------------------------- */
+
+  .o-status {
+    height: 38px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .o-status:hover {
+    background: var(--tint);
+  }
+  .o-status .o-icon {
+    color: var(--ink2);
+    stroke-width: 2.2;
+  }
+  .o-status:not(.o-status--quiet, .o-status--add)::before {
+    position: absolute;
+    left: 13px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--s);
+    content: "";
+    pointer-events: none;
+  }
+  .o-status:not(.o-status--quiet, .o-status--add) .o-pick {
+    padding-right: 28px;
+    padding-left: 31px;
+  }
+  /* Room for a "g" under a cut-off line. */
+  .o-pick__value {
+    line-height: 1.5;
+  }
+  .o-status--plan_to_watch {
+    --s: var(--plan);
+  }
+  .o-status--watching {
+    --s: var(--watching);
+  }
+  .o-status--completed {
+    --s: var(--completed);
+  }
+  .o-status--dropped {
+    --s: linear-gradient(var(--dropped) 36%, var(--card) 36% 64%, var(--dropped) 64%);
+  }
+  /* Paused: the same colour, as a ring. */
+  .o-status.is-paused {
+    border-style: dashed;
+    border-color: var(--edge);
+  }
+  .o-status.is-paused:not(.o-status--quiet)::before {
+    background: none;
+    box-shadow: inset 0 0 0 2.5px var(--s);
+  }
+  .o-status--quiet {
+    color: var(--ink2);
+  }
+  .o-status--add,
+  .o-row .o-status--add {
+    border-color: transparent;
+    background: var(--berry);
+    box-shadow: none;
+    color: var(--on-berry);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .o-status--add:hover {
+    background: var(--berry-press);
+  }
+  .o-status--add .o-icon {
+    color: inherit;
+  }
+  .o-status--add {
+    height: 42px;
+  }
+  .o-row .o-status--add {
+    height: 38px;
+    font-size: 13.5px;
+  }
+  /* A row with nothing on the lists has no More menu: its control keeps the column. */
+  .o-row--title .o-status:last-child {
+    @media (min-width: 600px) {
+      margin-right: 54px;
+    }
+  }
+  /* Under eight trending posters, eight solid bars would shout. */
+  .o-trend .o-status--add {
+    height: 38px;
+    background: var(--tint2);
+    color: var(--berry);
+    font-size: 13.5px;
+  }
+  .o-trend .o-status--add:hover {
+    background: var(--berry);
+    color: var(--on-berry);
+  }
+  .o-trend .o-status--add .o-pick {
+    padding-left: 14px;
+  }
+
+  /* --- Open panels: one card, a hairline and a soft shadow --------------------------------- */
+
+  .o-menu__panel,
+  .o-pop {
+    gap: 1px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: var(--high);
+  }
+  .o-menu__panel button,
+  .o-opt {
+    height: 40px;
+    border-radius: 10px;
+    padding: 0 12px;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .o-opt[aria-selected="true"] {
+    color: var(--berry);
+    font-weight: 700;
+  }
+  /* A line that can't be chosen still says why, in full strength. */
+  .o-menu__panel button:disabled > :is(.o-key, .o-opt__name),
+  .o-opt[aria-disabled="true"] > .o-opt__name {
+    color: var(--ink2);
+    opacity: 1;
+  }
+  .o-pop.is-keys .o-opt.is-active {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .o-menu__panel--account {
+    gap: 14px;
+    padding: 18px;
+    font-size: 13.5px;
+  }
+  .o-menu__panel--account b {
+    font: 700 16px var(--display);
+  }
+  .o-layout {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .o-layout__name {
+    font: 600 13.5px / 1 var(--body);
+  }
+  .o-layout .o-switch button {
+    border-radius: 9px;
+    justify-content: center;
+  }
+  .o-layout .o-switch button[aria-pressed="true"]:hover {
+    background: var(--tint2);
+  }
+
+  /* --- Progress and Rating ------------------------------------------------------------------ */
+
+  /* A Season watched is a short bar, an Episode a dot: one slim line in berry. */
+  .o-dots__run {
+    gap: 5px 4px;
+  }
+  /* The first line of bars sits on the middle of its count. */
+  .ja-card__progress .o-dots__run,
+  .ja-tile .o-dots__run {
+    padding-top: 4px;
+  }
+  .o-dots__season {
+    padding: 0;
+  }
+  .o-dot {
+    width: 7px;
+    height: 7px;
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .o-dot--season {
+    width: 18px;
+    height: 7px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .o-dot.is-on {
+    box-shadow: none;
+  }
+  .o-dots__count,
+  .o-rating {
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .o-season__dots .o-dot {
+    width: 7px;
+    height: 7px;
+  }
+  /* The Rating is the one yellow thing, and the one star. */
+  .o-rating__dots {
+    gap: 1px;
+  }
+  .o-rating__dots i,
+  .o-rate button i {
+    width: 15px;
+    height: 15px;
+    border-radius: 0;
+    background: var(--star-off) center / contain no-repeat;
+    box-shadow: none;
+  }
+  .o-rating__dots i.is-on,
+  .o-rate button.is-on i {
+    background: var(--star-on) center / contain no-repeat;
+  }
+  .o-rating__dots i.is-half,
+  .o-rate button.is-half i {
+    background: var(--star-half) center / contain no-repeat;
+    box-shadow: none;
+  }
+  .o-rate button {
+    border-radius: var(--r-m);
+  }
+  .o-rate button i {
+    width: 28px;
+    height: 28px;
+  }
+  .o-rate legend {
+    font-weight: 500;
+  }
+  .o-rate legend b {
+    font: 700 14px var(--display);
+  }
+
+  /* Two views of one thing: quieter than a tab. */
+  .o-switch {
+    gap: 0;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+    padding: 3px;
+  }
+  .o-switch button {
+    height: 34px;
+    border-radius: 9px;
+    color: var(--ink2);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .o-switch button:hover {
+    color: var(--ink);
+  }
+  .o-switch button[aria-pressed="true"] {
+    background: var(--tint2);
+    color: var(--berry);
+  }
+
+  /* --- Navigation: a white bar across the page ---------------------------------------------- */
+
+  .o-top {
+    border-bottom: 1px solid var(--line);
+    padding: 0 var(--pad);
+    background: var(--ground);
+    pointer-events: auto;
+  }
+  .o-top__pill {
+    height: 66px;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .o-logo {
+    margin: 0 14px 0 -4px;
+    border-radius: var(--r-s);
+  }
+  .o-logo__written {
+    height: 27px;
+    content: url("/logo-on-light-amber-small.svg");
+  }
+  .dark & .o-logo__written {
+    content: url("/logo-on-dark-transparent-small.svg");
+  }
+  .o-nav__link {
+    border-radius: 10px;
+    font-weight: 500;
+    font-size: 14.5px;
+  }
+  .o-nav__link:hover {
+    background: var(--tint);
+  }
+  .o-nav__link[aria-current] {
+    background: none;
+    color: var(--berry);
+    font-weight: 700;
+  }
+  .o-nav__link .o-count,
+  .o-nav__link[aria-current] .o-count {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    background: var(--tint2);
+    color: var(--berry);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .o-nav--top .o-nav__link {
+    position: relative;
+    padding: 0 12px;
+  }
+  /* The current page: its name in berry, and a raspberry line on the bar's own edge. */
+  .o-nav--top .o-nav__link[aria-current]::after {
+    position: absolute;
+    right: 12px;
+    bottom: -13px;
+    left: 12px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--bright);
+    content: "";
+  }
+  .o-search {
+    height: 40px;
+    margin: 0 4px 0 12px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+    padding: 0 12px;
+    background: var(--ground);
+  }
+  .o-search:focus-within {
+    border-color: transparent;
+    outline: 2px solid var(--ring);
+    outline-offset: 0;
+  }
+  .o-search input {
+    font: 500 14px var(--body);
+  }
+  .o-top__feedback {
+    border-radius: 10px;
+    color: var(--ink2);
+    font-weight: 500;
+    font-size: 13.5px;
+  }
+  .o-top__feedback:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-account {
+    width: 38px;
+    height: 38px;
+    background: var(--tint2);
+    color: var(--berry);
+    font: 700 15px / 1 var(--display);
+  }
+  /* On white the mark takes the brand's own light-ground fade (brand/README.md). */
+  html:not(.dark) & .o-logo__mark {
+    circle[fill="#F5C518" i] {
+      fill: #df7b00;
+    }
+    circle[fill="#F8B91B" i] {
+      fill: #e4730b;
+    }
+    circle[fill="#FBAD1E" i] {
+      fill: #e96c15;
+    }
+    circle[fill="#FEA121" i] {
+      fill: #ee6420;
+    }
+    circle[fill="#FD853C" i] {
+      fill: #f1573b;
+    }
+    circle[fill="#FC6957" i] {
+      fill: #f44a56;
+    }
+    circle[fill="#FA4D72" i] {
+      fill: #f63e72;
+    }
+  }
+  @media (max-width: 1039px) {
+    .o-logo {
+      margin: 0 6px 0 -2px;
+    }
+  }
+  @media (max-width: 899px) {
+    .o-top__pill {
+      height: 58px;
+      padding: 0;
+    }
+    .o-search {
+      margin-left: 4px;
+    }
+    .o-nav--bottom {
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 62px;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      padding: 4px 6px;
+      box-shadow: none;
+    }
+    .o-nav--bottom .o-nav__link {
+      color: var(--ink2);
+      font-size: 10.5px;
+    }
+    .o-nav--bottom .o-nav__link[aria-current] {
+      color: var(--berry);
+    }
+    .o-nav--bottom .o-nav__link[aria-current] .o-icon {
+      width: 46px;
+      border-radius: 8px;
+      padding: 1px 0;
+      background: var(--tint2);
+    }
+    .o-nav--bottom .o-count,
+    .o-nav--bottom .o-nav__link[aria-current] .o-count {
+      min-width: 17px;
+      height: 17px;
+      background: var(--berry);
+      color: var(--on-berry);
+      font-size: 10.5px;
+    }
+  }
+  .dark & .o-top__pill,
+  .dark & .o-nav--bottom {
+    box-shadow: none;
+  }
+  .o-foot {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .o-foot__mark {
+    width: 30px;
+  }
+
+  /* --- Posters, cards and rows -------------------------------------------------------------- */
+
+  .o-poster--none {
+    background: var(--tint2);
+    color: var(--ink);
+  }
+  .o-poster--initials,
+  .o-poster--none.o-poster--round {
+    font: 700 13px / 1 var(--display);
+  }
+  .o-thumb {
+    border-radius: var(--r-s);
+  }
+  .o-row__title {
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.005em;
+  }
+  .o-row__sub {
+    font-size: 13px;
+  }
+  :is(.o-link:hover .o-row__title, .ja-card__title:hover, .ja-later__item:hover .ja-later__title) {
+    color: var(--berry);
+    text-decoration: none;
+  }
+  .o-link {
+    transition: color 0.12s;
+  }
+
+  .ja-card,
+  .o-card,
+  .ja-day__card,
+  .o-ticket,
+  .o-season {
+    border-radius: var(--r-l);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  /* Today is what the page is for: the one row of cards that lifts off it. */
+  .ja-card {
+    padding: 12px 14px 14px 12px;
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--low);
+  }
+  .ja-card__poster,
+  .ja-card__poster .o-poster {
+    border-radius: 10px;
+  }
+  .ja-card__title {
+    font: 700 16.5px / 1.25 var(--display);
+    letter-spacing: -0.015em;
+  }
+  .ja-card__line {
+    font-size: 13.5px;
+  }
+  .ja-card__progress {
+    padding-left: 0;
+  }
+  @container ja-slot (min-width: 560px) {
+    .ja-card {
+      padding: 12px 18px 12px 12px;
+    }
+    .ja-card__title {
+      font-size: 19px;
+    }
+  }
+
+  /* The date rail: a square like a calendar's, and a plain line between two of them. */
+  .o-bead {
+    gap: 3px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 10px;
+  }
+  .o-bead b {
+    font: 700 19px / 0.95 var(--display);
+    letter-spacing: -0.02em;
+  }
+  .o-bead.is-today {
+    background: var(--berry);
+    box-shadow: none;
+    color: var(--on-berry);
+  }
+  .o-bead.is-today b {
+    color: inherit;
+  }
+  .o-bead__count {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    background: var(--berry);
+    color: var(--on-berry);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .ja-day:not(:last-child)::before {
+    border-left: 2px solid var(--tint2);
+  }
+  .ja-day__when {
+    font: 600 14px / 1.35 var(--body);
+  }
+  .ja-day__when span:not(.o-sr) {
+    font-size: 12.5px;
+  }
+  .ja-row + .ja-row,
+  .o-catch__row + .o-catch__row {
+    border-top: 1px solid var(--line);
+  }
+  .ja-day__end {
+    background: var(--tint2);
+    box-shadow: none;
+  }
+  .ja-cluster__when {
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .ja-cluster__when .o-count {
+    background: var(--berry);
+    color: var(--on-berry);
+  }
+  .ja-later__item,
+  .ja-later__item .o-poster {
+    border-radius: var(--r-m);
+  }
+  .ja-later__title {
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  /* Catch up: a pale berry panel; its Marks are quieter than today's. */
+  .o-catch {
+    background: var(--tint);
+    box-shadow: none;
+  }
+  .dark & .o-catch {
+    background: var(--card);
+  }
+  .o-catch .o-h2 .o-count {
+    background: var(--tint2);
+    color: var(--berry);
+  }
+  .o-catch__row + .o-catch__row {
+    border-top-color: var(--tint2);
+  }
+  .o-catch .o-row__title {
+    font-size: 14.5px;
+  }
+  .o-catch .o-round--mark {
+    border: 1.5px solid var(--berry);
+    background: var(--ground);
+    color: var(--berry);
+  }
+  .o-catch .o-round--mark:hover {
+    background: var(--berry);
+    color: var(--on-berry);
+  }
+  .o-catch > .o-btn {
+    background: var(--ground);
+  }
+
+  /* --- Home by month ------------------------------------------------------------------------- */
+
+  .o-year__range {
+    font-size: 19px;
+  }
+  .o-year__line::before {
+    border-top: 2px solid var(--tint2);
+  }
+  .o-year__bead {
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    font: 700 14px / 1 var(--display);
+  }
+  .o-year__bead small {
+    font-weight: 500;
+  }
+  .o-year__bead.is-full {
+    border-color: transparent;
+    background: var(--tint2);
+    color: var(--ink);
+  }
+  .o-year__bead.is-now {
+    border-color: transparent;
+    background: var(--berry);
+    color: var(--on-berry);
+  }
+  .o-day,
+  .o-day__frame .o-poster,
+  .o-tray .o-day__frame .o-poster {
+    border-radius: 10px;
+  }
+  .o-day__dot {
+    border-radius: 9px;
+    min-width: 28px;
+    height: 28px;
+    background: var(--ink);
+    font: 700 13.5px / 1 var(--display);
+  }
+  .o-day__dot.is-today,
+  .o-tray .o-day__dot.is-today {
+    background: var(--berry);
+    box-shadow: 0 0 0 3px var(--ground);
+    color: var(--on-berry);
+  }
+  .o-tray .o-day__dot,
+  .o-tray .o-day__dot.is-today {
+    box-shadow: none;
+  }
+  .o-day__title {
+    font-weight: 600;
+  }
+  .o-tray {
+    border-radius: 14px;
+  }
+  .o-tray__head {
+    font-weight: 600;
+  }
+  .o-shelf {
+    border-top: 1px solid var(--line);
+  }
+  .o-shelf h2 {
+    font: 700 24px / 1.1 var(--display);
+    letter-spacing: -0.025em;
+  }
+  .o-shelf h2 small {
+    font: italic 500 17px var(--accent);
+  }
+
+  /* --- Lists --------------------------------------------------------------------------------- */
+
+  .ja-stat {
+    font-size: 14px;
+  }
+  .ja-stat dd {
+    font: 700 14.5px / 1.4 var(--display);
+  }
+  .ja-stat::after {
+    display: none;
+  }
+  .ja-stat:last-child::after {
+    display: block;
+    width: 15px;
+    height: 15px;
+    margin-right: 0;
+    border-radius: 0;
+    background: var(--star-on) center / contain no-repeat;
+  }
+  .ja-tabs {
+    border-radius: 16px;
+    padding: 5px;
+  }
+  .ja-tab {
+    height: 38px;
+    border-radius: 11px;
+    padding: 0 7px 0 14px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .ja-tab:hover {
+    background: var(--tint2);
+  }
+  .ja-tab .o-count,
+  .ja-tab:hover .o-count {
+    min-width: 24px;
+    height: 24px;
+    background: none;
+    color: var(--ink2);
+    font-size: 12px;
+  }
+  .ja-tab[aria-current],
+  .ja-tab[aria-current]:hover {
+    background: var(--berry);
+    color: var(--on-berry);
+  }
+  .ja-tab[aria-current] .o-count,
+  .ja-tab[aria-current]:hover .o-count {
+    background: none;
+    color: inherit;
+  }
+  .ja-tab[aria-current]:focus-visible {
+    outline-color: var(--on-berry);
+    outline-offset: -5px;
+  }
+  .o-sort {
+    font-weight: 500;
+    font-size: 13.5px;
+  }
+  .o-sort__pill {
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+  }
+  .o-sort__pill :is(select, .o-pick) {
+    font: 600 13.5px var(--body);
+  }
+  .o-tile__poster,
+  .o-tile__link,
+  .o-tile__poster .o-poster {
+    border-radius: 14px;
+  }
+  .o-tile__poster:hover .o-poster,
+  .o-alike__item:hover .o-poster {
+    box-shadow: var(--high);
+    transform: translateY(-2px);
+  }
+  .o-tile__title,
+  .ja-tile .o-tile__title {
+    font: 700 15px / 1.3 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .o-tile__title:hover {
+    color: var(--berry);
+  }
+  .o-tile__sub {
+    font-size: 13px;
+  }
+  .o-tile__rank {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--ink);
+    box-shadow: 0 0 0 3px var(--ground);
+    color: var(--ground);
+    font: 700 17px / 1 var(--display);
+  }
+  /* Rows: one ruled list, not a stack of capsules. */
+  .o-table ul,
+  .o-results {
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .o-row {
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 6px 8px;
+    background: none;
+    box-shadow: none;
+  }
+  .o-row:hover {
+    background: var(--tint);
+    box-shadow: none;
+  }
+  .o-row__main {
+    border-radius: var(--r-s);
+  }
+  /* On a phone the control goes under the title, so that neither is cut short. */
+  @media (max-width: 479px) {
+    .o-row--title {
+      flex-wrap: wrap;
+      row-gap: 4px;
+      padding: 8px 4px 12px;
+    }
+    .o-row--title .o-row__main {
+      flex-basis: 0;
+    }
+    .o-row--title .o-status {
+      width: 152px;
+      order: 1;
+      margin-right: calc(100% - 202px);
+      margin-left: 50px;
+    }
+  }
+  @media (max-width: 599px) {
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add) {
+      font-size: 12.5px;
+    }
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add)::before {
+      left: 10px;
+    }
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add) .o-pick {
+      padding-right: 22px;
+      padding-left: 25px;
+    }
+    .o-tile .o-status .o-icon {
+      right: 7px;
+      width: 14px;
+    }
+  }
+  /* No room for the dot and "Plan to watch" under the smallest posters: the words stay. */
+  @media (max-width: 379px) {
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add) {
+      font-size: 12px;
+    }
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add)::before {
+      display: none;
+    }
+    .o-tile .o-status:not(.o-status--quiet, .o-status--add) .o-pick {
+      padding-right: 18px;
+      padding-left: 9px;
+    }
+  }
+  .o-table__head {
+    padding: 0 8px 8px;
+    font-weight: 500;
+    font-size: 12.5px;
+  }
+
+  /* --- Media --------------------------------------------------------------------------------- */
+
+  .o-media__kind {
+    font-size: 19px;
+  }
+  .o-media__title {
+    margin-top: 4px;
+    font: 700 clamp(30px, 3.6vw, 44px) / 1.08 var(--display);
+    letter-spacing: -0.035em;
+  }
+  .o-facts {
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .o-facts li {
+    height: 28px;
+    border-radius: var(--r-s);
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .o-facts .o-facts__genre {
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-weight: 500;
+  }
+  .o-media__overview {
+    margin-top: 18px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .o-ticket {
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--low);
+  }
+  .o-ticket__poster {
+    border-radius: 14px;
+  }
+  .o-ticket__poster::after,
+  .o-alike__item .o-poster {
+    box-shadow: inset 0 0 0 1px rgb(43 20 51 / 0.08);
+  }
+  .o-entry__eyebrow {
+    font-size: 20px;
+  }
+  .o-entry__big {
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .o-entry__big b {
+    font: 700 24px / 1 var(--display);
+  }
+  .o-next {
+    border-radius: 14px;
+    padding: 13px 14px 14px;
+  }
+  .o-next__when {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .o-next__when span {
+    color: var(--berry);
+    font-weight: 700;
+  }
+  .o-next__name {
+    font: 700 15.5px / 1.3 var(--display);
+  }
+  .o-notes {
+    border: 1px solid var(--edge);
+    border-radius: var(--r-m);
+    font-size: 14px;
+  }
+  .o-season--now {
+    box-shadow: inset 0 0 0 1.5px var(--bright);
+  }
+  .o-season__fold {
+    border-radius: var(--r-l);
+    padding: 12px 18px 12px 12px;
+  }
+  .o-season__ring {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--edge);
+    border-radius: 13px;
+    font: 700 16px / 1 var(--display);
+  }
+  .o-season--now .o-season__ring {
+    border: 1.5px solid var(--berry);
+    background: none;
+    box-shadow: none;
+    color: var(--berry);
+  }
+  .o-season--done .o-season__ring {
+    border-color: transparent;
+    background: var(--tint2);
+    color: var(--berry);
+  }
+  .o-season__ring .o-icon {
+    stroke-width: 2.6;
+  }
+  .o-season__name {
+    font: 700 16px / 1.3 var(--display);
+  }
+  .o-season__name small {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .o-ep {
+    border-radius: var(--r-m);
+    padding: 6px 14px 6px 8px;
+  }
+  .o-ep input {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--edge);
+  }
+  .o-ep input:disabled {
+    border-style: dashed;
+  }
+  .o-ep input:checked {
+    border-color: transparent;
+    background:
+      var(--tick) center / 15px no-repeat,
+      var(--berry);
+    background-origin: border-box;
+    background-clip: border-box;
+  }
+  .o-eps li.is-next input:not(:checked) {
+    border: 2px solid var(--berry);
+  }
+  .o-eps li.is-next input:disabled {
+    border: 1.5px dashed var(--berry);
+  }
+  .o-ep__n {
+    font: 600 13px / 1 var(--display);
+  }
+  .o-ep__name {
+    font-weight: 500;
+    font-size: 14.5px;
+  }
+  .o-eps li.is-next .o-ep__name {
+    font-weight: 700;
+  }
+  .o-chip--next {
+    border-radius: 6px;
+    background: var(--berry);
+    color: var(--on-berry);
+    font-size: 11px;
+  }
+  .o-ep__date {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .o-alike__item,
+  .o-alike__item .o-poster {
+    border-radius: 14px;
+  }
+  .o-alike__title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .o-alike__item:hover .o-alike__title {
+    color: var(--berry);
+  }
+  .o-alike__note {
+    font-weight: 500;
+    font-size: 12.5px;
+  }
+  @media (max-width: 899px) {
+    .o-ticket__poster {
+      border-radius: 14px;
+    }
+    .o-entry {
+      border-radius: var(--r-l);
+    }
+  }
+  @media (max-width: 599px) {
+    .o-season,
+    .o-season__fold {
+      border-radius: 16px;
+    }
+    .o-season__ring {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+    }
+  }
+
+  /* --- Friends and Recommendations: a sentence, no mark -------------------------------------- */
+
+  .o-hero,
+  .o-hero--empty {
+    border-radius: 0;
+    padding: 14px 0 0;
+    background: none;
+  }
+  .o-hero__mark {
+    display: none;
+  }
+  .o-hero__eyebrow {
+    color: var(--berry);
+    font-size: 19px;
+  }
+  .o-hero__title {
+    font: 700 31px / 1.15 var(--display);
+  }
+  .o-hero--empty .o-count {
+    background: var(--tint2);
+    color: var(--berry);
+    font-size: 12.5px;
+  }
+  .o-hero__line {
+    font-size: 15px;
+  }
+
+  /* --- The toast ------------------------------------------------------------------------------ */
+
+  .proto-toast {
+    --ring: #ff8ab3;
+    min-height: 50px;
+    border-radius: 14px;
+    padding: 7px 7px 7px 18px;
+    box-shadow: var(--high);
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .proto-toast button {
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: #ff8ab3;
+    color: #2b1433;
+    font-weight: 700;
+  }
+  .dark & .proto-toast {
+    --ring: #c02860;
+  }
+  .dark & .proto-toast button {
+    background: #c02860;
+    color: #ffffff;
+  }
 }

@@ -1,3 +1,1354 @@
-/* PROTOTYPE, throwaway: the "matinee" look of J Agenda. Every rule starts with .dir.look-matinee. */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&display=swap");
+
+/* PROTOTYPE, throwaway: the "matinee" look of J Agenda. Every rule starts with .dir.look-matinee.
+
+   Light first, warm and soft: a cream ground, white cards on soft warm shadows with no outline,
+   aubergine as the ink, and the logo's amber-to-pink fade as the one accent. A fill of the fade is
+   where you are or what you do (the current page, Mark, Add, "Next"); a line of it marks the chosen
+   one among its neighbours (the open tab, the pressed half of a switch, the Season in progress).
+
+   DESIGN VALUES. Contrast is WCAG, computed; "g / c / t" is on the ground, the card and the tint.
+
+   Colours, light theme
+   - ground  #FAF6F0  the page (a warmer cream than the logo's #FBFAF8, so white cards stand off it)
+   - card    #FFFFFF  cards, the navigation, open panels, quiet controls
+   - tint    #F5EEE6  counts, chips, hovers, the "next episode" box, a busy date's tray
+   - ink     #2B1433  text, the focus ring, the account dot: 15.6 / 16.8 / 14.6
+   - ink2    #5E4A66  second lines, quiet labels: 7.4 / 7.9 / 6.9
+   - edge    #8F7B8B  the 1.5px edge of quiet controls, empty dots: 3.6 / 3.9 / 3.4
+   - line    rgb(64 28 44 / 0.1)  hairlines between rows, the rail (decoration, 1.2 on the card)
+   - the fade  #D06E00, #E65C16 38%, #F44A56 70%, #F9318D, at 100deg
+       as a fill or a dot: 3.3 / 3.6 / 3.1 at the amber end, 3.3 / 3.6 / 3.1 at the pink end
+       (the middle stop: 3.3 / 3.6 / 3.1)
+       ink on it (the check, "Home", "Next", "Add to my lists"): 4.7 amber end, 4.7 mid, 4.8
+       coral, 4.7 pink end
+   - wash    #FEF1DE to #FDE4EC  the pressed half of a switch, the next Episode's row, a title
+       with no poster: ink on it 15.1 to 14.0, ink2 7.1 to 6.6
+   - raspberry ink  #B8245A  Remove's cross, the kind over a title, a chosen line's check:
+       5.7 / 6.1 / 5.3; on the pink badge #FDE1EC (new counts, Catch up, the open tab): 5.0
+   - Status: a tint with an edge of its hue, ink on every tint 13.7 or more
+       Plan to watch  #F1EAF4, edge #857089 (3.8 on its tint, 4.5 on the card), dot #8E6CA8 (4.3)
+       Watching       #FDEBD3, edge #B26200 (3.9, 4.5), dot #D06E00 (3.6)
+       Completed      #FDE1EC, edge #D4276F (4.0, 4.9), dot #F9318D (3.6)
+       Dropped        #F0ECE8, edge #857089 (3.8, 4.5), dot #8F7B8B (3.9)
+       Paused         the same pill with a dashed edge
+   - toast   #2B1433 with #FBF3EC text (15.3); Undo on #F5C518 to #FA4D72, ink on it 10.3 to 5.1;
+       its ring #FFB84D (9.8)
+
+   Colours, dark theme (a warm aubergine-brown; "g / c / t" as above)
+   - ground  #2A1822   card #38242F   tint #4A3340   open panels #452F3B, their hover #593F4D
+   - ink     #FBF3EC  15.3 / 13.1 / 10.4, on a panel 11.1
+   - ink2    #D9C7CE  10.4 / 8.9 / 7.1, on a panel 7.6
+   - edge    #A68D99  5.5 / 4.7 / 3.7, on a panel 4.0
+   - ring    #FFB84D  9.8 / 8.4 / 6.6, on a panel 7.1
+   - the fade  #F5C518, #FEA121 40%, #FC6957 72%, #F9318D (the logo's own on dark grounds)
+       as a fill or a dot: 10.3 / 8.8 / 7.0 at the yellow end, 4.7 / 4.0 / 3.2 at the pink end
+       ink #2B1433 on it: 10.3, 8.3, 5.8, 4.7 at the pink end
+   - wash    #4D2F24 to #55233F: ink on it 10.9 to 11.3, ink2 7.4 to 7.7
+   - raspberry ink  #FF9DB8  8.6 / 7.4 / 5.9; the badge #5A2140 with #FFB3CB text: 7.3
+   - Status   Plan to watch #47334F, edge #B79CC8 (4.6 on its tint, 5.9 on the card), dot #C2A5D6
+              Watching #4F3018, edge #D4952F (4.6, 5.6), dot #FEA121
+              Completed #5A1D40, edge #EC74AA (4.5, 5.2), dot #FF5FA6 (5.1 on the card)
+              Dropped #43343B, edge #A68D99 (3.8, 4.7), dot #A68D99
+              ink on every tint 10.3 or more
+   - toast   #FBF3EC with #2B1433 text (15.3); Undo on #DF7B00 to #F9318D, ink on it 5.6 to 4.7
+
+   Type
+   - Figtree for everything read or pressed; Fraunces (the logo's face, soft: "SOFT" 100) for page
+     headings and numerals in roman 600, and in italic 500 for the one quiet line over a heading.
+   - Page heading 36/1.08, -0.015em. The Media title clamp(36px, 4.6vw, 58px). A month 28.
+   - Section heading 20/1.2 at 700. A card's title 18 at 700; under a poster 16.5 at 700; in a
+     row 15.5 at 600.
+   - Text 16/1.45. Second lines 13.5 to 14.5 at 400. Controls 13.5 to 15 at 600. Counts 12.5 at 700.
+   - Numerals in Fraunces: the day in a date's bead 21, "14 of 19" 32, a Trending rank 19.
+
+   Radii
+   - 999px: the navigation, buttons, the Status control, switches, chips (pills and circles)
+   - 28px the Media page's entry card; 22px cards, tables, Seasons; 18px open panels, the toast,
+     a busy date's tray; 16px a date's bead, posters in a wall and on the Media page
+   - 14px other posters; 12px a line in a panel, an Episode's row, a poster in a card;
+     9px an Episode's checkbox; 8px a poster in a row
+
+   Shadows (light: aubergine-brown rgb(64 28 44); dark: rgb(14 5 10) at about three times the alpha)
+   - card    0 1px 2px / 0.05, 0 6px 20px -8px / 0.14
+   - float   0 2px 6px / 0.06, 0 20px 44px -16px / 0.26   the navigation, open panels, the toast
+   - poster  0 1px 3px / 0.12, 0 12px 24px -12px / 0.38
+   - glow    0 5px 12px -6px rgb(238 80 70 / 0.5)   under a fill of the fade
+   No outline on a card and no offset shadow anywhere. A control's edge is 1.5px. */
+
+/* --- Values: a light ground (the home of this look) ------------------------------------------ */
+.dir.look-matinee,
+.dir.look-matinee .o-base,
+.dir.look-matinee .o-night {
+  --ground: #faf6f0;
+  --card: #ffffff;
+  --tint: #f5eee6;
+  --ink: #2b1433;
+  --ink2: #5e4a66;
+  --edge: #8f7b8b;
+  --line: rgb(64 28 44 / 0.1);
+  --fade-out: #d06e00;
+  --fade-mid: #e65c16;
+  --fade-in: #f9318d;
+  --ring: #2b1433;
+  --sticker: transparent;
+  --pop: none;
+  --raspberry-ink: #b8245a;
+  --chosen: #2b1433;
+  --on-chosen: #faf6f0;
+  --dropped: #8f7b8b;
+  --dropped-edge: transparent;
+
+  --fade: linear-gradient(100deg, #d06e00 0%, #e65c16 38%, #f44a56 70%, #f9318d 100%);
+  --on-fade: #2b1433;
+  --wash: linear-gradient(100deg, #fef1de, #fde4ec);
+  --glow: 0 5px 12px -6px rgb(238 80 70 / 0.5);
+  --shadow-1: 0 1px 2px rgb(64 28 44 / 0.05), 0 6px 20px -8px rgb(64 28 44 / 0.14);
+  --shadow-2: 0 2px 6px rgb(64 28 44 / 0.06), 0 20px 44px -16px rgb(64 28 44 / 0.26);
+  --shadow-poster: 0 1px 3px rgb(64 28 44 / 0.12), 0 12px 24px -12px rgb(64 28 44 / 0.38);
+  --panel: #ffffff;
+  --panel-hover: #f5eee6;
+  --badge: #fde1ec;
+  --on-badge: #b8245a;
+  --toast: #2b1433;
+  --on-toast: #fbf3ec;
+  --toast-fade: linear-gradient(100deg, #f5c518, #fea121 45%, #fa4d72);
+  --toast-ring: #ffb84d;
+
+  --k-plan: #8e6ca8;
+  --k-watching: #d06e00;
+  --k-completed: #f9318d;
+  --k-dropped: #8f7b8b;
+  --s-plan: #f1eaf4;
+  --s-plan-edge: #857089;
+  --s-watching: #fdebd3;
+  --s-watching-edge: #b26200;
+  --s-completed: #fde1ec;
+  --s-completed-edge: #d4276f;
+  --s-dropped: #f0ece8;
+  --s-dropped-edge: #857089;
+}
+/* --- Values: a warm aubergine-brown ground (the dark theme) ---------------------------------- */
+.dark .dir.look-matinee,
+.dark .dir.look-matinee .o-base,
+.dark .dir.look-matinee .o-night {
+  --ground: #2a1822;
+  --card: #38242f;
+  --tint: #4a3340;
+  --ink: #fbf3ec;
+  --ink2: #d9c7ce;
+  --edge: #a68d99;
+  --line: rgb(251 243 236 / 0.1);
+  --fade-out: #f5c518;
+  --fade-mid: #fea121;
+  --fade-in: #f9318d;
+  --ring: #ffb84d;
+  --raspberry-ink: #ff9db8;
+  --chosen: #fbf3ec;
+  --on-chosen: #2a1822;
+  --dropped: #a68d99;
+
+  --fade: linear-gradient(100deg, #f5c518 0%, #fea121 40%, #fc6957 72%, #f9318d 100%);
+  --wash: linear-gradient(100deg, #4d2f24, #55233f);
+  --glow: 0 5px 14px -6px rgb(249 80 100 / 0.45);
+  --shadow-1: 0 1px 2px rgb(14 5 10 / 0.3), 0 8px 22px -10px rgb(14 5 10 / 0.55);
+  --shadow-2: 0 2px 6px rgb(14 5 10 / 0.3), 0 22px 46px -16px rgb(14 5 10 / 0.75);
+  --shadow-poster: 0 1px 3px rgb(14 5 10 / 0.35), 0 12px 24px -12px rgb(14 5 10 / 0.75);
+  --panel: #452f3b;
+  --panel-hover: #593f4d;
+  --badge: #5a2140;
+  --on-badge: #ffb3cb;
+  --toast: #fbf3ec;
+  --on-toast: #2b1433;
+  --toast-fade: linear-gradient(100deg, #df7b00, #ee6420 45%, #f9318d);
+  --toast-ring: #2b1433;
+
+  --k-plan: #c2a5d6;
+  --k-watching: #fea121;
+  --k-completed: #ff5fa6;
+  --k-dropped: #a68d99;
+  --s-plan: #47334f;
+  --s-plan-edge: #b79cc8;
+  --s-watching: #4f3018;
+  --s-watching-edge: #d4952f;
+  --s-completed: #5a1d40;
+  --s-completed-edge: #ec74aa;
+  --s-dropped: #43343b;
+  --s-dropped-edge: #a68d99;
+}
+
 .dir.look-matinee {
+  --display: "Figtree", ui-rounded, system-ui, sans-serif;
+  --body: "Figtree", ui-rounded, system-ui, sans-serif;
+  --accent: "Fraunces", Georgia, serif;
+  --serif: "Fraunces", Georgia, serif;
+  --r-card: 22px;
+  --r-poster: 14px;
+  --r-thumb: 8px;
+  --r-line: 12px;
+
+  /* In the light theme a "bright" dot sits on white, so it takes the fade for light grounds. */
+  .o-bright {
+    --fade-out: #d06e00;
+    --fade-mid: #e65c16;
+    --fade-in: #f9318d;
+  }
+  .dark & .o-bright {
+    --fade-out: #f5c518;
+    --fade-mid: #fea121;
+    --fade-in: #f9318d;
+  }
+
+  .o-accent {
+    font-weight: 500;
+    font-variation-settings: "SOFT" 100;
+  }
+  .o-quiet {
+    font-size: 14.5px;
+  }
+
+  /* --- Small parts ------------------------------------------------------------------------- */
+
+  .o-count {
+    background: var(--tint);
+    color: var(--ink2);
+    font-weight: 700;
+  }
+  .o-chip {
+    background: var(--tint);
+    font-weight: 700;
+  }
+  .o-chip--fade {
+    box-shadow: none;
+    color: var(--on-fade);
+  }
+  .o-chip--next {
+    background: var(--fade);
+    color: var(--on-fade);
+  }
+  .o-key {
+    box-shadow: none;
+  }
+  .o-key--plan_to_watch {
+    --k: var(--k-plan);
+  }
+  .o-key--watching {
+    --k: var(--k-watching);
+  }
+  .o-key--completed {
+    --k: var(--k-completed);
+  }
+  .o-key--dropped {
+    --k: var(--k-dropped);
+    box-shadow: none;
+  }
+  .o-key--paused {
+    box-shadow: inset 0 0 0 2px var(--ink2);
+  }
+  .o-key--all {
+    --k: conic-gradient(
+      var(--k-plan),
+      var(--k-watching),
+      var(--k-completed),
+      var(--k-dropped),
+      var(--k-plan)
+    );
+  }
+
+  .o-h1 {
+    font: 600 36px / 1.08 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    letter-spacing: -0.015em;
+  }
+  .o-h1 .o-count {
+    font-size: 14px;
+  }
+  .o-h2 {
+    gap: 9px;
+    font: 700 20px / 1.2 var(--body);
+    letter-spacing: -0.01em;
+  }
+  .o-h2::before {
+    display: none;
+  }
+  .o-h2 .o-count {
+    font-size: 12.5px;
+  }
+  .o-pagehead .o-accent {
+    font-size: 17px;
+  }
+
+  .o-btn {
+    border: 1.5px solid var(--edge);
+    background: var(--card);
+    font-weight: 600;
+  }
+  .o-btn:hover {
+    background: var(--tint);
+  }
+  .o-round {
+    border: 1.5px solid var(--edge);
+    background: var(--card);
+  }
+  .o-round:hover {
+    background: var(--tint);
+  }
+  .o-round--quiet {
+    border-color: transparent;
+    background: transparent;
+  }
+  .o-round--quiet:hover,
+  .o-round--quiet[aria-expanded="true"] {
+    background: var(--tint);
+  }
+  /* The Mark: the fade, with the check in aubergine (4.7 at the pink end, 4.7 at the amber one). */
+  .o-round--mark,
+  .o-btn--pop {
+    border: 0;
+    background: var(--fade);
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+    transition:
+      transform 0.12s,
+      filter 0.12s;
+  }
+  .o-round--mark:hover,
+  .o-btn--pop:hover {
+    background: var(--fade);
+    filter: saturate(1.15) brightness(1.06);
+  }
+  .o-round--mark .o-icon {
+    stroke-width: 2.6;
+  }
+  .o-btn--mark {
+    border-color: var(--edge);
+  }
+  .o-btn__dot {
+    background: var(--fade);
+    box-shadow: none;
+    color: var(--on-fade);
+  }
+
+  /* The Status control: a soft tint of its Status with an edge of the same hue. */
+  .o-status {
+    border: 1.5px solid var(--s-edge, var(--edge));
+    background: var(--s-bg);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .o-status--plan_to_watch {
+    --s-bg: var(--s-plan);
+    --s-edge: var(--s-plan-edge);
+  }
+  .o-status--watching {
+    --s-bg: var(--s-watching);
+    --s-edge: var(--s-watching-edge);
+  }
+  .o-status--completed {
+    --s-bg: var(--s-completed);
+    --s-edge: var(--s-completed-edge);
+  }
+  .o-status--dropped {
+    --s-bg: var(--s-dropped);
+    --s-edge: var(--s-dropped-edge);
+    border-color: var(--s-dropped-edge);
+  }
+  .o-status.is-paused {
+    border-style: dashed;
+    border-color: var(--s-edge, var(--edge));
+  }
+  /* "Add": the fade where it is the page's one action, a quiet pill with a dot of it in a row. */
+  .o-status--add {
+    --s-bg: var(--fade);
+    border-color: transparent;
+    background: var(--fade) border-box;
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+    font-weight: 700;
+  }
+  .o-row .o-status--add,
+  .o-tile .o-status--add {
+    border-color: var(--edge);
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .o-row .o-status--add::before,
+  .o-tile .o-status--add::before {
+    position: absolute;
+    left: 13px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--fade);
+    content: "";
+    pointer-events: none;
+  }
+  .o-row .o-status--add .o-pick,
+  .o-tile .o-status--add .o-pick {
+    padding-left: 32px;
+  }
+  .o-row .o-status--add:hover,
+  .o-tile .o-status--add:hover {
+    background: var(--tint);
+  }
+  /* A result with no entry has no "…" beside it: its "Add" keeps the column of the others. */
+  @media (min-width: 600px) {
+    .o-row--title > .o-status:last-child {
+      margin-right: 54px;
+    }
+  }
+  .o-status--quiet {
+    border-color: var(--edge);
+    background: transparent;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .o-status--quiet:hover,
+  .o-status--quiet:focus-within {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-status .o-icon {
+    stroke-width: 2.2;
+  }
+
+  /* Every open panel: a white card on the deepest of the soft shadows, no outline. */
+  .o-menu__panel,
+  .o-pop {
+    gap: 1px;
+    border: 0;
+    border-radius: 18px;
+    padding: 6px;
+    background: var(--panel);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-2);
+  }
+  .o-menu__panel button,
+  .o-opt {
+    height: 40px;
+    border-radius: var(--r-line);
+    padding: 0 12px;
+    font: 500 14.5px / 1.2 var(--body);
+  }
+  .o-menu__panel button:hover:not(:disabled),
+  .o-opt.is-active {
+    background: var(--panel-hover);
+  }
+  .o-opt[aria-selected="true"] {
+    font-weight: 700;
+  }
+  .o-opt__check {
+    color: var(--raspberry-ink);
+    stroke-width: 2.6;
+  }
+  .o-menu__panel--account {
+    gap: 12px;
+    padding: 16px 18px;
+  }
+  .o-menu__panel--account b {
+    font: 700 17px var(--body);
+  }
+  .o-layout {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .o-layout__name {
+    font: 700 14px / 1 var(--body);
+  }
+  .o-layout .o-switch button {
+    border-radius: 999px;
+    font: 600 13.5px / 1 var(--body);
+  }
+  .o-layout .o-switch button:hover:not([aria-pressed="true"]) {
+    background: none;
+  }
+
+  .o-dot {
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-dot--season {
+    width: 13px;
+    height: 13px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-dot.is-on {
+    box-shadow: none;
+  }
+  .o-dots__count {
+    font-weight: 600;
+  }
+  .o-rating {
+    font-weight: 600;
+  }
+  .o-rating__dots i.is-on,
+  .o-rate button.is-on i {
+    background: var(--fade-in);
+  }
+  .o-rating__dots i.is-half,
+  .o-rate button.is-half i {
+    background: linear-gradient(90deg, var(--fade-in) 50%, transparent 50%);
+    box-shadow: inset 0 0 0 1.5px var(--fade-in);
+  }
+  .o-rate legend b {
+    font: 700 15px var(--body);
+  }
+  .o-rate button i {
+    width: 28px;
+    height: 28px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .o-rate button.is-on i {
+    box-shadow: none;
+  }
+  .o-rate button.is-half i {
+    box-shadow: inset 0 0 0 1.5px var(--fade-in);
+  }
+
+  /* A switch: the pressed half is a wash of the fade inside a line of it. */
+  .o-switch {
+    gap: 2px;
+    border: 1.5px solid var(--edge);
+    padding: 3px;
+    background: var(--card);
+  }
+  .o-switch button {
+    border: 1.5px solid transparent;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .o-switch button:hover {
+    color: var(--ink);
+  }
+  .o-switch button[aria-pressed="true"],
+  .o-layout .o-switch button[aria-pressed="true"]:hover {
+    background:
+      var(--wash) padding-box,
+      var(--fade) border-box;
+    color: var(--ink);
+  }
+
+  /* --- Posters and rows --------------------------------------------------------------------- */
+
+  .o-poster--none {
+    background: var(--wash);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .o-poster--none.o-poster--round,
+  .o-poster--initials {
+    font: 700 13px / 1 var(--body);
+  }
+  .o-thumb {
+    border-radius: var(--r-thumb);
+  }
+  .o-row__title {
+    font: 600 15.5px / 1.3 var(--body);
+  }
+  .o-link:hover .o-row__title {
+    text-decoration-thickness: 1.5px;
+  }
+  /* The rows of a table are one card, a hairline between them. */
+  .o-table ul,
+  .o-results {
+    gap: 0;
+    border-radius: var(--r-card);
+    background: var(--card);
+    box-shadow: var(--shadow-1);
+  }
+  .o-row {
+    min-height: 66px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .o-row + .o-row {
+    border-top: 1px solid var(--line);
+  }
+  .o-row:hover {
+    background: color-mix(in srgb, var(--tint) 45%, transparent);
+    box-shadow: none;
+  }
+  .o-row:first-child {
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+  .o-row:last-child {
+    border-radius: 0 0 var(--r-card) var(--r-card);
+  }
+  .o-row:only-child {
+    border-radius: var(--r-card);
+  }
+  .o-row__main {
+    border-radius: 10px;
+  }
+  .o-card {
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-1);
+  }
+  .o-table__head {
+    font-weight: 600;
+  }
+
+  /* --- Navigation: a light floating pill ---------------------------------------------------- */
+
+  .o-top {
+    padding-top: 14px;
+  }
+  .o-top__pill,
+  .dark & .o-top__pill {
+    height: 60px;
+    padding: 0 9px 0 20px;
+    background: var(--card);
+    box-shadow: var(--shadow-2);
+  }
+  /* The written logo for a light ground: the amber mark, the word in aubergine. */
+  .o-logo__written {
+    height: 27px;
+    content: url("/logo-on-light-amber-small.svg");
+  }
+  .dark & .o-logo__written {
+    content: url("/logo-on-dark-transparent-small.svg");
+  }
+  .o-logo__mark {
+    width: 44px;
+  }
+  /* The mark alone (under 1040px): the amber arm on a light pill, the yellow one on a dark pill. */
+  .o-logo__mark circle:nth-child(1) {
+    fill: #df7b00;
+  }
+  .o-logo__mark circle:nth-child(2) {
+    fill: #e4730b;
+  }
+  .o-logo__mark circle:nth-child(3) {
+    fill: #e96c15;
+  }
+  .o-logo__mark circle:nth-child(4) {
+    fill: #ee6420;
+  }
+  .o-logo__mark circle:nth-child(5) {
+    fill: #f1573b;
+  }
+  .o-logo__mark circle:nth-child(6) {
+    fill: #f44a56;
+  }
+  .o-logo__mark circle:nth-child(7) {
+    fill: #f63e72;
+  }
+  .o-logo__mark circle:nth-child(8) {
+    fill: #f9318d;
+  }
+  .dark & .o-logo__mark circle:nth-child(1) {
+    fill: #f5c518;
+  }
+  .dark & .o-logo__mark circle:nth-child(2) {
+    fill: #f8b91b;
+  }
+  .dark & .o-logo__mark circle:nth-child(3) {
+    fill: #fbad1e;
+  }
+  .dark & .o-logo__mark circle:nth-child(4) {
+    fill: #fea121;
+  }
+  .dark & .o-logo__mark circle:nth-child(5) {
+    fill: #fd853c;
+  }
+  .dark & .o-logo__mark circle:nth-child(6) {
+    fill: #fc6957;
+  }
+  .dark & .o-logo__mark circle:nth-child(7) {
+    fill: #fa4d72;
+  }
+  .dark & .o-logo__mark circle:nth-child(8) {
+    fill: #f9318d;
+  }
+  .o-nav__link {
+    height: 40px;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .o-nav__link:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-nav__link[aria-current],
+  .o-nav__link[aria-current]:hover {
+    background: var(--fade);
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+    font-weight: 700;
+  }
+  .o-nav__link .o-count {
+    background: var(--badge);
+    color: var(--on-badge);
+    font-weight: 700;
+  }
+  .o-nav__link[aria-current] .o-count {
+    background: #ffffff;
+    color: #2b1433;
+  }
+  .o-search {
+    height: 42px;
+    border: 1.5px solid var(--edge);
+    background: var(--ground);
+  }
+  .o-search input {
+    font-weight: 500;
+  }
+  .o-top__feedback {
+    height: 40px;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .o-top__feedback:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .o-account {
+    background: var(--ink);
+    color: var(--ground);
+    font: 700 17px / 1 var(--body);
+  }
+  @media (max-width: 899px) {
+    .o-top__pill,
+    .dark & .o-top__pill {
+      height: 56px;
+      padding: 0 7px 0 12px;
+    }
+    .o-nav--bottom,
+    .dark & .o-nav--bottom {
+      background: var(--card);
+      box-shadow:
+        0 0 0 1px var(--line),
+        var(--shadow-2);
+    }
+    .o-nav--bottom .o-nav__link {
+      height: 100%;
+    }
+  }
+
+  .o-foot {
+    font-weight: 500;
+  }
+  .o-foot__mark {
+    width: 36px;
+  }
+
+  /* --- No entries yet, and the pages still on the phone: a page head, no mark, no block ------ */
+
+  .o-hero--empty {
+    display: block;
+    overflow: visible;
+    margin: 14px 0 0;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+  }
+  .o-hero__mark {
+    display: none;
+  }
+  .o-hero--empty .o-hero__text {
+    gap: 4px;
+    padding: 0;
+  }
+  .o-hero__eyebrow {
+    color: var(--ink2);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .o-hero__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 600 36px / 1.08 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    letter-spacing: -0.015em;
+  }
+  .o-hero--empty .o-count {
+    background: var(--badge);
+    color: var(--on-badge);
+    font-size: 14px;
+  }
+  .o-hero__line {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+
+  /* --- Home: the date's bead, the rail, the day's card --------------------------------------- */
+
+  .o-bead {
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow-1);
+    font-weight: 700;
+  }
+  .o-bead b {
+    font: 600 21px / 0.95 var(--serif);
+    font-variation-settings: "SOFT" 100;
+  }
+  .o-bead.is-today {
+    background: var(--fade);
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+  }
+  .o-bead.is-today b {
+    color: var(--on-fade);
+  }
+  .o-bead__count {
+    min-width: 20px;
+    height: 20px;
+    background: var(--ink);
+    color: var(--card);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .o-catch {
+    padding: 20px 18px 18px;
+  }
+  .o-catch .o-h2 .o-count {
+    background: var(--badge);
+    color: var(--on-badge);
+  }
+  .o-catch__row + .o-catch__row {
+    border-top: 1px solid var(--line);
+  }
+  .o-catch .o-thumb {
+    width: 36px;
+  }
+  .o-catch .o-row__title {
+    font-size: 15px;
+  }
+
+  /* The Timeline by month: beads on a hairline, the dates as small white tags. */
+  .o-year__range {
+    font-size: 19px;
+  }
+  .o-year__line::before {
+    border-top: 2px solid var(--line);
+  }
+  .o-year__bead {
+    border: 1.5px solid var(--line);
+    background: var(--ground);
+    box-shadow: none;
+    font: 600 15px / 1 var(--body);
+  }
+  .o-year__bead small {
+    font-weight: 600;
+  }
+  .o-year__bead.is-full {
+    border-color: transparent;
+    background: var(--card);
+    box-shadow: var(--shadow-1);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .o-year__bead.is-now {
+    border-color: transparent;
+    background: var(--fade);
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+    font-weight: 700;
+  }
+  .o-day,
+  .o-day__frame .o-poster {
+    border-radius: var(--r-poster);
+  }
+  .o-day__frame .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .o-day__dot {
+    min-width: 30px;
+    height: 30px;
+    background: var(--card);
+    box-shadow: var(--shadow-1);
+    color: var(--ink);
+    font: 700 14px / 1 var(--body);
+  }
+  .o-day__dot.is-today {
+    background: var(--fade);
+    box-shadow: var(--glow);
+    color: var(--on-fade);
+  }
+  .o-day__title {
+    font-weight: 600;
+  }
+  .o-tray {
+    border-radius: 18px;
+  }
+  .o-tray__head {
+    font-weight: 600;
+  }
+  .o-tray .o-day__dot {
+    min-width: 28px;
+    height: 28px;
+    box-shadow: var(--shadow-1);
+  }
+  .o-tray .o-day__dot.is-today {
+    box-shadow: none;
+  }
+  .o-tray .o-day__frame .o-poster {
+    border-radius: 12px;
+  }
+  .o-shelf .o-tray {
+    border-radius: 20px;
+  }
+  .o-shelf {
+    border-top: 1px solid var(--line);
+  }
+  .o-shelf h2 {
+    font: 600 28px / 1.1 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    letter-spacing: -0.015em;
+  }
+  .o-shelf h2 small {
+    font: italic 500 17px var(--accent);
+  }
+
+  /* Posters: Trending and the Lists. */
+  .o-tile__poster,
+  .o-tile__link,
+  .o-tile__poster .o-poster {
+    border-radius: 16px;
+  }
+  .o-tile__poster .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .o-tile__poster .o-round--mark {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    box-shadow:
+      0 0 0 2.5px var(--card),
+      0 6px 14px -4px rgb(20 6 14 / 0.5);
+  }
+  .o-tile__poster .o-round--mark:focus-visible {
+    box-shadow: 0 0 0 3px var(--card);
+    outline-offset: 3px;
+  }
+  .o-tile__rank {
+    top: -7px;
+    left: -7px;
+    width: 40px;
+    height: 40px;
+    background: var(--card);
+    box-shadow: var(--shadow-1);
+    color: var(--ink);
+    font: 600 19px / 1 var(--serif);
+    font-variation-settings: "SOFT" 100;
+  }
+  .o-tile__title {
+    font: 700 16.5px / 1.25 var(--body);
+  }
+
+  /* --- Lists -------------------------------------------------------------------------------- */
+
+  .o-sort {
+    font-weight: 500;
+  }
+  .o-sort__pill {
+    height: 40px;
+    border: 1.5px solid var(--edge);
+    background: var(--card);
+  }
+  .o-sort__pill :is(select, .o-pick) {
+    font-weight: 600;
+  }
+  .o-sort__pill:hover {
+    background: var(--tint);
+  }
+
+  /* --- Media -------------------------------------------------------------------------------- */
+
+  .o-ticket {
+    border-radius: 28px;
+    box-shadow: var(--shadow-1);
+  }
+  .o-ticket__poster {
+    overflow: visible;
+    border-radius: 16px;
+    box-shadow: var(--shadow-poster);
+  }
+  .o-ticket__poster .o-poster {
+    border-radius: 16px;
+  }
+  .o-ticket__poster::after {
+    display: none;
+  }
+  .o-entry__eyebrow {
+    font-size: 21px;
+  }
+  .o-entry__big b {
+    font: 600 32px / 0.9 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    letter-spacing: -0.02em;
+  }
+  /* What comes next, with its Mark as the same round check as everywhere else: the button's
+     words are hidden, its name is read from `aria-label`. */
+  .o-next {
+    display: grid;
+    align-items: center;
+    gap: 2px 12px;
+    border-radius: 16px;
+    padding: 12px 12px 13px 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .o-next__when {
+    justify-content: flex-start;
+    gap: 8px;
+    grid-column: 1;
+  }
+  .o-next__when span {
+    font-weight: 700;
+  }
+  /* A Movie has no Episode line: its release date takes the box's height. */
+  .o-next__when:not(:has(+ .o-next__name)) {
+    grid-row: 1 / span 2;
+  }
+  .o-next__name {
+    font: 700 16.5px / 1.25 var(--body);
+    grid-column: 1;
+  }
+  .o-next .o-btn--pop {
+    width: 44px;
+    height: 44px;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 0;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+  .o-btn--pop .o-btn__dot {
+    width: 100%;
+    height: 100%;
+    background: none;
+    color: var(--on-fade);
+  }
+  .o-btn--pop .o-btn__dot .o-icon {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.6;
+  }
+  .o-notes {
+    border: 1.5px solid var(--edge);
+    border-radius: 14px;
+  }
+  /* The baseline's ring leaves a textarea to the browser's blue one. */
+  .o-notes:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .o-media__kind {
+    font-size: 19px;
+  }
+  .o-media__title {
+    font: 600 clamp(36px, 4.6vw, 58px) / 1.02 var(--serif);
+    font-variation-settings: "SOFT" 100;
+    letter-spacing: -0.02em;
+  }
+  .o-facts li {
+    height: 30px;
+    padding: 0 12px;
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .o-facts .o-facts__genre {
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font-weight: 500;
+  }
+  .o-media__overview {
+    font-size: 17px;
+  }
+  .o-season {
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-1);
+  }
+  /* The Season in progress: a line of the fade around the card. */
+  .o-season--now {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--card), var(--card)) padding-box,
+      var(--fade) border-box;
+    box-shadow: var(--shadow-1);
+  }
+  .o-season__fold {
+    border-radius: var(--r-card);
+    padding: 12px 20px 12px 12px;
+  }
+  .o-season--now .o-season__fold {
+    border-radius: 20px;
+    padding: 10px 18px 10px 10px;
+  }
+  .o-season__ring {
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--edge);
+    font: 700 16px / 1 var(--body);
+  }
+  .o-season--now .o-season__ring {
+    border: 2px solid var(--ink);
+    box-shadow: none;
+  }
+  .o-season--done .o-season__ring {
+    border-color: transparent;
+    color: var(--on-fade);
+  }
+  .o-season__name {
+    font: 700 17px / 1.25 var(--body);
+  }
+  .o-season__name small {
+    font-weight: 500;
+  }
+  /* An Episode's checkbox: a soft square. Watched: its place on the fade, the tick in aubergine. */
+  .o-ep {
+    border-radius: var(--r-line);
+    padding: 6px 14px 6px 10px;
+  }
+  .o-eps li.is-next .o-ep {
+    background: var(--wash);
+  }
+  .o-ep input {
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid var(--edge);
+    border-radius: 9px;
+    background-color: var(--card);
+  }
+  .o-ep input:checked {
+    border-color: transparent;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B1433' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 12.500 4.500 4.500 8.500-9.500'/%3E%3C/svg%3E")
+      center / 15px no-repeat,
+      var(--c) border-box;
+  }
+  .o-eps li.is-next input:not(:checked) {
+    border: 2px solid var(--ink);
+  }
+  .o-ep input:disabled {
+    border-style: dashed;
+    background-color: transparent;
+  }
+  .o-ep__n {
+    font: 600 14px / 1 var(--body);
+  }
+  .o-ep__name {
+    font-weight: 500;
+  }
+  .o-ep__date {
+    font-weight: 500;
+  }
+  .o-alike__item {
+    border-radius: var(--r-poster);
+  }
+  .o-alike__item .o-poster {
+    margin-bottom: 8px;
+    border-radius: var(--r-poster);
+    box-shadow: var(--shadow-poster);
+  }
+  .o-alike__title {
+    font-weight: 600;
+  }
+  .o-alike__note {
+    font-weight: 500;
+  }
+  @media (max-width: 899px) {
+    .o-ticket__poster {
+      border-radius: 14px;
+    }
+    .o-entry {
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow-1);
+    }
+  }
+  @media (max-width: 599px) {
+    .o-season,
+    .o-season__fold {
+      border-radius: 20px;
+    }
+    .o-ep {
+      border-radius: var(--r-line);
+    }
+  }
+
+  /* --- The toast: the ink, with Undo on the fade --------------------------------------------- */
+
+  .proto-toast,
+  .dark & .proto-toast {
+    --ring: var(--toast-ring);
+    min-height: 52px;
+    border-radius: 18px;
+    padding: 8px 8px 8px 20px;
+    background: var(--toast);
+    box-shadow: var(--shadow-2);
+    color: var(--on-toast);
+    font-weight: 500;
+  }
+  .proto-toast:not(:has(button)) {
+    padding-right: 20px;
+  }
+  .proto-toast button {
+    height: 36px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--toast-fade);
+    color: #2b1433;
+    font-weight: 700;
+  }
+
+  /* --- Agenda: Home -------------------------------------------------------------------------- */
+
+  .ja-head .o-accent {
+    margin-bottom: 2px;
+  }
+  .ja-card {
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-1);
+  }
+  .ja-card__poster,
+  .ja-card__poster .o-poster {
+    border-radius: 12px;
+  }
+  .ja-card__title {
+    font: 700 18px / 1.22 var(--body);
+    letter-spacing: -0.005em;
+  }
+  .ja-card__title:hover,
+  .ja-later__item:hover .ja-later__title {
+    text-decoration-thickness: 1.5px;
+  }
+  /* The rail: a hairline from bead to bead. */
+  .ja-day:not(:last-child)::before {
+    left: calc(var(--when) + var(--ja-gap) + var(--bead) / 2 - 1px);
+    border-left: 2px solid var(--line);
+  }
+  .ja-day__when {
+    font-weight: 600;
+  }
+  .ja-day__card {
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-1);
+  }
+  .ja-row + .ja-row {
+    border-top: 1px solid var(--line);
+  }
+  .ja-row .o-row__main {
+    border-radius: 10px;
+  }
+  .ja-day__end {
+    width: 12px;
+    height: 12px;
+    margin-top: 8px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .ja-cluster__when {
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .ja-cluster__when .o-count {
+    background: var(--tint);
+    color: var(--ink2);
+  }
+  .ja-later__item,
+  .ja-later__item .o-poster {
+    border-radius: var(--r-poster);
+  }
+  .ja-later__item .o-poster {
+    box-shadow: var(--shadow-poster);
+  }
+  .ja-later__title {
+    margin-top: 9px;
+  }
+  @container ja-main (max-width: 599px) {
+    .ja-day:not(:last-child)::before {
+      left: calc(var(--bead) / 2 - 1px);
+    }
+    .ja-day__bead {
+      border-radius: 14px;
+    }
+    .ja-day__card {
+      border-radius: 20px;
+    }
+  }
+
+  /* --- Agenda: Lists ------------------------------------------------------------------------- */
+
+  .ja-stat {
+    font-weight: 500;
+  }
+  .ja-stat dd {
+    font: 700 16px / 1.2 var(--body);
+  }
+  .ja-stat::after {
+    width: 7px;
+    height: 7px;
+  }
+  /* The six views: words on a hairline, the open one over a line of the fade. */
+  .ja-tabs {
+    width: auto;
+    gap: 4px;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .ja-tab {
+    position: relative;
+    height: 46px;
+    border-radius: 10px 10px 0 0;
+    padding: 0 8px 0 12px;
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  .ja-tab:hover {
+    background: none;
+    color: var(--ink);
+  }
+  .ja-tab:focus-visible {
+    outline-offset: -3px;
+  }
+  .ja-tab .o-count,
+  .ja-tab:hover .o-count {
+    min-width: 24px;
+    height: 22px;
+    background: var(--tint);
+    color: var(--ink2);
+  }
+  .ja-tab[aria-current] {
+    background: none;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .ja-tab[aria-current]::after {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    left: 12px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--fade);
+    content: "";
+  }
+  .ja-tab[aria-current] .o-count {
+    background: var(--badge);
+    color: var(--on-badge);
+  }
+  .ja-tile .o-tile__title {
+    font-size: 16.5px;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet {
+    border-color: transparent;
+    background: transparent;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet:hover,
+  .ja-tile .o-tile__foot .o-status--quiet:focus-within {
+    border-color: var(--edge);
+    background: var(--card);
+  }
+  @media (max-width: 599px) {
+    .ja-tabs {
+      padding: 0 var(--pad);
+    }
+  }
 }
