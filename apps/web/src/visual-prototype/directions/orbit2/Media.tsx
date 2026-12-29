@@ -13,8 +13,10 @@ import {
   type Item,
   Mark,
   nextUp,
+  statusNames,
   total,
   useEntry,
+  useItems,
   useMediaItem,
   whenText,
 } from '../../kit';
@@ -23,6 +25,7 @@ import {
   fade,
   Icon,
   MarkButton,
+  MediaLink,
   Poster,
   ProgressDots,
   RatingEdit,
@@ -231,6 +234,45 @@ function Seasons({ item }: { item: Item }) {
   );
 }
 
+/** Titles that share this one's genres: on the right of a Movie, under the Seasons of a Series. */
+function MoreLikeThis({ item }: { item: Item }) {
+  const shared = (other: Item) => other.genres.filter((g) => item.genres.includes(g)).length;
+  const alike = useItems()
+    .filter((other) => other.id !== item.id && shared(other) > 0)
+    .sort(
+      (a, b) =>
+        shared(b) - shared(a) ||
+        Number(b.kind === item.kind) - Number(a.kind === item.kind) ||
+        b.year - a.year,
+    )
+    .slice(0, 5);
+  if (!alike.length) return null;
+  return (
+    <section className="o-alike" aria-labelledby="o-alike">
+      <h2 id="o-alike" className="o-h2 o-h2--raspberry">
+        More like this
+      </h2>
+      <ul>
+        {alike.map((other) => (
+          <li key={other.id}>
+            <MediaLink
+              item={other}
+              label={`${other.title}, ${other.kind}, ${other.year}`}
+              className="o-alike__item"
+            >
+              <Poster item={other} />
+              <span className="o-alike__title">{other.title}</span>
+              <span className="o-alike__note">
+                {other.entry ? statusNames[other.entry.status] : `${other.kind} · ${other.year}`}
+              </span>
+            </MediaLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Media() {
   const item = useMediaItem();
   const [kind, ...rest] = facts(item);
@@ -261,6 +303,7 @@ export function Media() {
         <Entry item={item} />
       </aside>
       {item.seasons.length ? <Seasons item={item} /> : null}
+      <MoreLikeThis item={item} />
     </div>
   );
 }

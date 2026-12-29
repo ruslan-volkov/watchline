@@ -1,0 +1,588 @@
+/* PROTOTYPE, throwaway: the "agenda" option (J). Every rule starts with .dir-agenda. The look is
+   Orbit II's: its variables, its fonts and its o- classes, so no colour is new here. Each pairing
+   used is one Orbit II already computed (ink on ground, card and tint: 16.1, 16.8, 14.3; ink2: 7.6,
+   7.9, 6.8; the edge: 4.3, 4.5, 3.8; and their aubergine twins in the dark theme). */
+.dir-agenda {
+  --ja-gap: 14px;
+
+  /* --- The page head, on Home and on Lists: a quiet line, the heading, a switch on the right. --- */
+
+  /* The switch keeps the place it has in the month view, so it doesn't move under the pointer. */
+  .ja-head {
+    align-items: flex-start;
+    margin: 14px 0 22px;
+  }
+  .ja-head .o-accent {
+    margin-bottom: 4px;
+  }
+
+  /* --- Home ---------------------------------------------------------------------------------- */
+
+  .ja-home {
+    display: grid;
+    align-items: start;
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) 304px;
+
+    @media (max-width: 899px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .ja-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 38px;
+    container: ja-main / inline-size;
+  }
+  .ja-block .o-h2 {
+    margin-bottom: 14px;
+  }
+  .ja-quiet-day {
+    margin-bottom: -10px;
+    color: var(--ink2);
+    font-size: 16px;
+  }
+
+  /* Today: equal cards. A card is about as tall as its poster. */
+  .ja-today {
+    display: grid;
+    gap: var(--ja-gap);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ja-today--1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ja-today--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ja-slot {
+    display: grid;
+    min-width: 0;
+    container: ja-slot / inline-size;
+  }
+  .ja-card {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 12px;
+    border-radius: 30px;
+    padding: 12px 14px 14px 12px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+  .ja-card__poster {
+    display: block;
+    align-self: start;
+    border-radius: 16px;
+    grid-row: 1 / span 2;
+  }
+  .ja-card__poster .o-poster {
+    border-radius: 16px;
+  }
+  .ja-card__poster .o-poster--none {
+    font-size: 13px;
+  }
+  .ja-card__text {
+    min-width: 0;
+    padding-top: 4px;
+  }
+  .ja-card__title {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    font: 800 19px / 1.18 var(--display);
+    letter-spacing: -0.01em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .ja-card__title:hover,
+  .ja-later__item:hover .ja-later__title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .ja-card__line {
+    overflow: hidden;
+    margin-top: 3px;
+    color: var(--ink2);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ja-card__mark {
+    display: flex;
+    min-width: 0;
+    align-self: end;
+  }
+  /* The Progress is the card's last line, edge to edge: the dots, then the count at the right. */
+  .ja-card__progress {
+    display: flex;
+    min-width: 0;
+    min-height: 16px;
+    align-items: center;
+    padding: 0 2px 0 4px;
+    grid-column: 1 / -1;
+  }
+  .ja-card__progress .o-dots,
+  .ja-tile .o-dots {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .ja-card__progress .o-dots__count,
+  .ja-tile .o-dots__count {
+    line-height: 14px;
+  }
+  /* A card with the row to itself, or half of it: everything on one line, the Mark at the end. */
+  @container ja-slot (min-width: 560px) {
+    .ja-card {
+      align-items: center;
+      column-gap: 18px;
+      padding: 12px 20px 12px 12px;
+      grid-template-columns: 80px minmax(0, 1fr) auto auto;
+      grid-template-rows: auto;
+    }
+    .ja-card > * {
+      grid-row: 1;
+    }
+    .ja-card__text {
+      padding-top: 0;
+    }
+    .ja-card__title {
+      font-size: 22px;
+    }
+    .ja-card__line {
+      font-size: 15px;
+    }
+    .ja-card__mark {
+      align-self: center;
+      grid-column: 4;
+    }
+    .ja-card__progress {
+      padding: 0;
+      grid-column: 3;
+    }
+    .ja-card__progress .o-dots {
+      width: auto;
+      align-items: center;
+    }
+  }
+  .ja-fold {
+    margin-top: 14px;
+  }
+  @container ja-main (max-width: 839px) {
+    .ja-today {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ja-today--1 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container ja-main (max-width: 599px) {
+    .ja-today {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The Timeline as an agenda: when, the date's bead on a dotted rail, and the day's card. */
+  .ja-rail {
+    --when: 92px;
+    --bead: 54px;
+    --row: 74px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ja-day {
+    position: relative;
+    display: grid;
+    align-items: start;
+    column-gap: var(--ja-gap);
+    grid-template-columns: var(--when) var(--bead) minmax(0, 1fr);
+  }
+  /* The rail runs from under a bead to the next one. */
+  .ja-day:not(:last-child)::before {
+    position: absolute;
+    top: calc((var(--row) + var(--bead)) / 2 + 6px);
+    bottom: calc((var(--row) - var(--bead)) / -2 - 6px);
+    left: calc(var(--when) + var(--ja-gap) + var(--bead) / 2 - 1.5px);
+    border-left: 3px dotted var(--edge);
+    content: "";
+  }
+  .ja-day__when {
+    display: flex;
+    min-height: var(--row);
+    flex-direction: column;
+    justify-content: center;
+    font: 700 15px / 1.25 var(--body);
+    text-align: right;
+  }
+  .ja-day__when span:not(.o-sr) {
+    color: var(--ink2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .ja-day__bead {
+    margin-top: calc((var(--row) - var(--bead)) / 2);
+  }
+  /* The bead stands on the page, not in a card: its count is ringed with the ground. */
+  .ja-day__bead .o-bead__count {
+    box-shadow: 0 0 0 2.5px var(--ground);
+  }
+  .ja-day__card {
+    min-width: 0;
+    border-radius: 30px;
+    padding: 0 14px 0 16px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .ja-row {
+    display: flex;
+    min-height: var(--row);
+    align-items: center;
+    gap: 10px 16px;
+    padding: 7px 0;
+  }
+  .ja-row + .ja-row {
+    border-top: 2px dotted var(--edge);
+  }
+  .ja-row .o-row__main {
+    border-radius: 12px;
+  }
+  .ja-row__acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+  .ja-day__fold {
+    margin: 2px 0 14px 54px;
+  }
+
+  /* Later: the rail ends in a small dot, and each date stands once over its posters. */
+  .ja-day--later {
+    --row: 28px;
+    margin-top: 10px;
+  }
+  .ja-day__end {
+    width: 18px;
+    height: 18px;
+    margin: 5px auto 0;
+    border-radius: 50%;
+    background: var(--tint);
+    box-shadow: inset 0 0 0 2px var(--edge);
+  }
+  .ja-day--later .ja-day__when {
+    min-height: 0;
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+  .ja-later {
+    --gap: 14px;
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 22px var(--gap);
+    container: ja-later / inline-size;
+  }
+  /* A poster is one sixth of the row, less as the row narrows: never narrower than its date. */
+  .ja-cluster {
+    --per: 6;
+    --w: calc((100cqw - (var(--per) - 1) * var(--gap)) / var(--per));
+    width: min(100cqw, calc(var(--n) * var(--w) + (var(--n) - 1) * var(--gap)));
+    flex: none;
+  }
+  .ja-cluster__when {
+    display: flex;
+    height: 28px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    border-bottom: 2px dotted var(--edge);
+    overflow: hidden;
+    font: 700 13.5px / 1 var(--body);
+    white-space: nowrap;
+  }
+  .ja-cluster__when .o-count {
+    min-width: 20px;
+    height: 20px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 11.5px;
+  }
+  .ja-cluster ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px var(--gap);
+  }
+  .ja-cluster li {
+    width: var(--w);
+    flex: none;
+  }
+  .ja-later__item {
+    display: block;
+    width: 100%;
+    border-radius: 16px;
+  }
+  .ja-later__item .o-poster {
+    border-radius: 16px;
+  }
+  .ja-later__item .o-poster--none {
+    font-size: 13px;
+  }
+  .ja-later__title {
+    display: block;
+    overflow: hidden;
+    margin-top: 7px;
+    font: 600 13.5px / 1.3 var(--body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @container ja-later (max-width: 599px) {
+    .ja-cluster {
+      --per: 5;
+    }
+  }
+  @container ja-later (max-width: 499px) {
+    .ja-cluster {
+      --per: 4;
+    }
+  }
+  @container ja-later (max-width: 399px) {
+    .ja-cluster {
+      --per: 3;
+    }
+  }
+  @container ja-later (max-width: 299px) {
+    .ja-cluster {
+      --per: 2;
+    }
+  }
+
+  /* The column narrows: first the count beside the Progress goes, then a row's actions drop under
+     its title, then the day's name moves over its card. */
+  @container ja-main (max-width: 719px) {
+    .ja-row__acts .o-dots__count {
+      display: none;
+    }
+  }
+  @container ja-main (max-width: 599px) {
+    .ja-rail {
+      --when: 0px;
+      --bead: 46px;
+      --row: 46px;
+      gap: 18px;
+    }
+    .ja-day {
+      column-gap: 10px;
+      grid-template-columns: var(--bead) minmax(0, 1fr);
+    }
+    .ja-day:not(:last-child)::before {
+      top: calc(var(--bead) + 6px);
+      bottom: -12px;
+      left: calc(var(--bead) / 2 - 1.5px);
+    }
+    .ja-day__when {
+      min-height: 0;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 2px 0 8px 4px;
+      grid-column: 2;
+      text-align: left;
+    }
+    .ja-day__bead,
+    .ja-day__end {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+    .ja-day__bead {
+      width: var(--bead);
+      height: var(--bead);
+      margin-top: 0;
+      font-size: 9.5px;
+    }
+    .ja-day__bead b {
+      font-size: 17px;
+    }
+    .ja-day__card,
+    .ja-later {
+      grid-column: 2;
+    }
+    .ja-day__card {
+      border-radius: 26px;
+    }
+    .ja-row {
+      --row: 70px;
+    }
+    .ja-day--out .ja-row {
+      flex-wrap: wrap;
+      padding: 10px 0 12px;
+    }
+    .ja-day--out .o-row__main {
+      flex-basis: 100%;
+    }
+    .ja-row__acts {
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 10px 16px;
+      padding-left: 56px;
+    }
+    .ja-row__acts .o-btn {
+      order: -1;
+    }
+    .ja-row__acts .o-dots {
+      max-width: 100%;
+    }
+    .ja-row__acts .o-dots__count {
+      display: block;
+    }
+    .ja-day--later {
+      margin-top: 0;
+    }
+    .ja-day--later .ja-day__when {
+      padding-top: 0;
+    }
+    .ja-day__end {
+      margin-top: 2px;
+    }
+    .ja-day__fold {
+      margin-left: 0;
+    }
+  }
+
+  /* --- Lists --------------------------------------------------------------------------------- */
+
+  /* The counters, as the quiet line over the heading. */
+  .ja-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin-bottom: 6px;
+  }
+  .ja-stat {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--ink2);
+    font: 500 15px / 1.4 var(--body);
+  }
+  .ja-stat dd {
+    color: var(--ink);
+    font: 800 17px / 1.2 var(--display);
+    font-variant-numeric: tabular-nums;
+  }
+  .ja-stat::after {
+    width: 9px;
+    height: 9px;
+    flex: none;
+    align-self: center;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: var(--c);
+    content: "";
+  }
+  .ja-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+  }
+
+  /* The six views: one strip, the open one filled. Ink on the tint 14.3 (13.8 in the dark theme),
+     and the open tab is the switch's pressed state (16.1 both ways). */
+  .ja-tabs {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    gap: 2px;
+    overflow-x: auto;
+    margin-bottom: 26px;
+    border-radius: 999px;
+    padding: 4px;
+    background: var(--tint);
+    scrollbar-width: none;
+  }
+  .ja-tab {
+    display: inline-flex;
+    height: 40px;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    border-radius: 999px;
+    padding: 0 8px 0 16px;
+    color: var(--ink);
+    font: 700 15px / 1 var(--body);
+    white-space: nowrap;
+  }
+  .ja-tab:hover {
+    background: var(--card);
+  }
+  /* The ring fits the strip's own padding, so the strip's scrolling never clips it. */
+  .ja-tab:focus-visible {
+    outline-offset: 1px;
+  }
+  .ja-tab .o-count {
+    min-width: 26px;
+    height: 26px;
+    background: var(--card);
+    font-size: 12.5px;
+  }
+  .ja-tab:hover .o-count {
+    background: var(--tint);
+  }
+  .ja-tab[aria-current] {
+    background: var(--chosen);
+    color: var(--on-chosen);
+  }
+  /* Aubergine on cream 16.1; in the dark theme yellow on aubergine 10.3. */
+  .ja-tab[aria-current] .o-count {
+    background: var(--on-chosen);
+    color: var(--chosen);
+  }
+
+  /* Posters. In a view that holds one Status, its control is plain text until it is pointed at. */
+  .ja-tile .o-tile__title {
+    font-size: 17px;
+  }
+  .ja-tile .o-tile__foot {
+    padding-top: 6px;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet {
+    height: 34px;
+    margin-left: -12px;
+    border-color: transparent;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet select {
+    padding-left: 11px;
+  }
+  .ja-tile .o-tile__foot .o-status--quiet:hover,
+  .ja-tile .o-tile__foot .o-status--quiet:focus-within {
+    border-color: var(--edge);
+  }
+  .ja-tile .o-tile__foot .o-round {
+    width: 34px;
+    height: 34px;
+    margin-right: -6px;
+  }
+
+  @media (max-width: 599px) {
+    .ja-tabs {
+      width: auto;
+      max-width: none;
+      margin-right: calc(-1 * var(--pad));
+      margin-left: calc(-1 * var(--pad));
+      border-radius: 0;
+      padding: 4px var(--pad);
+    }
+  }
+}

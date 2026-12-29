@@ -1,0 +1,612 @@
+/* PROTOTYPE, throwaway: the "board" option (L). Every rule starts with .dir-board, and every class
+   with lb-. The colours are Orbit II's variables; the pairings this file adds are computed in the
+   comments (light theme first, then dark). */
+.dir-board {
+  --lb-gap: 14px;
+
+  .lb-head {
+    margin-bottom: 20px;
+  }
+
+  /* --- The board: columns side by side from 1080px, two by two from 640px, one flow below ------ */
+
+  .lb-board {
+    display: grid;
+    align-items: start;
+    gap: var(--lb-gap);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A column is a tray in the tint. On it: ink 14.3 and 13.8, ink2 6.8 and 8.1, the edge of a
+     control 3.8 and 4.1, the focus ring 14.3 and 8.2. */
+  .lb-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    border-radius: 28px;
+    padding: 16px 10px 10px;
+    background: var(--tint);
+  }
+  .lb-col__head {
+    padding: 0 8px;
+  }
+  .lb-col__name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 8px;
+    font: 800 20px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    scroll-margin-top: 96px;
+  }
+  .lb-col__dot {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--lb-c);
+    box-shadow: 0 0 0 1.5px var(--sticker);
+  }
+  .lb-col__name .o-key {
+    width: 13px;
+    height: 13px;
+  }
+  .lb-col__count {
+    display: grid;
+    min-width: 26px;
+    height: 26px;
+    flex: none;
+    place-items: center;
+    margin-left: auto;
+    border-radius: 999px;
+    padding: 0 7px;
+    background: var(--card);
+    color: var(--ink);
+    font: 700 13px / 1 var(--body);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+  /* Under the head, a bar in the column's colour: where it is in time, or which Status it holds. */
+  .lb-col__head::after {
+    display: block;
+    height: 5px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: var(--lb-c);
+    box-shadow: 0 0 0 1.5px var(--sticker);
+    content: "";
+  }
+  .lb-col__note {
+    margin-top: 2px;
+    color: var(--ink2);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  /* Time runs along the fade: today at its first dot, later at its last. Catch up is the logo's
+     other arm, and the quiet one: no tray, a hairline. The bars and dots are the logo's own
+     colours, so on a light ground each wears Orbit II's outline (the yellow alone is 1.4 on the
+     tint; the outline is 14.4). They repeat what the words beside them say. */
+  .lb-col--out {
+    --lb-c: var(--yellow);
+  }
+  .lb-col--week {
+    --lb-c: var(--amber);
+  }
+  .lb-col--later {
+    --lb-c: var(--pink);
+  }
+  .lb-col--catch {
+    --lb-c: var(--raspberry);
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .lb-col--catch .lb-col__count {
+    background: var(--tint);
+  }
+  .lb-none {
+    border: 1.5px dashed var(--edge);
+    border-radius: 20px;
+    padding: 18px 14px;
+    color: var(--ink2);
+    font-size: 14px;
+    text-align: center;
+  }
+  .lb-more {
+    align-self: flex-start;
+    margin: 0 4px 4px;
+  }
+  .lb-col .o-btn:hover {
+    background: var(--card);
+  }
+  .lb-col--catch .o-btn:hover {
+    background: var(--tint);
+  }
+
+  /* --- A date and its cards ------------------------------------------------------------------- */
+
+  .lb-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lb-group__date {
+    display: flex;
+    min-height: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 7px;
+    padding: 0 8px 7px;
+    font: 700 13.5px / 1.25 var(--body);
+  }
+  .lb-group__dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 0 1.5px var(--sticker);
+  }
+  .lb-group__rel {
+    color: var(--ink2);
+    font-weight: 600;
+  }
+  /* How many titles share the date: the ground on the ink, 16.1. */
+  .lb-group__n {
+    display: inline-flex;
+    height: 20px;
+    flex: none;
+    align-items: center;
+    margin-left: auto;
+    border-radius: 999px;
+    padding: 0 8px;
+    background: var(--ink);
+    color: var(--ground);
+    font: 800 11.5px / 1 var(--body);
+    white-space: nowrap;
+  }
+  /* Today is the one block that wears the yellow: a yellow cap over its cards, and a ring in the
+     chosen colour (aubergine on cream, yellow on aubergine). Aubergine on the yellow: 10.3. */
+  .lb-group.is-today {
+    border-radius: 20px;
+    background: var(--chosen);
+    box-shadow: 0 0 0 2px var(--chosen);
+  }
+  .lb-group.is-today .lb-group__date {
+    border-radius: 20px 20px 0 0;
+    padding: 10px 12px 9px 14px;
+    background: var(--yellow);
+    color: var(--aubergine);
+  }
+  .lb-group.is-today .lb-group__day {
+    font: 800 16px / 1.1 var(--display);
+  }
+  .lb-group.is-today .lb-group__rel {
+    color: var(--aubergine);
+  }
+  .lb-group.is-today .lb-group__n {
+    background: var(--aubergine);
+    color: var(--yellow);
+  }
+  .lb-group.is-today .lb-cards {
+    padding-top: 2px;
+  }
+  .lb-group.is-today .lb-card:first-child {
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+  }
+
+  /* Cards of one date are joined: one block with a seam between titles. */
+  .lb-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .lb-card {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    border-radius: 5px;
+    padding: 10px;
+    background: var(--card);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lb-card:first-child {
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+  }
+  .lb-card:last-child {
+    border-bottom-right-radius: 20px;
+    border-bottom-left-radius: 20px;
+  }
+  .lb-card__main {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    border-radius: 12px;
+  }
+  .lb-card .o-thumb {
+    width: 40px;
+    border-radius: 8px;
+  }
+  .lb-card--small .o-thumb {
+    width: 32px;
+    border-radius: 7px;
+  }
+  .lb-card__text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lb-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    font: 700 15px / 1.25 var(--body);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .lb-card__main:hover .lb-card__title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .lb-card__sub {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--ink2);
+    font-size: 13px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Progress in a card: Orbit II's dots, a size down, so a Series fits on one line. */
+  .lb-card .o-dots {
+    max-width: 100%;
+    gap: 8px;
+    margin-top: 7px;
+  }
+  .lb-card .o-dots__run {
+    gap: 3px 4px;
+  }
+  .lb-card .o-dots__season {
+    gap: 3px 2.5px;
+    padding: 0 1px;
+  }
+  .lb-card .o-dot {
+    width: 6px;
+    height: 6px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .lb-card .o-dot--season {
+    width: 10px;
+    height: 10px;
+  }
+  .lb-card .o-dot.is-on {
+    box-shadow: none;
+  }
+  .lb-card .o-dots__count {
+    font-size: 12px;
+  }
+  /* Where four columns are at their narrowest, the dots keep the line and the count goes (the
+     dots' own name still says "34 of 36 episodes watched"). */
+  @media (min-width: 1080px) and (max-width: 1199px) {
+    .lb-card .o-dots__run:has(:nth-child(2)) + .o-dots__count {
+      display: none;
+    }
+  }
+  /* With Progress under the title, the Mark sits in the corner and the dots get the full width. */
+  .lb-card:has(.o-dots) {
+    position: relative;
+  }
+  .lb-card:has(.o-dots) > .o-round--mark {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  .lb-card:has(.o-dots):has(> .o-round--mark) :is(.lb-card__title, .lb-card__sub) {
+    padding-right: 44px;
+  }
+  .lb-card .o-rating {
+    margin-top: 6px;
+  }
+  .lb-card .o-none {
+    margin-top: 1px;
+  }
+  .lb-card > .o-round--mark {
+    width: 36px;
+    height: 36px;
+  }
+  .lb-card img {
+    -webkit-user-drag: none;
+  }
+  /* Catch up's rows: no card under them, a dotted seam between. */
+  .lb-cards--bare {
+    gap: 0;
+  }
+  .lb-card--bare {
+    border-radius: 0;
+    padding: 9px 6px 9px 8px;
+    background: transparent;
+  }
+  .lb-card--bare + .lb-card--bare {
+    border-top: 2px dotted var(--edge);
+  }
+  .lb-card--bare .o-thumb {
+    width: 32px;
+    border-radius: 7px;
+  }
+  .lb-card--bare .lb-card__title {
+    font-size: 14.5px;
+  }
+  /* Its Mark gives up the yellow: on this board the yellow is today's. */
+  .lb-card--bare > .o-round--mark {
+    border-color: var(--edge);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .lb-card--bare > .o-round--mark:hover {
+    background: var(--tint);
+  }
+
+  /* --- Home ----------------------------------------------------------------------------------- */
+
+  /* A phone's flow is long: four jumps, one per column. */
+  .lb-jump {
+    display: none;
+  }
+  .lb-jump__link {
+    display: inline-flex;
+    height: 36px;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    border: 2px solid var(--edge);
+    border-radius: 999px;
+    padding: 0 7px 0 13px;
+    color: var(--ink);
+    font: 700 13.5px / 1 var(--body);
+    white-space: nowrap;
+  }
+  .lb-jump__link b {
+    display: grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 999px;
+    padding: 0 6px;
+    background: var(--tint);
+    font: 700 12px / 1 var(--body);
+  }
+  @media (max-width: 639px) {
+    .lb-jump {
+      display: flex;
+      gap: 6px;
+      margin: -4px calc(-1 * var(--pad)) 12px;
+      padding: 4px var(--pad);
+      overflow-x: auto;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1079px) {
+    .lb-board--home {
+      grid-template-areas:
+        "out week"
+        "out later"
+        "catch later";
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lb-board--home.is-three {
+      grid-template-areas:
+        "out week"
+        "out later";
+    }
+    .lb-col--out {
+      grid-area: out;
+    }
+    .lb-col--week {
+      grid-area: week;
+    }
+    .lb-col--later {
+      grid-area: later;
+    }
+    .lb-col--catch {
+      grid-area: catch;
+    }
+  }
+  @media (min-width: 1080px) {
+    .lb-board--home {
+      grid-template-columns: minmax(0, 0.8fr) repeat(3, minmax(0, 1fr));
+    }
+    .lb-board--home.is-three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* --- Lists ---------------------------------------------------------------------------------- */
+
+  .lb-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .lb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 16px;
+    margin-bottom: 16px;
+  }
+  /* The Library's counters: one line, a dot of the fade before each. */
+  .lb-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .lb-counts__one {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .lb-counts__one::after {
+    width: 10px;
+    height: 10px;
+    align-self: center;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: var(--c);
+    content: "";
+  }
+  .lb-counts dd {
+    font: 800 22px / 1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .lb-counts dt {
+    color: var(--ink2);
+    font: 600 13.5px / 1 var(--body);
+  }
+  .lb-unfold[aria-pressed="true"] {
+    border-color: var(--chosen);
+    background: var(--chosen);
+    color: var(--on-chosen);
+  }
+  .lb-views {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .lb-table {
+    margin-top: 4px;
+  }
+
+  .lb-stack--now {
+    --lb-c: var(--amber);
+  }
+  .lb-stack--plan {
+    --lb-c: var(--yellow);
+  }
+  .lb-stack--completed {
+    --lb-c: var(--pink);
+  }
+  .lb-stack--dropped {
+    --lb-c: var(--dropped);
+  }
+  .lb-stack--paused {
+    --lb-c: transparent;
+  }
+  .lb-stack--dropped .lb-col__head::after {
+    box-shadow: 0 0 0 1.5px var(--dropped-edge);
+  }
+  .lb-stack--paused .lb-col__head::after {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  /* Under 1080px the lanes cannot sit side by side: the six lists pick the one that shows. */
+  .lb-lane {
+    display: contents;
+  }
+  .lb-stack:not(.is-open),
+  .lb-more--fold,
+  .lb-unfold {
+    display: none;
+  }
+  .lb-cards--apart {
+    gap: 6px;
+  }
+  .lb-cards--apart .lb-card {
+    border-radius: 18px;
+  }
+  @media (min-width: 640px) and (max-width: 1079px) {
+    .lb-cards--apart {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+  }
+  @media (min-width: 1080px) {
+    .lb-board--lists {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .lb-lane {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: var(--lb-gap);
+    }
+    .lb-stack:not(.is-open) {
+      display: flex;
+    }
+    .lb-more--fold,
+    .lb-unfold {
+      display: inline-flex;
+    }
+    .lb-bar--board .lb-views {
+      display: none;
+    }
+  }
+  /* An entry's card: the title above, the Status control and the rest below. */
+  .lb-card--entry {
+    align-items: start;
+    row-gap: 6px;
+    padding-bottom: 7px;
+  }
+  .lb-card--entry .lb-card__main {
+    align-items: flex-start;
+  }
+  .lb-card__foot {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    grid-column: 1 / -1;
+  }
+  /* The lane already says the Status, so the control on the card is words and a chevron; it
+     takes its pill back under the pointer and the keyboard. Paused keeps Orbit II's dashes. */
+  .lb-card__foot .o-status {
+    width: auto;
+    min-width: 0;
+    max-width: calc(100% - 30px);
+    height: 30px;
+    flex: 0 1 auto;
+    margin-right: auto;
+    margin-left: -6px;
+    font-size: 13px;
+  }
+  .lb-card__foot .o-status--quiet:not(.is-paused) {
+    border-color: transparent;
+  }
+  .lb-card__foot .o-status select {
+    width: auto;
+    max-width: 100%;
+    padding-right: 28px;
+    field-sizing: content;
+  }
+  .lb-card__foot .o-status--quiet .o-key {
+    left: 8px;
+  }
+  .lb-card__foot .o-status--quiet select {
+    padding-left: 26px;
+  }
+  .lb-card__foot .o-round {
+    width: 30px;
+    height: 30px;
+  }
+  .lb-card--entry[draggable="true"] {
+    cursor: grab;
+  }
+  .lb-card.is-dragged {
+    opacity: 0.45;
+  }
+  /* While a card is dragged, the lanes that would take it say so. */
+  .lb-stack.is-target {
+    outline: 2px dashed var(--edge);
+    outline-offset: -2px;
+  }
+  .lb-stack.is-over {
+    outline: 3px solid var(--chosen);
+  }
+}

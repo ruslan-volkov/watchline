@@ -1,0 +1,492 @@
+/* PROTOTYPE, throwaway: the "shelves" option. Every rule starts with .dir-shelves, and every colour is
+   one of Orbit II's variables (their ratios are in its style.css). */
+.dir-shelves {
+  /* Six posters and their gaps are the width of the page, so two shelves of three share a line. */
+  --p: 144px;
+  --gap: 12px;
+  --bleed: var(--pad);
+
+  @media (min-width: 600px) {
+    --p: 168px;
+    --gap: 16px;
+  }
+  @media (min-width: 1060px) {
+    --p: clamp(150px, calc((100vw - 164px) / 6), 180px);
+  }
+
+  .ks-stack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 40px 36px;
+    margin-top: 34px;
+  }
+  .ks-shelf {
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+  .ks-shelf__head {
+    display: flex;
+    min-height: 40px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .ks-shelf__head .o-h2 {
+    white-space: nowrap;
+  }
+  .ks-shelf__tools {
+    display: flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ks-shelf__more {
+    margin-right: 4px;
+    color: var(--ink2);
+    font: 600 14px / 1 var(--body);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ks-arrow[aria-disabled="true"] {
+    border-color: var(--line);
+    color: var(--ink2);
+    cursor: default;
+  }
+  .ks-arrow[aria-disabled="true"]:hover {
+    background: transparent;
+  }
+  .ks-all {
+    margin-left: 4px;
+  }
+
+  /* The row runs into the page's margin on both sides, so a poster is cut off where more follow. The
+     space above and below is for focus rings, which a scrolling box would clip. */
+  .ks-row {
+    position: relative; /* or the hidden date headings, which are absolute, widen the page */
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--bleed)) -8px;
+    padding: 10px var(--bleed) 14px;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--bleed);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .ks-row::-webkit-scrollbar {
+    display: none;
+  }
+  .ks-days,
+  .ks-cards {
+    display: flex;
+    width: max-content;
+    gap: var(--gap);
+  }
+
+  /* A date and its titles: one label, and with several a bracket over all of them. */
+  .ks-day__head {
+    position: relative;
+    display: flex;
+    height: 24px;
+    margin-bottom: 12px;
+  }
+  .ks-day.is-many .ks-day__head::before {
+    position: absolute;
+    top: 11px;
+    right: 1px;
+    bottom: -6px;
+    left: 12px;
+    border-top: 2px solid var(--edge);
+    border-right: 2px solid var(--edge);
+    border-top-right-radius: 14px;
+    content: "";
+  }
+  /* On a long day the label stays in sight while its posters pass under it. */
+  .ks-day__label {
+    position: sticky;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ground);
+    color: var(--ink2);
+    font: 600 13px / 1 var(--body);
+    white-space: nowrap;
+  }
+  .ks-day.is-many .ks-day__label {
+    padding-right: 10px;
+  }
+  .ks-day__label .o-chip b {
+    display: grid;
+    min-width: 18px;
+    height: 18px;
+    place-items: center;
+    border-radius: 999px;
+    margin: 0 -7px 0 7px;
+    background: var(--chosen);
+    color: var(--on-chosen);
+    font-size: 11.5px;
+  }
+
+  /* A title. */
+  .ks-card {
+    display: flex;
+    width: var(--p);
+    min-width: 0;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    scroll-snap-align: start;
+  }
+  .ks-card__poster {
+    position: relative;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .ks-card__link {
+    display: block;
+    width: 100%;
+    border-radius: 22px;
+  }
+  .ks-card__link .o-poster {
+    border-radius: 22px;
+  }
+  .ks-card__link .o-poster--none {
+    font-size: calc(var(--p) * 0.13);
+    overflow-wrap: anywhere;
+  }
+  .ks-card__poster .o-round--mark {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 46px;
+    height: 46px;
+    border-color: var(--aubergine);
+  }
+  .ks-card__poster .o-round--mark:focus-visible {
+    box-shadow: 0 0 0 3px var(--ground);
+    outline-offset: 3px;
+  }
+  .ks-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    font: 800 16.5px / 1.2 var(--display);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .ks-card__line {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--ink2);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ks-card > .o-dots,
+  .ks-card > .o-rating {
+    margin-top: 5px;
+  }
+  /* Progress on one line, whatever the Series. */
+  .ks-card .o-dots {
+    gap: 8px;
+  }
+  .ks-card .o-dots__run {
+    gap: 2px;
+  }
+  .ks-card .o-dots__season {
+    gap: 2px;
+    padding: 0 1px;
+  }
+  .ks-card .o-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .ks-card .o-dot--season {
+    width: 9px;
+    height: 9px;
+  }
+
+  /* Today, on aubergine: the page's first shelf and its largest posters. */
+  .ks-today {
+    --bleed: 36px;
+    --p: 196px;
+    --gap: 22px;
+    overflow: hidden;
+    border-radius: 46px;
+    padding: 24px var(--bleed) 22px;
+    background: var(--ground);
+  }
+  .ks-today .ks-shelf__head {
+    align-items: flex-start;
+  }
+  .ks-today__date {
+    margin-bottom: 4px;
+    color: var(--yellow);
+    font-size: 18px;
+    line-height: 1.2;
+  }
+  .ks-today .ks-row {
+    margin-top: 6px;
+  }
+  .ks-today__card {
+    gap: 14px;
+  }
+  .ks-today__text {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .ks-today__title {
+    font: 800 21px / 1.12 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .ks-today__overview {
+    display: -webkit-box;
+    overflow: hidden;
+    max-width: 52ch;
+    margin-top: 6px;
+    color: var(--ink2);
+    font-size: 14.5px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  .ks-today__text .o-dots {
+    margin-top: 6px;
+  }
+  .ks-today__text .o-btn--pop {
+    height: 44px;
+    margin-top: auto;
+    padding: 0 16px 0 8px;
+    font-size: 15px;
+  }
+  .ks-today__text .o-dots {
+    margin-bottom: 14px;
+  }
+  @media (min-width: 1060px) {
+    /* Up to five fill the band, at one size. */
+    .ks-today.is-fitting .ks-cards {
+      width: 100%;
+    }
+    .ks-today.is-fitting .ks-card {
+      width: auto;
+      max-width: 240px;
+      flex: 1 1 0;
+    }
+    /* Up to three have their words beside them. */
+    .ks-today.is-few .ks-card {
+      max-width: none;
+      flex-direction: row;
+      gap: 18px;
+    }
+    .ks-today.is-few .ks-card__link {
+      width: 180px;
+      flex: none;
+    }
+    .ks-today.is-few .ks-today__text {
+      align-self: stretch;
+      justify-content: center;
+    }
+    .ks-today.is-few .o-btn--pop {
+      margin-top: 4px;
+    }
+  }
+  @media (max-width: 599px) {
+    .ks-today {
+      --bleed: 18px;
+      --p: 158px;
+      --gap: 14px;
+      border-radius: 34px;
+      padding-block: 20px 16px;
+    }
+    .ks-today__title {
+      font-size: 18px;
+    }
+    .ks-today__text .o-btn--pop {
+      padding: 0 13px 0 7px;
+      font-size: 14px;
+    }
+  }
+
+  /* Catch up: the same shelf, smaller. */
+  .ks-catch {
+    --p: 124px;
+    width: 100%;
+    border-top: 3px dotted var(--edge);
+    padding-top: 26px;
+  }
+  .ks-catch__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .ks-catch .ks-card__link,
+  .ks-catch .o-poster {
+    border-radius: 18px;
+  }
+  .ks-catch .ks-card__title {
+    font-size: 15px;
+  }
+  .ks-catch .o-round--mark {
+    width: 40px;
+    height: 40px;
+  }
+  .ks-catch.is-all .ks-cards {
+    width: auto;
+    flex-wrap: wrap;
+    row-gap: 24px;
+  }
+
+  /* --- Lists ------------------------------------------------------------------------------- */
+
+  .ks-head {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    border-radius: 46px;
+    padding: 26px 36px 28px;
+    background: var(--ground);
+
+    @media (max-width: 599px) {
+      border-radius: 34px;
+      padding: 20px 18px;
+    }
+  }
+  .ks-head__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 32px;
+  }
+  .ks-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 26px;
+  }
+  .ks-stats div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .ks-stats dd {
+    color: var(--c);
+    font: 900 26px / 1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .ks-stats dt {
+    color: var(--ink2);
+    font: 600 14px / 1 var(--body);
+  }
+  .ks-list-name .o-key {
+    width: 14px;
+    height: 14px;
+  }
+  .ks-stack--lists {
+    margin-top: 22px;
+  }
+  .ks-wall {
+    --p: 200px;
+    display: grid;
+    gap: 32px 20px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+
+    @media (max-width: 599px) {
+      --p: 144px;
+      gap: 24px 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .ks-wall .ks-card {
+    width: auto;
+  }
+  .ks-card__foot {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .ks-card__foot .ks-card__title {
+    min-width: 0;
+  }
+  .ks-menu {
+    margin: -8px -8px -10px 0;
+  }
+  .ks-menu__panel {
+    position: fixed;
+    right: auto;
+  }
+  /* The Status, as its dot on the poster's corner. Solid, so it reads over any picture. */
+  .ks-status {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    height: 36px;
+    align-items: center;
+    gap: 5px;
+    border: 2px solid var(--edge);
+    border-radius: 999px;
+    padding: 0 8px 0 10px;
+    background: var(--ground);
+    color: var(--ink);
+  }
+  .ks-status .o-key {
+    width: 14px;
+    height: 14px;
+  }
+  .ks-status .o-icon {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2.6;
+  }
+  .ks-status select {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    border-radius: inherit;
+    opacity: 0;
+  }
+  .ks-status:hover {
+    background: var(--tint);
+  }
+  .ks-status:has(:focus-visible) {
+    box-shadow: 0 0 0 3px var(--ground);
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .ks-rest {
+    width: var(--p);
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .ks-rest button {
+    display: flex;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 3px dotted var(--edge);
+    border-radius: 22px;
+    padding: 12px;
+    font: 700 15px / 1.25 var(--body);
+    text-align: center;
+  }
+  .ks-rest button:hover {
+    background: var(--tint);
+  }
+  .ks-rest b {
+    font: 900 34px / 1.1 var(--display);
+  }
+}

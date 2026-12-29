@@ -1,0 +1,758 @@
+/* PROTOTYPE, throwaway: the "bento" option (N). Orbit II's look, so every colour here is one of its
+   variables and no new pairing is introduced: the ink and the second ink on the ground, the card and
+   the tint are 16.1/16.8/14.3 and 7.6/7.9/6.8 (light), 16.1/18.1/13.8 and 9.5/10.6/8.1 (dark); the
+   edge of a control is 4.3/4.5/3.8 and 4.8/5.4/4.1; aubergine on yellow is 10.3.
+   Every rule starts with .dir-bento, and every class with nb-. */
+.dir-bento {
+  --nb-gap: 24px;
+
+  /* --- Home: tiles on three columns ---------------------------------------------------------- */
+
+  .nb-head {
+    align-items: center;
+    margin: 8px 0 20px;
+  }
+  .nb-bento {
+    display: grid;
+    align-items: start;
+    gap: var(--nb-gap);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nb-bento__timeline,
+  .nb-bento__side {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--nb-gap);
+  }
+  .nb-bento__timeline {
+    grid-column: span 2;
+  }
+  .nb-bento__pair {
+    display: grid;
+    align-items: start;
+    gap: var(--nb-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A tile: one job, one heading, as tall as what it holds. Three grounds: the card, the tint, and
+     aubergine for Today alone. */
+  .nb-tile {
+    min-width: 0;
+    border-radius: 30px;
+    padding: 22px 22px 24px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+    container-type: inline-size;
+  }
+  .nb-tile--today {
+    padding: 26px 28px 30px;
+    background: var(--ground);
+    box-shadow: none;
+  }
+  .nb-tile--later {
+    padding: 22px 28px 26px;
+  }
+  .nb-tile--library {
+    background: var(--tint);
+    box-shadow: none;
+  }
+  /* In the dark theme the card is the deepest aubergine already, so Today rises to the tint. */
+  .dark & .nb-tile--today {
+    background: var(--tint);
+  }
+  .nb-tile__head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 16px;
+  }
+  .nb-tile__head--row {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+  .nb-tile .o-h2 {
+    scroll-margin-top: 96px;
+  }
+  .nb-tile__note {
+    color: var(--ink2);
+    font-size: 13.5px;
+  }
+  .nb-tile--today .nb-tile__note {
+    font: italic 600 16px / 1.2 var(--accent);
+  }
+  .nb-tile__more {
+    margin-top: 14px;
+  }
+  .nb-none {
+    color: var(--ink2);
+    font-size: 15px;
+  }
+  /* The count on a heading: Today's is the arm's first dot, Catch up's is raspberry. */
+  .nb-tile--today .o-h2 .o-count {
+    background: var(--yellow);
+    color: var(--aubergine);
+  }
+  .nb-tile--catch .o-h2 .o-count {
+    background: var(--raspberry);
+    color: var(--deep);
+  }
+  .dark & .nb-tile--today .o-btn:hover {
+    background: var(--card);
+  }
+
+  /* Today: every title out today, at one size. One, two or three share a row; more wrap. */
+  .nb-tickets {
+    display: grid;
+    gap: 28px 24px;
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  }
+  @container (max-width: 640px) {
+    .nb-tickets {
+      grid-template-columns: repeat(var(--across-mid), minmax(0, 1fr));
+    }
+  }
+  @container (max-width: 420px) {
+    .nb-tickets {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .nb-ticket {
+    --poster: 92px;
+    position: relative;
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 12px 16px;
+    grid-template-columns: var(--poster) minmax(0, 1fr);
+  }
+  .nb-ticket__poster .o-poster {
+    border-radius: 14px;
+  }
+  .nb-ticket__text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .nb-ticket__title {
+    max-width: 100%;
+    font: 800 20px / 1.12 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .nb-ticket__title span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: break-word;
+  }
+  /* The title is the one link of a ticket; it also answers a click on the poster. */
+  .nb-ticket__title::after {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--poster);
+    aspect-ratio: 2 / 3;
+    border-radius: 14px;
+    content: "";
+  }
+  .nb-ticket__title:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .nb-ticket__line {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ink2);
+    font-size: 14px;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .nb-ticket__text .o-btn {
+    margin-top: auto;
+  }
+  .nb-ticket__progress {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+
+  /* A title on one line of a tile. */
+  .nb-line {
+    display: grid;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 9px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .nb-line + .nb-line {
+    border-top: 2px dotted var(--edge);
+  }
+  .nb-line .o-row__main {
+    gap: 12px;
+    border-radius: 12px;
+  }
+  .nb-line .o-row__title {
+    font-size: 15.5px;
+  }
+  .nb-line__dots {
+    display: flex;
+    padding-left: 52px;
+    grid-column: 1 / -1;
+  }
+  @container (max-width: 300px) {
+    .nb-line__dots {
+      padding-left: 0;
+    }
+    .nb-line__dots .o-dots__count,
+    .nb-pointer .o-icon:last-child {
+      display: none;
+    }
+  }
+  .nb-line .o-round--mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Dates down a tile, each written once. */
+  .nb-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .nb-agenda__date {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 5px 8px;
+    margin-bottom: 2px;
+  }
+  .o-bead.nb-bead {
+    width: 34px;
+    height: 34px;
+    margin-right: 2px;
+  }
+  .o-bead.nb-bead b {
+    font-size: 15.5px;
+  }
+  .nb-agenda__day {
+    font: 800 15.5px / 1.2 var(--display);
+  }
+  .nb-agenda__when {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    color: var(--ink2);
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-agenda__count {
+    font-weight: 700;
+  }
+
+  /* Later: posters under their dates. A row holds eight, then six, four, three as the tile narrows;
+     a date with several titles keeps them side by side under its one rule. */
+  .nb-strip {
+    --per: 8;
+    --gap: 14px;
+    --w: calc((100cqw - (var(--per) - 1) * var(--gap)) / var(--per) - 0.2px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px var(--gap);
+  }
+  @container (max-width: 640px) {
+    .nb-strip {
+      --per: 6;
+    }
+  }
+  @container (max-width: 470px) {
+    .nb-strip {
+      --per: 4;
+    }
+  }
+  @container (max-width: 280px) {
+    .nb-strip {
+      --per: 3;
+    }
+  }
+  .nb-strip__day {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* The date takes its width from the posters under it, never the other way round. */
+  .nb-strip__date {
+    display: flex;
+    width: 0;
+    min-width: 100%;
+    flex-direction: column;
+    gap: 1px;
+    border-top: 2px dotted var(--edge);
+    padding-top: 9px;
+    white-space: nowrap;
+  }
+  .nb-strip__date b {
+    font: 800 15px / 1.2 var(--display);
+  }
+  .nb-strip__date span {
+    overflow: hidden;
+    color: var(--ink2);
+    font-size: 12px;
+    text-overflow: ellipsis;
+  }
+  .nb-strip__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px var(--gap);
+  }
+  .nb-strip__row > li {
+    width: var(--w);
+    min-width: 0;
+  }
+  .nb-strip__item {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+  }
+  .nb-strip__item .o-poster {
+    border-radius: 12px;
+    transition: transform 0.18s;
+  }
+  .nb-strip__item:hover .o-poster {
+    transform: translateY(-2px);
+  }
+  .nb-strip__title,
+  .nb-strip__line {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-strip__title {
+    margin-top: 7px;
+    font: 700 12.5px / 1.25 var(--body);
+  }
+  .nb-strip__line {
+    color: var(--ink2);
+    font-size: 12px;
+  }
+
+  /* Library: the four counters, value over name. */
+  .nb-stats {
+    display: grid;
+    gap: 16px 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nb-stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 5px;
+  }
+  .nb-stats dd {
+    font: 900 36px / 0.95 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .nb-stats dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink2);
+    font: 600 13.5px / 1.2 var(--body);
+  }
+  .nb-stats dt::before {
+    width: 9px;
+    height: 9px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--c);
+    content: "";
+  }
+
+  /* From friends: two ways out, each with its count. */
+  .nb-pointers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .nb-pointer {
+    display: flex;
+    width: 100%;
+    height: 48px;
+    align-items: center;
+    gap: 10px;
+    border: 2px solid var(--edge);
+    border-radius: 999px;
+    padding: 0 12px 0 16px;
+    color: var(--ink);
+    font: 700 15px / 1 var(--body);
+    transition: background-color 0.12s;
+  }
+  .nb-pointer:hover {
+    background: var(--tint);
+  }
+  .nb-pointer .o-icon:last-child {
+    width: 16px;
+    height: 16px;
+    color: var(--ink2);
+  }
+  .nb-pointer__name {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-pointer__count {
+    background: var(--yellow);
+    box-shadow: 0 0 0 1.5px var(--sticker);
+    color: var(--aubergine);
+  }
+
+  /* Two columns: the Timeline's tiles keep their order, and the side column lies under them with
+     Catch up beside the two small tiles. Then one column, in the order of the page. */
+  @media (max-width: 999px) {
+    --nb-gap: 20px;
+    .nb-bento {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .nb-bento__timeline {
+      grid-column: auto;
+    }
+    .nb-bento__side {
+      display: grid;
+      align-items: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+    }
+    .nb-bento__side .nb-tile--library {
+      grid-area: 1 / 1;
+    }
+    .nb-bento__side .nb-tile--friends {
+      grid-area: 2 / 1;
+    }
+    .nb-bento__side .nb-tile--catch {
+      grid-area: 1 / 2 / span 2;
+    }
+    .nb-bento__side:not(:has(.nb-tile--catch)) .nb-tile--friends {
+      grid-area: 1 / 2;
+    }
+  }
+  @media (max-width: 639px) {
+    --nb-gap: 16px;
+    .nb-bento__pair,
+    .nb-bento__side {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .nb-tile,
+    .nb-tile--today,
+    .nb-tile--later {
+      border-radius: 26px;
+      padding: 20px 18px 22px;
+    }
+    .nb-ticket {
+      --poster: 76px;
+    }
+  }
+
+  /* --- Lists: a rail of views, a wall beside it ----------------------------------------------- */
+
+  .nb-lists {
+    display: grid;
+    align-items: start;
+    gap: 32px;
+    margin-top: 8px;
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+  .nb-rail {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    max-height: calc(100dvh - 116px);
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+    border-radius: 30px;
+    padding: 24px 14px 20px;
+    background: var(--ground);
+  }
+  .nb-rail .o-h1 {
+    padding: 0 10px;
+  }
+  .nb-views {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  /* In the rail a view is a line of it: no edge of its own, the chosen one filled. */
+  .nb-views .o-view {
+    width: 100%;
+    justify-content: flex-start;
+    border-color: transparent;
+    padding: 0 9px 0 12px;
+  }
+  .nb-views .o-view[aria-current] {
+    border-color: var(--chosen);
+  }
+  .nb-views .o-view .o-count {
+    margin-left: auto;
+  }
+  .nb-rail__tools {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding: 16px 2px 0;
+  }
+  .nb-rail__tools .o-sort {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 0 2px;
+  }
+  .nb-rail__tools .o-sort > span:first-child {
+    padding-left: 8px;
+    font-size: 13px;
+  }
+  .nb-rail__tools .o-sort__pill select {
+    width: 100%;
+  }
+  .nb-rail__tools .o-switch {
+    display: flex;
+  }
+  .nb-rail__tools .o-switch button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .nb-rail__stats {
+    display: grid;
+    gap: 10px 8px;
+    border-top: 1px solid var(--line);
+    padding: 16px 12px 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nb-rail__stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .nb-rail__stats dd {
+    font: 800 19px / 1.1 var(--display);
+    font-variant-numeric: tabular-nums;
+  }
+  .nb-rail__stats dt {
+    color: var(--ink2);
+    font-size: 12.5px;
+  }
+
+  .nb-entries {
+    min-width: 0;
+    container-type: inline-size;
+  }
+  /* Orbit II's rows show their columns by the window's width. Beside the rail it is the room left
+     that counts: under 840px of it a row keeps its title, its Status and its actions. */
+  @container (max-width: 839px) {
+    .nb-rows .o-table__head,
+    .nb-rows .o-row--entry .o-cell {
+      display: none;
+    }
+    .nb-rows .o-row--entry {
+      display: flex;
+    }
+    .nb-rows .o-row--entry .o-cell--status {
+      display: block;
+      width: 152px;
+      flex: none;
+    }
+  }
+  @media (max-width: 639px) {
+    .nb-rows .o-row--entry .o-cell--status {
+      display: none;
+    }
+  }
+  .nb-entries__name {
+    min-height: 40px;
+    margin-bottom: 18px;
+    font-size: 26px;
+  }
+  .nb-entries__name .o-key {
+    width: 14px;
+    height: 14px;
+  }
+  .nb-wall {
+    display: grid;
+    gap: 30px 18px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .nb-wall .o-tile {
+    position: relative;
+  }
+  .nb-wall .o-tile__poster,
+  .nb-wall .o-tile__poster .o-poster {
+    border-radius: 20px;
+  }
+  /* The title is the entry's one link: it reaches up over the poster, which wears its focus ring. */
+  .nb-wall__title {
+    max-width: 100%;
+    margin-top: 10px;
+    font: 800 16.5px / 1.2 var(--display);
+  }
+  .nb-wall__title span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nb-wall__title::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    aspect-ratio: 2 / 3;
+    border-radius: 20px;
+    content: "";
+  }
+  .nb-wall__title:hover span,
+  .nb-wall__title:focus-visible span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .nb-wall .o-tile:has(.nb-wall__title:hover) .o-poster {
+    transform: translateY(-3px);
+  }
+  .nb-wall__title:focus-visible {
+    outline: none;
+  }
+  .nb-wall__title:focus-visible::after {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  .nb-wall .o-tile__poster .o-menu,
+  .nb-wall .o-tile__poster .o-round--mark {
+    z-index: 1;
+  }
+  .nb-wall .o-tile__poster .o-menu:has([aria-expanded="true"]) {
+    z-index: 41;
+  }
+  .nb-wall .o-tile__poster .o-round--mark {
+    right: 8px;
+    bottom: 8px;
+    width: 44px;
+    height: 44px;
+  }
+  /* "More" sits on the poster, on a disc of the card so it reads on any picture. */
+  .nb-wall .o-tile__poster .o-menu {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .nb-wall .o-tile__poster .o-menu > .o-round {
+    width: 36px;
+    height: 36px;
+    border-color: var(--edge);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .nb-wall .o-tile__poster .o-menu > .o-round:focus-visible {
+    box-shadow: 0 0 0 3px var(--ground);
+    outline-offset: 3px;
+  }
+
+  /* Under 900px the rail lies down: the views are a row of pills above the entries. */
+  @media (max-width: 899px) {
+    .nb-lists {
+      gap: 22px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .nb-rail {
+      position: static;
+      max-height: none;
+      gap: 16px;
+      overflow: visible;
+      padding: 22px 22px 20px;
+    }
+    .nb-rail .o-h1 {
+      padding: 0;
+    }
+    .nb-views {
+      flex-flow: row wrap;
+      gap: 8px;
+    }
+    .nb-views .o-view {
+      width: auto;
+      border-color: var(--edge);
+      padding: 0 9px 0 14px;
+    }
+    .nb-views .o-view .o-count {
+      margin-left: 0;
+    }
+    .nb-rail__tools {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 10px 16px;
+      border-top: 0;
+      padding: 0;
+    }
+    .nb-rail__tools .o-sort {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+    }
+    .nb-rail__tools .o-sort > span:first-child {
+      padding-left: 0;
+      font-size: 14px;
+    }
+    .nb-rail__tools .o-switch {
+      display: inline-flex;
+    }
+    .nb-rail__tools .o-switch button {
+      flex: none;
+      padding: 0 12px;
+    }
+    .nb-rail__stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      padding: 14px 0 0;
+    }
+    .nb-rail__stats > div {
+      flex-direction: row-reverse;
+      align-items: baseline;
+      gap: 6px;
+    }
+  }
+  @media (max-width: 599px) {
+    .nb-rail {
+      border-radius: 26px;
+      padding: 20px 18px 18px;
+    }
+    .nb-views {
+      flex-wrap: nowrap;
+      margin: -4px -18px;
+      padding: 4px 18px;
+      overflow-x: auto;
+    }
+    .nb-wall {
+      gap: 24px 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .nb-wall > li:nth-child(odd) .o-menu__panel {
+      right: auto;
+      left: 0;
+    }
+  }
+}

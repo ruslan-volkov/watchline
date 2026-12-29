@@ -38,8 +38,8 @@ const raspberry = spiral.dots.filter((d) => d.arm === 1);
 const mostDays = 7;
 
 /** Everything dated on one day. Its titles go by name: nothing ranks one above another. */
-type Day = { days: number; rows: Dated[] };
-function byDay(rows: Dated[]): Day[] {
+export type Day = { days: number; rows: Dated[] };
+export function byDay(rows: Dated[]): Day[] {
   const found = new Map<number, Dated[]>();
   for (const row of rows) found.set(row.days, [...(found.get(row.days) ?? []), row]);
   return [...found]
@@ -85,7 +85,7 @@ const jump = (id: string) => {
   target?.focus({ preventScroll: true });
 };
 
-function TimelineSwitch() {
+export function TimelineSwitch() {
   const { q, set } = useNav();
   return (
     <Switch
@@ -563,7 +563,7 @@ function Shelves({ rows }: { rows: Dated[] }) {
 }
 
 /** Nobody's lists yet: the mark as it is, an invitation, and this week's Trending. */
-function EmptyHome() {
+export function EmptyHome() {
   const trending = searchTitles(useItems(), '');
   return (
     <>
@@ -602,23 +602,28 @@ function EmptyHome() {
   );
 }
 
+/** Home as months: the whole page. */
+export function Months() {
+  const { dated } = useHome();
+  return (
+    <>
+      <div className="o-pagehead">
+        <h1 className="o-h1">
+          Timeline <Count>{dated.length}</Count>
+        </h1>
+        <TimelineSwitch />
+      </div>
+      <YearLine rows={dated} />
+      <Shelves rows={dated} />
+    </>
+  );
+}
+
 export function Home() {
-  const { catchUp, timeline, dated, isEmpty } = useHome();
+  const { catchUp, timeline, isEmpty } = useHome();
   const { q } = useNav();
   if (isEmpty) return <EmptyHome />;
-  if (q.view === 'month')
-    return (
-      <>
-        <div className="o-pagehead">
-          <h1 className="o-h1">
-            Timeline <Count>{dated.length}</Count>
-          </h1>
-          <TimelineSwitch />
-        </div>
-        <YearLine rows={dated} />
-        <Shelves rows={dated} />
-      </>
-    );
+  if (q.view === 'month') return <Months />;
   return (
     <>
       <NextUp ahead={timeline.filter((d) => d.days >= 0)} behind={catchUp.length} />

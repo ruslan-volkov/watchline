@@ -19,6 +19,8 @@
 // menu holds the "Layout" choice: Standard or Console.
 import './style.css';
 
+import type { ComponentType } from 'react';
+
 import {
   logoFiles,
   Mark,
@@ -190,7 +192,8 @@ function Later() {
   );
 }
 
-export default function OrbitTwo() {
+/** H's navigation, Media, Media Search and footer around any Home and Lists (round 3's options). */
+export function Shell({ Home, Lists }: { Home: ComponentType; Lists: ComponentType }) {
   const { page, q } = useNav();
   const Page = { home: Home, lists: Lists, media: Media, search: Search }[page] ?? Later;
   return (
@@ -208,4 +211,8 @@ export default function OrbitTwo() {
       </footer>
     </div>
   );
+}
+
+export default function OrbitTwo() {
+  return <Shell Home={Home} Lists={Lists} />;
 }

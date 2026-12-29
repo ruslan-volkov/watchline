@@ -19,11 +19,10 @@ In `apps/web`:
 | Key | Folder                 | The idea                                                                |
 | --- | ---------------------- | ----------------------------------------------------------------------- |
 | A   | `directions/control`   | Today's shared design values on the agreed structure. Nothing new.      |
-| B   | `directions/marquee`   | The logo's aubergine is the ground. A cinema at night.                  |
-| C   | `directions/programme` | A printed festival programme: cream paper, aubergine ink, Fraunces.     |
-| D   | `directions/orbit`     | The dotted spiral is the grammar: dots, circles and the logo's colours. |
 | E   | `directions/console`   | A quiet, dense tool: side navigation, tables, a Media panel.            |
-| F   | `directions/matinee`   | Light first, warm and soft: the amber-to-pink fade on cream.            |
+
+B Marquee, C Programme, D Orbit, F Matinee and I Week were dropped by the person in round 3; their
+code is in the branch's history (commit `aa20195` and before).
 
 ## What every direction must do
 
@@ -112,7 +111,6 @@ asked what happens when several things come out on the same day.
 | --- | ---------------------- | ------------------------------------------------------------------------------------------ |
 | G   | `directions/matinee2`  | F, grown up: "Tonight" holds everything out today, and same-day releases are grouped.      |
 | H   | `directions/orbit2`    | D with F's Media page; on the spiral a dot is a day, not a title.                          |
-| I   | `directions/week`      | F's softness with D's dots: Home is led by a strip of days, each a dot sized by its count. |
 | –   | `console-mode`         | E as a layout mode, drawn in the Matinee and Orbit looks (`skin-matinee`, `skin-orbit`).    |
 
 Everything above still holds for a round 2 direction, plus:
@@ -122,7 +120,7 @@ Everything above still holds for a round 2 direction, plus:
   three Series with an Episode out today and two in 4 days. Nothing may
   rank same-day titles by size or pick one of them silently: a person must see how many there are
   and reach each one's Mark. Check Home as a list and as a month, with and without `busy days`.
-- **The Media page is F's** (`directions/matinee/Media.tsx`): the poster and the entry as one sticky
+- **The Media page is F's** (now only in `directions/matinee2/Media.tsx` and `directions/orbit2/Media.tsx`): the poster and the entry as one sticky
   column on the left; title, facts, overview and Seasons on the right; Seasons fold, the one in
   progress open, with "Open all"; under 900px it stacks. Redraw it in your look, don't re-lay it out.
 - **Console mode**: the account menu has a "Layout" choice, Standard or Console. Console calls
@@ -130,3 +128,45 @@ Everything above still holds for a round 2 direction, plus:
   `mode` in the address from page to page. Console mode's own account menu switches back with
   `set({ mode: '' })`.
 - Round 1's folders stay as they are: copy from them, don't edit them.
+
+## Round 3
+
+The person chose **Orbit II's look** (H), is not sure about Home and Lists, finds Matinee II's Home
+"ok" without the mark in its hero and without the huge "Tonight", likes "More like this", and asked
+for five more options. So the look, the navigation and the Media page are now fixed, and only Home
+and Lists vary.
+
+| Key | Folder               | Home                                                         | Lists                                         |
+| --- | -------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| J   | `directions/agenda`  | Matinee II's Home, quiet, in Orbit II's look.                | Posters first, rows behind a switch.          |
+| K   | `directions/shelves` | Sideways shelves of posters: today, this week, later.        | A shelf per Status, a wall inside one.        |
+| L   | `directions/board`   | Columns side by side: Catch-up, Out now, This week, Later.   | A column per Status, a table behind a switch. |
+| M   | `directions/split`   | Two panes: a dense agenda and the chosen title beside it.    | A sortable table and the same pane.           |
+| N   | `directions/bento`   | A dashboard of tiles: today, the week, Catch-up, counters.   | A rail of views on the left, a wall beside.   |
+
+How a round 3 option is built:
+
+- Its wrapper has the classes `dir dir-orbit2 dir-<folder>`, so **all of H's CSS applies**: its
+  variables (`--ground`, `--card`, `--tint`, `--ink`, `--ink2`, `--edge`, `--line`, `--fade-out`,
+  `--fade-mid`, `--fade-in`, `--ring`, `--chosen`, `--on-chosen`, `--raspberry-ink`), its `.o-night`
+  and `.o-base` blocks, its fonts (Gabarito for headings, Figtree for text, Fraunces italic for the
+  few accents) and every `o-` class.
+- `index.tsx` is already written: H's `Shell` (navigation, Media, Media Search, footer) around the
+  folder's own `Home.tsx` and `Lists.tsx`. Those two files and `style.css` are the work.
+- **Read `directions/orbit2/`, import from it, never edit it** (nor `kit.tsx`, `main.tsx` or another
+  option's folder: five options are being built at once in this checkout). Import its parts
+  (`Poster`, `MediaLink`, `MarkButton`, `StatusSelect`, `MoreMenu`, `ProgressDots`, `RatingDots`,
+  `Switch`, `Heading`, `Count`, `Icon`, `TitleRow`, `fade`, `vars` from `../orbit2/parts`) and, from
+  `../orbit2/Home`, `Months` (Home as months, the whole page), `TimelineSwitch`, `EmptyHome`, `byDay`
+  and `Day`. If a part must differ, copy it into your folder under a new name.
+- New rules go in the folder's `style.css`, every one under `.dir-<folder>` (dark: `.dark
+  .dir-<folder>`), with class names prefixed by the folder's first letter and a dash twice over
+  (`.dir-agenda .ja-…`, `.dir-shelves .ks-…`, `.dir-board .lb-…`, `.dir-split .ms-…`, `.dir-bento
+  .nb-…`) so nothing collides with `o-`. Use H's variables for every colour; a new colour needs its
+  contrast computed, in both themes.
+- Home has **no logo mark as decoration and no display-size word**: the largest type on Home is
+  H's `.o-h1`. `new person` shows `EmptyHome`; `view=month` shows `Months` unless the option's idea
+  gives the months another shape.
+- Everything in "Already decided", "Rules" and round 2's "Several releases on one day" still holds.
+  The default data has three Series out today and two in 4 days; `busy days` makes it five today.
+- Lists still answers: table, posters or a switch; where the counters go (`counters()`).

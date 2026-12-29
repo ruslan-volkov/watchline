@@ -1,0 +1,636 @@
+/* PROTOTYPE, throwaway: the "split" option. Every rule starts with .dir-split. */
+.dir-split {
+  .ms-split {
+    display: grid;
+    align-items: start;
+    gap: 32px;
+    padding-top: 6px;
+
+    @media (min-width: 1000px) {
+      grid-template-columns: minmax(0, 1fr) clamp(380px, 37vw, 460px);
+    }
+  }
+  .ms-list {
+    min-width: 0;
+    container: ms-list / inline-size;
+  }
+  .ms-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin: 10px 0 4px;
+  }
+  .ms-h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 8px;
+    font: 800 19px / 1.2 var(--display);
+  }
+  .ms-h2 .o-count {
+    font-size: 12px;
+  }
+
+  /* --- The agenda ---------------------------------------------------------------------------- */
+
+  .ms-day {
+    display: grid;
+    gap: 0 10px;
+    border-top: 1px solid var(--line);
+    padding: 5px 0 5px 14px;
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+  /* Today is the one day on a card. */
+  .ms-day.is-today {
+    border: 0;
+    border-radius: 30px;
+    padding: 8px 0 8px 14px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .ms-day.is-today + .ms-day {
+    border-color: transparent;
+  }
+  .ms-day__date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-top: 13px;
+    color: var(--ink2);
+    font: 500 13px / 1.3 var(--body);
+  }
+  .ms-day__date b {
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .ms-day__date .o-chip {
+    margin: -3px 0 3px -2px;
+    color: var(--aubergine);
+    font-size: 13px;
+  }
+  .ms-day__n {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .ms-row {
+    position: relative;
+    display: flex;
+    min-height: 60px;
+    align-items: center;
+    gap: 14px;
+    border-radius: 20px;
+    padding: 4px 10px;
+    scroll-margin: 100px 0 96px;
+  }
+  .ms-row:hover,
+  .ms-table tbody tr:hover {
+    background: var(--tint);
+  }
+  .ms-row.is-chosen,
+  .ms-table tbody tr.is-chosen {
+    background: var(--ground);
+  }
+  .ms-row__act {
+    display: flex;
+    width: 40px;
+    flex: none;
+  }
+  .ms-all {
+    margin: 8px 0 6px 10px;
+  }
+
+  /* A row's title is a button that covers the row. The row's other controls sit above it. */
+  .ms-pick {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+  }
+  .ms-pick::after {
+    position: absolute;
+    border-radius: 20px;
+    content: "";
+    inset: 0;
+  }
+  .ms-pick:focus-visible {
+    outline: none;
+  }
+  .ms-pick:focus-visible::after {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* On the chosen row the ring is outside its aubergine, on the page's own ground. */
+  :is(.ms-row, tr).is-chosen .ms-pick:focus-visible::after {
+    outline-color: var(--raspberry);
+  }
+  .ms-pick .o-thumb {
+    width: 35px;
+    border-radius: 8px;
+  }
+  .ms-pick .o-row__title {
+    font-size: 15.5px;
+  }
+  .ms-pick .o-row__sub {
+    font-size: 13px;
+  }
+  .ms-row__act,
+  .ms-acts,
+  .ms-table .o-status {
+    position: relative;
+    z-index: 1;
+  }
+  .ms-acts:has([aria-expanded="true"]) {
+    z-index: 5;
+  }
+  .ms-skip {
+    position: absolute;
+    right: 12px;
+    z-index: 2;
+    height: 34px;
+    border-radius: 999px;
+    padding: 0 14px;
+    background: var(--yellow);
+    color: var(--aubergine);
+    font: 700 13px / 1 var(--body);
+  }
+  .ms-skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+
+  /* The Mark is quiet in a row and yellow on the chosen one, as in the pane. */
+  :is(.ms-row, .ms-table tr):not(.is-chosen) .o-round--mark {
+    border-color: var(--edge);
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  :is(.ms-row, .ms-table tr):not(.is-chosen) .o-round--mark:hover {
+    border-color: var(--sticker);
+    background: var(--yellow);
+    color: var(--aubergine);
+  }
+  .ms-row .o-round--mark,
+  .ms-table .o-round {
+    width: 36px;
+    height: 36px;
+  }
+  :is(.ms-row, .ms-table) .o-dots__run {
+    gap: 3px 4px;
+  }
+  :is(.ms-row, .ms-table) .o-dots__season {
+    gap: 3px 2px;
+    padding: 0 1px;
+  }
+  :is(.ms-row, .ms-table) .o-dot {
+    width: 6px;
+    height: 6px;
+  }
+  :is(.ms-row, .ms-table) .o-dot--season {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* --- The table ----------------------------------------------------------------------------- */
+
+  .ms-counters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin-top: 6px;
+    color: var(--ink2);
+    font-size: 14.5px;
+  }
+  .ms-counters b {
+    color: var(--ink);
+    font: 800 17px var(--display);
+    font-variant-numeric: tabular-nums;
+  }
+  .ms-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 14px 0 12px;
+  }
+  .ms-tabs .o-view {
+    height: 38px;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+  .ms-tabs .o-view:hover:not([aria-current]) {
+    background: var(--tint);
+  }
+  .ms-tabs .o-view .o-count {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: none;
+    color: var(--ink2);
+    font-size: 12.5px;
+  }
+  .ms-tabs .o-view[aria-current] .o-count {
+    color: inherit;
+  }
+  .ms-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 2px;
+  }
+  .ms-table th {
+    padding: 0 6px 4px;
+    text-align: left;
+  }
+  .ms-table th button {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    margin-left: -8px;
+    padding: 0 8px;
+    color: var(--ink2);
+    font: 700 13px / 1 var(--body);
+    white-space: nowrap;
+  }
+  .ms-table th button:hover {
+    background: var(--tint);
+  }
+  .ms-table th[aria-sort] button {
+    color: var(--ink);
+  }
+  .ms-table .ms-c-title {
+    width: 99%;
+    max-width: 0;
+    padding-left: 10px;
+  }
+  .ms-table td {
+    height: 60px;
+    padding: 4px 8px;
+    color: var(--ink2);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ms-table td.ms-c-next,
+  .ms-table td.ms-c-release {
+    color: var(--ink);
+  }
+  .ms-table td .ms-pick {
+    width: 100%;
+    color: var(--ink);
+  }
+  .ms-table td:first-child {
+    border-radius: 20px 0 0 20px;
+  }
+  .ms-table td:last-child {
+    border-radius: 0 20px 20px 0;
+  }
+  .ms-table tbody tr {
+    position: relative;
+    scroll-margin: 100px 0 96px;
+  }
+  .ms-table .o-status {
+    width: 162px;
+  }
+  .ms-table :is(.o-dots__run, .o-dots__season) {
+    flex-wrap: nowrap;
+  }
+  .ms-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  /* A triangle up or down; an unsorted column shows none until it is pointed at. */
+  .ms-arrow {
+    width: 9px;
+    height: 6px;
+    background: currentcolor;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .ms-arrow.is-asc {
+    transform: rotate(180deg);
+  }
+  .ms-arrow.is-off {
+    opacity: 0;
+  }
+  th button:is(:hover, :focus-visible) .ms-arrow.is-off {
+    opacity: 0.6;
+  }
+  .ms-sort {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  /* --- The pane ------------------------------------------------------------------------------ */
+
+  .ms-pane {
+    position: sticky;
+    top: 92px;
+    overflow: hidden auto;
+    max-height: calc(100dvh - 108px);
+    border-radius: 38px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 18px 44px rgb(43 20 51 / 0.1);
+    scrollbar-width: thin;
+  }
+  .ms-pane:focus-visible {
+    outline-offset: 3px;
+  }
+  .ms-pane__none {
+    padding: 40px 28px;
+  }
+  .ms-pane__in {
+    animation: dir-split-in 0.16s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  .ms-art {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    align-items: end;
+    gap: 22px;
+    padding: 26px 24px;
+    background: var(--ground);
+    grid-template-columns: 196px minmax(0, 1fr);
+    isolation: isolate;
+  }
+  /* The poster's own colours behind it. Overlay can at most double the aubergine (#562866 under a
+     white poster, #341640 in the dark theme), so white text stays above 11, --ink2 above 6. */
+  .ms-art__glow {
+    position: absolute;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    filter: blur(34px) saturate(1.6);
+    inset: 0;
+    mix-blend-mode: overlay;
+    object-fit: cover;
+    transform: scale(1.35);
+  }
+  .ms-art__poster {
+    border-radius: 26px;
+    padding: 4px;
+    background: linear-gradient(170deg, var(--fade-out), var(--fade-mid) 45%, var(--fade-in));
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+  }
+  .ms-art__poster .o-poster {
+    border-radius: 22px;
+  }
+  .ms-art__text {
+    align-self: center;
+  }
+  .ms-art__kind {
+    color: var(--yellow);
+    font-size: 20px;
+  }
+  .ms-art__title {
+    margin: 4px 0 12px;
+    font: 900 33px / 1.02 var(--display);
+    letter-spacing: -0.02em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .ms-art__title.is-long {
+    font-size: 26px;
+    line-height: 1.06;
+  }
+  .ms-art__facts {
+    color: var(--ink2);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .ms-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 24px 20px;
+  }
+  .ms-next {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    border-radius: 24px;
+    padding: 14px 16px 16px;
+    background: var(--tint);
+  }
+  .ms-next .o-next__when {
+    width: 100%;
+  }
+  .ms-next__name {
+    font: 800 20px / 1.2 var(--display);
+  }
+  .ms-next .o-btn--pop {
+    width: 100%;
+    margin-top: 8px;
+  }
+  .ms-yours {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  .ms-yours__status {
+    min-width: 158px;
+    flex: 1;
+  }
+  .ms-yours__status p {
+    margin-bottom: 6px;
+    color: var(--ink2);
+    font: 600 13px / 1.3 var(--body);
+  }
+  .ms-yours .o-rate legend {
+    padding-bottom: 0;
+  }
+  .ms-yours .o-rate button {
+    width: 42px;
+  }
+  .ms-yours .o-rate button i {
+    width: 27px;
+    height: 27px;
+  }
+  .ms-paused {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink2);
+    font-size: 13.5px;
+  }
+  .ms-paused .o-icon {
+    width: 16px;
+  }
+  .ms-paused .o-btn {
+    margin-left: auto;
+  }
+  .ms-overview {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--ink2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .ms-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ms-foot .o-menu__panel {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  .ms-keys {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    color: var(--ink2);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .ms-keys kbd {
+    min-width: 20px;
+    border-radius: 6px;
+    margin-left: 4px;
+    padding: 2px 5px;
+    background: var(--tint);
+    color: var(--ink);
+    font: 700 11.5px / 1.3 var(--body);
+    text-align: center;
+  }
+
+  /* A short window: a smaller poster, so that the Mark and the Status stay in view. */
+  @media (max-height: 860px) {
+    .ms-art {
+      padding: 20px 22px;
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 1199px) {
+    .ms-art {
+      gap: 18px;
+      padding: 22px 20px;
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+    .ms-body {
+      padding: 18px 20px;
+    }
+    .ms-keys {
+      display: none;
+    }
+    .ms-foot .o-menu {
+      margin-left: auto;
+    }
+    .ms-art__title {
+      font-size: 28px;
+    }
+    .ms-art__title.is-long {
+      font-size: 23px;
+    }
+  }
+
+  /* --- Less room ----------------------------------------------------------------------------- */
+
+  @container ms-list (min-width: 480px) {
+    .ms-phone {
+      display: none;
+    }
+  }
+  @container ms-list (max-width: 639px) {
+    .ms-row .o-dots__run,
+    .ms-table--now .o-dots__run {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .ms-table .ms-c-year {
+      display: none;
+    }
+  }
+  @container ms-list (max-width: 559px) {
+    .ms-table .ms-c-touched {
+      display: none;
+    }
+  }
+  @container ms-list (max-width: 479px) {
+    .ms-day,
+    .ms-day.is-today {
+      padding: 8px 0;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ms-day__date {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 10px;
+    }
+    .ms-day__date .o-chip {
+      margin: 0;
+    }
+    .ms-table thead {
+      display: none;
+    }
+    .ms-sort {
+      display: flex;
+    }
+    .ms-table td:not(.ms-c-title, .is-kept, .ms-c-acts) {
+      display: none;
+    }
+    .ms-table .o-dots__run,
+    .ms-table .o-rating__dots {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .ms-table .ms-c-status {
+      display: none;
+    }
+    .ms-table td {
+      padding: 4px;
+    }
+    .ms-table .is-kept {
+      text-align: right;
+    }
+  }
+  @media (max-width: 599px) {
+    .ms-tabs {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--pad));
+      padding: 4px var(--pad);
+      overflow-x: auto;
+    }
+  }
+}
+@keyframes dir-split-in {
+  from {
+    opacity: 0;
+  }
+}
+/* On the dark ground the chosen row is only a little darker, so it gets a yellow edge. */
+.dark .dir-split .is-chosen .ms-pick::after {
+  box-shadow: inset 0 0 0 2px var(--yellow);
+}

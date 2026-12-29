@@ -26,23 +26,25 @@ const direction = (name: string, load: () => Promise<{ default: ComponentType }>
 /** Each direction is loaded only when shown, so one that is broken doesn't stop the others. */
 const directions = {
   A: direction('Current brand', () => import('./directions/control')),
-  B: direction('Marquee', () => import('./directions/marquee')),
-  C: direction('Programme', () => import('./directions/programme')),
-  D: direction('Orbit', () => import('./directions/orbit')),
   E: direction('Console', () => import('./directions/console')),
-  F: direction('Matinee', () => import('./directions/matinee')),
   G: direction('Matinee II', () => import('./directions/matinee2')),
   H: direction('Orbit II', () => import('./directions/orbit2')),
-  I: direction('Week', () => import('./directions/week')),
+  J: direction('Agenda', () => import('./directions/agenda')),
+  K: direction('Shelves', () => import('./directions/shelves')),
+  L: direction('Board', () => import('./directions/board')),
+  M: direction('Split', () => import('./directions/split')),
+  N: direction('Bento', () => import('./directions/bento')),
 };
 /** `mode=console` in the address shows Console as a layout mode, in the look of the direction it was switched on from. */
 const ConsoleMode = lazy(() => import('./console-mode'));
 const consoleSkins: Partial<Record<Key, 'matinee' | 'orbit'>> = {
-  D: 'orbit',
-  F: 'matinee',
   G: 'matinee',
   H: 'orbit',
-  I: 'matinee',
+  J: 'orbit',
+  K: 'orbit',
+  L: 'orbit',
+  M: 'orbit',
+  N: 'orbit',
 };
 /** On top of the three Series out today: five out today, three on the same day in February. */
 const busyDays: Record<string, number> = {
@@ -56,14 +58,14 @@ type Key = keyof typeof directions;
 const keys = Object.keys(directions) as Key[];
 const slugs: Record<Key, string> = {
   A: 'control',
-  B: 'marquee',
-  C: 'programme',
-  D: 'orbit',
   E: 'console',
-  F: 'matinee',
   G: 'matinee2',
   H: 'orbit2',
-  I: 'week',
+  J: 'orbit2 dir-agenda',
+  K: 'orbit2 dir-shelves',
+  L: 'orbit2 dir-board',
+  M: 'orbit2 dir-split',
+  N: 'orbit2 dir-bento',
 };
 
 interface Shown extends Place {
