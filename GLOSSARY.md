@@ -299,7 +299,7 @@ The optional photo on a **Profile**. Without one, the **Username**'s initial is 
 _Avoid_: Picture, photo, icon
 
 **Delete Account**:
-A **User** erasing their account and everything that belongs to it, for good. UI: « Supprimer mon compte » / "Delete my account".
+A **User** erasing their account and everything that belongs to it, for good. An account unused for 3 years is erased the same way, 30 days after a warning by email. UI: « Supprimer mon compte » / "Delete my account".
 _Avoid_: Remove, close account, deactivate
 
 **Language**:
