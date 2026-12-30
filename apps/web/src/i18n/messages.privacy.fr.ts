@@ -96,7 +96,8 @@ export const fr: Policy = {
       title: 'Supprimer ton compte Ostensibly',
       blocks: [
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
-        'Sans l’app : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
+        'Sur le web : connecte-toi sur ostensibly.app, ouvre le menu qui affiche ton pseudo, puis « Supprimer mon compte ».',
+        'Sinon : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
         'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
       ],
     },
