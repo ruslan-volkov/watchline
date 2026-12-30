@@ -9,7 +9,7 @@ const log = createLog('erase-inactive-users');
 const EVERYONE = 'everyone';
 
 export function warnedRecipients(setting: string | undefined): string[] | null {
-  if (setting?.trim() === EVERYONE) return null;
+  if (setting?.trim().toLowerCase() === EVERYONE) return null;
   return (setting ?? '')
     .split(',')
     .map((address) => address.trim().toLowerCase())

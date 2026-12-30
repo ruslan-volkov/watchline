@@ -100,6 +100,7 @@ describe('the scheduled run', () => {
 describe('who may be warned', () => {
   it('is everyone in production', () => {
     expect(warnedRecipients('everyone')).toBeNull();
+    expect(warnedRecipients(' Everyone ')).toBeNull();
   });
 
   it('is only the listed addresses otherwise, as on staging', () => {
