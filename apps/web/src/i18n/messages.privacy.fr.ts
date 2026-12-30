@@ -75,7 +75,7 @@ export const fr: Policy = {
           'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation.',
           'OVHcloud : héberge la boîte contact@ostensibly.app, et reçoit donc ce que tu y écris.',
         ],
-        'Certaines de ces entreprises sont hors de l’Union européenne, surtout aux États-Unis. Vercel et Expo adhèrent au cadre de protection des données UE-États-Unis (Data Privacy Framework). Supabase s’appuie sur les clauses contractuelles types de la Commission européenne. TMDB, Apple et Google traitent ce qu’ils reçoivent selon leurs propres politiques.',
+        'Certaines de ces entreprises sont hors de l’Union européenne, surtout aux États-Unis. Vercel et Expo adhèrent au cadre de protection des données UE-États-Unis (Data Privacy Framework). PostHog peut aussi traiter des données aux États-Unis : l’entreprise adhère au même cadre et s’appuie sur les clauses contractuelles types de la Commission européenne, comme Supabase. TMDB, Apple et Google traitent ce qu’ils reçoivent selon leurs propres politiques.',
       ],
     },
     retention: {
@@ -87,6 +87,7 @@ export const fr: Policy = {
           'Les statistiques d’usage et les rapports d’erreur : 1 an, puis PostHog les supprime à son nettoyage suivant. L’identifiant auquel ils sont rattachés est gardé jusqu’à la suppression de ton compte.',
           'Les avis : 12 mois au plus, et jamais plus longtemps que ton compte.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
+          'L’e-mail de confirmation : Scaleway supprime son contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
         ],
       ],
     },
@@ -96,6 +97,7 @@ export const fr: Policy = {
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
         'Sans l’app : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
         'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement et ne peuvent pas être récupérés. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'La trace de l’e-mail de confirmation chez Scaleway contient encore ton adresse e-mail.',
       ],
     },
     'usage-statistics': {
