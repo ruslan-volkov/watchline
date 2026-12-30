@@ -35,6 +35,7 @@ describe('the privacy policy', () => {
       'Google',
       'Scaleway',
       'OVHcloud',
+      'Cloudflare',
     ]) {
       expect(recipients).toContain(name);
     }

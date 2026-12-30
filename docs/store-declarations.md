@@ -49,7 +49,7 @@ Everything else: not collected.
 | Diagnostics                  | Version, OS and Language, with Error Reports and Feedback | Yes       | No        | Required             | App functionality                                |
 | Device or other IDs          | The push token                                            | Yes       | No        | Optional             | App functionality                                |
 
-Not shared: Supabase, PostHog, Expo, Scaleway and OVHcloud act for Ostensibly, which Google doesn't count as sharing.
+Not shared: Supabase, PostHog, Expo, Scaleway, Cloudflare and OVHcloud act for Ostensibly, which Google doesn't count as sharing.
 
 ## Our reading, where the stores don't say
 
