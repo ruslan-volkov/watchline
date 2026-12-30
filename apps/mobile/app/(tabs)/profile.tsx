@@ -209,6 +209,7 @@ export default function Profile() {
         <SectionHeader>{t('profile.myList.section')}</SectionHeader>
         <Pressable
           onPress={() => router.push('/paused')}
+          testID="profile-paused"
           style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
           accessibilityRole="button"
         >
@@ -427,6 +428,7 @@ export default function Profile() {
         </Row>
         <Button
           label={t('profile.account.signOut')}
+          testID="profile-sign-out"
           variant="secondary"
           onPress={() => void signOut().catch(alertChangeFailed)}
           style={{ marginTop: 16 }}

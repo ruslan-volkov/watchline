@@ -67,10 +67,11 @@ other `setTimeout` in tests and fakes.
 
 A hand-made reply such as `{ ok: true, json }` lacks `headers` and `text()`, and
 its body can be read twice, so a test passes on code that fails against a real
-server. Use `fakeFetch` from `supabase/functions/_shared/fakeFetch.ts`, in the
-apps and packages too: it is typed as `fetch`, keeps the requests made, and comes
-with `jsonReply`, `stalled` and `stalledBody`. `replyWith`, `answerWith` and
-`fakeArr` in `packages/client` are built on it.
+server. Use `fakeFetch` from `supabase/functions/_shared/fakeFetch.ts`, which the
+apps and packages import as `@watchline/functions/_shared/fakeFetch`: it is typed as
+`fetch`, keeps the requests made, and comes with `jsonReply`, `stalled` and
+`stalledBody`. `replyWith`, `answerWith` and `fakeArr` in `packages/client` are
+built on it.
 
 The Biome plugin in `lint/fetch-casts/` refuses a cast to `typeof fetch`, in any
 file, and any cast assigned to `global.fetch`. It can't see a cast to
@@ -190,6 +191,21 @@ reason, and only shrinks unless an ADR allows a new one. An entry's `name` is th
 function's name, the first line of the statements, or the expression. The check
 can't see a near-copy (one changed text or an extra line in the middle), three
 repeated statements, a repeat inside one file, or repeated JSX and object fields.
+
+An app or a package imports a backend file by name, as
+`@watchline/functions/sync-media/freshness`, and only the files listed in
+`packages/functions/package.json` have one (ADR 0009). `npm run check:deps` refuses a
+relative path into `supabase/functions` from `apps/` or `packages/`. It can't see a
+path in a string, such as `jest.mock('../…')`, and leaves `scripts/` alone.
+
+## A tool has one version everywhere
+
+The Supabase CLI, Deno and `hog` are each installed from several files. Change a
+version in all of them at once: `scripts/toolVersions.test.ts` finds every copy in
+`.github/`, the shell scripts and each `package.json`, and names the file that
+disagrees. It can't see a version set in EAS or on a person's machine, or whether
+`hog-sha256` belongs to its `hog-version`. A new tool goes in
+`scripts/toolVersions.ts`.
 
 ## Derive, do not store
 

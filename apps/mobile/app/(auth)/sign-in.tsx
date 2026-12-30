@@ -47,6 +47,7 @@ export default function SignIn() {
           <View style={styles.form}>
             <TextField
               label={t('signIn.email')}
+              testID="sign-in-email"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -56,14 +57,20 @@ export default function SignIn() {
             />
             <TextField
               label={t('signIn.password')}
+              testID="sign-in-password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               placeholder="••••••••"
             />
-            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+            {error ? (
+              <Text testID="sign-in-error" style={[styles.error, { color: colors.danger }]}>
+                {error}
+              </Text>
+            ) : null}
             <Button
               label={t('signIn.submit')}
+              testID="sign-in-submit"
               onPress={onSignIn}
               loading={loading}
               disabled={!email || !password}

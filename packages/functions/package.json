@@ -1,0 +1,13 @@
+{
+  "name": "@watchline/functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The names of the few supabase/functions files the apps and packages may import. Each file here only forwards its namesake there (docs/adr/0009).",
+  "exports": {
+    "./sync-media/catalogue": "./src/sync-media/catalogue.ts",
+    "./sync-media/fixtures": "./src/sync-media/fixtures.ts",
+    "./sync-media/freshness": "./src/sync-media/freshness.ts",
+    "./recommend-media/rules": "./src/recommend-media/rules.ts",
+    "./_shared/fakeFetch": "./src/_shared/fakeFetch.ts"
+  }
+}

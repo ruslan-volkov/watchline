@@ -1,14 +1,5 @@
 import { type ConsentStore, createAnalytics } from './analytics';
-import { fakeClient, memoryConsent } from './analyticsFakes';
-
-const unreadable: ConsentStore = {
-  read: () => {
-    throw new Error('localStorage is blocked');
-  },
-  write: () => {
-    throw new Error('localStorage is blocked');
-  },
-};
+import { fakeClient, memoryConsent, unreadable } from './analyticsFakes';
 
 const user = { user: { id: 'user-1', is_anonymous: false } };
 

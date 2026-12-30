@@ -137,6 +137,7 @@ export default function Friends() {
                     <Pressable
                       style={styles.friendMain}
                       onPress={() => openProfile(f.user_id, f.requester?.username)}
+                      testID={`friends-incoming-${f.user_id}`}
                       accessibilityRole="button"
                     >
                       <Avatar
@@ -150,6 +151,7 @@ export default function Friends() {
                     </Pressable>
                     <Pressable
                       onPress={() => accept.mutate(f.id)}
+                      testID={`friends-accept-${f.user_id}`}
                       style={[styles.action, { backgroundColor: colors.accent }]}
                       accessibilityRole="button"
                     >
@@ -160,6 +162,7 @@ export default function Friends() {
                     <Pressable
                       onPress={() => remove.mutate(f.id)}
                       hitSlop={8}
+                      testID={`friends-decline-${f.user_id}`}
                       style={styles.decline}
                     >
                       <Ionicons name="close" size={20} color={colors.textMeta} />
@@ -210,7 +213,11 @@ export default function Friends() {
                         </Text>
                       </View>
                     </Pressable>
-                    <Pressable onPress={() => remove.mutate(friendship.id)} hitSlop={8}>
+                    <Pressable
+                      onPress={() => remove.mutate(friendship.id)}
+                      hitSlop={8}
+                      testID={`friends-remove-${profile?.id ?? friendship.id}`}
+                    >
                       <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMeta} />
                     </Pressable>
                   </View>

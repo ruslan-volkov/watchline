@@ -146,6 +146,7 @@ export default function Search() {
   };
 
   const removeEntry = (mediaId: string) => {
+    Keyboard.dismiss();
     tapHaptic();
     const held = removeWithUndo(mediaId);
     heldRemove.current = held;
