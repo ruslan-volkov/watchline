@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) values
   ('00000000-0000-0000-0000-0000000000d1', 'ines@test.local', false,
@@ -52,6 +52,7 @@ select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000da', 
 select set_config('app.now', '2029-05-01 05:15:00+00', true);
 select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000d6', '2029-05-31');
 select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000d7', '2029-05-31');
+select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000d3', '2029-05-31');
 select set_config('app.now', '2029-05-15 05:15:00+00', true);
 select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000d8', '2029-06-14');
 reset role;
@@ -131,6 +132,9 @@ select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
 select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
                        where user_id = '00000000-0000-0000-0000-0000000000d9'),
   'a User whose warning was never accepted by the email service is not erased');
+select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
+                       where user_id = '00000000-0000-0000-0000-0000000000d3'),
+  'a Guest is not erased, even with a warning on record: they have their own cleanup');
 select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
                        where user_id = '00000000-0000-0000-0000-0000000000da'),
   'a User who came back, then left again, is not erased on the old warning');
