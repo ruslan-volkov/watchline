@@ -94,7 +94,8 @@ export const en: Policy = {
       title: 'Deleting your Ostensibly account',
       blocks: [
         'In the Ostensibly mobile app: open Profile, then “Delete my account” at the bottom.',
-        'Without the app: write to contact@ostensibly.app from your account’s email address and ask for its deletion. You don’t need to install the app again.',
+        'On the web: sign in at ostensibly.app, open the menu that shows your username, then “Delete my account”.',
+        'Otherwise: write to contact@ostensibly.app from your account’s email address and ask for its deletion. You don’t need to install the app again.',
         'Your account, lists, notes, friends, recommendations, photo and Feedback are deleted immediately and can’t be recovered. Usage statistics and error reports attached to your account are deleted within 30 days.',
       ],
     },

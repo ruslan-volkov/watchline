@@ -1,5 +1,6 @@
 import { LANGUAGES } from '@watchline/i18n';
 
+import { WEB_NAMESPACE, webResources } from '../i18n/messages';
 import { policies } from './policy';
 import { policyLanguage } from './policyLanguage';
 import { SECTION_IDS } from './policyShape';
@@ -37,6 +38,13 @@ describe('the privacy policy', () => {
     ]) {
       expect(recipients).toContain(name);
     }
+  });
+
+  it.each(LANGUAGES)('names the deletion button of the phone and of the web in %s', (language) => {
+    const { button } = webResources[language][WEB_NAMESPACE].deleteAccount;
+    const deletion = JSON.stringify(policies[language].sections['delete-account']);
+
+    expect(deletion.split(button)).toHaveLength(3);
   });
 
   it.each(LANGUAGES)('never uses the app’s old name in %s', (language) => {
