@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { posthogPersonsFromEnv, supabaseErasureQueue } from '../_shared/analyticsErasure.ts';
 import { supabaseCallers } from '../_shared/caller.ts';
+import { withCors } from '../_shared/cors.ts';
 import { requiredEnv } from '../_shared/env.ts';
 import { errorReporter } from '../_shared/errorReport.ts';
 import { type Accounts, type AfterResponse, handleDeleteAccount } from './handler.ts';
@@ -42,4 +43,4 @@ const { EdgeRuntime } = globalThis as unknown as {
 };
 const afterResponse: AfterResponse = (work) => EdgeRuntime.waitUntil(work);
 
-Deno.serve((req: Request) => handleDeleteAccount(req, accounts, report, afterResponse));
+Deno.serve(withCors((req) => handleDeleteAccount(req, accounts, report, afterResponse), 'POST'));

@@ -142,6 +142,16 @@ export type WebMessages = {
     settings: string;
     signOut: string;
   };
+  deleteAccount: {
+    button: string;
+    confirmTitle: string;
+    confirmBody: string;
+    cancel: string;
+    delete: string;
+    deleting: string;
+    failedTitle: string;
+    failedBody: string;
+  };
   analytics: {
     share: string;
     hint: string;
@@ -310,6 +320,17 @@ const fr: WebMessages = {
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
     settings: 'Réglages',
     signOut: 'Se déconnecter',
+  },
+  deleteAccount: {
+    button: 'Supprimer mon compte',
+    confirmTitle: 'Supprimer ton compte ?',
+    confirmBody:
+      'Ton profil, ta liste, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
+    cancel: 'Annuler',
+    delete: 'Supprimer',
+    deleting: 'Suppression…',
+    failedTitle: 'Compte non supprimé',
+    failedBody: 'La suppression a échoué. Réessaie.',
   },
   analytics: {
     share: 'Partager les statistiques d’usage',
@@ -483,6 +504,17 @@ const en: WebMessages = {
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     settings: 'Settings',
     signOut: 'Sign out',
+  },
+  deleteAccount: {
+    button: 'Delete my account',
+    confirmTitle: 'Delete your account?',
+    confirmBody:
+      'Your profile, list, notes, friends and recommendations will be erased for good. Nothing can be recovered.',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    deleting: 'Deleting…',
+    failedTitle: 'Account not deleted',
+    failedBody: 'Deleting failed. Try again.',
   },
   analytics: {
     share: 'Share usage statistics',

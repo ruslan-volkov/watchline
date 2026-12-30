@@ -283,7 +283,8 @@ header is its gate. `sync-media` checks a signed-in user's token itself for ever
 `catalogue` skips it as well: it serves Media Search, Trending and Media details to the web
 with no session, and a browser's CORS preflight carries no token. It reads the same
 `TMDB_ACCESS_TOKEN` secret as `sync-media`, so the token never ships in the web bundle.
-All four are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
+`delete-account` skips it because the web calls it; it checks the signed-in user's token itself.
+All five are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
 applies.
 
 Every Edge Function the web calls must be wrapped in `withCors`

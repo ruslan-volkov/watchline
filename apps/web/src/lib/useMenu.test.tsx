@@ -51,6 +51,17 @@ describe('useMenu', () => {
     expect(document.activeElement).toBe(button());
   });
 
+  it('leaves Escape to a dialog opened from it', () => {
+    const dialog = document.createElement('dialog');
+    dialog.open = true;
+    button()?.after(dialog);
+    press('Escape');
+    expect(panel()).not.toBeNull();
+    dialog.open = false;
+    press('Escape');
+    expect(panel()).toBeNull();
+  });
+
   it('closes on a press outside, not on one inside', () => {
     pointAt(panel());
     expect(panel()).not.toBeNull();
