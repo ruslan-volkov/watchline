@@ -12,16 +12,16 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 | Feature                                            | Mobile e2e                           | Web e2e                          |
 | -------------------------------------------------- | ------------------------------------ | -------------------------------- |
-| Sign up with email and password                    | `subflows/sign-up.yaml` (every flow) | none                             |
+| Sign up with email and password                    | `subflows/sign-up.yaml` (every flow) | `guestSignUp.e2e.ts` (a Guest)   |
 | Confirm the email from its link                    | none                                 | none                             |
-| Sign in to an existing account                     | none                                 | journey: sign in, search, Track… |
-| Onboarding: welcome, pick a username               | `subflows/sign-up.yaml`              | none                             |
+| Sign in to an existing account                     | `sign-out-sign-in.yaml`              | journey: sign in, search, Track… |
+| Onboarding: welcome, pick a username               | `subflows/sign-up.yaml`              | `guestSignUp.e2e.ts` (username)  |
 | Profile that couldn’t be loaded, with a retry      | none                                 | none                             |
 | Try Ostensibly as a Guest (anonymous sign-in)      | —                                    | journey: search with no session… |
-| A Guest signs up and keeps their list              | —                                    | none                             |
+| A Guest signs up and keeps their list              | —                                    | `guestSignUp.e2e.ts`             |
 | Edit the profile: username and photo               | none                                 | —                                |
-| Sign out                                           | none                                 | none                             |
-| Delete the account                                 | none                                 | —                                |
+| Sign out                                           | `sign-out-sign-in.yaml`              | none                             |
+| Delete the account                                 | `delete-account.yaml`                | —                                |
 | Read the privacy policy, with or without a session | none                                 | `privacy.e2e.ts`                 |
 
 ## Search and Track
@@ -37,25 +37,25 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Media detail
 
-| Feature                                                                     | Mobile e2e                             | Web e2e                            |
-| --------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------- |
-| Change the Status with the segments                                         | `status-by-hand.yaml`, `dropped.yaml`  | none                               |
-| Series: Seasons, Episodes and Progress from the Catalogue copy              | `series-progress.yaml`                 | journey: sign in…                  |
-| Mark an Episode, and skip ahead to one                                      | `series-progress.yaml`, `dropped.yaml` | journey: sign in…                  |
-| Mark or unmark a whole Season                                               | none                                   | none                               |
-| Show and Mark Specials                                                      | none                                   | journey: sign in…                  |
-| Mark with a Cascade ("this one + the earlier ones")                         | `status-by-hand.yaml`                  | journey: sign in… (with a Special) |
-| Undo a Cascade from the toast                                               | `status-by-hand.yaml`                  | none                               |
-| Completed by hand Marks every Episode; refused while Episodes haven't Aired | `status-by-hand.yaml`                  | none                               |
-| Rate a title, with a note                                                   | `rating-notes.yaml`                    | none                               |
-| Skip the rating offer                                                       | `status-by-hand.yaml`                  | none                               |
-| Edit an existing rating                                                     | none                                   | none                               |
-| Pause and resume a Series                                                   | none                                   | none                               |
-| Remove a Media, with its undo toast                                         | none                                   | none                               |
-| Movie check (Mark a Movie watched)                                          | none                                   | —                                  |
-| Mark celebrations (confetti, spray)                                         | none                                   | —                                  |
-| Media not found                                                             | none                                   | none                               |
-| Media details that couldn’t be loaded, with a retry                         | none                                   | none                               |
+| Feature                                                                     | Mobile e2e                              | Web e2e                            |
+| --------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------- |
+| Change the Status with the segments                                         | `status-by-hand.yaml`, `dropped.yaml`   | none                               |
+| Series: Seasons, Episodes and Progress from the Catalogue copy              | `series-progress.yaml`                  | journey: sign in…                  |
+| Mark an Episode, and skip ahead to one                                      | `series-progress.yaml`, `dropped.yaml`  | journey: sign in…                  |
+| Mark or unmark a whole Season                                               | `series-progress.yaml`                  | none                               |
+| Show and Mark Specials                                                      | none                                    | journey: sign in…                  |
+| Mark with a Cascade ("this one + the earlier ones")                         | `status-by-hand.yaml`                   | journey: sign in… (with a Special) |
+| Undo a Cascade from the toast                                               | `status-by-hand.yaml`                   | none                               |
+| Completed by hand Marks every Episode; refused while Episodes haven't Aired | `status-by-hand.yaml`                   | none                               |
+| Rate a title, with a note                                                   | `rating-notes.yaml`                     | none                               |
+| Skip the rating offer                                                       | `status-by-hand.yaml`                   | none                               |
+| Edit an existing rating                                                     | none                                    | none                               |
+| Pause and resume a Series                                                   | `pause-remove.yaml`                     | none                               |
+| Remove a Media, with its undo toast                                         | `pause-remove.yaml` (from Media Search) | none                               |
+| Movie check (Mark a Movie watched)                                          | none                                    | —                                  |
+| Mark celebrations (confetti, spray)                                         | none                                    | —                                  |
+| Media not found                                                             | none                                    | none                               |
+| Media details that couldn’t be loaded, with a retry                         | none                                    | none                               |
 
 ## Home, Watchlist, Library
 
@@ -70,7 +70,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Library: shelves, Dropped shelf                       | `dropped.yaml`                                       | —                          |
 | Library: sort by recent, rating or title              | none                                                 | —                          |
 | Library: counters (movies, series, episodes, average) | none                                                 | —                          |
-| Paused list, resume from it                           | none                                                 | —                          |
+| Paused list, resume from it                           | `pause-remove.yaml`                                  | —                          |
 | Pull to refresh a list                                | `subflows/open-friends.yaml`, `recommendations.yaml` | —                          |
 | State survives a reload                               | none                                                 | journey: sign in… (reload) |
 
@@ -79,9 +79,9 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Feature                                   | Mobile e2e                                                  | Web e2e |
 | ----------------------------------------- | ----------------------------------------------------------- | ------- |
 | Search users and send a friend request    | `friends.yaml`, `rating-notes.yaml`, `recommendations.yaml` | —       |
-| Accept an incoming request in the app     | none (the friend accepts through the API)                   | —       |
-| Decline a request, or cancel a sent one   | none                                                        | —       |
-| Remove a Friend                           | none                                                        | —       |
+| Accept an incoming request in the app     | `friend-requests.yaml`                                      | —       |
+| Decline a request, or cancel a sent one   | `friend-requests.yaml` (declines only)                      | —       |
+| Remove a Friend                           | `friend-requests.yaml`                                      | —       |
 | See a Friend's activity                   | `friends.yaml`                                              | —       |
 | Hidden activity shows as hidden           | `friends.yaml`                                              | —       |
 | A Friend never reads your rating note     | `rating-notes.yaml`                                         | —       |

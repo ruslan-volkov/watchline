@@ -1,0 +1,16 @@
+language js
+
+or {
+  TsAsExpression(ty=$type) as $cast where {
+    $type <: r"^typeof\s+(?:(?:globalThis|global|window)\s*\.\s*)?fetch$"
+  },
+  TsTypeAssertionExpression(ty=$type) as $cast where {
+    $type <: r"^typeof\s+(?:(?:globalThis|global|window)\s*\.\s*)?fetch$"
+  },
+  JsAssignmentExpression(left=$left, right=TsAsExpression() as $cast) where {
+    $left <: r"^(?:globalThis|global|window)\s*\.\s*fetch$",
+    $cast <: not r"(?s)^.*\sas\s+typeof\s+(?:(?:globalThis|global|window)\s*\.\s*)?fetch$"
+  }
+} where {
+  register_diagnostic(span=$cast, message="A cast hides what this fake lacks and a real fetch has: use fakeFetch from supabase/functions/_shared/fakeFetch.ts, which answers with real Response objects and needs no cast")
+}

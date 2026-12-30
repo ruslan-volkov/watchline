@@ -1,3 +1,5 @@
+import { withoutQuery } from '../withoutQuery';
+
 export interface StackFrame {
   platform?: string;
   filename?: string;
@@ -28,8 +30,6 @@ const STRING_FRAME_KEYS = ['platform', 'function', 'module', 'chunk_id', 'lang']
 const NUMBER_FRAME_KEYS = ['lineno', 'colno'] as const;
 const BOOLEAN_FRAME_KEYS = ['in_app', 'resolved'] as const;
 const ADDRESS_FRAME_KEYS = ['filename', 'abs_path'] as const;
-
-const withoutQuery = (address: string) => address.replace(/[?#].*$/s, '');
 
 function picked(source: Bag, keys: readonly string[], type: 'string' | 'number' | 'boolean') {
   return Object.fromEntries(

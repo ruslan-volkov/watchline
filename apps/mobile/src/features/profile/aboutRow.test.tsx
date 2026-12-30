@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { createRoot, type TestInstance } from 'test-renderer';
 
 import { AboutRow } from '@/features/profile/AboutRow';
+import { renderOnceBeforeTests } from '@/lib/firstRenderTesting';
 import { i18n } from '@/lib/i18n';
 
 const NOTICE = {
@@ -38,8 +39,7 @@ const press = (node: TestInstance | undefined) =>
 const isExpanded = (screen: TestInstance) =>
   withRole(screen, 'button').map((row) => row.props.accessibilityState.expanded);
 
-const FIRST_RENDER_LOADS_REACT_NATIVE_MS = 30_000;
-beforeAll(renderAbout, FIRST_RENDER_LOADS_REACT_NATIVE_MS);
+renderOnceBeforeTests(renderAbout);
 afterEach(() => i18n.changeLanguage('fr'));
 
 describe('the About row of Profile', () => {

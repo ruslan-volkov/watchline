@@ -4,7 +4,7 @@ const reactNative = ['react-native', 'react-native-[^/]+', '@react-native[^/]*/[
 const expo = ['expo', 'expo-[^/]+', '@expo/[^/]+'];
 const analytics = ['posthog-react-native', 'posthog-js'];
 const denoOnlySpecifiers = '^(npm|jsr|https?):';
-const fakes = '^(apps|packages)/.*/(fake[A-Z][^/]*|[^/]+Fakes)[.]tsx?$';
+const fakes = '^(apps|packages|supabase/functions)/.*/(fake[A-Z][^/]*|[^/]+Fakes)[.]tsx?$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -19,10 +19,10 @@ module.exports = {
     {
       name: 'apps-import-only-the-shared-packages',
       comment:
-        'An app builds on client, domain, tokens and i18n, and no other workspace (ADR 0006).',
+        'An app builds on client, domain, tokens, i18n and the named backend files, and no other workspace (ADR 0006).',
       severity: 'error',
       from: { path: '^apps/' },
-      to: { path: '^packages/', pathNot: '^packages/(client|domain|tokens|i18n)/' },
+      to: { path: '^packages/', pathNot: '^packages/(client|domain|tokens|i18n|functions)/' },
     },
     {
       name: 'web-imports-no-mobile-platform',
@@ -67,13 +67,13 @@ module.exports = {
     {
       name: 'client-imports-only-domain',
       comment:
-        'client imports domain and the sync-media files it shares with the Edge Function, no other workspace (ADR 0006).',
+        'client imports domain, the @watchline/functions/sync-media files it shares with the Edge Function and, in tests, the shared fake fetch: no other workspace (ADR 0006).',
       severity: 'error',
       from: { path: '^packages/client/' },
       to: {
         path: '^(apps|packages|supabase)/',
         pathNot:
-          '^(packages/(client|domain)/|supabase/functions/sync-media/(catalogue|freshness|fixtures)[.]ts$)',
+          '^packages/((client|domain)/|functions/src/(sync-media/(catalogue|freshness|fixtures)|_shared/fakeFetch)[.]ts$)',
       },
     },
     {
@@ -110,14 +110,33 @@ module.exports = {
       comment: 'A workspace imports another package only through the entry its exports resolve to.',
       severity: 'error',
       from: { path: '^((apps|packages)/[^/]+)/' },
-      to: { path: '^packages/[^/]+/', pathNot: '^($1/|packages/[^/]+/src/index[.]ts$)' },
+      to: {
+        path: '^packages/[^/]+/',
+        pathNot: '^($1/|packages/[^/]+/src/index[.]ts$|packages/functions/src/)',
+      },
+    },
+    {
+      name: 'backend-files-are-imported-by-name',
+      comment:
+        "An app or a package imports a backend file as '@watchline/functions/<path under supabase/functions, without .ts>', never by a relative path. The exports of packages/functions/package.json list the files it may import (ADR 0009).",
+      severity: 'error',
+      from: { path: '^(apps|packages)/', pathNot: '^packages/functions/' },
+      to: { path: '^supabase/functions/' },
+    },
+    {
+      name: 'functions-only-forwards-its-namesakes',
+      comment:
+        'A file in packages/functions/src only forwards the file at the same path in supabase/functions, so its name tells which one it is (ADR 0009).',
+      severity: 'error',
+      from: { path: '^packages/functions/src/(.+)$' },
+      to: { pathNot: '^supabase/functions/$1$' },
     },
     {
       name: 'only-tests-import-fakes',
       comment:
         'A fake (fakeX.ts, xFakes.ts) stands in for a real service in tests: production code never imports it.',
       severity: 'error',
-      from: { path: '^(apps|packages)/', pathNot: `[.]test[.]tsx?$|${fakes}` },
+      from: { path: '^(apps|packages|supabase/functions)/', pathNot: `[.]test[.]tsx?$|${fakes}` },
       to: { path: fakes },
     },
     {
@@ -126,7 +145,7 @@ module.exports = {
         'The sync-media files shared with the Edge Function are reached through client only (ADR 0006).',
       severity: 'error',
       from: { path: '^apps/' },
-      to: { path: '^supabase/functions/sync-media/' },
+      to: { path: '^(supabase/functions|packages/functions/src)/sync-media/' },
     },
     {
       name: 'edge-functions-import-no-package',

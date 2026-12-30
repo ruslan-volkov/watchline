@@ -19,7 +19,7 @@ import { Button } from '@/components/Button';
 import { controlEdge } from '@/components/controlEdge';
 import { useTheme } from '@/contexts/ThemeContext';
 import { alreadyRecommendedTo, type MediaSummary } from '@watchline/domain';
-import { MESSAGE_MAX_LENGTH } from '../../../../../supabase/functions/recommend-media/rules';
+import { MESSAGE_MAX_LENGTH } from '@watchline/functions/recommend-media/rules';
 import { useFriends, useRecommendationMutations, useRecommendations } from '@watchline/client';
 
 interface Props {

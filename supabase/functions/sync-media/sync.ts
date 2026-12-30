@@ -11,6 +11,7 @@ import {
 import type { ReportProperties } from '../_shared/errorReport.ts';
 import { createLog, type LogFacts } from '../_shared/log.ts';
 import { mapInPool } from '../_shared/pool.ts';
+import { isUuid } from '../_shared/uuid.ts';
 import { isFresh } from './freshness.ts';
 
 const log = createLog('sync-media');
@@ -160,15 +161,13 @@ export function readCadence(body: unknown): Cadence | null {
   return cadence === 'nightly' || cadence === 'weekly' ? cadence : null;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function readSyncRequest(body: unknown): SyncRequest | null {
   if (typeof body !== 'object' || body === null) return null;
   const { ref, mediaId, maxAgeHours, anyCopy } = body as Record<string, unknown>;
   const freshness = readFreshness(maxAgeHours, anyCopy);
   if (!freshness) return null;
 
-  if (typeof mediaId === 'string' && UUID.test(mediaId)) return { mediaId, ...freshness };
+  if (typeof mediaId === 'string' && isUuid(mediaId)) return { mediaId, ...freshness };
   if (typeof ref !== 'object' || ref === null) return null;
   const { mediaType, tmdbId } = ref as Record<string, unknown>;
   if (mediaType !== 'movie' && mediaType !== 'tv') return null;

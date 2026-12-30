@@ -63,6 +63,21 @@ test resolves itself, or let pending promises finish with
 `setTimeout(resolve, 0)`. The Biome plugin in `lint/fixed-waits/` refuses any
 other `setTimeout` in tests and fakes.
 
+## A faked network call answers with a real `Response`
+
+A hand-made reply such as `{ ok: true, json }` lacks `headers` and `text()`, and
+its body can be read twice, so a test passes on code that fails against a real
+server. Use `fakeFetch` from `supabase/functions/_shared/fakeFetch.ts`, which the
+apps and packages import as `@watchline/functions/_shared/fakeFetch`: it is typed as
+`fetch`, keeps the requests made, and comes with `jsonReply`, `stalled` and
+`stalledBody`. `replyWith`, `answerWith` and `fakeArr` in `packages/client` are
+built on it.
+
+The Biome plugin in `lint/fetch-casts/` refuses a cast to `typeof fetch`, in any
+file, and any cast assigned to `global.fetch`. It can't see a cast to
+`Response`, a cast through an alias of the type, or an untyped `jest.fn()`
+assigned without a cast.
+
 ## A split the token limit forced is in scope
 
 No file goes over 5000 tokens, so a one-line fix to an oversized file arrives
@@ -160,13 +175,37 @@ checks one.
 
 Two copies of a function drift apart, and a fix reaches only one. When a second
 file needs one, move it to where both can import it: a package,
-`supabase/functions/_shared/`, or a `fake*.ts` beside the tests.
+`supabase/functions/_shared/`, or a `fake*.ts` beside the tests. The same goes for
+steps repeated inside two tests or components, and for a regular expression.
 
-`scripts/checkCopies.ts` enforces this: it fails when a change adds an identical
-function to a second file, whatever its parameters are called, and names the
-original. `scripts/function-copies-baseline.json` lists the copies allowed, each
-with its reason, and only shrinks unless an ADR allows a new one. The check can't
-see a near-copy, or a function under 20 tokens.
+`scripts/checkCopies.ts` enforces this. It names the original when a change adds
+to a second file one of these, whatever the local names and types are:
+
+- a top-level function of 20 tokens or more;
+- four or more statements in a row, wherever they sit, with at least 40 tokens
+  outside the lines that only call a hook;
+- a regular expression of 10 characters or more, slashes and flags included.
+
+`scripts/function-copies-baseline.json` lists the copies allowed, each with its
+reason, and only shrinks unless an ADR allows a new one. An entry's `name` is the
+function's name, the first line of the statements, or the expression. The check
+can't see a near-copy (one changed text or an extra line in the middle), three
+repeated statements, a repeat inside one file, or repeated JSX and object fields.
+
+An app or a package imports a backend file by name, as
+`@watchline/functions/sync-media/freshness`, and only the files listed in
+`packages/functions/package.json` have one (ADR 0009). `npm run check:deps` refuses a
+relative path into `supabase/functions` from `apps/` or `packages/`. It can't see a
+path in a string, such as `jest.mock('../…')`, and leaves `scripts/` alone.
+
+## A tool has one version everywhere
+
+The Supabase CLI, Deno and `hog` are each installed from several files. Change a
+version in all of them at once: `scripts/toolVersions.test.ts` finds every copy in
+`.github/`, the shell scripts and each `package.json`, and names the file that
+disagrees. It can't see a version set in EAS or on a person's machine, or whether
+`hog-sha256` belongs to its `hog-version`. A new tool goes in
+`scripts/toolVersions.ts`.
 
 ## Derive, do not store
 

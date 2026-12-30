@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { Client } from '../createClient';
 import { type MediaSync, mustRereadCopy, syncMedia } from '../media/syncMedia';
-import type { CatalogueRef } from '../../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 import { watchKeys } from './watchKeys';
 
 export async function refreshCopy(

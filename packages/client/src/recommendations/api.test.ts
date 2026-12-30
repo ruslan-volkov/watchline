@@ -1,5 +1,5 @@
-import { type Client, createClient } from '@watchline/client';
-import { answerWith, memoryStorage, readRows } from '../fakeSupabase';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith, readRows } from '../fakeSupabase';
 import { fetchRecommendations } from './api';
 
 function recommendationRow(id: string) {
@@ -15,21 +15,7 @@ function recommendationRow(id: string) {
   };
 }
 
-let client: Client;
-const realFetch = global.fetch;
-
-beforeEach(() => {
-  client = createClient({
-    storage: memoryStorage(),
-    url: 'http://127.0.0.1:54321',
-    anonKey: 'anon-key',
-  });
-});
-
-afterEach(() => {
-  client.auth.stopAutoRefresh();
-  global.fetch = realFetch;
-});
+const client = clientForEachTest();
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
@@ -38,7 +24,7 @@ describe('fetchRecommendations', () => {
     const rows = ['r3', 'r5', 'r1', 'r4', 'r2'].map(recommendationRow);
     const requests = answerWith(({ path }) => ({ body: readRows(rows, path) }));
 
-    const recommendations = await fetchRecommendations(client, 'fr', 2);
+    const recommendations = await fetchRecommendations(client(), 'fr', 2);
 
     expect(ids(recommendations)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5']);
     expect(recommendations[0]).toMatchObject({ media: { title: 'Severance' }, inbox: null });
@@ -59,7 +45,7 @@ describe('fetchRecommendations', () => {
       };
       answerWith(({ path }) => ({ body: readRows([row], path) }));
 
-      const [recommendation] = await fetchRecommendations(client, language);
+      const [recommendation] = await fetchRecommendations(client(), language);
 
       expect(recommendation.media.title).toBe(shown);
     },
@@ -68,12 +54,12 @@ describe('fetchRecommendations', () => {
   it('returns none when there are none', async () => {
     answerWith(({ path }) => ({ body: readRows([], path) }));
 
-    await expect(fetchRecommendations(client, 'fr')).resolves.toEqual([]);
+    await expect(fetchRecommendations(client(), 'fr')).resolves.toEqual([]);
   });
 
   it('throws when a page fails', async () => {
     answerWith(() => ({ status: 500, body: { message: 'boom', code: 'XX000' } }));
 
-    await expect(fetchRecommendations(client, 'fr')).rejects.toMatchObject({ message: 'boom' });
+    await expect(fetchRecommendations(client(), 'fr')).rejects.toMatchObject({ message: 'boom' });
   });
 });

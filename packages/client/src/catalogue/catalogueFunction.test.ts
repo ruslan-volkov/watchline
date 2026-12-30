@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
+import { fakeFetch } from '@watchline/functions/_shared/fakeFetch';
 import { answerWith, replyWith } from '../fakeSupabase';
 import { mediaDetailsQuery } from '../media/mediaDetails';
 import { createCatalogueFunctionProvider } from '@watchline/client';
@@ -158,9 +159,7 @@ describe('the Catalogue through the catalogue Edge Function', () => {
   });
 
   it('fails on an answer that is not JSON, as a reply it cannot read', async () => {
-    global.fetch = jest.fn(
-      async () => new Response('<html>Sign in</html>', { status: 200 }),
-    ) as unknown as typeof fetch;
+    global.fetch = fakeFetch(() => new Response('<html>Sign in</html>')).fetch;
 
     await expect(inFrench.trending()).rejects.toMatchObject({
       name: 'CatalogueReplyError',
