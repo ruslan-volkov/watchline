@@ -1,0 +1,94 @@
+name: Backup
+
+# A nightly encrypted copy of production's data, kept 30 days in Cloudflare R2 (ADR 0039).
+# Setup and how to restore: docs/backups.md.
+on:
+  schedule:
+    - cron: "17 2 * * *" # Every night, 02:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    # A run by hand can pick any branch: only master reads production.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Not `production`, whose reviewer would have to approve every night.
+    environment: production-backup
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - name: Install age
+        # Ubuntu's age is too old for the post-quantum keys (age1pq…) that age-keygen now makes.
+        env:
+          AGE_VERSION: v1.4.0
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/age.tar.gz" \
+            "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP" age/age
+          sudo install "$RUNNER_TEMP/age/age" /usr/local/bin/age
+
+      - name: Dump
+        env:
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase link --project-ref "$PROJECT_REF"
+          scripts/backup/dump.sh "$RUNNER_TEMP/backup"
+
+      - name: Encrypt
+        # The runner only has the public key, so it can't read an earlier backup.
+        env:
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP/backup" -cz . | age -r "$BACKUP_PUBLIC_KEY" -o "$RUNNER_TEMP/backup.tar.gz.age"
+
+      - name: Upload
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_ENDPOINT_URL: https://${{ vars.R2_ACCOUNT_ID }}.eu.r2.cloudflarestorage.com
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BUCKET: ${{ vars.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/backup.tar.gz.age"
+          key="nightly/$(date -u +%Y-%m-%dT%H%MZ).tar.gz.age"
+          aws s3 cp --no-progress "$file" "s3://$BUCKET/$key"
+          stored=$(aws s3api head-object --bucket "$BUCKET" --key "$key" --query ContentLength --output text)
+          [ "$stored" = "$(stat -c %s "$file")" ] || { echo "::error::$key is $stored bytes in R2, not the size sent."; exit 1; }
+
+      - name: Restore it into an empty database
+        # Last, so a failure here still leaves tonight's backup in R2. Production can be behind
+        # master while a deploy waits for approval, so newer migrations are left out.
+        run: |
+          set -euo pipefail
+          for file in supabase/migrations/*.sql; do
+            version=$(basename "$file" | cut -d_ -f1)
+            grep -qx "$version" "$RUNNER_TEMP/backup/migrations.txt" || rm "$file"
+          done
+          supabase start -x studio,imgproxy,vector,logflare,mailpit,edge-runtime,realtime,storage-api,postgrest,kong,postgres-meta
+          DATABASE_URL=$(supabase status -o json | jq -r .DB_URL) scripts/backup/restore.sh "$RUNNER_TEMP/backup"
+
+      - name: Delete the readable copy
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/backup"

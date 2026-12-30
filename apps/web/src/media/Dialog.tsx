@@ -3,11 +3,13 @@ import { useEffect, useId, useRef } from 'react';
 export function Dialog({
   open,
   title,
+  busy = false,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  busy?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -25,6 +27,9 @@ export function Dialog({
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
       onClose={onClose}
       className="m-auto w-[calc(100vw-2rem)] max-w-[28rem] rounded border border-border bg-surface p-lg text-textPrimary shadow-lg backdrop:bg-overlay"
     >
@@ -58,7 +63,7 @@ export function DialogButton({
     <button
       type="button"
       {...props}
-      className={`rounded px-md py-sm font-semibold disabled:opacity-50 ${buttonClasses[variant]}`}
+      className={`rounded px-md py-sm font-semibold disabled:opacity-50 aria-disabled:opacity-50 ${buttonClasses[variant]}`}
     />
   );
 }

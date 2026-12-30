@@ -283,7 +283,8 @@ header is its gate. `sync-media` checks a signed-in user's token itself for ever
 `catalogue` skips it as well: it serves Media Search, Trending and Media details to the web
 with no session, and a browser's CORS preflight carries no token. It reads the same
 `TMDB_ACCESS_TOKEN` secret as `sync-media`, so the token never ships in the web bundle.
-All four are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
+`delete-account` skips it because the web calls it; it checks the signed-in user's token itself.
+All five are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
 applies.
 
 Every Edge Function the web calls must be wrapped in `withCors`
@@ -567,6 +568,7 @@ known only once exceeded.
 | GitHub                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_*`, `VITE_*`, `WEB_URL` per environment; `POSTHOG_PROJECT_ID` for the repository | [The deploy workflow](#the-deploy-workflow), [Secrets and variables](#secrets-and-variables) and [Error Reports and source maps](#error-reports-and-source-maps) |
 | Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`                            | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
 | Supabase Vault            | `project_url`, `digest_cron_secret`, `posthog_project_key`, `app_env`                                                                     | [Scheduled digest](#scheduled-digest) and [Daily database event](#daily-database-event), per project                                                             |
+| GitHub, nightly backup    | `SUPABASE_*`, `R2_*` and `BACKUP_PUBLIC_KEY` in `production-backup`                                                                       | [Backups](backups.md)                                                                                                                                            |
 | Grafana scrape jobs       | One Supabase access token per project                                                                                                     | [Scrape tokens](#scrape-tokens)                                                                                                                                  |
 
 ### PostHog project settings

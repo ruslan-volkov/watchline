@@ -21,7 +21,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | A Guest signs up and keeps their list              | —                                    | `guestSignUp.e2e.ts`             |
 | Edit the profile: username and photo               | none                                 | —                                |
 | Sign out                                           | `sign-out-sign-in.yaml`              | none                             |
-| Delete the account                                 | `delete-account.yaml`                | —                                |
+| Delete the account                                 | `delete-account.yaml`                | `deleteAccount.e2e.ts`           |
 | Read the privacy policy, with or without a session | none                                 | `privacy.e2e.ts`                 |
 
 ## Search and Track
