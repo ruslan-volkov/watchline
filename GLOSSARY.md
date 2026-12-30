@@ -66,6 +66,10 @@ _Avoid_: Lookup, find, browse
 The **Media** most popular in the **Catalogue** this week, shown when **Media Search** is empty. UI: « Tendances cette semaine » / "Trending this week".
 _Avoid_: Discover, popular, explore
 
+**Similar Media**:
+The **Media** the **Catalogue** puts closest to another one, shown on its page. Nobody sends them, unlike a **Recommendation**. UI: « Dans le même genre » / "More like this".
+_Avoid_: Recommendation, suggestion, related titles
+
 ### Watch
 
 **Watch Entry**:
