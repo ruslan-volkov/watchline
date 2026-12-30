@@ -207,3 +207,9 @@ How a look is built:
   decoration, no display-size word, no picture or pattern behind the poster on the Media page; the
   logo itself comes from the existing files (a look may switch which one shows with CSS).
 - Fonts: `@import url(...)` from Google Fonts as the first line.
+
+## The verdict
+
+**J**: Orbit II's look with Agenda's Home and Lists. The web gets its own design values; Console stays
+as a layout mode. The full answer is on
+[the ticket](https://github.com/ruslan-volkov/watchline/issues/459).
