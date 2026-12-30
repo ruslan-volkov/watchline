@@ -1,6 +1,6 @@
 name: Backup
 
-# A nightly encrypted copy of production's data, kept 30 days in Cloudflare R2 (ADR 0038).
+# A nightly encrypted copy of production's data, kept 30 days in Cloudflare R2 (ADR 0039).
 # Setup and how to restore: docs/backups.md.
 on:
   schedule:

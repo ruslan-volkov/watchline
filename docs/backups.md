@@ -1,6 +1,6 @@
 # Backups
 
-`.github/workflows/backup.yml` copies production's data every night at 02:17 UTC to Cloudflare R2, encrypted, then restores it into an empty database to prove it works (ADR 0038). GitHub emails a failed run. It also pauses scheduled workflows after 60 days without activity in the repository, and emails then too.
+`.github/workflows/backup.yml` copies production's data every night at 02:17 UTC to Cloudflare R2, encrypted, then restores it into an empty database to prove it works (ADR 0039). GitHub emails a failed run. It also pauses scheduled workflows after 60 days without activity in the repository, and emails then too.
 
 In it: accounts (email, password hash), and everything in `public` and `private` except two short-lived counters. Not in it: avatar files, sessions, the sign-in log, Vault secrets, Edge Function secrets, and the dashboard's Auth settings.
 
