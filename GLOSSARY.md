@@ -166,6 +166,10 @@ _Avoid_: Bulk mark, backfill
 How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. A Mark on an Episode the Catalogue no longer lists is kept, but doesn't count. UI: « 12/20 » / "12/20".
 _Avoid_: Completion, percent
 
+**Season Progress**:
+How many **Episodes** of one **Season** the user has **Marked**, out of all the Episodes the **Catalogue** lists in it, **Aired** or not. A **Series** shown with a single Season Progress shows its **Next Episode**'s Season, or its **Progress** when it has no Next Episode. UI: « S6 · 4/6 » / "S6 · 4/6".
+_Avoid_: Current season, season completion
+
 **Next Episode**:
 The first unwatched **Episode** after the furthest one the user has **Marked**, whether or not it has **Aired**. Episodes the user skipped don't come back as the Next Episode.
 _Avoid_: Up next, upcoming episode
