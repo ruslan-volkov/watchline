@@ -162,6 +162,7 @@ export default function Profile() {
       <ScrollView
         ref={scroll}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabBarClearance }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <SectionHeader>{t('profile.friends.section')}</SectionHeader>
