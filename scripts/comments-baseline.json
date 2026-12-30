@@ -105,7 +105,6 @@
   "packages/i18n/src/formatters.ts": 4,
   "packages/tokens/src/index.ts": 1,
   "stryker.config.mjs": 3,
-  "supabase/functions/delete-account/index.ts": 1,
   "supabase/functions/notify-friend-accepted/index.ts": 2,
   "supabase/functions/notify-friend-request/index.ts": 2,
   "supabase/functions/sync-media/catalogue.ts": 2,

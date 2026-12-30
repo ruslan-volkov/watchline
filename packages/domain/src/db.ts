@@ -627,6 +627,21 @@ export type Database = {
           user_id: string
         }[]
       }
+      inactive_users_due_erasure: {
+        Args: { p_limit: number }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      inactive_users_to_warn: {
+        Args: { p_limit: number; p_only_emails?: string[] }
+        Returns: {
+          email: string
+          erase_on: string
+          language: Database["public"]["Enums"]["app_language"]
+          user_id: string
+        }[]
+      }
       mark_episodes: {
         Args: { p_episodes: Json; p_media_id: string }
         Returns: Json
@@ -652,6 +667,10 @@ export type Database = {
           rejected: boolean
           user_id: string
         }[]
+      }
+      record_inactivity_warning: {
+        Args: { p_erase_on: string; p_user_id: string }
+        Returns: undefined
       }
       record_media_sync_failure: {
         Args: {

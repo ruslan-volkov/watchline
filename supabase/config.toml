@@ -448,6 +448,12 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# erase-inactive-users is called only by pg_cron (0067), which has no session: like the
+# digest, the x-cron-secret header is its gate.
+[functions.erase-inactive-users]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 25327
