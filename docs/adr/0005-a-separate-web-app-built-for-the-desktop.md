@@ -6,7 +6,8 @@ The web app is the same signed-in Watchline as the mobile app, with every featur
 
 - **Expo Router on the web, in the mobile app**: one UI codebase, but a desktop layout would mean `.web.tsx` variants or width switches on almost every screen, and React Native primitives give up what the web does well: real hover, `<table>`, native keyboard handling, accessibility.
 - **Next.js**: no page needs server rendering (no public pages, no SEO), so it adds a server model for nothing. A static SPA is enough and hosts anywhere. Its server would serve the web alone: anything server-side belongs in Supabase (Postgres functions, Edge Functions), where the mobile app reaches it too. The shared hooks are client-side TanStack Query, so Server Components would buy nothing. Revisit only for public pages that need link previews or indexing (a shareable Media page, say), and even then as a small addition beside the SPA.
-- **Mantine or hand-written CSS Modules** instead of shadcn/ui: shadcn's components are copied into the repo on Radix primitives, so they are accessible by default and agents can read and change them like any other code.
+- **Mantine or hand-written CSS Modules** instead of shadcn/ui: shadcn's components are copied into the repo on Base UI primitives, so they are accessible by default and agents can read and change them like any other code.
+- **Radix** instead of Base UI under shadcn/ui (amended, #464): older, with more examples, but our Content-Security-Policy blocks styles it adds when a dialog, menu or select opens, and the usual fix, a nonce, needs a server. Base UI is shadcn/ui's default and runs clean with `<CSPProvider disableStyleElements>`.
 
 ## Consequences
 

@@ -112,6 +112,10 @@ _Avoid_: Snoozed, on hold, hidden
 The user's verdict on a **Watch Entry**, from half a star to five stars, optionally with notes. It can be given at any **Status**. UI: « Note » / "Rating".
 _Avoid_: Score, review
 
+**Library**:
+All of a user's **Watch Entries**, whatever their **Status**, **Paused** or not. UI: « Bibliothèque » / "Library".
+_Avoid_: Lists, collection
+
 **Watchlist**:
 The user's **Plan to Watch** entries that aren't **Paused**. UI: « Watchlist » / "Watchlist".
 _Avoid_: Queue, to-watch list
