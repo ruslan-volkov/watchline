@@ -785,6 +785,14 @@ export type Database = {
           outcome: Database["public"]["Enums"]["friend_request_outcome"]
         }[]
       }
+      send_report: {
+        Args: {
+          p_explanation?: string
+          p_reason: Database["public"]["Enums"]["report_reason"]
+          p_reported: string
+        }
+        Returns: undefined
+      }
       set_status: {
         Args: {
           p_media_id: string
@@ -842,6 +850,13 @@ export type Database = {
         | "friend_request"
         | "recommendation"
         | "download"
+      report_reason:
+        | "harassment"
+        | "hateful_or_sexual"
+        | "offensive_profile"
+        | "impersonation"
+        | "spam"
+        | "other"
       theme_pref: "system" | "light" | "dark"
       timeline_item_kind: "release" | "premiere" | "episode"
       watch_status: "plan_to_watch" | "watching" | "completed" | "dropped"
@@ -989,6 +1004,14 @@ export const Constants = {
         "friend_request",
         "recommendation",
         "download",
+      ],
+      report_reason: [
+        "harassment",
+        "hateful_or_sexual",
+        "offensive_profile",
+        "impersonation",
+        "spam",
+        "other",
       ],
       theme_pref: ["system", "light", "dark"],
       timeline_item_kind: ["release", "premiere", "episode"],

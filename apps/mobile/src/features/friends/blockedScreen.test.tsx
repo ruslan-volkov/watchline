@@ -1,7 +1,8 @@
 import { act } from 'react';
-import { createRoot, type TestInstance } from 'test-renderer';
+import { createRoot } from 'test-renderer';
 
 import { renderOnceBeforeTests } from '@/lib/firstRenderTesting';
+import { renderedTexts } from '@/lib/renderedTexts';
 import type { PublicProfile } from '@watchline/domain';
 
 import Blocked from '../../../app/blocked';
@@ -28,11 +29,7 @@ async function renderBlocked() {
   return root.container;
 }
 
-const texts = (screen: TestInstance): string[] =>
-  screen
-    .queryAll((node) => node.type === 'Text')
-    .flatMap((node) => node.children)
-    .filter((child) => typeof child === 'string');
+const texts = renderedTexts;
 
 renderOnceBeforeTests(renderBlocked);
 
