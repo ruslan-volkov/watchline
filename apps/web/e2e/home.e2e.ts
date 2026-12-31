@@ -66,6 +66,50 @@ test('Track a Series from search and see it on Home with its Next Episode', asyn
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
+test('Mark from Home, then Undo from the toast, which stays while it holds the focus', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install();
+  await servedWithThePolicy(page);
+  const user = await seedUser(`homemark${testInfo.project.name}`);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+
+  await searchHighTide(page);
+  await pickWithKeys(page, 'Add High Tide as…', 1);
+  await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+
+  const catchUp = page.getByRole('complementary', { name: /^Catch up/ });
+  const highTide = catchUp.getByRole('listitem').filter({ hasText: 'High Tide' });
+  const mark = highTide.getByRole('button', { name: 'Mark S1 E1' });
+  await expect(mark).toBeVisible();
+  const box = await mark.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(40);
+  expect(box?.height).toBeGreaterThanOrEqual(40);
+
+  await mark.click();
+  const toasts = page.getByRole('region', { name: 'Notifications' });
+  await expect(toasts.getByText('High Tide S1 E1 watched')).toBeVisible();
+  await expect(highTide).toContainText('S1E2');
+  await expect(page.getByRole('status')).toHaveText('High Tide S1 E1 watched');
+
+  const undo = toasts.getByRole('button', { name: 'Undo' });
+  await undo.focus();
+  await page.clock.fastForward(10_000);
+  await expect(toasts.getByText('High Tide S1 E1 watched')).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await expect(toasts.getByText('High Tide S1 E1 watched')).toBeHidden();
+  await expect(highTide.getByRole('button', { name: 'Mark S1 E1' })).toBeVisible();
+  await expect(highTide).toContainText('S1E1 · The Shore');
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('an empty Home for a visitor with no session, and Adding a Trending title from it', async ({
   page,
 }) => {

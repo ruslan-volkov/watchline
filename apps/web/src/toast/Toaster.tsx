@@ -35,6 +35,14 @@ export function Toaster() {
         {shown.map((toast) => (
           <li
             key={toast.id}
+            onMouseEnter={() => toasts.hold(toast.id, 'hover')}
+            onMouseLeave={() => toasts.release(toast.id, 'hover')}
+            onFocus={() => toasts.hold(toast.id, 'focus')}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                toasts.release(toast.id, 'focus');
+              }
+            }}
             className="pointer-events-auto flex min-h-14 w-full max-w-[28rem] items-center gap-2 rounded-toast bg-foreground py-2 pr-2 pl-5 font-semibold text-background shadow-lg [--color-ring:var(--color-primary)] dark:[--color-ring:var(--color-aubergine)]"
           >
             <p className="min-w-0 flex-1 py-1">{t(toast.message, { ...toast.values })}</p>

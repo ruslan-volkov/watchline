@@ -10,6 +10,7 @@ import {
 } from '@watchline/client';
 import { groupTimeline, hasHomeContent, type HomeRow } from '@watchline/domain';
 import { useAnnouncement } from '../announce/useAnnouncement';
+import { Marking } from '../mark/Marking';
 import { PageTitle } from '../standalone/StandalonePage';
 import { CatchUp } from './CatchUp';
 import { longDate } from './dates';
@@ -29,7 +30,7 @@ function PageHead({ today, outToday }: { today: string; outToday: number }) {
       <p className="mb-1 font-accent text-muted-foreground italic">
         {longDate(i18n.language, today)}
       </p>
-      <PageTitle className="flex items-center gap-2">
+      <PageTitle id="home-today" className="flex items-center gap-2">
         {t('home.today')}
         {outToday ? (
           <Count count={outToday} spoken={t('home.outToday', { count: outToday })} />
@@ -106,44 +107,46 @@ function Timeline() {
   const outNow = list.outNow.reduce((sum, day) => sum + day.rows.length, 0);
 
   return (
-    <main className="w-full py-5">
-      <PageHead today={today} outToday={list.today?.rows.length ?? 0} />
-      {onlyUndated ? (
-        <Undated rows={undated} />
-      ) : (
-        <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_304px]">
-          <div className="@container flex min-w-0 flex-col gap-[38px]">
-            <Today day={list.today} next={list.next} progressOf={progressOf} />
-            {outNow ? (
-              <section aria-labelledby="home-out-now">
-                <SectionHeading id="home-out-now" count={outNow}>
-                  {list.today ? t('home.alsoOutNow') : t('home.outNow')}
+    <Marking surface="home">
+      <main className="w-full py-5">
+        <PageHead today={today} outToday={list.today?.rows.length ?? 0} />
+        {onlyUndated ? (
+          <Undated rows={undated} />
+        ) : (
+          <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_304px]">
+            <div className="@container flex min-w-0 flex-col gap-[38px]">
+              <Today day={list.today} next={list.next} progressOf={progressOf} />
+              {outNow ? (
+                <section aria-labelledby="home-out-now">
+                  <SectionHeading id="home-out-now" count={outNow}>
+                    {list.today ? t('home.alsoOutNow') : t('home.outNow')}
+                  </SectionHeading>
+                  <Rail days={list.outNow} today={today} out progressOf={progressOf} />
+                </section>
+              ) : null}
+              <section aria-labelledby="home-coming-up">
+                <SectionHeading id="home-coming-up" count={coming}>
+                  {t('home.comingUp')}
                 </SectionHeading>
-                <Rail days={list.outNow} today={today} out progressOf={progressOf} />
+                {coming ? (
+                  <Rail
+                    days={list.soon}
+                    later={list.later}
+                    today={today}
+                    out={false}
+                    progressOf={progressOf}
+                  />
+                ) : (
+                  <p className="text-muted-foreground">{t('home.nothingComing')}</p>
+                )}
               </section>
-            ) : null}
-            <section aria-labelledby="home-coming-up">
-              <SectionHeading id="home-coming-up" count={coming}>
-                {t('home.comingUp')}
-              </SectionHeading>
-              {coming ? (
-                <Rail
-                  days={list.soon}
-                  later={list.later}
-                  today={today}
-                  out={false}
-                  progressOf={progressOf}
-                />
-              ) : (
-                <p className="text-muted-foreground">{t('home.nothingComing')}</p>
-              )}
-            </section>
-            <Undated rows={undated} />
+              <Undated rows={undated} />
+            </div>
+            <CatchUp rows={catchUp} progressOf={progressOf} />
           </div>
-          <CatchUp rows={catchUp} progressOf={progressOf} />
-        </div>
-      )}
-    </main>
+        )}
+      </main>
+    </Marking>
   );
 }
 
