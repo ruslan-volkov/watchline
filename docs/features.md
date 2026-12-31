@@ -71,6 +71,9 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Home: Season Progress as dots, with a text equivalent (web)                     | —                                                    | `home.e2e.ts`                      |
 | Home: "Not dated yet", closed, with its count (web)                             | —                                                    | none                               |
 | Home: the round Mark on what is out, with the Rating and an Undo toast (web)    | —                                                    | `home.e2e.ts`                      |
+| Home by month (web): `view=month` in the address, kept on reload                | —                                                    | `home.e2e.ts`                      |
+| Home by month (web): year line from 900px, six months at a time                 | —                                                    | `home.e2e.ts`                      |
+| Home by month (web): shelves under 900px, earlier months behind a button        | —                                                    | `home.e2e.ts`                      |
 | Home: empty, with an invitation and Trending to add from (web)                  | —                                                    | `home.e2e.ts`, `navigation.e2e.ts` |
 | Home: pinch the calendar to change its columns                                  | none                                                 | —                                  |
 | Watchlist: Watching and Planned sections                                        | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                                  |

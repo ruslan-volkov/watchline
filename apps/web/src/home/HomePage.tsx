@@ -17,25 +17,39 @@ import { longDate } from './dates';
 import { EmptyHome } from './EmptyHome';
 import { Count, SectionHeading } from './Heading';
 import { homeList } from './homeList';
+import type { HomeView } from './homeParams';
+import { Months } from './Months';
 import { Rail } from './Rail';
 import { Today } from './Today';
 import { Undated } from './Undated';
+import { ViewSwitch } from './ViewSwitch';
 
 const SKELETON_ROWS = ['a', 'b', 'c'];
 
-function PageHead({ today, outToday }: { today: string; outToday: number }) {
+interface ViewProps {
+  view: HomeView;
+  onView: (view: HomeView) => void;
+}
+
+function PageHead({ today, count, view, onView }: ViewProps & { today: string; count: number }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="mt-3.5 mb-5">
-      <p className="mb-1 font-accent text-muted-foreground italic">
-        {longDate(i18n.language, today)}
-      </p>
-      <PageTitle id="home-today" className="flex items-center gap-2">
-        {t('home.today')}
-        {outToday ? (
-          <Count count={outToday} spoken={t('home.outToday', { count: outToday })} />
-        ) : null}
-      </PageTitle>
+    <div className="mt-3.5 mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <p className="mb-1 font-accent text-muted-foreground italic">
+          {longDate(i18n.language, today)}
+        </p>
+        <PageTitle id="home-today" className="flex items-center gap-2">
+          {view === 'month' ? t('home.byMonth') : t('home.today')}
+          {count ? (
+            <Count
+              count={count}
+              spoken={view === 'month' ? undefined : t('home.outToday', { count })}
+            />
+          ) : null}
+        </PageTitle>
+      </div>
+      <ViewSwitch view={view} onView={onView} />
     </div>
   );
 }
@@ -58,7 +72,7 @@ function useSeasonProgress() {
   }, [cards]);
 }
 
-function Timeline() {
+function Timeline({ view, onView }: ViewProps) {
   const { t } = useTranslation();
   const today = useToday();
   const entries = useWatchEntries();
@@ -74,7 +88,7 @@ function Timeline() {
   if (failed) {
     return (
       <main className="w-full py-5">
-        <PageHead today={today} outToday={0} />
+        <PageHead today={today} count={0} view={view} onView={onView} />
         <div role="alert" className="flex flex-col items-start gap-3">
           <p className="text-muted-foreground">{t('home.failed')}</p>
           <button
@@ -94,14 +108,14 @@ function Timeline() {
   if (loading) {
     return (
       <main className="w-full py-5">
-        <PageHead today={today} outToday={0} />
+        <PageHead today={today} count={0} view={view} onView={onView} />
         <Skeleton />
       </main>
     );
   }
   if (!hasHomeContent(entries.data)) return <EmptyHome />;
 
-  const { catchUp, undated } = grouped;
+  const { catchUp, undated, byMonth } = grouped;
   const onlyUndated = grouped.timeline.length === 0 && catchUp.length === 0;
   const coming = [...list.soon, ...list.later].reduce((sum, day) => sum + day.rows.length, 0);
   const outNow = list.outNow.reduce((sum, day) => sum + day.rows.length, 0);
@@ -109,8 +123,15 @@ function Timeline() {
   return (
     <Marking surface="home">
       <main className="w-full py-5">
-        <PageHead today={today} outToday={list.today?.rows.length ?? 0} />
-        {onlyUndated ? (
+        <PageHead
+          today={today}
+          count={view === 'month' ? byMonth.length : (list.today?.rows.length ?? 0)}
+          view={view}
+          onView={onView}
+        />
+        {view === 'month' ? (
+          <Months items={byMonth} today={today} />
+        ) : onlyUndated ? (
           <Undated rows={undated} />
         ) : (
           <div className="grid items-start gap-8 min-[900px]:grid-cols-[minmax(0,1fr)_304px]">
@@ -150,6 +171,6 @@ function Timeline() {
   );
 }
 
-export function HomePage() {
-  return useSession() ? <Timeline /> : <EmptyHome />;
+export function HomePage({ view, onView }: ViewProps) {
+  return useSession() ? <Timeline view={view} onView={onView} /> : <EmptyHome />;
 }

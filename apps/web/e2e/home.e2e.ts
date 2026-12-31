@@ -140,3 +140,56 @@ test('an empty Home for a visitor with no session, and Adding a Trending title f
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
+
+test('switch Home to months with the keyboard, reload, and still see them', async ({
+  page,
+}, testInfo) => {
+  await servedWithThePolicy(page);
+  await page.goto('/');
+  await refuseStatistics(page);
+  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+  await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
+
+  const months = page.getByRole('group', { name: 'Show Home as' }).getByRole('button', {
+    name: 'Months',
+  });
+  await months.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/\?view=month$/);
+  await expect(months).toHaveAttribute('aria-pressed', 'true');
+  await expect(months).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Home by month');
+
+  const poster = page
+    .getByRole('link', { name: /^Echoes of Silence, Movie, / })
+    .filter({ visible: true });
+  const desktop = testInfo.project.name === 'desktop';
+  for (const reloaded of [false, true]) {
+    if (reloaded) await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: /^Month by month/ })).toBeVisible();
+    await expectOneTitleAt26px(page);
+    await expect(poster).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Six months on' })).toBeVisible({
+      visible: desktop,
+    });
+  }
+  await expect(page.getByRole('complementary', { name: /^Catch up/ })).toHaveCount(0);
+
+  if (desktop) {
+    const on = page.getByRole('button', { name: 'Six months on' });
+    await on.focus();
+    await page.keyboard.press('Enter');
+    await expect(poster).toBeHidden();
+    await page.getByRole('button', { name: 'Six months back' }).press('Enter');
+    await expect(poster).toBeVisible();
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await sidewaysScroll(page), `Home by month at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+
+  await page.goto('/?view=year');
+  await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

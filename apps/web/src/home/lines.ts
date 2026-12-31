@@ -1,4 +1,5 @@
 import {
+  type ByMonthSubtitle,
   type CatchUpSubtitle,
   type Countdown,
   countdownMessage,
@@ -15,3 +16,5 @@ export const countdownText = (countdown: Countdown): string =>
 export const catchUpText = (code: CatchUpSubtitle): string => shared(`catchUp.${code.kind}`, code);
 
 export const undatedText = (code: UndatedSubtitle): string => shared(`undated.${code.kind}`, code);
+
+export const byMonthText = (code: ByMonthSubtitle): string => shared(`byMonth.${code.kind}`, code);

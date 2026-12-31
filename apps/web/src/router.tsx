@@ -10,6 +10,7 @@ import { AccountSetupPage } from './routes/AccountSetupPage';
 import { ComingPage } from './routes/ComingPage';
 import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './home/HomePage';
+import { homeParams, homeSearch } from './home/homeParams';
 import { LibraryPage } from './routes/LibraryPage';
 import { MediaPage } from './routes/MediaPage';
 import { NotFoundPage } from './routes/NotFoundPage';
@@ -66,7 +67,16 @@ const mainRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => mainRoute,
   path: paths.home,
-  component: HomePage,
+  validateSearch: homeParams,
+  component: function Home() {
+    const navigate = homeRoute.useNavigate();
+    return (
+      <HomePage
+        view={homeRoute.useSearch().view ?? 'list'}
+        onView={(view) => void navigate({ search: homeSearch(view) })}
+      />
+    );
+  },
 });
 
 const searchRoute = createRoute({

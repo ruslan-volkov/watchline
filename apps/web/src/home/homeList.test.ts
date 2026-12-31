@@ -1,24 +1,8 @@
 import { groupTimeline, type TimelineItem } from '@watchline/domain';
 import { homeList } from './homeList';
+import { movie } from './timelineFakes';
 
 const TODAY = '2026-12-15';
-
-let n = 0;
-const movie = (title: string, date: string | null): TimelineItem => {
-  n += 1;
-  return {
-    entryId: `entry-${n}`,
-    mediaId: `media-${n}`,
-    tmdbId: n,
-    mediaType: 'movie',
-    title,
-    posterPath: null,
-    backdropPath: null,
-    kind: 'release',
-    date,
-    episode: null,
-  };
-};
 
 const listOf = (...items: TimelineItem[]) => homeList(groupTimeline(items, TODAY).timeline, TODAY);
 const days = (list: { date: string; rows: { title: string }[] }[]) =>

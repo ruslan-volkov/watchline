@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, type ReactNode } from 'react';
+import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
@@ -16,6 +16,7 @@ import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { buttonNamed, loaded } from '../lib/renderFakes';
 import { HomePage } from './HomePage';
+import type { HomeView } from './homeParams';
 
 jest.mock('@watchline/client', () => ({
   useSession: jest.fn(),
@@ -108,11 +109,16 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-async function show() {
+function Home({ initial }: { initial: HomeView }) {
+  const [view, setView] = useState(initial);
+  return <HomePage view={view} onView={setView} />;
+}
+
+async function show(view: HomeView = 'list') {
   await act(async () =>
     root.render(
       <I18nextProvider i18n={i18n}>
-        <HomePage />
+        <Home initial={view} />
         <Announcer />
       </I18nextProvider>,
     ),
@@ -292,5 +298,120 @@ describe('Home as a list', () => {
     expect(marks(section('Also out now'))).toEqual(['Mark as watched']);
     expect(marks(section('Catch up'))).toEqual(['Mark as watched', 'Mark S3 E2']);
     expect(marks(section('Coming up'))).toEqual([]);
+  });
+});
+
+describe('Home by month', () => {
+  const yearLine = () => document.querySelector('[data-year-line]');
+  const shelves = () => document.querySelector('[data-shelves]');
+  const pressed = () =>
+    [...document.querySelectorAll('fieldset button[aria-pressed="true"]')].map(
+      (b) => b.textContent,
+    );
+  const links = (where: Element | null | undefined) =>
+    [...(where?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('aria-label'));
+
+  it('switches from the list to months and back, saying which is shown', async () => {
+    given([item('Comet', '2026-12-17'), item('Ash', '2026-10-01'), item('Mist', null)]);
+    await show();
+
+    expect(document.querySelector('fieldset legend')?.textContent).toBe('Show Home as');
+    expect(pressed()).toEqual(['List']);
+    const months = button('Months');
+    months?.focus();
+    await act(async () => months?.click());
+
+    expect(pressed()).toEqual(['Months']);
+    expect(headings(1)).toEqual(['Month by month2, 2 titles']);
+    expect(announced()).toBe('Home by month');
+    expect(document.activeElement).toBe(months);
+    expect(page()).not.toContain('Catch up');
+    expect(page()).not.toContain('Not dated yet');
+    expect(page()).not.toContain('Mist');
+
+    await act(async () => button('List')?.click());
+    expect(headings(1)).toEqual(['Today']);
+    expect(announced()).toBe('Home as a list');
+  });
+
+  it('lays twelve months on the year line from last month, posters hanging under them', async () => {
+    given([
+      item('Comet', '2026-12-17'),
+      episode('High Tide', '2027-02-03', 2, 1),
+      item('Ash', '2026-10-01'),
+    ]);
+    await show('month');
+
+    const months = [...(yearLine()?.querySelectorAll('h2') ?? [])];
+    expect(months).toHaveLength(12);
+    expect(months[0].textContent).toContain('November 2026');
+    expect(months[11].textContent).toContain('October 2027');
+    expect(months[1].textContent).toContain('December 2026, 1 title');
+    expect(links(yearLine())).toEqual(['Comet, Movie, December 17', 'High Tide, S2E1, February 3']);
+    expect(yearLine()?.querySelectorAll('button[aria-label^="Mark"]')).toHaveLength(0);
+  });
+
+  it('puts several titles on one date in one group with their count', async () => {
+    given([item('Comet', '2026-12-20'), item('Ash', '2026-12-20'), item('Bay', '2026-12-21')]);
+    await show('month');
+
+    const groups = [...(yearLine()?.querySelectorAll('ul[aria-label]') ?? [])];
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['December 20, 2 titles']);
+    expect(links(groups[0])).toEqual(['Ash, Movie, December 20', 'Comet, Movie, December 20']);
+  });
+
+  it('moves the year line six months at a time and says where it is', async () => {
+    given([item('Ash', '2026-10-01')]);
+    await show('month');
+
+    await act(async () => button('Six months on')?.click());
+    expect(yearLine()?.querySelector('h2')?.textContent).toContain('May 2027');
+    expect(announced()).toBe('May 2027 to April 2028');
+    await act(async () => button('Six months back')?.click());
+    await act(async () => button('Six months back')?.click());
+    expect(yearLine()?.querySelector('h2')?.textContent).toContain('May 2026');
+    expect(links(yearLine())).toEqual(['Ash, Movie, October 1']);
+  });
+
+  it('shelves the months with titles on a phone, the earlier ones behind a button', async () => {
+    given([item('Ash', '2026-10-01'), item('Comet', '2026-12-17'), item('Bay', '2027-04-02')]);
+    await show('month');
+
+    const shelf = () => [...(shelves()?.querySelectorAll('h2') ?? [])].map((h) => h.textContent);
+    expect(shelf()).toEqual(['December 2026, 1 title', 'April 2027, 1 title']);
+    const earlier = button('Show 1 earlier month');
+    expect(earlier?.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => earlier?.click());
+    expect(shelf()).toEqual([
+      'October 2026, 1 title',
+      'December 2026, 1 title',
+      'April 2027, 1 title',
+    ]);
+    expect(button('Hide earlier months')?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('says so when no title has a date', async () => {
+    given([item('Mist', null)]);
+    await show('month');
+
+    expect(page()).toContain('Nothing on your lists has a date yet.');
+    expect(yearLine()).toBeNull();
+    expect(shelves()).toBeNull();
+  });
+
+  it('writes its texts in French too', async () => {
+    await i18n.changeLanguage('fr');
+    given([item('Ash', '2026-10-01'), item('Comet', '2026-12-20'), item('Bay', '2026-12-20')]);
+    await show('month');
+
+    expect(headings(1)).toEqual(['Mois par mois3, 3 titres']);
+    expect(button('Mois')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button('Voir 1 mois précédent')).toBeDefined();
+    expect(button('Six mois plus tard')).toBeDefined();
+    expect(
+      [...(yearLine()?.querySelectorAll('ul[aria-label]') ?? [])].map((g) =>
+        g.getAttribute('aria-label'),
+      ),
+    ).toEqual(['20 décembre, 2 titres']);
   });
 });
