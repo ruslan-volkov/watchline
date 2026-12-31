@@ -33,45 +33,44 @@ export function MediaHeader({
   const genres = (details.genres ?? []).slice(0, 3);
 
   return (
-    <section className="flex flex-col gap-3 sm:flex-row sm:items-start">
-      {details.posterPath ? (
-        <img
-          src={details.posterPath}
-          alt=""
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-muted object-cover sm:w-40"
-        />
-      ) : (
-        <div
-          aria-hidden="true"
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-muted sm:w-40"
-        />
-      )}
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-2xl font-bold break-words text-foreground">{details.title}</h1>
-        <p className="text-sm font-semibold text-muted-foreground">{facts}</p>
-        {release ? (
-          <p
-            className={`text-sm font-semibold ${release.upcoming ? 'text-link' : 'text-muted-foreground'}`}
-          >
-            {shared(`release.${release.kind}`, release)}
-          </p>
-        ) : null}
-        {genres.length > 0 ? (
-          <ul className="flex flex-wrap gap-1">
-            {genres.map((genre) => (
-              <li
-                key={genre}
-                className="rounded-full bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground"
-              >
-                {genre}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {details.overview ? (
-          <p className="mt-2 leading-relaxed text-muted-foreground">{details.overview}</p>
-        ) : null}
-      </div>
+    <section className="flex min-w-0 flex-col gap-2">
+      <h1 className="text-[26px] leading-tight font-extrabold break-words text-foreground">
+        {details.title}
+      </h1>
+      <p className="text-sm font-semibold text-muted-foreground">{facts}</p>
+      {release ? (
+        <p
+          className={`text-sm font-semibold ${release.upcoming ? 'text-link' : 'text-muted-foreground'}`}
+        >
+          {shared(`release.${release.kind}`, release)}
+        </p>
+      ) : null}
+      {genres.length > 0 ? (
+        <ul className="flex flex-wrap gap-1">
+          {genres.map((genre) => (
+            <li
+              key={genre}
+              className="rounded-full bg-card px-3 py-1 text-sm font-semibold text-muted-foreground ring-1 ring-border ring-inset"
+            >
+              {genre}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {details.overview ? (
+        <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">
+          {details.overview}
+        </p>
+      ) : null}
     </section>
+  );
+}
+
+export function MediaPoster({ details }: { details: MediaDetails }) {
+  const className = 'aspect-[2/3] w-37 shrink-0 rounded-3xl bg-muted object-cover min-[900px]:w-50';
+  return details.posterPath ? (
+    <img src={details.posterPath} alt="" className={className} />
+  ) : (
+    <div aria-hidden="true" className={className} />
   );
 }

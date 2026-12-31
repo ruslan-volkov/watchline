@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { pickStatusOnMedia } from './mediaPage';
 import { servedWithThePolicy, violations } from './policy';
 import { bilge, searchHighTide, typeHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
@@ -75,14 +76,10 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await page.keyboard.press('Escape');
   await expect(statuses).toBeHidden();
 
-  await page.goto('/media/tv/200001');
-  await page.getByRole('button', { name: 'Watching' }).click();
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Rate', exact: true }).click();
-  const rating = await expectADialog(page, 'Rate High Tide');
+  await page.goto('/media/movie/100005');
+  await page.getByRole('combobox', { name: 'Add Magnetic North as…' }).click();
+  await page.getByRole('option', { name: 'Completed', exact: true }).click();
+  const rating = await expectADialog(page, 'Rate Magnetic North');
   await rating.getByRole('combobox', { name: 'Rating' }).click();
   const ratings = page.getByRole('listbox');
   await expectAPanel(ratings.locator('..'), ratings.getByRole('option'));
@@ -91,14 +88,18 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await page.keyboard.press('Escape');
   await expect(rating).toBeHidden();
 
+  await page.goto('/media/tv/200001');
+  await pickStatusOnMedia(page, 'High Tide', 'Watching');
   await page.getByRole('checkbox', { name: bilge }).click();
   const cascade = await expectADialog(page, 'Earlier episodes not watched');
   await cascade.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('checkbox', { name: bilge })).toBeFocused();
 
   await page.getByRole('button', { name: 'Remove from my lists' }).click();
-  const remove = await expectADialog(page, 'Remove this title?');
-  await remove.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('Removed from your lists'),
+  ).toBeVisible();
 
   expect(await violations(page)).toEqual([]);
 });

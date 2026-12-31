@@ -41,25 +41,32 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Media detail
 
-| Feature                                                                     | Mobile e2e                              | Web e2e                            |
-| --------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------- |
-| Change the Status with the segments                                         | `status-by-hand.yaml`, `dropped.yaml`   | none                               |
-| Series: Seasons, Episodes and Progress from the Catalogue copy              | `series-progress.yaml`                  | journey: sign in…                  |
-| Mark an Episode, and skip ahead to one                                      | `series-progress.yaml`, `dropped.yaml`  | journey: sign in…                  |
-| Mark or unmark a whole Season                                               | `series-progress.yaml`                  | none                               |
-| Show and Mark Specials                                                      | none                                    | journey: sign in…                  |
-| Mark with a Cascade ("this one + the earlier ones")                         | `status-by-hand.yaml`                   | journey: sign in… (with a Special) |
-| Undo a Cascade from the toast                                               | `status-by-hand.yaml`                   | none                               |
-| Completed by hand Marks every Episode; refused while Episodes haven't Aired | `status-by-hand.yaml`                   | none                               |
-| Rate a title, with a note                                                   | `rating-notes.yaml`                     | none                               |
-| Skip the rating offer                                                       | `status-by-hand.yaml`                   | none                               |
-| Edit an existing rating                                                     | none                                    | none                               |
-| Pause and resume a Series                                                   | `pause-remove.yaml`                     | none                               |
-| Remove a Media, with its undo toast                                         | `pause-remove.yaml` (from Media Search) | none                               |
-| Movie check (Mark a Movie watched)                                          | none                                    | —                                  |
-| Mark celebrations (confetti, spray)                                         | none                                    | —                                  |
-| Media not found                                                             | none                                    | none                               |
-| Media details that couldn’t be loaded, with a retry                         | none                                    | none                               |
+| Feature                                                                              | Mobile e2e                              | Web e2e                            |
+| ------------------------------------------------------------------------------------ | --------------------------------------- | ---------------------------------- |
+| Change the Status with the segments                                                  | `status-by-hand.yaml`, `dropped.yaml`   | none                               |
+| Series: Seasons, Episodes and Progress from the Catalogue copy                       | `series-progress.yaml`                  | journey: sign in…                  |
+| Mark an Episode, and skip ahead to one                                               | `series-progress.yaml`, `dropped.yaml`  | journey: sign in…                  |
+| Mark or unmark a whole Season                                                        | `series-progress.yaml`                  | none                               |
+| Show and Mark Specials                                                               | none                                    | journey: sign in…                  |
+| Mark with a Cascade ("this one + the earlier ones")                                  | `status-by-hand.yaml`                   | journey: sign in… (with a Special) |
+| Undo a Cascade from the toast                                                        | `status-by-hand.yaml`                   | none                               |
+| Completed by hand Marks every Episode; refused while Episodes haven't Aired          | `status-by-hand.yaml`                   | none                               |
+| Rate a title, with a note                                                            | `rating-notes.yaml`                     | `media.e2e.ts`                     |
+| Skip the rating offer                                                                | `status-by-hand.yaml`                   | none                               |
+| Edit an existing rating                                                              | none                                    | none                               |
+| Pause and resume a Series                                                            | `pause-remove.yaml`                     | none                               |
+| Remove a Media, with its undo toast                                                  | `pause-remove.yaml` (from Media Search) | `media.e2e.ts`                     |
+| Movie check (Mark a Movie watched)                                                   | none                                    | —                                  |
+| Mark celebrations (confetti, spray)                                                  | none                                    | —                                  |
+| Media page (web): poster and "Your entry" in a sticky column, one column under 900px | —                                       | `media.e2e.ts`                     |
+| Media page (web): "Add to my lists" with a Status when not tracked                   | —                                       | `popups.e2e.ts`, `about.e2e.ts`    |
+| Media page (web): Progress and Next Episode with "Mark S1 E4"                        | —                                       | journey: sign in…                  |
+| Media page (web): Rating as five dots with halves, set and cleared in place          | —                                       | `media.e2e.ts`                     |
+| Media page (web): notes opened in place, saved with a button                         | —                                       | `media.e2e.ts`                     |
+| Media page (web): Remove held with Undo, Marks and Rating back after Undo            | —                                       | `media.e2e.ts`                     |
+| Media page (web): the Rating offer after a Completed                                 | —                                       | `popups.e2e.ts`                    |
+| Media not found                                                                      | none                                    | none                               |
+| Media details that couldn’t be loaded, with a retry                                  | none                                    | none                               |
 
 ## Home, Watchlist, Library
 

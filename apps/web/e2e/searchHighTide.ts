@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export const theShore = /^1\. The Shore/;
 export const bilge = /^3\. Bilge/;
 export const HIGH_TIDE_PAGE = /\/media\/tv\/200001$/;
 

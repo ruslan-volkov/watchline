@@ -1,16 +1,16 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMediaDetails, useNow, useSession } from '@watchline/client';
 import { type MediaDetails, numberedSeasons } from '@watchline/domain';
-import { EntryPanel } from './EntryPanel';
 import { FirstTrack } from './FirstTrack';
-import { MediaHeader } from './MediaHeader';
+import { MediaHeader, MediaPoster } from './MediaHeader';
 import type { MediaRef } from './mediaParams';
 import { RatingDialog } from './RatingDialog';
 import { SeriesPanel } from './SeriesPanel';
 import { useMediaPage } from './useMediaPage';
+import { YourEntry } from './YourEntry';
 
 export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   const { t } = useTranslation();
@@ -46,13 +46,53 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
 
   if (!signedIn || firstTrack) {
     return (
-      <div className="flex flex-col gap-5">
-        <MediaHeader details={details.data} seasonCount={details.data.seasonCount ?? 0} now={now} />
-        <FirstTrack details={details.data} onTracking={setFirstTrack} />
-      </div>
+      <MediaLayout
+        details={details.data}
+        header={
+          <MediaHeader
+            details={details.data}
+            seasonCount={details.data.seasonCount ?? 0}
+            now={now}
+          />
+        }
+        entry={<FirstTrack details={details.data} onTracking={setFirstTrack} />}
+      />
     );
   }
   return <YourEntryOn media={ref} details={details.data} now={now} />;
+}
+
+function MediaLayout({
+  details,
+  header,
+  entry,
+  children,
+}: {
+  details: MediaDetails;
+  header: ReactNode;
+  entry: ReactNode;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid items-start gap-5 min-[900px]:grid-cols-[304px_minmax(0,1fr)] min-[900px]:gap-x-10 min-[900px]:gap-y-8 min-[1100px]:grid-cols-[344px_minmax(0,1fr)] min-[1100px]:gap-x-12">
+      <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:pt-2">
+        {header}
+      </div>
+      <aside
+        aria-label={t('yourEntry.heading')}
+        className="flex flex-col gap-4 rounded-[34px] bg-card p-5 ring-1 ring-border ring-inset min-[900px]:sticky min-[900px]:top-(--nav-top) min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:max-h-[calc(100dvh-var(--nav-top)-1rem)] min-[900px]:overflow-y-auto min-[900px]:overscroll-contain min-[900px]:rounded-[38px] min-[900px]:px-5.5 min-[900px]:pt-6"
+      >
+        <div className="flex min-[900px]:justify-center">
+          <MediaPoster details={details} />
+        </div>
+        {entry}
+      </aside>
+      {children ? (
+        <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-2">{children}</div>
+      ) : null}
+    </div>
+  );
 }
 
 function YourEntryOn({
@@ -67,13 +107,17 @@ function YourEntryOn({
   const page = useMediaPage(ref);
   const { entry } = page.media;
   return (
-    <div className="flex flex-col gap-5">
-      <MediaHeader
-        details={details}
-        seasonCount={numberedSeasons(page.media.copy).length}
-        now={now}
-      />
-      <EntryPanel page={page} />
+    <MediaLayout
+      details={details}
+      header={
+        <MediaHeader
+          details={details}
+          seasonCount={numberedSeasons(page.media.copy).length}
+          now={now}
+        />
+      }
+      entry={<YourEntry page={page} title={details.title} />}
+    >
       {ref.mediaType === 'tv' ? <SeriesPanel page={page} /> : null}
       {page.rating && entry ? (
         <RatingDialog
@@ -86,7 +130,7 @@ function YourEntryOn({
           onClose={page.closeRating}
         />
       ) : null}
-    </div>
+    </MediaLayout>
   );
 }
 
