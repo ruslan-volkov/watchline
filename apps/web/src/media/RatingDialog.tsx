@@ -1,7 +1,22 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, DialogActions, DialogButton } from './Dialog';
+import { Button } from '#components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '#components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '#components/ui/select';
 
 const RATINGS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
 
@@ -28,8 +43,11 @@ export function RatingDialog({
   const [rating, setRating] = useState(initialRating);
   const [notes, setNotes] = useState(initialNotes ?? '');
   const [saving, setSaving] = useState(false);
-  const ratingId = useId();
   const notesId = useId();
+  const items = [
+    { value: null, label: t('media.noRating') },
+    ...RATINGS.map((value) => ({ value, label: t('media.ratingOutOf', { rating: value }) })),
+  ];
 
   const save = async () => {
     setSaving(true);
@@ -38,28 +56,29 @@ export function RatingDialog({
   };
 
   return (
-    <Dialog open={open} title={t('media.ratingTitle', { title })} onClose={onClose}>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={ratingId} className="text-sm font-semibold text-muted-foreground">
-            {t('media.ratingLabel')}
-          </label>
-          <select
-            id={ratingId}
-            value={rating ?? ''}
-            onChange={(event) =>
-              setRating(event.target.value === '' ? null : Number(event.target.value))
-            }
-            className="rounded border border-input bg-background px-2 py-2"
-          >
-            <option value="">{t('media.noRating')}</option>
-            {RATINGS.map((value) => (
-              <option key={value} value={value}>
-                {t('media.ratingOutOf', { rating: value })}
-              </option>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent>
+        <DialogTitle>{t('media.ratingTitle', { title })}</DialogTitle>
+        <Select items={items} value={rating} onValueChange={(value) => setRating(value)}>
+          <div className="flex flex-col gap-1">
+            <SelectLabel>{t('media.ratingLabel')}</SelectLabel>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+          </div>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.label} value={item.value}>
+                {item.label}
+              </SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
         <div className="flex flex-col gap-1">
           <label htmlFor={notesId} className="text-sm font-semibold text-muted-foreground">
             {t('media.notes')}
@@ -69,16 +88,16 @@ export function RatingDialog({
             value={notes}
             rows={3}
             onChange={(event) => setNotes(event.target.value)}
-            className="rounded border border-input bg-background px-2 py-2"
+            className="rounded-[1.25rem] border-2 border-input bg-background px-4 py-2"
           />
         </div>
-      </div>
-      <DialogActions>
-        <DialogButton onClick={onClose}>{t('media.skip')}</DialogButton>
-        <DialogButton variant="primary" disabled={saving} onClick={() => void save()}>
-          {t('media.save')}
-        </DialogButton>
-      </DialogActions>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>{t('media.skip')}</DialogClose>
+          <Button disabled={saving} onClick={() => void save()}>
+            {t('media.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

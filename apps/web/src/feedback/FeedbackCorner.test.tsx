@@ -10,8 +10,14 @@ import {
   type FeedbackSession,
   type MediaProvider,
 } from '@watchline/client';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '#components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#components/ui/dropdown-menu';
 import { i18n } from '../i18n/i18n';
-import { useMenu } from '../lib/useMenu';
 import { Toaster } from '../toast/Toaster';
 import { toasts } from '../toast/appToasts';
 import { FeedbackCorner } from './FeedbackCorner';
@@ -65,18 +71,25 @@ function fakeSupabase(session: FeedbackSession | null) {
 }
 
 function PageMenu() {
-  const { open, menu, panelId, toggle } = useMenu();
   return (
-    <div ref={menu}>
-      <button
-        type="button"
-        aria-label="Page menu"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={toggle}
-      />
-      {open ? <button type="button" id={panelId} aria-label="Menu items" /> : null}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="Page menu" />
+      <DropdownMenuContent aria-label="Menu items">
+        <DropdownMenuItem aria-label="Item" />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function PageDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger aria-label="Page dialog" />
+      <DialogContent aria-label="A dialog">
+        <DialogTitle aria-label="A dialog title" />
+        <button type="button" aria-label="Inside" />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -114,6 +127,7 @@ async function renderCorner(session: FeedbackSession | null) {
           <main>
             <button type="button" aria-label="On the page" />
             <PageMenu />
+            <PageDialog />
             <button type="button" aria-label="Open section" aria-expanded="true" />
           </main>
           <FeedbackCorner session={session} context={CONTEXT} />
@@ -179,7 +193,8 @@ async function renderCorner(session: FeedbackSession | null) {
           new KeyboardEvent('keydown', { key, bubbles: true }),
         );
       }),
-    toastClasses: () => (query<HTMLElement>('[role="status"]')?.className ?? '').split(/\s+/),
+    toastClasses: () =>
+      (query<HTMLElement>('[aria-label="Notifications"]')?.className ?? '').split(/\s+/),
     send: () => act(async () => button('Send')?.click()),
   };
 }
@@ -296,35 +311,27 @@ describe('the Send feedback corner of the main pages', () => {
     expect(document.activeElement).toBe(corner.corner());
   });
 
-  it('leaves the panel open when Escape is for a dialog open on the page', async () => {
-    const corner = await renderCorner(USER);
-    await corner.open();
-    const dialog = document.createElement('dialog');
-    dialog.setAttribute('open', '');
-    dialog.append(document.createElement('button'));
-    document.body.append(dialog);
-    await act(async () => dialog.querySelector('button')?.focus());
+  it.each([
+    ['a dialog', 'Page dialog', 'A dialog'],
+    ['a menu', 'Page menu', 'Menu items'],
+  ])(
+    'leaves the panel open when Escape is for %s open on the page',
+    async (_what, opener, popup) => {
+      const corner = await renderCorner(USER);
+      await corner.open();
+      const open = () => document.querySelector(`[aria-label="${popup}"][data-open]`);
+      await act(async () =>
+        corner.container.querySelector<HTMLElement>(`[aria-label="${opener}"]`)?.click(),
+      );
+      await act(async () => jest.runOnlyPendingTimers());
+      expect(open()).not.toBeNull();
 
-    await corner.press('Escape');
-    dialog.remove();
+      await corner.press('Escape');
 
-    expect(corner.panel()).not.toBeNull();
-  });
-
-  it('leaves the panel open when Escape is for a menu open on the page', async () => {
-    const corner = await renderCorner(USER);
-    await corner.open();
-    const menuButton = corner.container.querySelector<HTMLButtonElement>(
-      '[aria-label="Page menu"]',
-    );
-    await act(async () => menuButton?.click());
-    await act(async () => menuButton?.focus());
-
-    await corner.press('Escape');
-
-    expect(corner.panel()).not.toBeNull();
-    expect(corner.container.querySelector('[aria-label="Menu items"]')).toBeNull();
-  });
+      expect(open()).toBeNull();
+      expect(corner.panel()).not.toBeNull();
+    },
+  );
 
   it('keeps toasts at the top on a narrow screen and centred above the button on a wide one', async () => {
     const corner = await renderCorner(USER);

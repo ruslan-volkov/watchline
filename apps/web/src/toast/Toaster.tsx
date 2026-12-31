@@ -1,49 +1,61 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { announce } from '../announce/announcements';
 import { feedbackPanel } from '../feedback/feedbackPanel';
 import { WEB_NAMESPACE } from '../i18n/messages';
 import { toasts } from './appToasts';
 
 const CLEAR_OF_THE_FEEDBACK_BUTTON = 'top-0 sm:top-auto sm:bottom-[3.5rem]';
 const CLEAR_OF_THE_FEEDBACK_PANEL = 'sm:pr-[24rem]';
+const TOAST_BUTTON =
+  'flex min-h-10 shrink-0 items-center rounded-toast-button border-2 px-4 font-bold';
 
 export function Toaster() {
   const { t } = useTranslation([WEB_NAMESPACE, SHARED_NAMESPACE]);
   const shown = useSyncExternalStore(toasts.subscribe, toasts.getState);
   const panelOpen = useSyncExternalStore(feedbackPanel.subscribe, feedbackPanel.isOpen);
+  const announced = useRef(0);
+  const newest = shown.at(-1);
+
+  useEffect(() => {
+    if (!newest || newest.id <= announced.current) return;
+    announced.current = newest.id;
+    announce(t(newest.message, { ...newest.values }));
+  }, [newest, t]);
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 p-3 ${CLEAR_OF_THE_FEEDBACK_BUTTON} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
+    <section
+      aria-label={t('toast.region')}
+      className={`pointer-events-none fixed inset-x-0 z-50 p-3 ${CLEAR_OF_THE_FEEDBACK_BUTTON} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
     >
-      {shown.map((toast) => (
-        <div
-          key={toast.id}
-          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-3 rounded border border-border bg-card p-3 text-foreground shadow-lg"
-        >
-          <p className="min-w-0 flex-1">{t(toast.message, { ...toast.values })}</p>
-          {toast.action ? (
+      <ul className="flex flex-col items-center gap-2">
+        {shown.map((toast) => (
+          <li
+            key={toast.id}
+            className="pointer-events-auto flex min-h-14 w-full max-w-[28rem] items-center gap-2 rounded-toast bg-foreground py-2 pr-2 pl-5 font-semibold text-background shadow-lg [--color-ring:var(--color-primary)] dark:[--color-ring:var(--color-aubergine)]"
+          >
+            <p className="min-w-0 flex-1 py-1">{t(toast.message, { ...toast.values })}</p>
+            {toast.action ? (
+              <button
+                type="button"
+                onClick={() => toasts.act(toast.id)}
+                className={`${TOAST_BUTTON} border-aubergine bg-primary text-primary-foreground`}
+              >
+                {t(toast.action)}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => toasts.act(toast.id)}
-              className="shrink-0 font-bold text-link"
+              onClick={() => toasts.dismiss(toast.id)}
+              className={`${TOAST_BUTTON} border-transparent hover:bg-background/15`}
             >
-              {t(toast.action)}
+              {t('toast.dismiss')}
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => toasts.dismiss(toast.id)}
-            className="shrink-0 font-semibold text-link"
-          >
-            {t('toast.dismiss')}
-          </button>
-        </div>
-      ))}
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

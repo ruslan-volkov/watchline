@@ -26,14 +26,14 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Search and Track
 
-| Feature                                               | Mobile e2e                                                            | Web e2e                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------- | ------------------------- |
-| Trending titles on an empty search                    | `subflows/sign-up.yaml` (waits for it)                                | none                      |
-| Search the Catalogue                                  | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search… |
-| Search or Trending that failed, with a retry          | none                                                                  | none                      |
-| Track a Media from a search result, with a Status     | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | none                      |
-| Track a Media from its details, by picking a Status   | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys             |
-| Series set to Watching: pick the last Episode watched | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                         |
+| Feature                                               | Mobile e2e                                                            | Web e2e                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
+| Trending titles on an empty search                    | `subflows/sign-up.yaml` (waits for it)                                | none                       |
+| Search the Catalogue                                  | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search…  |
+| Search or Trending that failed, with a retry          | none                                                                  | none                       |
+| Track a Media from a search result, with a Status     | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | `popups.e2e.ts` (keyboard) |
+| Track a Media from its details, by picking a Status   | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys              |
+| Series set to Watching: pick the last Episode watched | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                          |
 
 ## Media detail
 
@@ -123,6 +123,14 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Usage statistics question, asked once per device                             | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts`                                                 |
 | Credit to TMDB: About row in Profile (mobile), menu (web)                    | `onboarding-add-title.yaml`       | `about.e2e.ts`                                                                                      |
 | Send Feedback: row in Profile (mobile)                                       | `feedback.yaml`                   | none                                                                                                |
+
+## Menus, dialogs and toasts (web)
+
+| Feature                                                                        | Mobile e2e | Web e2e                                          |
+| ------------------------------------------------------------------------------ | ---------- | ------------------------------------------------ |
+| Menus, dialogs and lists in the look, opened under the Content-Security-Policy | —          | `popups.e2e.ts`                                  |
+| The Track menu and the account menu with the keyboard only                     | —          | `popups.e2e.ts`                                  |
+| Toasts in the Notifications region, announced in the one status region         | —          | journey: sign in, search, Track…; send Feedback… |
 
 ## Feedback
 

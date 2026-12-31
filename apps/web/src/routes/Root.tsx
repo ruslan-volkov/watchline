@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@watchline/client';
 import { whereTo } from '@watchline/domain';
 import { usePagePreferences } from '../account/usePagePreferences';
+import { Announcer } from '../announce/Announcer';
 import { areaOf, redirectFor } from '../auth/guard';
 import { AnalyticsConsentBar } from '../lib/AnalyticsConsentBar';
 import { analytics } from '../lib/webAnalytics';
@@ -39,6 +40,7 @@ export function Root() {
         <LoadingPage />
       )}
       <AnalyticsConsentBar analytics={analytics} />
+      <Announcer />
       <Toaster />
     </>
   );

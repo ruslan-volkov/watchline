@@ -172,6 +172,7 @@ export type WebMessages = {
     cascaded_one: string;
     cascaded_other: string;
     dismiss: string;
+    region: string;
   };
 };
 
@@ -357,6 +358,7 @@ const fr: WebMessages = {
     cascaded_one: '{{count}} épisode marqué vu',
     cascaded_other: '{{count}} épisodes marqués vus',
     dismiss: 'Fermer',
+    region: 'Notifications',
   },
 };
 
@@ -541,6 +543,7 @@ const en: WebMessages = {
     cascaded_one: '{{count}} episode marked watched',
     cascaded_other: '{{count}} episodes marked watched',
     dismiss: 'Close',
+    region: 'Notifications',
   },
 };
 

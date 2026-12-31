@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { searchHighTide } from './searchHighTide';
+import { bilge, searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
 
@@ -41,12 +41,14 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
     'true',
   );
 
-  const third = page.getByRole('checkbox', { name: /^3\. Bilge/ });
+  const third = page.getByRole('checkbox', { name: bilge });
   await third.click();
   const cascade = page.getByRole('dialog', { name: 'Earlier episodes not watched' });
   await expect(cascade).toContainText('2 episodes before S1E3 aren’t watched.');
   await cascade.getByRole('button', { name: 'This one + the earlier ones' }).click();
-  await expect(page.getByRole('status').getByText('3 episodes marked watched')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('3 episodes marked watched'),
+  ).toBeVisible();
   await expect(page.getByText('Next: S1E4')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
@@ -67,7 +69,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
     'aria-pressed',
     'true',
   );
-  for (const episode of [/^1\. The Shore/, /^2\. Undertow/, /^3\. Bilge/]) {
+  for (const episode of [/^1\. The Shore/, /^2\. Undertow/, bilge]) {
     await expect(page.getByRole('checkbox', { name: episode })).toBeChecked();
   }
   await expect(page.getByRole('checkbox', { name: /^4\. Slack Water/ })).not.toBeChecked();
@@ -157,7 +159,9 @@ test('send Feedback with no session, and become a Guest by sending it', async ({
   await panel.getByRole('button', { name: 'Send' }).click();
   expect((await sent).ok()).toBe(true);
 
-  const thanks = page.getByRole('status').getByText("Thanks, it's sent. Every message gets read.");
+  const thanks = page
+    .getByRole('region', { name: 'Notifications' })
+    .getByText("Thanks, it's sent. Every message gets read.");
   await expect(thanks).toBeVisible();
   await expect(panel).toBeHidden();
   const [toast, button] = [await thanks.boundingBox(), await corner.boundingBox()];

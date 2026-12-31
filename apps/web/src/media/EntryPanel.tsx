@@ -1,18 +1,27 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, DialogActions, DialogButton } from './Dialog';
+import { Button } from '#components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from '#components/ui/dialog';
 import { RefusedChange } from './RefusedChange';
 import { StatusPicker } from './StatusPicker';
 import type { MediaPageState } from './useMediaPage';
 
 export function EntryPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const { entry } = page.media;
+  const panel = useRef<HTMLElement>(null);
 
   return (
-    <section className="flex flex-col gap-3">
+    <section ref={panel} className="flex flex-col gap-3">
       <StatusPicker
         legend={entry ? t('media.status') : t('media.trackHint')}
         selected={page.status}
@@ -35,13 +44,10 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
             >
               {entry.paused ? t('media.unpause') : t('media.pause')}
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmRemove(true)}
-              className="rounded border border-border px-3 py-2 font-semibold text-destructive"
-            >
-              {t('media.remove')}
-            </button>
+            <RemoveButton
+              onRemove={page.remove}
+              focusAfter={() => panel.current?.querySelector('button') ?? null}
+            />
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded border border-border p-3">
@@ -64,26 +70,33 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
           ) : null}
         </>
       ) : null}
-
-      <Dialog
-        open={confirmRemove}
-        title={t('media.removeTitle')}
-        onClose={() => setConfirmRemove(false)}
-      >
-        <p className="text-muted-foreground">{t('media.removeBody')}</p>
-        <DialogActions>
-          <DialogButton onClick={() => setConfirmRemove(false)}>{t('media.cancel')}</DialogButton>
-          <DialogButton
-            variant="danger"
-            onClick={() => {
-              setConfirmRemove(false);
-              page.remove();
-            }}
-          >
-            {t('media.removeConfirm')}
-          </DialogButton>
-        </DialogActions>
-      </Dialog>
     </section>
+  );
+}
+
+function RemoveButton({
+  onRemove,
+  focusAfter,
+}: {
+  onRemove: () => void;
+  focusAfter: () => HTMLElement | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Dialog>
+      <DialogTrigger className="rounded border border-border px-3 py-2 font-semibold text-destructive">
+        {t('media.remove')}
+      </DialogTrigger>
+      <DialogContent finalFocus={focusAfter}>
+        <DialogTitle>{t('media.removeTitle')}</DialogTitle>
+        <DialogDescription>{t('media.removeBody')}</DialogDescription>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>{t('media.cancel')}</DialogClose>
+          <DialogClose render={<Button variant="destructive" />} onClick={onRemove}>
+            {t('media.removeConfirm')}
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

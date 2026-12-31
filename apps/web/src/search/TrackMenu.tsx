@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import type { WatchStatus } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 
-import { useMenu } from '../lib/useMenu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#components/ui/dropdown-menu';
 
 const STATUSES: WatchStatus[] = ['plan_to_watch', 'watching', 'completed'];
 
@@ -18,42 +23,27 @@ export function TrackMenu({
 }) {
   const { t } = useTranslation();
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
-  const { open, menu, panelId, toggle, close } = useMenu();
 
   return (
-    <div ref={menu} className="relative shrink-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
+    <DropdownMenu
+      onOpenChange={(open, details) => {
+        if (open && busy) details.cancel();
+      }}
+    >
+      <DropdownMenuTrigger
         aria-label={t('search.trackAs', { title })}
-        disabled={busy}
-        onClick={toggle}
-        className="rounded border border-border px-3 py-2 font-semibold text-link disabled:opacity-50"
+        aria-disabled={busy}
+        className="min-h-10 shrink-0 rounded-full border-2 border-input px-4 font-semibold text-link aria-disabled:opacity-50"
       >
         {t('search.track')}
-      </button>
-      {open ? (
-        <ul
-          id={panelId}
-          className="absolute right-0 z-20 mt-1 flex w-48 flex-col rounded border border-border bg-card p-1 shadow-lg"
-        >
-          {STATUSES.map((status) => (
-            <li key={status}>
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  onTrack(status);
-                }}
-                className="w-full rounded px-3 py-2 text-left hover:bg-accent"
-              >
-                {shared(`status.${status}`)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        {STATUSES.map((status) => (
+          <DropdownMenuItem key={status} onClick={() => onTrack(status)}>
+            {shared(`status.${status}`)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

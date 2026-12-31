@@ -1,45 +1,9 @@
-import { readFileSync } from 'node:fs';
-
 import { expect, type Page, test } from '@playwright/test';
 
-import { localStack } from './localStack';
+import { servedWithThePolicy, violations } from './policy';
 
 const outlineButtonInTheDark = 'dark:bg-input/30';
 const transparent = 'rgba(0, 0, 0, 0)';
-
-const builtPolicy = () => {
-  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const policy: string = vercel.headers[0].headers.find(
-    (header: { key: string }) => header.key === 'Content-Security-Policy',
-  ).value;
-  return policy
-    .replace('; upgrade-insecure-requests', '')
-    .replace('connect-src', `connect-src ${localStack().apiUrl}`);
-};
-
-async function servedWithThePolicy(page: Page) {
-  const policy = builtPolicy();
-  await page.route(
-    (url) => !url.pathname.includes('.'),
-    async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        headers: { ...response.headers(), 'content-security-policy': policy },
-      });
-    },
-  );
-  await page.addInitScript(() => {
-    const seen: string[] = [];
-    Object.assign(window, { cspViolations: seen });
-    document.addEventListener('securitypolicyviolation', (event) => {
-      seen.push(`${event.effectiveDirective} ${event.blockedURI}`);
-    });
-  });
-}
-
-const violations = (page: Page) =>
-  page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
 
 async function darkDetail(page: Page) {
   return page.evaluate((className) => {
