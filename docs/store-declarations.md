@@ -15,19 +15,19 @@ The answers for Apple's App Privacy and Google Play's Data safety. A person copi
 
 Does the app collect data? **Yes.** Is any of it used for tracking? **No**, for every type.
 
-| Apple's data type     | What it is here                                                          | Purposes                     | Linked to the person |
-| --------------------- | ------------------------------------------------------------------------ | ---------------------------- | -------------------- |
-| Email Address         | The account's email, also used to answer Feedback                        | App Functionality            | Yes                  |
-| User ID               | The account's id and Username                                            | App Functionality, Analytics | Yes                  |
-| Device ID             | The push token                                                           | App Functionality            | Yes                  |
-| Contacts              | Friends and Friend Requests ("social graph"); never the phone's contacts | App Functionality            | Yes                  |
-| Photos or Videos      | The avatar                                                               | App Functionality            | Yes                  |
-| Other User Content    | Lists, Marks, Ratings, notes, Recommendations and messages, NAS address  | App Functionality            | Yes                  |
-| Customer Support      | Feedback: kind, message, reply choice                                    | App Functionality            | Yes                  |
-| Search History        | Search text, sent straight to TMDB                                       | App Functionality            | No                   |
-| Product Interaction   | Usage Statistics once accepted; the screen a Feedback came from          | Analytics, App Functionality | Yes                  |
-| Crash Data            | Error Reports and native crashes                                         | App Functionality            | Yes                  |
-| Other Diagnostic Data | Version, OS and Language, with Error Reports and Feedback                | App Functionality            | Yes                  |
+| Apple's data type     | What it is here                                                                  | Purposes                     | Linked to the person |
+| --------------------- | -------------------------------------------------------------------------------- | ---------------------------- | -------------------- |
+| Email Address         | The account's email, also used to answer Feedback                                | App Functionality            | Yes                  |
+| User ID               | The account's id and Username                                                    | App Functionality, Analytics | Yes                  |
+| Device ID             | The push token                                                                   | App Functionality            | Yes                  |
+| Contacts              | Friends, Friend Requests and Blocks ("social graph"); never the phone's contacts | App Functionality            | Yes                  |
+| Photos or Videos      | The avatar                                                                       | App Functionality            | Yes                  |
+| Other User Content    | Lists, Marks, Ratings, notes, Recommendations and messages, NAS address          | App Functionality            | Yes                  |
+| Customer Support      | Feedback: kind, message, reply choice                                            | App Functionality            | Yes                  |
+| Search History        | Search text, sent straight to TMDB                                               | App Functionality            | No                   |
+| Product Interaction   | Usage Statistics once accepted; the screen a Feedback came from                  | Analytics, App Functionality | Yes                  |
+| Crash Data            | Error Reports and native crashes                                                 | App Functionality            | Yes                  |
+| Other Diagnostic Data | Version, OS and Language, with Error Reports and Feedback                        | App Functionality            | Yes                  |
 
 Everything else: not collected.
 

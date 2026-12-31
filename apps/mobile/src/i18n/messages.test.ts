@@ -38,6 +38,7 @@ describe('the mobile messages of the phone screens, in both Languages', () => {
       '↗ À @marin · Film',
       '↗ To @marin · Film',
     ],
+    ['friend.blockTitle', { name: 'marin' }, 'Bloquer marin ?', 'Block marin?'],
     ['recommendSheet.title', { title: 'Dark' }, 'Recommander Dark', 'Recommend Dark'],
     ['nudgeSheet.title', { title: 'Dark' }, 'Relancer pour Dark', 'Nudge about Dark'],
     [

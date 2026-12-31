@@ -85,7 +85,10 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | See a Friend's activity                   | `friends.yaml`                                              | —       |
 | Hidden activity shows as hidden           | `friends.yaml`                                              | —       |
 | A Friend never reads your rating note     | `rating-notes.yaml`                                         | —       |
-| A Friend's profile screen (`friend/[id]`) | none                                                        | —       |
+| A Friend's profile screen (`friend/[id]`) | `block.yaml` (opens it)                                     | —       |
+| Block someone from their profile screen   | `block.yaml` (a Friend)                                     | —       |
+| Blocked User gone from Friends and search | `block.yaml`                                                | —       |
+| Unblock from Blocked people, in Profile   | `block.yaml`                                                | —       |
 
 ## Recommendations
 

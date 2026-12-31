@@ -6,6 +6,7 @@ set local search_path = extensions;
 create temp table expected_access (object text primary key, access text not null);
 
 insert into expected_access values
+  ('table public.blocks', 'authenticated: DELETE, INSERT, SELECT'),
   ('table public.episode_progress', 'authenticated: SELECT'),
   ('table public.episodes', 'authenticated: SELECT'),
   ('table public.friendships', 'authenticated: DELETE, INSERT, SELECT, UPDATE (status)'),
@@ -63,11 +64,13 @@ insert into expected_access values
 
   ('function private.all_episodes_marked(uuid,uuid)', 'authenticated: EXECUTE'),
   ('function private.are_friends(uuid,uuid)', 'authenticated: EXECUTE'),
+  ('function private.blocked_between(uuid,uuid)', 'authenticated: EXECUTE'),
   ('function private.entry_result(uuid,public.watch_status)', 'authenticated: EXECUTE'),
   ('function private.episode_list(jsonb)', 'authenticated: EXECUTE'),
   ('function private.episode_refs(jsonb)', 'authenticated: EXECUTE'),
   ('function private.has_friend_link(uuid,uuid)', 'authenticated: EXECUTE'),
   ('function private.is_guest()', 'authenticated: EXECUTE'),
+  ('function private.is_guest_account(uuid)', 'authenticated: EXECUTE'),
   ('function private.now()', 'authenticated: EXECUTE'),
   ('function private.timeline_items(uuid)', 'authenticated: EXECUTE'),
   ('function private.today(uuid)', 'authenticated: EXECUTE'),
@@ -79,6 +82,7 @@ insert into expected_access values
   ('function private.delete_inactive_guests()', 'nobody'),
   ('function private.delete_old_catalogue_requests()', 'nobody'),
   ('function private.delete_old_feedback()', 'nobody'),
+  ('function private.end_blocked_friendship()', 'nobody'),
   ('function private.guest_only_catalogue()', 'nobody'),
   ('function private.guests_created_per_day(integer)', 'nobody'),
   ('function private.handle_feedback(bigint,integer)', 'nobody'),

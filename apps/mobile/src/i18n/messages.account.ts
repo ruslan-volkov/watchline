@@ -101,6 +101,8 @@ export type AccountMessages = {
       count_other: string;
       add: string;
       hint: string;
+      blocked: string;
+      blockedHint: string;
     };
     myList: {
       section: string;
@@ -286,6 +288,8 @@ export const accountFr: AccountMessages = {
       count_other: '{{count}} amis',
       add: 'Ajouter des amis',
       hint: 'Vois l’activité passive de tes proches.',
+      blocked: 'Personnes bloquées',
+      blockedHint: 'Elles ne peuvent plus te trouver ni t’ajouter.',
     },
     myList: {
       section: 'Ma liste',
@@ -478,6 +482,8 @@ export const accountEn: AccountMessages = {
       count_other: '{{count}} friends',
       add: 'Add friends',
       hint: 'See what the people close to you are watching.',
+      blocked: 'Blocked people',
+      blockedHint: 'They can no longer find or add you.',
     },
     myList: {
       section: 'My list',

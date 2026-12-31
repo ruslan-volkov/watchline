@@ -28,6 +28,16 @@ export type SocialMessages = {
     fallbackName: string;
     watching: string;
     completed: string;
+    more: string;
+    block: string;
+    blockTitle: string;
+    blockBody: string;
+  };
+  blocked: {
+    title: string;
+    unblock: string;
+    emptyTitle: string;
+    emptyBody: string;
   };
   recommendations: {
     title: string;
@@ -111,6 +121,17 @@ export const socialFr: SocialMessages = {
     fallbackName: 'Ami',
     watching: 'En ce moment',
     completed: 'Vus',
+    more: 'Plus d’options',
+    block: 'Bloquer',
+    blockTitle: 'Bloquer {{name}} ?',
+    blockBody:
+      'Vous ne serez plus amis. Aucun de vous deux ne pourra trouver l’autre, l’ajouter ni lui recommander un titre, ni voir son activité. {{name}} n’en saura rien.',
+  },
+  blocked: {
+    title: 'Personnes bloquées',
+    unblock: 'Débloquer',
+    emptyTitle: 'Personne de bloqué',
+    emptyBody: 'Les personnes que tu bloques depuis leur profil apparaîtront ici.',
   },
   recommendations: {
     title: 'Recommandations',
@@ -194,6 +215,17 @@ export const socialEn: SocialMessages = {
     fallbackName: 'Friend',
     watching: 'Right now',
     completed: 'Watched',
+    more: 'More options',
+    block: 'Block',
+    blockTitle: 'Block {{name}}?',
+    blockBody:
+      'You’ll no longer be friends. Neither of you will be able to find the other, add them, recommend them a title or see their activity. {{name}} won’t be told.',
+  },
+  blocked: {
+    title: 'Blocked people',
+    unblock: 'Unblock',
+    emptyTitle: 'No one blocked',
+    emptyBody: 'The people you block from their profile will show up here.',
   },
   recommendations: {
     title: 'Recommendations',
