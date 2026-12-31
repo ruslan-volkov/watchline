@@ -92,7 +92,7 @@ Vercel login: that's the default protection, and fine for the developer.
 To recreate them, once per project (`watchline-staging`, `watchline`):
 
 1. Vercel → Add New → Project, without importing a repository, or `vercel project add
-<name>`.
+   <name>`.
 2. Settings → General: Framework Preset Vite, Root Directory `apps/web`. The build command,
    output directory, the SPA rewrite and the security headers (the Content-Security-Policy
    among them) are in `apps/web/vercel.json`. That header's `connect-src` allows any
@@ -647,7 +647,6 @@ an issue notification can't send email itself.
        "properties": "{event.properties}"
      }
      ```
-
    - _Issue reopened_, with the same body and `"event": "$error_tracking_issue_reopened"`.
 
    The default body fails; this one was tested in #308.
@@ -673,8 +672,9 @@ The daily database event leaves at 23:59 UTC, which is 00:59 or 01:59 in Paris, 
 holds exactly one: a day without one means more than 24 hours, and at most about 26, without
 the event. That makes it the heartbeat for the jobs and for a paused project.
 
-Leave **Check ongoing interval** off on the daily three, so each check reads yesterday. Check once, in Billing or
-the alerts list, whether the two Error Report notifications count toward the 5 alerts.
+Leave **Check ongoing interval** off on the daily three, so each check reads yesterday. Check
+once, in Billing or the alerts list, whether the two Error Report notifications count toward
+the 5 alerts.
 
 ### Weekly Report
 
