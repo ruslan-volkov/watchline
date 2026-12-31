@@ -50,7 +50,7 @@ export function FeedbackCorner({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
-        className="fixed right-3 bottom-3 z-40 rounded-full border border-controlBorder bg-surface px-3 py-2 font-semibold text-textPrimary shadow-lg"
+        className="fixed right-3 bottom-3 z-40 rounded-full border border-input bg-card px-3 py-2 font-semibold text-foreground shadow-lg"
       >
         {t('feedback.title')}
       </button>
@@ -59,13 +59,13 @@ export function FeedbackCorner({
           id={panelId}
           role="dialog"
           aria-labelledby={`${panelId}-title`}
-          className="fixed right-3 bottom-[4.5rem] z-40 flex max-h-[calc(100dvh-11rem)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded border border-border bg-surface p-3 text-textPrimary shadow-lg sm:max-h-[calc(100dvh-6rem)]"
+          className="fixed right-3 bottom-[4.5rem] z-40 flex max-h-[calc(100dvh-11rem)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded border border-border bg-card p-3 text-foreground shadow-lg sm:max-h-[calc(100dvh-6rem)]"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 id={`${panelId}-title`} className="font-bold">
               {t('feedback.title')}
             </h2>
-            <button type="button" onClick={close} className="font-semibold text-accentInk">
+            <button type="button" onClick={close} className="font-semibold text-link">
               {t('feedback.close')}
             </button>
           </div>

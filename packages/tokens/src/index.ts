@@ -132,3 +132,136 @@ export const typography = {
   bodyStrong: { fontSize: 16, fontWeight: '700' as const },
   meta: { fontSize: 13, fontWeight: '500' as const },
 };
+
+export interface WebColorTokens {
+  background: string;
+  foreground: string;
+  card: string;
+  cardForeground: string;
+  popover: string;
+  popoverForeground: string;
+  primary: string;
+  primaryForeground: string;
+  primaryEdge: string;
+  secondary: string;
+  secondaryForeground: string;
+  muted: string;
+  mutedForeground: string;
+  accent: string;
+  accentForeground: string;
+  destructive: string;
+  border: string;
+  input: string;
+  ring: string;
+  link: string;
+  aubergine: string;
+  aubergineDeep: string;
+  raspberry: string;
+  fadeOut: string;
+  fadeMid: string;
+  fadeIn: string;
+  star: string;
+  starEmpty: string;
+  success: string;
+  overlay: string;
+}
+
+const aubergine = '#2B1433';
+const aubergineDeep = '#1A0B20';
+const cream = '#FBFAF8';
+const yellow = '#F5C518';
+const amber = '#FEA121';
+const pink = '#F9318D';
+const raspberry = '#E0457B';
+
+const webLight: WebColorTokens = {
+  background: cream,
+  foreground: aubergine,
+  card: '#FFFFFF',
+  cardForeground: aubergine,
+  popover: '#FFFFFF',
+  popoverForeground: aubergine,
+  primary: yellow,
+  primaryForeground: aubergine,
+  primaryEdge: aubergine,
+  secondary: '#F2EBF3',
+  secondaryForeground: aubergine,
+  muted: '#F2EBF3',
+  mutedForeground: '#5E4A66',
+  accent: '#F2EBF3',
+  accentForeground: aubergine,
+  destructive: '#A81F52',
+  border: '#E2DEE0',
+  input: '#857089',
+  ring: aubergine,
+  link: aubergine,
+  aubergine,
+  aubergineDeep,
+  raspberry,
+  fadeOut: '#C86A00',
+  fadeMid: '#EE6420',
+  fadeIn: pink,
+  star: raspberry,
+  starEmpty: '#857089',
+  success: '#26824B',
+  overlay: 'rgba(43,20,51,0.5)',
+};
+
+const webDark: WebColorTokens = {
+  background: aubergine,
+  foreground: cream,
+  card: aubergineDeep,
+  cardForeground: cream,
+  popover: aubergineDeep,
+  popoverForeground: cream,
+  primary: yellow,
+  primaryForeground: aubergine,
+  primaryEdge: yellow,
+  secondary: '#3A1F45',
+  secondaryForeground: cream,
+  muted: '#3A1F45',
+  mutedForeground: '#CDBDD3',
+  accent: '#3A1F45',
+  accentForeground: cream,
+  destructive: '#FFB0CC',
+  border: '#48344F',
+  input: '#9A7FA5',
+  ring: yellow,
+  link: yellow,
+  aubergine,
+  aubergineDeep,
+  raspberry,
+  fadeOut: yellow,
+  fadeMid: amber,
+  fadeIn: pink,
+  star: raspberry,
+  starEmpty: '#9A7FA5',
+  success: '#5FD08A',
+  overlay: 'rgba(0,0,0,0.6)',
+};
+
+export const webColorTokens: Record<ColorScheme, WebColorTokens> = {
+  light: webLight,
+  dark: webDark,
+};
+
+export interface WebStatusColor {
+  bg: string;
+  fg: string;
+  edge: string;
+}
+
+export const webStatusColors: Record<ColorScheme, Record<StatusKey, WebStatusColor>> = {
+  light: {
+    plan_to_watch: { bg: yellow, fg: aubergine, edge: aubergine },
+    watching: { bg: amber, fg: aubergine, edge: aubergine },
+    completed: { bg: pink, fg: aubergine, edge: aubergine },
+    dropped: { bg: aubergine, fg: cream, edge: aubergine },
+  },
+  dark: {
+    plan_to_watch: { bg: yellow, fg: aubergine, edge: yellow },
+    watching: { bg: amber, fg: aubergine, edge: amber },
+    completed: { bg: pink, fg: aubergine, edge: pink },
+    dropped: { bg: '#4A2A57', fg: cream, edge: '#9A7FA5' },
+  },
+};

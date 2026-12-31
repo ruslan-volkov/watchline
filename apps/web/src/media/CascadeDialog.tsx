@@ -13,7 +13,7 @@ export function CascadeDialog({ page }: { page: MediaPageState }) {
       onClose={() => page.answer('cancel')}
     >
       {question ? (
-        <p className="text-textSecondary">
+        <p className="text-muted-foreground">
           {t('series.cascadeBody', {
             count: question.earlier,
             season: question.episode.seasonNumber,

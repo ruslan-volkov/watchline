@@ -112,16 +112,17 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Profile settings
 
-| Feature                                                   | Mobile e2e                        | Web e2e                                             |
-| --------------------------------------------------------- | --------------------------------- | --------------------------------------------------- |
-| Language, applied at once and kept on relaunch            | `onboarding-add-title.yaml`       | none                                                |
-| Theme (system, light, dark)                               | none                              | `logo.e2e.ts`: the logo follows the theme           |
-| Density (comfortable, compact)                            | none                              | —                                                   |
-| Notification preferences                                  | none                              | —                                                   |
-| Usage statistics switch (mobile), checkbox (web)          | none                              | none                                                |
-| Usage statistics question, asked once per device          | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts` |
-| Credit to TMDB: About row in Profile (mobile), menu (web) | `onboarding-add-title.yaml`       | `about.e2e.ts`                                      |
-| Send Feedback: row in Profile (mobile)                    | `feedback.yaml`                   | none                                                |
+| Feature                                                                      | Mobile e2e                        | Web e2e                                                                                             |
+| ---------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Language, applied at once and kept on relaunch                               | `onboarding-add-title.yaml`       | none                                                                                                |
+| Theme (system, light, dark)                                                  | none                              | `logo.e2e.ts`: the logo follows the theme; `look.e2e.ts`: copied components' dark details follow it |
+| The web's fonts, served from our own build under the Content-Security-Policy | none                              | `look.e2e.ts`                                                                                       |
+| Density (comfortable, compact)                                               | none                              | —                                                                                                   |
+| Notification preferences                                                     | none                              | —                                                                                                   |
+| Usage statistics switch (mobile), checkbox (web)                             | none                              | none                                                                                                |
+| Usage statistics question, asked once per device                             | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts`                                                 |
+| Credit to TMDB: About row in Profile (mobile), menu (web)                    | `onboarding-add-title.yaml`       | `about.e2e.ts`                                                                                      |
+| Send Feedback: row in Profile (mobile)                                       | `feedback.yaml`                   | none                                                                                                |
 
 ## Feedback
 

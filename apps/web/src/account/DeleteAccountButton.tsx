@@ -27,7 +27,7 @@ export function DeleteAccountButton() {
       <button
         type="button"
         onClick={() => setStep('asking')}
-        className="px-3 py-1 text-left text-sm font-semibold text-danger"
+        className="px-3 py-1 text-left text-sm font-semibold text-destructive"
       >
         {t('deleteAccount.button')}
       </button>
@@ -37,9 +37,9 @@ export function DeleteAccountButton() {
         busy={deleting}
         onClose={() => setStep('closed')}
       >
-        <p className="text-textSecondary">{t('deleteAccount.confirmBody')}</p>
+        <p className="text-muted-foreground">{t('deleteAccount.confirmBody')}</p>
         {step === 'failed' ? (
-          <p role="alert" className="mt-3 text-danger">
+          <p role="alert" className="mt-3 text-destructive">
             <strong className="block">{t('deleteAccount.failedTitle')}</strong>
             {t('deleteAccount.failedBody')}
           </p>

@@ -24,7 +24,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
         <>
           <div className="flex flex-wrap items-center gap-2">
             {entry.paused ? (
-              <span className="rounded bg-surfaceAlt px-2 py-1 text-sm font-semibold text-textSecondary">
+              <span className="rounded bg-muted px-2 py-1 text-sm font-semibold text-muted-foreground">
                 {t('media.paused')}
               </span>
             ) : null}
@@ -38,7 +38,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
             <button
               type="button"
               onClick={() => setConfirmRemove(true)}
-              className="rounded border border-border px-3 py-2 font-semibold text-danger"
+              className="rounded border border-border px-3 py-2 font-semibold text-destructive"
             >
               {t('media.remove')}
             </button>
@@ -46,19 +46,19 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
 
           <div className="flex items-center justify-between gap-3 rounded border border-border p-3">
             <div>
-              <p className="text-sm font-semibold text-textSecondary">{t('media.yourRating')}</p>
-              <p className="text-textPrimary">
+              <p className="text-sm font-semibold text-muted-foreground">{t('media.yourRating')}</p>
+              <p className="text-foreground">
                 {entry.rating
                   ? t('media.ratingOutOf', { rating: entry.rating })
                   : t('media.notRated')}
               </p>
             </div>
-            <button type="button" onClick={page.openRating} className="font-bold text-accentInk">
+            <button type="button" onClick={page.openRating} className="font-bold text-link">
               {entry.rating ? t('media.editRating') : t('media.rate')}
             </button>
           </div>
           {entry.notes ? (
-            <p className="rounded border border-border p-3 whitespace-pre-line text-textSecondary">
+            <p className="rounded border border-border p-3 whitespace-pre-line text-muted-foreground">
               {entry.notes}
             </p>
           ) : null}
@@ -70,7 +70,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
         title={t('media.removeTitle')}
         onClose={() => setConfirmRemove(false)}
       >
-        <p className="text-textSecondary">{t('media.removeBody')}</p>
+        <p className="text-muted-foreground">{t('media.removeBody')}</p>
         <DialogActions>
           <DialogButton onClick={() => setConfirmRemove(false)}>{t('media.cancel')}</DialogButton>
           <DialogButton

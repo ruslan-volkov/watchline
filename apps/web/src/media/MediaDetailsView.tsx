@@ -23,7 +23,7 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
 
   if (details.isPending) {
     return (
-      <p role="status" className="text-textMeta">
+      <p role="status" className="text-muted-foreground">
         {t('common.loading')}
       </p>
     );
@@ -31,7 +31,7 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   if (details.isError) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-textSecondary">{t('media.failed')}</p>
+        <p className="text-muted-foreground">{t('media.failed')}</p>
         <button
           type="button"
           onClick={() => void details.refetch()}
@@ -95,8 +95,8 @@ export function MediaNotFound() {
   return (
     <div className="flex flex-col items-start gap-2">
       <h1 className="text-lg font-bold">{t('media.notFound')}</h1>
-      <p className="text-textSecondary">{t('media.notFoundHint')}</p>
-      <Link to="/search" className="font-semibold text-accentInk">
+      <p className="text-muted-foreground">{t('media.notFoundHint')}</p>
+      <Link to="/search" className="font-semibold text-link">
         {t('media.back')}
       </Link>
     </div>

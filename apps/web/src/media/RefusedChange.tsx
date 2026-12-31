@@ -7,7 +7,7 @@ export function RefusedChange({ code }: { code: EntryErrorCode | null }) {
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   if (!code) return null;
   return (
-    <p role="alert" className="text-sm text-danger">
+    <p role="alert" className="text-sm text-destructive">
       {shared(`entryError.${code.kind}`, code)}
     </p>
   );

@@ -19,12 +19,12 @@ export function SearchResults({ query }: { query: string }) {
         {showTrending ? t('search.trending') : t('search.results', { query })}
       </h1>
       {shown.isPending ? (
-        <p role="status" className="text-textMeta">
+        <p role="status" className="text-muted-foreground">
           {t('search.loading')}
         </p>
       ) : shown.isError ? (
         <div role="alert" className="flex flex-col items-start gap-2">
-          <p className="text-textSecondary">{t('search.failed')}</p>
+          <p className="text-muted-foreground">{t('search.failed')}</p>
           <button
             type="button"
             onClick={() => void shown.refetch()}
@@ -36,7 +36,7 @@ export function SearchResults({ query }: { query: string }) {
       ) : shown.data.length === 0 ? (
         <div>
           <p className="font-semibold">{t('search.noResults')}</p>
-          <p className="text-textSecondary">{t('search.noResultsHint')}</p>
+          <p className="text-muted-foreground">{t('search.noResultsHint')}</p>
         </div>
       ) : (
         <ul className="divide-y divide-border">

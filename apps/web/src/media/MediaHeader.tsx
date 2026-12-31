@@ -38,20 +38,20 @@ export function MediaHeader({
         <img
           src={details.posterPath}
           alt=""
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-surfaceAlt object-cover sm:w-40"
+          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-muted object-cover sm:w-40"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-surfaceAlt sm:w-40"
+          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-muted sm:w-40"
         />
       )}
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-2xl font-bold break-words text-textPrimary">{details.title}</h1>
-        <p className="text-sm font-semibold text-textMeta">{facts}</p>
+        <h1 className="text-2xl font-bold break-words text-foreground">{details.title}</h1>
+        <p className="text-sm font-semibold text-muted-foreground">{facts}</p>
         {release ? (
           <p
-            className={`text-sm font-semibold ${release.upcoming ? 'text-accentInk' : 'text-textSecondary'}`}
+            className={`text-sm font-semibold ${release.upcoming ? 'text-link' : 'text-muted-foreground'}`}
           >
             {shared(`release.${release.kind}`, release)}
           </p>
@@ -61,7 +61,7 @@ export function MediaHeader({
             {genres.map((genre) => (
               <li
                 key={genre}
-                className="rounded-full bg-surfaceAlt px-2 py-1 text-xs font-semibold text-textSecondary"
+                className="rounded-full bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground"
               >
                 {genre}
               </li>
@@ -69,7 +69,7 @@ export function MediaHeader({
           </ul>
         ) : null}
         {details.overview ? (
-          <p className="mt-2 leading-relaxed text-textSecondary">{details.overview}</p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">{details.overview}</p>
         ) : null}
       </div>
     </section>

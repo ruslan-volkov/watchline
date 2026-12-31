@@ -40,13 +40,13 @@ export function SignInPage() {
       </div>
       <h1 className="mb-7 text-2xl font-bold">{t('signIn.tagline')}</h1>
       {isGuest(session) ? (
-        <p role="note" className="mb-5 text-sm text-textSecondary">
+        <p role="note" className="mb-5 text-sm text-muted-foreground">
           {t('signIn.guestDropsTrial')}
         </p>
       ) : null}
       <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
         <label className="flex flex-col gap-1">
-          <span className="text-sm text-textSecondary">{t('signIn.email')}</span>
+          <span className="text-sm text-muted-foreground">{t('signIn.email')}</span>
           <input
             type="email"
             name="email"
@@ -59,7 +59,7 @@ export function SignInPage() {
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-sm text-textSecondary">{t('signIn.password')}</span>
+          <span className="text-sm text-muted-foreground">{t('signIn.password')}</span>
           <input
             type="password"
             name="password"
@@ -71,14 +71,14 @@ export function SignInPage() {
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {t(error)}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={!email || !password || submitting}
-          className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
+          className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
         >
           {submitting ? t('signIn.submitting') : t('signIn.submit')}
         </button>
@@ -86,9 +86,9 @@ export function SignInPage() {
       <div className="mt-5">
         <AnalyticsField />
       </div>
-      <p className="mt-5 flex flex-wrap justify-center gap-x-1 text-sm text-textSecondary">
+      <p className="mt-5 flex flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
         {t('signIn.noAccount')}
-        <Link to={paths.signUp} className="font-semibold text-accentInk">
+        <Link to={paths.signUp} className="font-semibold text-link">
           {t('signIn.signUp')}
         </Link>
       </p>

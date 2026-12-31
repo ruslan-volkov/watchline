@@ -64,21 +64,21 @@ export function ResultRow({
         <Link
           {...mediaHref(item)}
           {...{ [RESULT_ATTRIBUTE]: '' }}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded focus:outline-2 focus:outline-accent"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded"
         >
           {item.posterPath ? (
             <img
               src={item.posterPath}
               alt=""
               loading="lazy"
-              className="h-18 w-12 shrink-0 rounded-poster bg-surfaceAlt object-cover"
+              className="h-18 w-12 shrink-0 rounded-poster bg-muted object-cover"
             />
           ) : (
-            <div aria-hidden="true" className="h-18 w-12 shrink-0 rounded-poster bg-surfaceAlt" />
+            <div aria-hidden="true" className="h-18 w-12 shrink-0 rounded-poster bg-muted" />
           )}
           <div className="min-w-0">
-            <p className="truncate font-semibold text-textPrimary">{item.title}</p>
-            <p className="text-sm text-textSecondary">{year ? `${kind} · ${year}` : kind}</p>
+            <p className="truncate font-semibold text-foreground">{item.title}</p>
+            <p className="text-sm text-muted-foreground">{year ? `${kind} · ${year}` : kind}</p>
           </div>
         </Link>
         {tracked ? (
@@ -93,7 +93,7 @@ export function ResultRow({
               disabled={busy}
               onClick={() => removeTracked(tracked)}
               aria-label={t('search.remove', { title: item.title })}
-              className="rounded px-2 py-1 text-textMeta hover:text-danger disabled:opacity-50"
+              className="rounded px-2 py-1 text-muted-foreground hover:text-destructive disabled:opacity-50"
             >
               <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
                 <path
@@ -110,7 +110,7 @@ export function ResultRow({
         )}
       </div>
       {refused ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-destructive">
           {shared(`entryError.${refused.kind}`, refused)}
         </p>
       ) : null}

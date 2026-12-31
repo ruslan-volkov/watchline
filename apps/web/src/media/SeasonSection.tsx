@@ -39,12 +39,12 @@ export function SeasonSection({
           onClick={onToggleOpen}
           className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
-          <span aria-hidden="true" className="w-4 shrink-0 text-textMeta">
+          <span aria-hidden="true" className="w-4 shrink-0 text-muted-foreground">
             {open ? '▾' : '▸'}
           </span>
-          <span className="truncate font-bold text-textPrimary">{name}</span>
+          <span className="truncate font-bold text-foreground">{name}</span>
         </button>
-        <span className="shrink-0 text-sm font-semibold text-textMeta">
+        <span className="shrink-0 text-sm font-semibold text-muted-foreground">
           {shared('progress.counts', { watched, total: aired.length })}
         </span>
         {check.action ? (
@@ -64,7 +64,7 @@ export function SeasonSection({
                     season: name,
                   })
             }
-            className="size-5 shrink-0 accent-accent"
+            className="size-5 shrink-0 accent-primary"
           />
         ) : null}
       </div>
@@ -80,17 +80,17 @@ export function SeasonSection({
               <li key={episode.episodeNumber}>
                 <label
                   className={`flex items-center gap-2 rounded px-1 py-2 ${
-                    box.enabled ? 'cursor-pointer hover:bg-surfaceAlt' : ''
+                    box.enabled ? 'cursor-pointer hover:bg-accent' : ''
                   }`}
                 >
                   <span
                     className={`min-w-0 flex-1 break-words ${
-                      box.state === 'unmarked' ? 'text-textPrimary' : 'text-textMeta'
+                      box.state === 'unmarked' ? 'text-foreground' : 'text-muted-foreground'
                     }`}
                   >
                     {label}
                   </span>
-                  <span className="shrink-0 text-xs text-textMeta">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {episode.airDate
                       ? t('series.airs', { date: episode.airDate })
                       : t('series.notDated')}
@@ -100,7 +100,7 @@ export function SeasonSection({
                     checked={box.state === 'marked'}
                     disabled={!box.enabled}
                     onChange={() => page.tapEpisode(episode)}
-                    className="size-5 shrink-0 accent-accent"
+                    className="size-5 shrink-0 accent-primary"
                   />
                 </label>
               </li>
