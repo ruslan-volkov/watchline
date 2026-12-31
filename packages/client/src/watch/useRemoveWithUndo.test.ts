@@ -11,6 +11,7 @@ import {
   type HeldRemove,
   useRemoveWithUndo,
   useTimelineItems,
+  useMedia,
   useTrack,
   useWatchEntries,
 } from '@watchline/client';
@@ -74,19 +75,45 @@ function fakeSupabase(entries: StoredEntry[]) {
     }
     throw new Error(`unexpected rpc ${fn}`);
   };
-  const client = {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          order: () => ({
-            range: async (from: number, to: number) => ({
-              data: db.entries.slice(from, to + 1).map((e) => ({ ...e })),
-              error: null,
-            }),
+  const copyRow = (tmdbId: number) => {
+    const found = db.entries.find((e) => e.media.tmdb_id === tmdbId);
+    return found
+      ? {
+          ...found.media,
+          title_en: null,
+          run: null,
+          synced_at: '2999-01-01T00:00:00Z',
+          seasons: [],
+        }
+      : null;
+  };
+  const watchEntries = () => ({
+    select: () => ({
+      eq: () => ({
+        order: () => ({
+          range: async (from: number, to: number) => ({
+            data: db.entries.slice(from, to + 1).map((e) => ({ ...e })),
+            error: null,
           }),
         }),
       }),
     }),
+  });
+  const mediaCopy = () => ({
+    select: () => ({
+      eq: (_column: string, tmdbId: number) => ({
+        eq: () => ({ maybeSingle: async () => ({ data: copyRow(tmdbId), error: null }) }),
+      }),
+    }),
+  });
+  const noMarks = () => ({
+    select: () => ({
+      eq: () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }) }),
+    }),
+  });
+  const client = {
+    from: (table: string) =>
+      table === 'media' ? mediaCopy() : table === 'episode_progress' ? noMarks() : watchEntries(),
     rpc: (fn: string, args: Record<string, unknown> = {}) => {
       rpcs.push({ fn, args });
       if (fn === 'timeline_items') {
@@ -112,6 +139,7 @@ function useSearchScreen() {
     timeline: useTimelineItems().data,
     removeWithUndo: useRemoveWithUndo('search'),
     track: useTrack('search'),
+    dunePage: useMedia({ mediaType: 'movie', tmdbId: 1 }),
   };
 }
 
@@ -344,4 +372,64 @@ test('a Remove waits for its toast even once the hook that held it has unmounted
   await settle();
 
   expect(app.removes()).toEqual(['media-1']);
+});
+
+test('a Remove from the Media page shows it untracked, and is sent once when its toast closes', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  expect(app.screen().dunePage.entry?.media_id).toBe('media-1');
+
+  let held: HeldRemove | null = null;
+  await act(async () => {
+    held = app.screen().dunePage.removeWithUndo();
+  });
+  await settle();
+
+  expect(app.screen().dunePage.entry).toBeNull();
+  expect(app.removes()).toEqual([]);
+
+  await act(async () => held?.toastClosed());
+  await act(async () => held?.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual(['media-1']);
+  expect(app.screen().dunePage.entry).toBeNull();
+});
+
+test('Undo of a Remove from the Media page brings its entry back, with its Rating and notes', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+
+  let held: HeldRemove | null = null;
+  await act(async () => {
+    held = app.screen().dunePage.removeWithUndo();
+  });
+  await act(async () => held?.undo());
+  await act(async () => held?.toastClosed());
+  await settle();
+
+  expect(app.removes()).toEqual([]);
+  expect(app.screen().dunePage.entry).toMatchObject({
+    media_id: 'media-1',
+    rating: 4,
+    notes: 'Une fin parfaite',
+  });
+});
+
+test('a Status set on the Media page while its Remove is held cancels the Remove', async () => {
+  const app = await renderSearch([DUNE, HEAT]);
+  const closeToast = jest.fn();
+
+  let held: HeldRemove | null = null;
+  await act(async () => {
+    held = app.screen().dunePage.removeWithUndo();
+    held?.whenCancelled(closeToast);
+  });
+  await act(async () => {
+    await app.screen().dunePage.setStatus('watching');
+  });
+  await act(async () => held?.toastClosed());
+  await settle();
+
+  expect(closeToast).toHaveBeenCalledTimes(1);
+  expect(app.removes()).toEqual([]);
+  expect(app.screen().dunePage.entry?.status).toBe('watching');
 });

@@ -1,0 +1,121 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { pickStatusOnMedia } from './mediaPage';
+import { sidewaysScroll } from './pageChecks';
+import { servedWithThePolicy, violations } from './policy';
+import { theShore } from './searchHighTide';
+import { seedUser } from './seedUser';
+import { signInOnFirstVisit } from './signIn';
+
+const WIDTHS = [320, 390, 900, 1280];
+
+const yourEntry = (page: Page) => page.getByRole('complementary', { name: 'Your entry' });
+const rating = (page: Page) => page.getByRole('slider', { name: 'Your rating' });
+
+async function trackHighTide(page: Page, label: string) {
+  const user = await seedUser(label);
+  await servedWithThePolicy(page);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+  await page.goto('/media/tv/200001');
+  await pickStatusOnMedia(page, 'High Tide', 'Watching');
+}
+
+const entrySaved = (page: Page) =>
+  page.waitForResponse((response) => response.url().includes('/rpc/update_entry'));
+
+async function rateWithTheKeyboard(page: Page, steps: number) {
+  const saved = entrySaved(page);
+  await rating(page).focus();
+  for (let step = 0; step < steps; step++) await page.keyboard.press('ArrowRight');
+  await saved;
+}
+
+test('Remove from the Media page, Undo, and the Marks and Rating are still there', async ({
+  page,
+}, testInfo) => {
+  await trackHighTide(page, `media${testInfo.project.name}`);
+  await page.getByRole('checkbox', { name: theShore }).click();
+  await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
+  await rateWithTheKeyboard(page, 7);
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+
+  await yourEntry(page).getByRole('button', { name: 'Remove from my lists' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(yourEntry(page).getByRole('heading', { name: 'Not on your lists' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Add High Tide as…' })).toBeFocused();
+  await expect(rating(page)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: theShore })).not.toBeChecked();
+
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  const status = page.getByRole('combobox', { name: 'Status of High Tide' });
+  await expect(status).toHaveText('Watching');
+  await expect(status).toBeFocused();
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+  await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
+
+  await page.reload();
+  await expect(status).toHaveText('Watching');
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+  await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('a half Rating is cleared with the keyboard, and notes are saved in place', async ({
+  page,
+}, testInfo) => {
+  await trackHighTide(page, `notes${testInfo.project.name}`);
+  await rateWithTheKeyboard(page, 1);
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', '0.5 out of 5');
+  const cleared = entrySaved(page);
+  await page.keyboard.press('Delete');
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
+  await expect(rating(page)).toBeFocused();
+  await cleared;
+
+  await yourEntry(page).getByRole('button', { name: 'Notes' }).click();
+  const notes = page.getByRole('textbox', { name: 'Notes on High Tide' });
+  await expect(notes).toBeFocused();
+  await notes.fill('The tide scenes are great');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(notes).toBeHidden();
+  await expect(yourEntry(page).getByText('The tide scenes are great')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Notes saved');
+
+  await page.reload();
+  await expect(yourEntry(page).getByText('The tide scenes are great')).toBeVisible();
+  await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('the sticky column taller than the window reads to its end, and nothing scrolls sideways', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the desktop run resizes to every width');
+  await trackHighTide(page, `sticky${testInfo.project.name}`);
+  await yourEntry(page).getByRole('button', { name: 'Notes' }).click();
+
+  await page.setViewportSize({ width: 1280, height: 480 });
+  const column = yourEntry(page);
+  expect(await column.evaluate((aside) => getComputedStyle(aside).position)).toBe('sticky');
+  expect(
+    await column.evaluate((aside) => aside.scrollHeight > aside.clientHeight),
+    'the column is taller than the window',
+  ).toBe(true);
+  await page.mouse.wheel(0, 2000);
+  const remove = column.getByRole('button', { name: 'Remove from my lists' });
+  await column.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(remove).toBeInViewport({ ratio: 1 });
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await sidewaysScroll(page), `the Media page at ${width}px`).toBeLessThanOrEqual(0);
+  }
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

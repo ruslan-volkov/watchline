@@ -3,6 +3,7 @@ import type { Language } from '@watchline/i18n';
 import { type HomeMessages, homeEn, homeFr } from './messages.home';
 import { type EntryActionsMessages, entryActionsEn, entryActionsFr } from './messages.entryActions';
 import { type LibraryMessages, libraryEn, libraryFr } from './messages.library';
+import { type YourEntryMessages, yourEntryEn, yourEntryFr } from './messages.yourEntry';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
 import {
   type MarkMessages,
@@ -93,20 +94,7 @@ export type WebMessages = {
     runtimeMinutes: string;
     seasons_one: string;
     seasons_other: string;
-    status: string;
-    trackHint: string;
-    paused: string;
-    pause: string;
-    unpause: string;
-    remove: string;
-    removeTitle: string;
-    removeBody: string;
-    removeConfirm: string;
     cancel: string;
-    yourRating: string;
-    notRated: string;
-    rate: string;
-    editRating: string;
     ratingOutOf: string;
     ratingTitle: string;
     ratingLabel: string;
@@ -177,6 +165,7 @@ export type WebMessages = {
   };
   library: LibraryMessages;
   entryActions: EntryActionsMessages;
+  yourEntry: YourEntryMessages;
   notFound: {
     title: string;
     body: string;
@@ -268,20 +257,7 @@ const fr: WebMessages = {
     runtimeMinutes: '{{minutes}} min',
     seasons_one: '{{count}} saison',
     seasons_other: '{{count}} saisons',
-    status: 'Statut',
-    trackHint: 'Choisis un statut pour ajouter ce titre à ton suivi.',
-    paused: 'En pause',
-    pause: 'Mettre en pause',
-    unpause: 'Reprendre',
-    remove: 'Retirer de mon suivi',
-    removeTitle: 'Retirer ce titre ?',
-    removeBody: 'Il sera retiré de ton suivi et de ta watchlist.',
-    removeConfirm: 'Retirer',
     cancel: 'Annuler',
-    yourRating: 'Ta note',
-    notRated: 'Pas encore notée',
-    rate: 'Noter',
-    editRating: 'Modifier',
     ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Noter {{title}}',
     ratingLabel: 'Note',
@@ -365,6 +341,7 @@ const fr: WebMessages = {
   },
   library: libraryFr,
   entryActions: entryActionsFr,
+  yourEntry: yourEntryFr,
   notFound: {
     title: 'Page introuvable',
     body: 'Il n’y a rien à cette adresse.',
@@ -455,20 +432,7 @@ const en: WebMessages = {
     runtimeMinutes: '{{minutes}} min',
     seasons_one: '{{count}} season',
     seasons_other: '{{count}} seasons',
-    status: 'Status',
-    trackHint: 'Pick a status to add this title to your lists.',
-    paused: 'Paused',
-    pause: 'Pause',
-    unpause: 'Unpause',
-    remove: 'Remove from my lists',
-    removeTitle: 'Remove this title?',
-    removeBody: 'It will be removed from your lists and your watchlist.',
-    removeConfirm: 'Remove',
     cancel: 'Cancel',
-    yourRating: 'Your rating',
-    notRated: 'Not rated yet',
-    rate: 'Rate',
-    editRating: 'Edit',
     ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Rate {{title}}',
     ratingLabel: 'Rating',
@@ -552,6 +516,7 @@ const en: WebMessages = {
   },
   library: libraryEn,
   entryActions: entryActionsEn,
+  yourEntry: yourEntryEn,
   notFound: {
     title: 'Page not found',
     body: 'There’s nothing at this address.',

@@ -6,7 +6,7 @@ import { mediaParams } from '../media/mediaParams';
 export function MediaPage() {
   const media = mediaParams(useParams({ from: '/main/media/$type/$tmdbId' }));
   return (
-    <main className="w-full max-w-3xl py-5">
+    <main className="w-full py-5">
       {media ? (
         <MediaDetailsView key={`${media.mediaType}-${media.tmdbId}`} media={media} />
       ) : (

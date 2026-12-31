@@ -67,13 +67,11 @@ export function useMediaPage(ref: MediaRef) {
   return {
     media,
     status: shownStatus(saved, pending),
+    busy: pending !== null,
     statusRefused,
     marksRefused,
     rating,
     closeRating: () => setRating(null),
-    openRating: () => {
-      if (media.entry) setRating({ entryId: media.entry.id });
-    },
     rate: async (value: number | null, notes: string | null) => {
       try {
         await media.rate(value, notes);
@@ -99,8 +97,18 @@ export function useMediaPage(ref: MediaRef) {
     pause: () => {
       if (media.entry) media.pause(!media.entry.paused).catch(() => undefined);
     },
-    remove: () => {
-      media.remove().catch(() => undefined);
+    remove: (afterUndo: () => void) => {
+      const held = media.removeWithUndo();
+      if (!held) return;
+      const closeToast = toasts.removed(() => {
+        afterUndo();
+        held.undo();
+      }, held.toastClosed);
+      held.whenCancelled(closeToast);
+    },
+    markNext: () => {
+      const next = media.progress?.nextEpisode;
+      if (next) void markOne(next);
     },
     tapEpisode: (episode: CopyEpisode) => {
       const tap = marking.tap(episode);

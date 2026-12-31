@@ -30,7 +30,7 @@ export function SeasonSection({
   const name = season.isSpecial ? shared('season.specials') : season.name;
 
   return (
-    <li className="border-b border-border py-2">
+    <li className="border-b border-border py-2 last:border-b-0">
       <div className="flex items-center gap-2">
         <button
           type="button"

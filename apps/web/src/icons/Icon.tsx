@@ -16,6 +16,7 @@ const drawings = {
   pause: 'M9 6v12M15 6v12',
   play: 'M8 5.5v13l10-6.5z',
   remove: 'M6 6l12 12M18 6 6 18',
+  notes: 'M5 19h4L19.5 8.5l-4-4L5 15zM13.5 6.5l4 4',
 } as const;
 
 export type IconName = keyof typeof drawings;

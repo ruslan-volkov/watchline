@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { pickStatusOnMedia } from './mediaPage';
 import { seedUser } from './seedUser';
 import { signInOnFirstVisit } from './signIn';
 
@@ -46,7 +47,7 @@ test.describe('on a small phone, the header’s menu credits TMDB', () => {
   test('to a Guest', async ({ page }) => {
     await page.goto('/media/tv/200001');
     await page.getByRole('button', { name: 'Refuse', exact: true }).click();
-    await page.getByRole('button', { name: 'Watching' }).click();
+    await pickStatusOnMedia(page, 'High Tide', 'Watching');
     await expect(page.getByText('You’re trying Ostensibly as a guest.')).toBeVisible();
     await expectCreditInMenu(page, 'Guest', english);
   });

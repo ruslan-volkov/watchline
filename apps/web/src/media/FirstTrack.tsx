@@ -9,8 +9,9 @@ import {
   type MediaDetails,
   type WatchStatus,
 } from '@watchline/domain';
+import { StatusMenu } from '../status/StatusMenu';
 import { RefusedChange } from './RefusedChange';
-import { StatusPicker } from './StatusPicker';
+import { EntryHeading, NotTrackedHint } from './YourEntry';
 
 export function FirstTrack({
   details,
@@ -39,14 +40,19 @@ export function FirstTrack({
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <StatusPicker
-        legend={t('media.trackHint')}
-        selected={picked}
+    <div className="flex flex-col gap-4">
+      <EntryHeading tracked={false} />
+      <StatusMenu
+        title={details.title}
+        status={picked}
+        unavailable={{}}
+        busy={picked !== null}
         onPick={(status) => void trackAt(status)}
-        disabled={picked !== null}
+        addLabel={t('yourEntry.add')}
+        wide
       />
       <RefusedChange code={refused} />
-    </section>
+      <NotTrackedHint />
+    </div>
   );
 }
