@@ -1,6 +1,7 @@
 import type { Language } from '@watchline/i18n';
 
 import { type HomeMessages, homeEn, homeFr } from './messages.home';
+import { type LibraryMessages, libraryEn, libraryFr } from './messages.library';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
 import {
   type MarkMessages,
@@ -173,9 +174,7 @@ export type WebMessages = {
     recommendations: string;
     line: string;
   };
-  library: {
-    title: string;
-  };
+  library: LibraryMessages;
   notFound: {
     title: string;
     body: string;
@@ -362,9 +361,7 @@ const fr: WebMessages = {
     recommendations: 'Les titres que tes amis te recommandent, et ceux que tu leur envoies.',
     line: 'Sur l’app mobile pour l’instant, et bientôt sur le web.',
   },
-  library: {
-    title: 'Bibliothèque',
-  },
+  library: libraryFr,
   notFound: {
     title: 'Page introuvable',
     body: 'Il n’y a rien à cette adresse.',
@@ -550,9 +547,7 @@ const en: WebMessages = {
     recommendations: 'The titles your Friends recommend to you, and the ones you send them.',
     line: 'On the phone app for now, and coming to the web.',
   },
-  library: {
-    title: 'Library',
-  },
+  library: libraryEn,
   notFound: {
     title: 'Page not found',
     body: 'There’s nothing at this address.',

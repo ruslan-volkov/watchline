@@ -11,7 +11,8 @@ import { ComingPage } from './routes/ComingPage';
 import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './home/HomePage';
 import { homeParams, homeSearch } from './home/homeParams';
-import { LibraryPage } from './routes/LibraryPage';
+import { LibraryPage } from './library/LibraryPage';
+import { libraryChoice, libraryParams, librarySearch } from './library/libraryParams';
 import { MediaPage } from './routes/MediaPage';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { Root } from './routes/Root';
@@ -95,7 +96,16 @@ const mediaRoute = createRoute({
 const libraryRoute = createRoute({
   getParentRoute: () => mainRoute,
   path: pagePaths.library,
-  component: LibraryPage,
+  validateSearch: libraryParams,
+  component: function Library() {
+    const navigate = libraryRoute.useNavigate();
+    return (
+      <LibraryPage
+        choice={libraryChoice(libraryRoute.useSearch())}
+        onChoice={(choice) => void navigate({ search: librarySearch(choice) })}
+      />
+    );
+  },
 });
 
 const friendsRoute = createRoute({

@@ -104,6 +104,18 @@ export {
   type NowWatchingCardData,
 } from './watch/nowWatchingCard';
 export {
+  library,
+  LIBRARY_SORTS,
+  LIBRARY_VIEWS,
+  statusOfView,
+  type Library,
+  type LibraryChoice,
+  type LibraryEntry,
+  type LibraryFilter,
+  type LibrarySort,
+  type LibraryView,
+} from './watch/library';
+export {
   libraryCounters,
   type CountedEntry,
   type LibraryCounters,

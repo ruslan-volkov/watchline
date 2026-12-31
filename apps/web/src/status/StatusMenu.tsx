@@ -13,7 +13,7 @@ const TRACKED_AT: readonly WatchStatus[] = ['plan_to_watch', 'watching', 'comple
 
 export type Unavailable = Partial<Record<WatchStatus, string>>;
 
-const pillClasses: Record<WatchStatus, string> = {
+export const statusPillClasses: Record<WatchStatus, string> = {
   plan_to_watch:
     'border-status-plan_to_watch-edge bg-status-plan_to_watch-bg text-status-plan_to_watch-fg',
   watching: 'border-status-watching-edge bg-status-watching-bg text-status-watching-fg',
@@ -77,7 +77,7 @@ export function StatusMenu({
         data-status={status ?? 'add'}
         className={cn(
           'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border-2 px-4 font-bold whitespace-nowrap select-none aria-disabled:opacity-50',
-          status ? pillClasses[status] : 'border-input bg-card text-link hover:bg-accent',
+          status ? statusPillClasses[status] : 'border-input bg-card text-link hover:bg-accent',
           wide ? 'w-full justify-center' : 'min-[600px]:w-38',
         )}
       >

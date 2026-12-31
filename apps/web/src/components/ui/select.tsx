@@ -36,7 +36,9 @@ function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigge
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon className="text-muted-foreground before:content-['▾']" />
+      <SelectPrimitive.Icon className="text-muted-foreground">
+        <span aria-hidden="true" className="before:content-['▾']" />
+      </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
 }

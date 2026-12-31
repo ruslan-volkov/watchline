@@ -146,6 +146,10 @@ async function capture() {
     await page.setViewportSize({ width: 900, height: 800 });
     await shot('04-home-by-month-900');
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/library?view=everything`);
+    await shot('04-library-posters');
+    await page.goto(`${baseUrl}/library?view=everything&as=rows`);
+    await shot('04-library-rows');
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
     await page.goto(`${baseUrl}/search?q=o`);

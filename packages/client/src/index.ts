@@ -126,6 +126,7 @@ export { useMedia } from './watch/useMedia';
 export { useNowWatching } from './watch/useNowWatching';
 export { useProgressForEntries } from './watch/useProgressForEntries';
 export { useRemoveWithUndo, type HeldRemove } from './watch/useRemoveWithUndo';
+export { useSeasonProgress } from './watch/useSeasonProgress';
 export { useTimelineItems } from './watch/useTimelineItems';
 export { useToday } from './watch/useToday';
 export { useTrack } from './watch/useTrack';
