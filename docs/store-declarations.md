@@ -22,7 +22,7 @@ Does the app collect data? **Yes.** Is any of it used for tracking? **No**, for 
 | Device ID             | The push token                                                                   | App Functionality            | Yes                  |
 | Contacts              | Friends, Friend Requests and Blocks ("social graph"); never the phone's contacts | App Functionality            | Yes                  |
 | Photos or Videos      | The avatar                                                                       | App Functionality            | Yes                  |
-| Other User Content    | Lists, Marks, Ratings, notes, Recommendations and messages, NAS address          | App Functionality            | Yes                  |
+| Other User Content    | Lists, Marks, Ratings, notes, Recommendations and messages, NAS address, Reports | App Functionality            | Yes                  |
 | Customer Support      | Feedback: kind, message, reply choice                                            | App Functionality            | Yes                  |
 | Search History        | Search text, sent straight to TMDB                                               | App Functionality            | No                   |
 | Product Interaction   | Usage Statistics once accepted; the screen a Feedback came from                  | Analytics, App Functionality | Yes                  |
@@ -36,18 +36,18 @@ Everything else: not collected.
 - Is all data encrypted in transit? **Yes.** The app's requests to a NAS can use plain HTTP, but they go from the phone to the person's own server and nothing is collected there.
 - Can people ask for their data to be deleted? **Yes**, at the address above.
 
-| Google's data type           | What it is here                                           | Collected | Shared    | Required or optional | Purposes                                         |
-| ---------------------------- | --------------------------------------------------------- | --------- | --------- | -------------------- | ------------------------------------------------ |
-| Email address                | The account's email, also used to answer Feedback         | Yes       | No        | Required             | App functionality, Account management            |
-| User IDs                     | The account's id and Username                             | Yes       | No        | Required             | App functionality, Account management, Analytics |
-| Photos                       | The avatar                                                | Yes       | No        | Optional             | App functionality                                |
-| Other in-app messages        | The message of a Recommendation or a Nudge                | Yes       | No        | Optional             | App functionality                                |
-| App interactions             | Usage Statistics once accepted; the screen of a Feedback  | Yes       | No        | Optional             | Analytics, App functionality                     |
-| In-app search history        | Search text, sent straight to TMDB                        | Yes       | Yes, TMDB | Required             | App functionality                                |
-| Other user-generated content | Lists, Marks, Ratings, notes, NAS address, Feedback       | Yes       | No        | Required             | App functionality                                |
-| Crash logs                   | Error Reports and native crashes                          | Yes       | No        | Required             | App functionality                                |
-| Diagnostics                  | Version, OS and Language, with Error Reports and Feedback | Yes       | No        | Required             | App functionality                                |
-| Device or other IDs          | The push token                                            | Yes       | No        | Optional             | App functionality                                |
+| Google's data type           | What it is here                                              | Collected | Shared    | Required or optional | Purposes                                         |
+| ---------------------------- | ------------------------------------------------------------ | --------- | --------- | -------------------- | ------------------------------------------------ |
+| Email address                | The account's email, also used to answer Feedback            | Yes       | No        | Required             | App functionality, Account management            |
+| User IDs                     | The account's id and Username                                | Yes       | No        | Required             | App functionality, Account management, Analytics |
+| Photos                       | The avatar                                                   | Yes       | No        | Optional             | App functionality                                |
+| Other in-app messages        | The message of a Recommendation or a Nudge                   | Yes       | No        | Optional             | App functionality                                |
+| App interactions             | Usage Statistics once accepted; the screen of a Feedback     | Yes       | No        | Optional             | Analytics, App functionality                     |
+| In-app search history        | Search text, sent straight to TMDB                           | Yes       | Yes, TMDB | Required             | App functionality                                |
+| Other user-generated content | Lists, Marks, Ratings, notes, NAS address, Feedback, Reports | Yes       | No        | Required             | App functionality                                |
+| Crash logs                   | Error Reports and native crashes                             | Yes       | No        | Required             | App functionality                                |
+| Diagnostics                  | Version, OS and Language, with Error Reports and Feedback    | Yes       | No        | Required             | App functionality                                |
+| Device or other IDs          | The push token                                               | Yes       | No        | Optional             | App functionality                                |
 
 Not shared: Supabase, PostHog, Expo, Scaleway, Cloudflare and OVHcloud act for Ostensibly, which Google doesn't count as sharing.
 
@@ -58,6 +58,7 @@ Not shared: Supabase, PostHog, Expo, Scaleway, Cloudflare and OVHcloud act for O
 - **Error Reports** carry the account's id only once Usage Statistics are accepted. They are declared as linked, since some are.
 - **The IP address** of a session isn't declared as a location: no place is worked out from it.
 - **Feedback** follows the table decided in #416.
+- **A Report** (reason, explanation, the reported User's id, and copies of their Username and of the messages of the Recommendations they sent the reporter) is declared as Other User Content, linked to both people. PostHog receives only its reason, which declares nothing new.
 - **The Age Range** from Apple's Declared Age Range or Google's Play Age Signals isn't declared: it is read on the phone and never leaves it, which neither store counts as collecting. Only "let in" is kept, on the phone. Play Age Signals' own client collects nothing, Google says.
 
 ## Age

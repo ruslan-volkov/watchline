@@ -5,6 +5,7 @@ import { type AgeMessages, ageEn, ageFr } from './messages.age';
 import { type ListsMessages, listsEn, listsFr } from './messages.lists';
 import { type MediaMessages, mediaEn, mediaFr } from './messages.media';
 import { type NasMessages, nasEn, nasFr } from './messages.nas';
+import { type ReportMessages, reportEn, reportFr } from './messages.report';
 import { type SocialMessages, socialEn, socialFr } from './messages.social';
 
 export const MOBILE_NAMESPACE = 'mobile' as const;
@@ -13,6 +14,7 @@ export type MobileMessages = AccountMessages &
   ListsMessages &
   MediaMessages &
   SocialMessages &
+  ReportMessages &
   NasMessages &
   AgeMessages;
 
@@ -21,6 +23,7 @@ const fr: MobileMessages = {
   ...listsFr,
   ...mediaFr,
   ...socialFr,
+  ...reportFr,
   ...nasFr,
   ...ageFr,
 };
@@ -29,6 +32,7 @@ const en: MobileMessages = {
   ...listsEn,
   ...mediaEn,
   ...socialEn,
+  ...reportEn,
   ...nasEn,
   ...ageEn,
 };

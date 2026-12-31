@@ -678,21 +678,25 @@ A bug first seen on staging opens its issue there, so production won't alert for
 
 ### PostHog alerts
 
-Three alerts, each on a Trends insight filtered to `app_env` = `production` with a **Day**
-interval, checked daily and emailed to the account address. That's 3 of the free plan's 5.
+Four alerts, each on a Trends insight filtered to `app_env` = `production` and emailed to the
+account address. The first three have a **Day** interval and are checked daily; Report sent has
+an **Hour** interval, is checked hourly with **Check ongoing interval** on, and is set up as
+`docs/reports.md` says. That's 4 of the free plan's 5.
 
 | Alert                  | Insight                                                   | Fires when                                                  |
 | ---------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
 | Scheduled job failed   | `scheduled_job_failed`, Total count                       | the last complete day's count is above 0                    |
 | Daily database missing | `database_daily`, Total count                             | the last complete day's count is below 1                    |
 | Storage above 800 MB   | `database_daily`, Maximum of the property `storage_bytes` | the last complete day's value is above `838860800` (800 MB) |
+| Report sent            | `report_sent`, Total count                                | the current hour's count is above 0                         |
 
 The daily database event leaves at 23:59 UTC, which is 00:59 or 01:59 in Paris, so each Paris day
 holds exactly one: a day without one means more than 24 hours, and at most about 26, without
 the event. That makes it the heartbeat for the jobs and for a paused project.
 
-Leave **Check ongoing interval** off, so each check reads yesterday. Check once, in Billing or
-the alerts list, whether the two Error Report notifications count toward the 5 alerts.
+Leave **Check ongoing interval** off on the daily three, so each check reads yesterday. Check
+once, in Billing or the alerts list, whether the two Error Report notifications count toward
+the 5 alerts.
 
 ### Weekly Report
 

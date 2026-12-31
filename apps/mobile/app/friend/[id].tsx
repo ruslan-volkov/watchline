@@ -23,9 +23,15 @@ import { SlideSheet } from '@/components/SlideSheet';
 import { useTheme } from '@/contexts/ThemeContext';
 import { emptyActivityCopy } from '@/features/friends/activityCopy';
 import { confirmBlock } from '@/features/friends/confirmBlock';
+import { ReportSheet } from '@/features/friends/ReportSheet';
 import { track } from '@/lib/analytics';
 import type { MediaType } from '@watchline/domain';
-import { useFriendEntries, useFriendMutations, useFriends } from '@watchline/client';
+import {
+  useBlockedUsers,
+  useFriendEntries,
+  useFriendMutations,
+  useFriends,
+} from '@watchline/client';
 
 export default function FriendProfile() {
   const { colors } = useTheme();
@@ -40,7 +46,10 @@ export default function FriendProfile() {
   const name = profile?.username ?? params.name ?? t('friend.fallbackName');
 
   const { block } = useFriendMutations();
+  const { data: blocked } = useBlockedUsers();
+  const alreadyBlocked = (blocked ?? []).some((person) => person.id === friendId);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const { data: entries, isLoading: entriesLoading } = useFriendEntries(friendId);
   const isLoading = entriesLoading || linkLoading;
@@ -63,9 +72,18 @@ export default function FriendProfile() {
     setMenuOpen(false);
     void confirmBlock(
       name,
+      { isFriend: link?.relation === 'friend' },
       () => block.mutateAsync(friendId),
-      () => router.back(),
+      () => {
+        setReportOpen(false);
+        router.back();
+      },
     );
+  };
+
+  const openReport = () => {
+    setMenuOpen(false);
+    setReportOpen(true);
   };
 
   const cols = 3;
@@ -163,17 +181,40 @@ export default function FriendProfile() {
 
       <SlideSheet onClose={() => setMenuOpen(false)}>
         {menuOpen ? (
-          <Pressable
-            onPress={askBlock}
-            testID="friend-block"
-            style={[styles.menuRow, { borderColor: colors.border }]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="ban-outline" size={20} color={colors.danger} />
-            <Text style={[styles.menuText, { color: colors.danger }]}>{t('friend.block')}</Text>
-          </Pressable>
+          <View>
+            <Pressable
+              onPress={openReport}
+              testID="friend-report"
+              style={[styles.menuRow, { borderColor: colors.border }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="flag-outline" size={20} color={colors.textPrimary} />
+              <Text style={[styles.menuText, { color: colors.textPrimary }]}>
+                {t('report.action')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={askBlock}
+              testID="friend-block"
+              style={[styles.menuRow, { borderColor: colors.border }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="ban-outline" size={20} color={colors.danger} />
+              <Text style={[styles.menuText, { color: colors.danger }]}>{t('friend.block')}</Text>
+            </Pressable>
+          </View>
         ) : null}
       </SlideSheet>
+
+      {reportOpen ? (
+        <ReportSheet
+          reportedId={friendId}
+          name={name}
+          canBlock={!alreadyBlocked}
+          onBlock={askBlock}
+          onClose={() => setReportOpen(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
