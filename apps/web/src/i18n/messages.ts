@@ -106,6 +106,10 @@ export type WebMessages = {
   };
   series: {
     seasons: string;
+    openAll: string;
+    closeAll: string;
+    allOpen: string;
+    allClosed: string;
     episodesMissing: string;
     episodesLoading: string;
     episode: string;
@@ -270,6 +274,10 @@ const fr: WebMessages = {
   },
   series: {
     seasons: 'Saisons',
+    openAll: 'Tout ouvrir',
+    closeAll: 'Tout replier',
+    allOpen: 'Toutes les saisons sont ouvertes',
+    allClosed: 'Toutes les saisons sont repliées',
     episodesMissing: 'Épisodes indisponibles pour le moment.',
     episodesLoading: 'Chargement des épisodes…',
     episode: '{{number}}. {{title}}',
@@ -446,6 +454,10 @@ const en: WebMessages = {
   },
   series: {
     seasons: 'Seasons',
+    openAll: 'Open all',
+    closeAll: 'Close all',
+    allOpen: 'All seasons open',
+    allClosed: 'All seasons closed',
     episodesMissing: 'Episodes aren’t available right now.',
     episodesLoading: 'Loading the episodes…',
     episode: '{{number}}. {{title}}',

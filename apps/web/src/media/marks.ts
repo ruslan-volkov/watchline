@@ -18,3 +18,21 @@ export function seasonCheck({ watched, aired }: { watched: number; aired: number
   if (watched >= aired) return { state: 'all', action: 'unmark' };
   return { state: watched > 0 ? 'some' : 'none', action: 'mark' };
 }
+
+export interface SeasonRow {
+  watched: number;
+  total: number;
+  check: SeasonCheck;
+}
+
+export function seasonRow<E>(
+  listed: readonly E[],
+  { isMarked, isAired }: { isMarked: (episode: E) => boolean; isAired: (episode: E) => boolean },
+): SeasonRow {
+  const aired = listed.filter(isAired);
+  return {
+    watched: listed.filter(isMarked).length,
+    total: listed.length,
+    check: seasonCheck({ watched: aired.filter(isMarked).length, aired: aired.length }),
+  };
+}

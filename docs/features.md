@@ -65,6 +65,8 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Media page (web): notes opened in place, saved with a button                         | —                                       | `media.e2e.ts`                     |
 | Media page (web): Remove held with Undo, Marks and Rating back after Undo            | —                                       | `media.e2e.ts`                     |
 | Media page (web): the Rating offer after a Completed                                 | —                                       | `popups.e2e.ts`                    |
+| Media page (web): Seasons fold, the one in progress open, with "Open all"            | —                                       | `media.e2e.ts`                     |
+| Media page (web): each Season’s count over all its listed Episodes                   | —                                       | `media.e2e.ts`                     |
 | Media not found                                                                      | none                                    | none                               |
 | Media details that couldn’t be loaded, with a retry                                  | none                                    | none                               |
 
