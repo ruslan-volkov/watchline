@@ -17,6 +17,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Sign in to an existing account                                                                     | `sign-out-sign-in.yaml`              | journey: sign in, search, Track… |
 | Onboarding: welcome, pick a username                                                               | `subflows/sign-up.yaml`              | `guestSignUp.e2e.ts` (username)  |
 | Profile that couldn’t be loaded, with a retry                                                      | none                                 | none                             |
+| Page whose script didn’t load: reloads once, then says so                                          | —                                    | `bootFailure.e2e.ts`             |
 | Try Ostensibly as a Guest (anonymous sign-in)                                                      | —                                    | journey: search with no session… |
 | A Guest signs up and keeps their list                                                              | —                                    | `guestSignUp.e2e.ts`             |
 | Edit the profile: username and photo                                                               | none                                 | —                                |
