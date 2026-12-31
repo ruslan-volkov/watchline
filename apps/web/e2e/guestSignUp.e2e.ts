@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { ACCOUNT_SETUP_URL } from './pageChecks';
 import { searchHighTide } from './searchHighTide';
 
 test('a Guest Tracks a Series, signs up, and finds it with its Status', async ({
@@ -26,7 +27,7 @@ test('a Guest Tracks a Series, signs up, and finds it with its Status', async ({
   await page.getByLabel('Password').fill('test-password-123');
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(page).toHaveURL(/\/account-setup$/);
+  await expect(page).toHaveURL(ACCOUNT_SETUP_URL);
   await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('button', { name: username })).toBeVisible();

@@ -2,13 +2,17 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { buttonVariants } from '#components/ui/button';
 import { signInFromLink } from '@watchline/client';
+import { announce } from '../announce/announcements';
 import { paths } from '../auth/guard';
 import { client } from '../lib/supabase';
+import { PageTitle, StandaloneCard, StandalonePage } from '../standalone/StandalonePage';
 
 export function ConfirmPage() {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
+  const signingIn = t('confirm.signingIn');
 
   useEffect(() => {
     let active = true;
@@ -20,26 +24,34 @@ export function ConfirmPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!failed) announce(signingIn);
+  }, [failed, signingIn]);
+
   if (!failed) {
     return (
-      <main className="flex min-h-dvh items-center justify-center p-screenPadding">
-        <p className="text-muted-foreground">{t('confirm.signingIn')}</p>
-      </main>
+      <StandalonePage>
+        <p className="text-center font-heading font-bold text-lg text-muted-foreground">
+          {signingIn}
+        </p>
+      </StandalonePage>
     );
   }
   return (
-    <main className="flex min-h-dvh items-center justify-center p-screenPadding">
-      <div role="alert" className="flex max-w-[28rem] flex-col items-start gap-2">
-        <h1 className="text-2xl font-bold">{t('confirm.failedTitle')}</h1>
-        <p className="text-muted-foreground">{t('confirm.failedBody')}</p>
-        <Link
-          to={paths.signIn}
-          replace
-          className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground"
-        >
-          {t('confirm.signIn')}
-        </Link>
-      </div>
-    </main>
+    <StandalonePage>
+      <StandaloneCard>
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <PageTitle>{t('confirm.failedTitle')}</PageTitle>
+          <p className="text-muted-foreground">{t('confirm.failedBody')}</p>
+          <Link
+            to={paths.signIn}
+            replace
+            className={buttonVariants({ size: 'lg', className: 'mt-2' })}
+          >
+            {t('confirm.signIn')}
+          </Link>
+        </div>
+      </StandaloneCard>
+    </StandalonePage>
   );
 }
