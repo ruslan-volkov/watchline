@@ -13,6 +13,9 @@ import {
   type MediaProvider,
   useFeedbackForm,
 } from '@watchline/client';
+import { guestRefused, languageAsked, sessionOf } from '../auth/fakeSession';
+import { newClientInEachTest } from '../fakeClient';
+import { answerWith } from '../fakeSupabase';
 
 const WEB: FeedbackContext = {
   app: 'web',
@@ -28,39 +31,35 @@ const GUEST: FeedbackSession = { user: { id: 'guest', is_anonymous: true } };
 
 type Failure = 'limit' | 'offline' | 'guestRefused';
 
+const newClient = newClientInEachTest();
+
 function fakeSupabase({ session = null as FeedbackSession | null } = {}) {
   const calls: string[] = [];
-  const sent: Record<string, unknown>[] = [];
+  const sent: unknown[] = [];
   const failures: Failure[] = [];
-  let current = session;
-  const client = {
-    auth: {
-      getSession: async () => ({ data: { session: current }, error: null }),
-      signInAnonymously: async (options: { options: { data: { language: string } } }) => {
-        calls.push(`guest:${options.options.data.language}`);
-        if (failures[0] === 'guestRefused') {
-          failures.shift();
-          return { data: {}, error: new Error('Request rate limit reached') };
+  answerWith(({ method, path, body }) => {
+    switch (`${method} ${path}`) {
+      case 'POST /auth/v1/signup':
+        calls.push(`guest:${languageAsked(body)}`);
+        if (failures[0] !== 'guestRefused') return { body: sessionOf('guest', GUEST.user) };
+        failures.shift();
+        return guestRefused;
+      case 'POST /rest/v1/rpc/send_feedback': {
+        calls.push('send_feedback');
+        const failure = failures.shift();
+        if (failure === 'limit') {
+          return { status: 400, body: { code: 'WL429', message: 'feedback_limit_reached' } };
         }
-        current = GUEST;
-        return { data: { session: current }, error: null };
-      },
-    },
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      calls.push(fn);
-      const failure = failures.shift();
-      if (failure === 'limit') {
-        return { data: null, error: { code: 'WL429', message: 'feedback_limit_reached' } };
+        if (failure === 'offline') throw new TypeError('Failed to fetch');
+        sent.push(body);
+        return { status: 204 };
       }
-      if (failure === 'offline') {
-        return { data: null, error: { code: '', message: 'TypeError: Failed to fetch' } };
-      }
-      sent.push(args);
-      return { data: null, error: null };
-    },
-  };
+      default:
+        throw new Error(`Unexpected request ${method} ${path}`);
+    }
+  });
   return {
-    client: client as unknown as Client,
+    client: newClient(session && sessionOf(session.user.id, session.user)),
     calls,
     sent,
     failNext: (...next: Failure[]) => failures.push(...next),
@@ -235,7 +234,6 @@ describe('what is sent', () => {
         p_kind: 'problem',
         p_message: 'The Home row is empty',
         p_wants_reply: true,
-        p_email: undefined,
         p_app: 'web',
         p_app_version: '1.4.0',
         p_os: 'Firefox',
@@ -258,7 +256,8 @@ describe('what is sent', () => {
     await mounted.type({ ...ANY_PROBLEM, email: 'other@example.com' });
     await mounted.send();
 
-    expect(supabase.sent[0]).toMatchObject({ p_wants_reply: false, p_email: undefined });
+    expect(supabase.sent[0]).toMatchObject({ p_wants_reply: false });
+    expect(supabase.sent[0]).not.toHaveProperty('p_email');
   });
 
   test('a Guest who types an email wants a reply to it; one who leaves it empty does not', async () => {
@@ -272,7 +271,8 @@ describe('what is sent', () => {
     await mounted.send();
 
     expect(supabase.sent[0]).toMatchObject({ p_wants_reply: true, p_email: 'ana@example.com' });
-    expect(supabase.sent[1]).toMatchObject({ p_wants_reply: false, p_email: undefined });
+    expect(supabase.sent[1]).toMatchObject({ p_wants_reply: false });
+    expect(supabase.sent[1]).not.toHaveProperty('p_email');
   });
 
   test('a crash before any route resolved sends no screen', async () => {
@@ -286,7 +286,8 @@ describe('what is sent', () => {
 
     await mounted.send();
 
-    expect(supabase.sent[0]).toMatchObject({ p_screen: undefined, p_language: 'en' });
+    expect(supabase.sent[0]).toMatchObject({ p_language: 'en' });
+    expect(supabase.sent[0]).not.toHaveProperty('p_screen');
   });
 });
 
