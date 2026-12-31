@@ -65,11 +65,12 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 | Feature                                                                         | Mobile e2e                                           | Web e2e                            |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------- |
-| Home: Catch-up list, Mark the next Episode from it                              | `now-watching.yaml`                                  | —                                  |
+| Home: Catch-up list, Mark the next Episode from it                              | `now-watching.yaml`                                  | `home.e2e.ts`                      |
 | Home: calendar view                                                             | none                                                 | —                                  |
 | Home as a list (web): Today, Also out now, Coming up and Later, Catch-up beside | —                                                    | `home.e2e.ts`                      |
 | Home: Season Progress as dots, with a text equivalent (web)                     | —                                                    | `home.e2e.ts`                      |
 | Home: "Not dated yet", closed, with its count (web)                             | —                                                    | none                               |
+| Home: the round Mark on what is out, with the Rating and an Undo toast (web)    | —                                                    | `home.e2e.ts`                      |
 | Home: empty, with an invitation and Trending to add from (web)                  | —                                                    | `home.e2e.ts`, `navigation.e2e.ts` |
 | Home: pinch the calendar to change its columns                                  | none                                                 | —                                  |
 | Watchlist: Watching and Planned sections                                        | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                                  |
@@ -157,6 +158,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | The Status menu, Remove, Undo and the account menu with the keyboard only                           | —          | `popups.e2e.ts`                                  |
 | "Keyboard shortcuts" in the account menu: off, `/` does nothing; kept after a reload and a sign-out | —          | `shortcuts.e2e.ts`                               |
 | Toasts in the Notifications region, announced in the one status region                              | —          | journey: sign in, search, Track…; send Feedback… |
+| A timed toast pauses while hovered or focused; a Mark's toast replaces the one before (web)         | —          | `home.e2e.ts`                                    |
 
 ## Feedback
 
