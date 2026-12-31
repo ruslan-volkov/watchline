@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRemoveWithUndo, useTrack } from '@watchline/client';
@@ -37,20 +37,30 @@ export function ResultRow({
   const removeWithUndo = useRemoveWithUndo('search');
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<EntryErrorCode | null>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const trackedHere = useRef(false);
   const year = releaseYear(item.releaseDate);
   const kind = item.mediaType === 'tv' ? t('search.series') : t('search.movie');
 
   const trackAt = async (status: WatchStatus) => {
     setBusy(true);
     setRefused(null);
+    trackedHere.current = true;
     try {
       await add({ summary: item, status });
     } catch (error) {
+      trackedHere.current = false;
       // Any other failure shows in the query cache's toast.
       if (error instanceof EntryError) setRefused(entryErrorCode(error));
     }
     setBusy(false);
   };
+
+  useEffect(() => {
+    if (!tracked || busy || !trackedHere.current) return;
+    trackedHere.current = false;
+    removeButton.current?.focus();
+  }, [tracked, busy]);
 
   const removeTracked = ({ mediaId }: TrackedMedia) => {
     const held = removeWithUndo(mediaId);
@@ -89,11 +99,12 @@ export function ResultRow({
               {shared(`status.${tracked.status}`)}
             </span>
             <button
+              ref={removeButton}
               type="button"
               disabled={busy}
               onClick={() => removeTracked(tracked)}
               aria-label={t('search.remove', { title: item.title })}
-              className="rounded px-2 py-1 text-muted-foreground hover:text-destructive disabled:opacity-50"
+              className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-destructive disabled:opacity-50"
             >
               <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
                 <path

@@ -18,7 +18,7 @@ const french = {
 
 async function expectCreditInMenu(page: Page, menu: string, credit: typeof english) {
   await page.getByRole('banner').getByRole('button', { name: menu, exact: true }).click();
-  const panel = page.getByRole('banner');
+  const panel = page.getByRole('dialog', { name: menu });
   await expect(panel.getByText(credit.notice)).toHaveCount(0);
   const about = panel.getByRole('button', { name: credit.title, exact: true, expanded: false });
   await about.focus();

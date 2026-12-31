@@ -25,7 +25,9 @@ test('a User deletes their account, after one failure, and cannot sign in again'
   await deleteMyAccount.click();
   await confirm.click();
   await expect(dialog.getByRole('alert')).toContainText('Account not deleted');
-  await expect(menu).toBeAttached();
+  await expect(
+    page.getByRole('button', { name: user.username, includeHidden: true }),
+  ).toBeAttached();
   await page.unroute(deletion);
 
   await confirm.click();

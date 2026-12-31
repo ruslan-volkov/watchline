@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { FeedbackContext, FeedbackSession } from '@watchline/client';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
-import { isAMenuOpen } from '../lib/useMenu';
+import { isAPopupOpen } from '#lib/openPopups';
 import { toasts } from '../toast/appToasts';
 import { FeedbackForm } from './FeedbackForm';
 import { feedbackPanel } from './feedbackPanel';
@@ -35,7 +35,7 @@ export function FeedbackCorner({
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !escapeBelongsToSomethingElse()) close();
+      if (event.key === 'Escape' && !isAPopupOpen()) close();
     };
     document.addEventListener('keydown', closeOnEscape, BEFORE_A_MENU_CLOSES_ITSELF);
     return () =>
@@ -81,8 +81,4 @@ export function FeedbackCorner({
       ) : null}
     </>
   );
-}
-
-function escapeBelongsToSomethingElse() {
-  return isAMenuOpen() || document.querySelector('dialog[open]') !== null;
 }

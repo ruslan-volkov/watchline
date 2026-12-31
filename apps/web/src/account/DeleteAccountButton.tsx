@@ -2,9 +2,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
-import { Dialog, DialogActions, DialogButton } from '../media/Dialog';
+import { Button } from '#components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from '#components/ui/dialog';
 
-export function DeleteAccountButton() {
+export function DeleteAccountButton({ className }: { className: string }) {
   const { t } = useTranslation();
   const { deleteAccount } = useAuth();
   const [step, setStep] = useState<'closed' | 'asking' | 'deleting' | 'failed'>('closed');
@@ -23,46 +31,43 @@ export function DeleteAccountButton() {
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setStep('asking')}
-        className="px-3 py-1 text-left text-sm font-semibold text-destructive"
-      >
-        {t('deleteAccount.button')}
-      </button>
-      <Dialog
-        open={step !== 'closed'}
-        title={t('deleteAccount.confirmTitle')}
-        busy={deleting}
-        onClose={() => setStep('closed')}
-      >
-        <p className="text-muted-foreground">{t('deleteAccount.confirmBody')}</p>
+    <Dialog
+      open={step !== 'closed'}
+      onOpenChange={(open) => {
+        if (open) setStep('asking');
+        else if (!deleting) setStep('closed');
+      }}
+    >
+      <DialogTrigger className={className}>{t('deleteAccount.button')}</DialogTrigger>
+      <DialogContent>
+        <DialogTitle>{t('deleteAccount.confirmTitle')}</DialogTitle>
+        <DialogDescription>{t('deleteAccount.confirmBody')}</DialogDescription>
         {step === 'failed' ? (
-          <p role="alert" className="mt-3 text-destructive">
+          <p role="alert" className="text-destructive">
             <strong className="block">{t('deleteAccount.failedTitle')}</strong>
             {t('deleteAccount.failedBody')}
           </p>
         ) : null}
-        <DialogActions>
-          <DialogButton
+        <DialogFooter>
+          <Button
+            variant="outline"
             aria-disabled={deleting}
             onClick={() => {
               if (!deleting) setStep('closed');
             }}
           >
             {t('deleteAccount.cancel')}
-          </DialogButton>
-          <DialogButton
-            variant="danger"
+          </Button>
+          <Button
+            variant="destructive"
             aria-disabled={deleting}
             aria-busy={deleting}
             onClick={() => void erase()}
           >
             {deleting ? t('deleteAccount.deleting') : t('deleteAccount.delete')}
-          </DialogButton>
-        </DialogActions>
-      </Dialog>
-    </>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

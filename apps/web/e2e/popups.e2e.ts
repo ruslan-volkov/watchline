@@ -1,0 +1,158 @@
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+import { servedWithThePolicy, violations } from './policy';
+import { bilge, searchHighTide, typeHighTide } from './searchHighTide';
+import { seedUser } from './seedUser';
+import { signInOnFirstVisit } from './signIn';
+
+const TARGETS = 'button, [role="menuitem"], [role="option"]';
+const smallestTarget = 40;
+
+async function expectLargeEnoughTargets(popup: Locator) {
+  await popup.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  const sizes = await popup.locator(TARGETS).evaluateAll((targets) =>
+    targets.map((target) => {
+      const box = target.getBoundingClientRect();
+      return Math.min(box.width, box.height);
+    }),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(smallestTarget);
+}
+
+async function expectConcentricCorners(panel: Locator, lines: Locator) {
+  const panelInner = await panel.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return (
+      Number.parseFloat(style.borderTopLeftRadius) -
+      Number.parseFloat(style.borderTopWidth) -
+      Number.parseFloat(style.paddingLeft)
+    );
+  });
+  const corners = await lines.evaluateAll((elements) =>
+    elements.map((element) => Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)),
+  );
+  expect(corners.length).toBeGreaterThan(0);
+  expect(new Set(corners)).toEqual(new Set([panelInner]));
+}
+
+async function expectAPanel(panel: Locator, lines: Locator) {
+  await expect(panel).toBeVisible();
+  await expectLargeEnoughTargets(panel);
+  await expectConcentricCorners(panel, lines);
+}
+
+async function expectADialog(page: Page, name: string) {
+  const dialog = page.getByRole('dialog', { name });
+  await expect(dialog).toBeVisible();
+  await expectLargeEnoughTargets(dialog);
+  expect(await dialog.locator('[data-variant="default"]').count()).toBeLessThanOrEqual(1);
+  return dialog;
+}
+
+test('opens each menu, dialog and list in the look, with no Content-Security-Policy violation', async ({
+  page,
+}, testInfo) => {
+  const user = await seedUser(`popups${testInfo.project.name}`);
+  await servedWithThePolicy(page);
+  await signInOnFirstVisit(page, user);
+
+  await page.getByRole('button', { name: user.username }).click();
+  const account = page.getByRole('dialog', { name: user.username });
+  await expectAPanel(account, account.getByRole('button'));
+  await account.getByRole('button', { name: 'Delete my account' }).click();
+  await expectADialog(page, 'Delete your account?');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(account).toBeHidden();
+
+  await searchHighTide(page);
+  await page.getByRole('button', { name: 'Add High Tide as…' }).click();
+  const trackMenu = page.getByRole('menu');
+  await expectAPanel(trackMenu, trackMenu.getByRole('menuitem'));
+  await page.keyboard.press('Escape');
+
+  await page.goto('/media/tv/200001');
+  await page.getByRole('button', { name: 'Watching' }).click();
+  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Rate', exact: true }).click();
+  const rating = await expectADialog(page, 'Rate High Tide');
+  await rating.getByRole('combobox', { name: 'Rating' }).click();
+  const ratings = page.getByRole('listbox');
+  await expectAPanel(ratings.locator('..'), ratings.getByRole('option'));
+  await page.keyboard.press('Escape');
+  await expect(ratings).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(rating).toBeHidden();
+
+  await page.getByRole('checkbox', { name: bilge }).click();
+  const cascade = await expectADialog(page, 'Earlier episodes not watched');
+  await cascade.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('checkbox', { name: bilge })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Remove from my lists' }).click();
+  const remove = await expectADialog(page, 'Remove this title?');
+  await remove.getByRole('button', { name: 'Cancel' }).click();
+
+  expect(await violations(page)).toEqual([]);
+});
+
+test('uses the Track menu and the account menu with the keyboard only', async ({
+  page,
+}, testInfo) => {
+  const user = await seedUser(`keys${testInfo.project.name}`);
+  await signInOnFirstVisit(page, user);
+  const accountButton = page.getByRole('button', { name: user.username });
+  await expect(accountButton).toBeVisible();
+
+  const result = await typeHighTide(page);
+  await expect(result).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Tab');
+  const track = page.getByRole('button', { name: 'Add High Tide as…' });
+  await expect(track).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Plan to watch' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Watching' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(track).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Remove High Tide from your lists' }),
+  ).toBeFocused();
+
+  await page.keyboard.press('/');
+  for (
+    let tab = 0;
+    tab < 6 && !(await accountButton.evaluate((button) => button === document.activeElement));
+    tab++
+  ) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(accountButton).toBeFocused();
+  await page.keyboard.press('Enter');
+  const account = page.getByRole('dialog', { name: user.username });
+  const english = account.getByRole('radio', { name: 'English' });
+  await expect(english).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(account.getByRole('radio', { name: 'Français' })).toBeChecked();
+  await page.keyboard.press('ArrowUp');
+  await expect(english).toBeChecked();
+  await expect(english).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(account).toBeHidden();
+  await expect(accountButton).toBeFocused();
+});

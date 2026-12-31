@@ -29,6 +29,10 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-menu: 1.625rem;
+  --radius-menu-line: calc(var(--radius-menu) - 0.625rem);
+  --radius-toast: 1.75rem;
+  --radius-toast-button: calc(var(--radius-toast) - 0.5rem);
 }
 
 :root {
