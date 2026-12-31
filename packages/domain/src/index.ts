@@ -101,7 +101,13 @@ export {
   type NowWatchingCardView,
   type NowWatchingCardData,
 } from './watch/nowWatchingCard';
+export {
+  libraryCounters,
+  type CountedEntry,
+  type LibraryCounters,
+} from './watch/libraryCounters';
 export { pausedEntries } from './watch/pausedEntries';
+export { seasonProgress, type SeasonProgress } from './watch/seasonProgress';
 export {
   seriesProgress,
   seriesProgressLine,

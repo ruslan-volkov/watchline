@@ -66,15 +66,6 @@
     "reason": "ADR 0009: the Edge Functions mask their errors without importing a package"
   },
   {
-    "name": "marks",
-    "files": [
-      "packages/domain/src/watch/nowWatchingCard.test.ts",
-      "packages/domain/src/watch/seriesProgress.test.ts",
-      "packages/domain/src/watch/timelineMarks.test.ts"
-    ],
-    "reason": "Copied before the check saw destructured names"
-  },
-  {
     "name": "const realFetch = global.fetch;",
     "files": [
       "packages/client/src/nas/settingsApi.test.ts",
