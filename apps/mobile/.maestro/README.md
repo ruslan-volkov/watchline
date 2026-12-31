@@ -125,6 +125,9 @@ l'app.
   progression après « Annuler » dans le toast. Sans « Annuler », elle est effacée en base.
 - `deep-link.yaml` : un lien `watchlinedev://` ouvre son écran, app lancée puis au démarrage
   à froid (deux chemins distincts du scene delegate iOS).
+- `feedback.yaml` : depuis le Profil, « Send feedback » ouvre le formulaire ; Envoyer à vide
+  dit ce qui manque, Annuler garde le brouillon, l'envoi ferme la feuille, affiche le merci et
+  vide le brouillon.
 - `subflows/` : étapes partagées (non lancées seules par `maestro test .maestro`).
 
 ## Écrire un flow
