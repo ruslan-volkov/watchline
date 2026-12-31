@@ -570,9 +570,10 @@ The mobile app's Age Check (`apps/mobile/src/features/age/`) uses `expo-age-rang
 **Apple**
 
 1. In Certificates, Identifiers & Profiles, open each identifier (`com.rvolkov.watchline`, `.staging`, `.dev`) and turn on **Declared Age Range**. `app.json` already asks for the `com.apple.developer.declared-age-range` entitlement; EAS's managed credentials usually turn the capability on at the next build, so check it is on rather than assuming it.
-2. Make a new native build (`eas build --profile preview --platform ios`), with Xcode 26.2 or later. If EAS says the profile lacks the entitlement, run `eas credentials` and regenerate the provisioning profile.
+2. Make a new native build (`eas build --profile preview --platform ios`), with the released Xcode 26.2 or later: an app built with an older SDK crashes in the eligibility call on iOS 26.2 (ADR 0040). `eas.json` sets no image, so EAS picks the one for the Expo SDK (Xcode 27.1 for SDK 58); the build's "Spin up build environment" log names it. If EAS says the profile lacks the entitlement, run `eas credentials` and regenerate the provisioning profile.
 3. In App Store Connect, under Users and Access, Sandbox, create a sandbox Apple Account, and sign in with it on an iPhone on iOS 26.2 or later (Settings, Developer, Sandbox Apple Account).
 4. Using the Age Assurance settings of that sandbox account ("Testing Age Assurance in Sandbox" in Apple's docs), check: a region with no law (nothing shown), Texas at 16 or older (shown once, then never), Texas under 16 (the refusal, with Delete my account when signed in), and declining to share (the "age needed" screen, then Try again).
+5. Before release, open the real build on an iPhone and check that it gets past launch, on iOS 26.2 if one can be found. A crash there can't be caught from JavaScript. Another crash in the same call is described in https://developer.apple.com/forums/thread/837459, with no iOS version confirmed.
 
 **Google Play**
 
