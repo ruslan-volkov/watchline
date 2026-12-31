@@ -5,6 +5,7 @@ import { useAuth } from '@watchline/client';
 import { type AnalyticsClient, createAnalytics, loadingClient } from './analytics';
 import { type PostHogSetup, postHogClient } from './posthogClient';
 import { type ErrorReportSource, postHogConfig } from './posthogConfig';
+import { webBuildFrom } from './webBuild';
 
 const CONSENT_KEY = 'watchline-analytics-consent';
 
@@ -19,6 +20,8 @@ async function startPostHog(
 const config = postHogConfig(import.meta.env);
 const reportsErrors = Boolean(config?.options.capture_exceptions);
 
+export const webBuild = webBuildFrom(import.meta.env);
+
 const anonymousId = crypto.randomUUID();
 let route: string | null = null;
 
@@ -27,7 +30,7 @@ const errorReports: ErrorReportSource = {
   errorReportContext: () =>
     config && reportsErrors
       ? {
-          release: import.meta.env.VITE_RELEASE ?? 'unknown',
+          release: webBuild.release,
           appEnv: config.appEnv,
           route,
           identity: analytics.errorIdentity(),
@@ -38,7 +41,7 @@ const errorReports: ErrorReportSource = {
 
 export const analytics = createAnalytics({
   start: () => (config ? loadingClient(() => startPostHog(config, errorReports)) : null),
-  appEnv: config?.appEnv ?? 'development',
+  appEnv: webBuild.appEnv,
   reportsErrors,
   consent: {
     read: () => localStorage.getItem(CONSENT_KEY),

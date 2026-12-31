@@ -4,7 +4,8 @@ export type ToastMessage =
   | 'toast.changeFailed'
   | 'toast.removed'
   | 'toast.undoFailed'
-  | 'toast.cascaded';
+  | 'toast.cascaded'
+  | 'shared:feedback.thanks';
 
 export interface Toast {
   id: number;
@@ -20,6 +21,7 @@ export interface Toasts {
   removed(undo: () => void, closed: () => void): () => void;
   cascaded(count: number, undo: () => void): void;
   undoFailed(error: unknown): void;
+  feedbackSent(): void;
   act(id: number): void;
   dismiss(id: number): void;
   getState(): readonly Toast[];
@@ -86,6 +88,9 @@ export function createToasts(): Toasts {
     },
     undoFailed(error) {
       if (error instanceof EntryError) show('toast.undoFailed');
+    },
+    feedbackSent() {
+      show('shared:feedback.thanks');
     },
     act(id) {
       const action = actions.get(id);
