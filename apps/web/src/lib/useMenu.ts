@@ -1,5 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+let openMenus = 0;
+
+export function isAMenuOpen() {
+  return openMenus > 0;
+}
+
 export function useMenu() {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
@@ -7,6 +13,7 @@ export function useMenu() {
 
   useEffect(() => {
     if (!open) return;
+    openMenus += 1;
     const closeOnOutside = (event: PointerEvent) => {
       if (!menu.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -17,6 +24,7 @@ export function useMenu() {
     document.addEventListener('pointerdown', closeOnOutside);
     document.addEventListener('keydown', closeOnEscape);
     return () => {
+      openMenus -= 1;
       document.removeEventListener('pointerdown', closeOnOutside);
       document.removeEventListener('keydown', closeOnEscape);
     };

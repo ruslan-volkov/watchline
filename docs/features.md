@@ -123,6 +123,13 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Usage statistics switch (mobile), checkbox (web)          | none                              | none                                                |
 | Usage statistics question, asked once per device          | `subflows/sign-up.yaml` (refuses) | both journeys (refuse, accept), `consentBar.e2e.ts` |
 | Credit to TMDB: About row in Profile (mobile), menu (web) | `onboarding-add-title.yaml`       | `about.e2e.ts`                                      |
+| Send Feedback: row in Profile (mobile)                    | `feedback.yaml`                   | none                                                |
+
+## Feedback
+
+| Feature                                              | Mobile e2e | Web e2e                                 |
+| ---------------------------------------------------- | ---------- | --------------------------------------- |
+| Send Feedback from the corner button and panel (web) | —          | journey: send Feedback with no session… |
 
 ## Notifications and links
 

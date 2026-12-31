@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AccessibilityInfo,
   Linking,
   Pressable,
   ScrollView,
@@ -19,9 +20,11 @@ import { Button } from '@/components/Button';
 import { PrivacyPolicyLink } from '@/components/PrivacyPolicyLink';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { Toast, type ToastState } from '@/components/Toast';
 import { useAnalyticsConsent } from '@/contexts/AnalyticsContext';
 import { useDensity } from '@/contexts/DensityContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { FeedbackRow } from '@/features/feedback/FeedbackRow';
 import { serviceLabels } from '@/features/nas/arrCopy';
 import {
   SERVICES,
@@ -36,7 +39,7 @@ import { usePushStatus } from '@/features/notifications/PushRegistrationContext'
 import { AboutRow } from '@/features/profile/AboutRow';
 import { DeleteAccountButton } from '@/features/profile/DeleteAccountButton';
 import { saveSetting } from '@/features/profile/saveSetting';
-import { LANGUAGES, type Language } from '@watchline/i18n';
+import { LANGUAGES, type Language, SHARED_NAMESPACE } from '@watchline/i18n';
 import type { Enums, PushRegistrationResult } from '@watchline/domain';
 import { RECOMMENDATIONS_ROUTE } from '@/features/recommendations/route';
 import { alertChangeFailed, alertLanguageNotSaved } from '@/lib/alerts';
@@ -110,6 +113,14 @@ export default function Profile() {
   const notice = digestNotice(pushStatus);
   const tabBarClearance = useTabBarClearance();
   const scroll = useRef<ScrollViewInstance>(null);
+  const shared = useTranslation(SHARED_NAMESPACE).t;
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const thankForFeedback = () => {
+    const thanks = shared('feedback.thanks');
+    setToast({ message: thanks, code: 'feedback-sent' });
+    AccessibilityInfo.announceForAccessibility(thanks);
+  };
 
   const changeSetting = (
     setting: string,
@@ -151,6 +162,7 @@ export default function Profile() {
       <ScrollView
         ref={scroll}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabBarClearance }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <SectionHeader>{t('profile.friends.section')}</SectionHeader>
@@ -247,6 +259,8 @@ export default function Profile() {
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
         </Pressable>
+
+        <FeedbackRow session={session} onSent={thankForFeedback} />
 
         <SectionHeader>{t('profile.display.section')}</SectionHeader>
         <Row>
@@ -457,11 +471,15 @@ export default function Profile() {
         <DeleteAccountButton />
         <AboutRow onOpened={() => scroll.current?.scrollToEnd()} />
       </ScrollView>
+      <View style={[styles.toastArea, { bottom: tabBarClearance }]} pointerEvents="box-none">
+        <Toast toast={toast} onDismiss={closeToast} />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  toastArea: { position: 'absolute', left: 0, right: 0, top: 0 },
   soon: {
     flexDirection: 'row',
     alignItems: 'center',

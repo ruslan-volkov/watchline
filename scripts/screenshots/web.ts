@@ -14,8 +14,8 @@ const tracked = [
   ['Comet', 'Plan to watch'],
 ] as const;
 
-async function track(page: Page) {
-  for (const [title, status] of tracked) {
+async function track(page: Page, titles: readonly (readonly [string, string])[]) {
+  for (const [title, status] of titles) {
     await page.goto(`${baseUrl}/search?q=${encodeURIComponent(title)}`);
     await page.getByRole('button', { name: `Add ${title} as…` }).click();
     await page
@@ -44,6 +44,17 @@ async function openAbout(page: Page) {
   const about = page.locator(menuPanel).getByRole('button', { name: 'About' });
   if (await about.isVisible()) await about.click();
   await page.waitForFunction('[...document.images].every((image) => image.complete)');
+}
+
+async function openFeedback(page: Page) {
+  const button = page.getByRole('button', { name: 'Send feedback' });
+  if (await button.isVisible()) await button.click();
+}
+
+async function removeComet(page: Page) {
+  await page.goto(`${baseUrl}/search?q=comet`);
+  await page.getByRole('button', { name: 'Remove Comet from your lists' }).click();
+  await page.getByRole('button', { name: 'Undo' }).waitFor();
 }
 
 async function askToDeleteAccount(page: Page) {
@@ -83,6 +94,14 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await page.goto(`${baseUrl}/privacy`);
   await page.waitForLoadState('networkidle');
   await shot('06-privacy');
+  await page.goto(`${baseUrl}/`);
+  await page.waitForLoadState('networkidle');
+  await shot('07-home');
+  await openFeedback(page);
+  await shot('08-feedback-open');
+  await track(page, [['Comet', 'Plan to watch']]);
+  await removeComet(page);
+  await shot('09-toast');
   await page.close();
 }
 
@@ -110,7 +129,7 @@ async function capture() {
     await shot('01-sign-in-error');
     await submitSignIn(page, user);
     await page.getByRole('searchbox', { name: 'Search' }).waitFor();
-    if (scheme === 'light') await track(page);
+    if (scheme === 'light') await track(page, tracked);
 
     await page.goto(`${baseUrl}/search?q=o`);
     await shot('02-search-with-statuses');
@@ -144,6 +163,16 @@ async function capture() {
     await openMenu(page);
     await askToDeleteAccount(page);
     await shot('12-delete-account');
+    await page.goto(`${baseUrl}/`);
+    await page.waitForLoadState('networkidle');
+    await openFeedback(page);
+    await shot('13-feedback-open');
+    await removeComet(page);
+    await shot('14-toast');
+    await openFeedback(page);
+    await shot('15-toast-feedback-open');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('button', { name: 'Remove Comet from your lists' }).waitFor();
     await page.close();
   }
   await browser.close();
