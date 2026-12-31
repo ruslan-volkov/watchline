@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { type ComponentRef, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -37,7 +39,10 @@ export function ReportSheet({ reportedId, name, canBlock, onBlock, onClose }: Pr
         onPress={onClose}
         accessible={false}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.aboveKeyboard}
+        >
           <Pressable
             style={[styles.sheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
@@ -61,9 +66,25 @@ function ReportFields({ name, form }: { name: string; form: ReportForm }) {
   const { t } = useTranslation();
   const { draft, errors, failure } = form;
   const failureText = failure ? t(`report.${failure}`) : null;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const writing = useRef(false);
+
+  const keepWritingInView = useCallback(() => {
+    if (writing.current) scroll.current?.scrollToEnd();
+  }, []);
+
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', keepWritingInView);
+    return () => shown.remove();
+  }, [keepWritingInView]);
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView
+      ref={scroll}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      onContentSizeChange={keepWritingInView}
+    >
       <Text style={[styles.title, { color: colors.textPrimary }]}>
         {t('report.title', { name })}
       </Text>
@@ -102,6 +123,12 @@ function ReportFields({ name, form }: { name: string; form: ReportForm }) {
       <TextInput
         value={draft.explanation}
         onChangeText={(explanation) => form.update({ explanation })}
+        onFocus={() => {
+          writing.current = true;
+        }}
+        onBlur={() => {
+          writing.current = false;
+        }}
         placeholder={t('report.explanationPlaceholder')}
         placeholderTextColor={colors.textMeta}
         multiline
@@ -186,12 +213,13 @@ function Thanks({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end' },
+  aboveKeyboard: { maxHeight: '92%' },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     paddingBottom: 34,
-    maxHeight: '92%',
   },
   handle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   title: { fontSize: 20, fontWeight: '700', marginBottom: 14 },
