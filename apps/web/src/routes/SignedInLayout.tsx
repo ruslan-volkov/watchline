@@ -18,7 +18,7 @@ export function SignedInLayout() {
   return (
     <div className="min-h-dvh pb-20">
       <header className="sticky top-0 z-30 border-b border-border bg-bg">
-        <div className="mx-auto flex max-w-5xl items-center gap-md px-screenPadding py-sm">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-screenPadding py-2">
           <div className="hidden shrink-0 sm:block">
             <Logo place="header" />
           </div>

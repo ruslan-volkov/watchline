@@ -10,10 +10,10 @@ export function PreferenceFields() {
 
   return (
     <>
-      <fieldset className="flex flex-col gap-xs">
-        <legend className="mb-xs text-sm text-textSecondary">{t('accountMenu.language')}</legend>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-sm text-textSecondary">{t('accountMenu.language')}</legend>
         {LANGUAGES.map((option) => (
-          <label key={option} className="flex items-center gap-sm" lang={option}>
+          <label key={option} className="flex items-center gap-2" lang={option}>
             <input
               type="radio"
               name="language"
@@ -24,10 +24,10 @@ export function PreferenceFields() {
           </label>
         ))}
       </fieldset>
-      <fieldset className="flex flex-col gap-xs">
-        <legend className="mb-xs text-sm text-textSecondary">{t('accountMenu.theme')}</legend>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-sm text-textSecondary">{t('accountMenu.theme')}</legend>
         {THEMES.map((option) => (
-          <label key={option} className="flex items-center gap-sm">
+          <label key={option} className="flex items-center gap-2">
             <input
               type="radio"
               name="theme"

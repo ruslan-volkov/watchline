@@ -29,14 +29,14 @@ export function TrackMenu({
         aria-label={t('search.trackAs', { title })}
         disabled={busy}
         onClick={toggle}
-        className="rounded border border-border px-md py-sm font-semibold text-accentInk disabled:opacity-50"
+        className="rounded border border-border px-3 py-2 font-semibold text-accentInk disabled:opacity-50"
       >
         {t('search.track')}
       </button>
       {open ? (
         <ul
           id={panelId}
-          className="absolute right-0 z-20 mt-xs flex w-48 flex-col rounded border border-border bg-surface p-xs shadow-lg"
+          className="absolute right-0 z-20 mt-1 flex w-48 flex-col rounded border border-border bg-surface p-1 shadow-lg"
         >
           {STATUSES.map((status) => (
             <li key={status}>
@@ -46,7 +46,7 @@ export function TrackMenu({
                   close();
                   onTrack(status);
                 }}
-                className="w-full rounded px-md py-sm text-left hover:bg-surfaceAlt"
+                className="w-full rounded px-3 py-2 text-left hover:bg-surfaceAlt"
               >
                 {shared(`status.${status}`)}
               </button>

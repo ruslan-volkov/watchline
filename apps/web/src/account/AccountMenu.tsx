@@ -12,7 +12,7 @@ import { DeleteAccountButton } from './DeleteAccountButton';
 import { MenuPanel } from './MenuPanel';
 import { PreferenceFields } from './PreferenceFields';
 
-const buttonClass = 'rounded border border-border px-md py-sm font-semibold';
+const buttonClass = 'rounded border border-border px-3 py-2 font-semibold';
 
 export function AccountMenu() {
   const { t } = useTranslation();
@@ -21,7 +21,7 @@ export function AccountMenu() {
 
   if (!session) {
     return (
-      <div className="flex shrink-0 items-center gap-sm">
+      <div className="flex shrink-0 items-center gap-2">
         <MenuPanel label={t('accountMenu.settings')} className={buttonClass}>
           <PreferenceFields />
           <AnalyticsField />
@@ -47,7 +47,7 @@ export function AccountMenu() {
         <>
           <Link
             to={paths.signUp}
-            className="rounded bg-accent px-md py-sm text-left font-bold text-accentText"
+            className="rounded bg-accent px-3 py-2 text-left font-bold text-accentText"
           >
             {t('guest.signUp')}
           </Link>

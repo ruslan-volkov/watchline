@@ -15,11 +15,11 @@ export function AnalyticsCheckbox({ analytics }: { analytics: Analytics }) {
   const enabled = useSyncExternalStore(analytics.subscribe, analytics.enabled, analytics.enabled);
 
   return (
-    <div className="flex items-start gap-sm">
+    <div className="flex items-start gap-2">
       <input
         id={id}
         type="checkbox"
-        className="mt-xs"
+        className="mt-1"
         checked={enabled}
         aria-describedby={hintId}
         onChange={(event) => chooseAnalytics(analytics, event.target.checked)}

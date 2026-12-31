@@ -14,7 +14,7 @@ import { PrivacyLink } from '../privacy/PrivacyLink';
 
 const KINDS = Constants.public.Enums.feedback_kind;
 
-const field = 'w-full rounded border border-controlBorder bg-bg px-sm py-sm text-textPrimary';
+const field = 'w-full rounded border border-controlBorder bg-bg px-2 py-2 text-textPrimary';
 const label = 'text-sm font-semibold text-textSecondary';
 const hint = 'text-sm text-textMeta';
 const problem = 'text-sm font-semibold text-danger';
@@ -45,7 +45,7 @@ function Message({
     ? t(`feedback.placeholder_${draft.kind}`)
     : t('feedback.placeholder');
   return (
-    <div className="flex flex-col gap-xs">
+    <div className="flex flex-col gap-1">
       <label htmlFor={id} className={label}>
         {t('feedback.messageLabel')}
       </label>
@@ -60,7 +60,7 @@ function Message({
         aria-describedby={describedBy(errors.message ? `${id}-error` : false, `${id}-count`)}
         className={`${field} resize-y placeholder:text-textMeta`}
       />
-      <div className="flex justify-between gap-sm">
+      <div className="flex justify-between gap-2">
         {errors.message ? (
           <p id={`${id}-error`} className={problem}>
             {errors.message === 'missing' ? t('feedback.noMessage') : t('feedback.tooLong')}
@@ -87,11 +87,11 @@ function Kind({
   const name = useId();
   const { draft, errors } = form;
   return (
-    <fieldset className="flex flex-col gap-xs">
+    <fieldset className="flex flex-col gap-1">
       <legend className={label}>{t('feedback.kindLabel')}</legend>
-      <div className="flex flex-wrap gap-x-lg gap-y-xs">
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
         {KINDS.map((kind, index) => (
-          <label key={kind} className="flex items-center gap-sm">
+          <label key={kind} className="flex items-center gap-2">
             <input
               ref={index === 0 ? kindRef : undefined}
               type="radio"
@@ -126,7 +126,7 @@ function Reply({
   const { draft, errors, reply } = form;
   if (reply.control === 'accountEmail') {
     return (
-      <label className="flex items-start gap-sm">
+      <label className="flex items-start gap-2">
         <input
           type="checkbox"
           className="mt-1"
@@ -141,7 +141,7 @@ function Reply({
     );
   }
   return (
-    <div className="flex flex-col gap-xs">
+    <div className="flex flex-col gap-1">
       <label htmlFor={id} className={label}>
         {t('feedback.emailLabel')}
       </label>
@@ -203,7 +203,7 @@ export function FeedbackForm({
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-md">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <Message form={form} messageRef={messageRef} />
       <Kind form={form} kindRef={kindRef} />
       <Reply form={form} emailRef={emailRef} />
@@ -225,7 +225,7 @@ export function FeedbackForm({
         ref={sendRef}
         type="submit"
         disabled={sending}
-        className="rounded bg-accent px-md py-sm font-bold text-accentText disabled:opacity-50"
+        className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
       >
         {sending ? t('feedback.sending') : t('feedback.send')}
       </button>

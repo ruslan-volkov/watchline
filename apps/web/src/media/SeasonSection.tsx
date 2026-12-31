@@ -30,14 +30,14 @@ export function SeasonSection({
   const name = season.isSpecial ? shared('season.specials') : season.name;
 
   return (
-    <li className="border-b border-border py-sm">
-      <div className="flex items-center gap-sm">
+    <li className="border-b border-border py-2">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggleOpen}
-          className="flex min-w-0 flex-1 items-center gap-sm py-xs text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
         >
           <span aria-hidden="true" className="w-4 shrink-0 text-textMeta">
             {open ? '▾' : '▸'}
@@ -69,7 +69,7 @@ export function SeasonSection({
         ) : null}
       </div>
       {open ? (
-        <ul id={panelId} className="mt-xs flex flex-col">
+        <ul id={panelId} className="mt-1 flex flex-col">
           {season.episodes.map((episode) => {
             const box = episodeCheck({ marked: isMarked(episode), aired: isAired(episode) });
             const label = t('series.episode', {
@@ -79,7 +79,7 @@ export function SeasonSection({
             return (
               <li key={episode.episodeNumber}>
                 <label
-                  className={`flex items-center gap-sm rounded px-xs py-sm ${
+                  className={`flex items-center gap-2 rounded px-1 py-2 ${
                     box.enabled ? 'cursor-pointer hover:bg-surfaceAlt' : ''
                   }`}
                 >

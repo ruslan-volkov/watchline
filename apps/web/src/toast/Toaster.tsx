@@ -18,12 +18,12 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-sm p-md ${CLEAR_OF_THE_FEEDBACK_BUTTON} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
+      className={`pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 p-3 ${CLEAR_OF_THE_FEEDBACK_BUTTON} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
     >
       {shown.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-md rounded border border-border bg-surface p-md text-textPrimary shadow-lg"
+          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-3 rounded border border-border bg-surface p-3 text-textPrimary shadow-lg"
         >
           <p className="min-w-0 flex-1">{t(toast.message, { ...toast.values })}</p>
           {toast.action ? (
