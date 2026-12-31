@@ -119,8 +119,10 @@ security definer
 set search_path = public
 as $$
 begin
+  -- The API's authenticator loads safeupdate, which refuses an update without a where, even here.
   update private.inactivity_warnings w
-     set active_at = private.last_activity(w.user_id);
+     set active_at = private.last_activity(w.user_id)
+   where w.active_at is distinct from private.last_activity(w.user_id);
 
   return query
   select w.user_id

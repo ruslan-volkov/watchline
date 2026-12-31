@@ -166,16 +166,16 @@ reset role;
 insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
   (gen_random_uuid(), '00000000-0000-0000-0000-0000000000db',
      '2026-04-01 12:00:00+00', '2029-07-10 12:00:00+00', '2029-07-10 12:00:00');
-update auth.users set last_sign_in_at = '2029-07-20 12:00:00+00'
- where id = '00000000-0000-0000-0000-0000000000dc';
-insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
-  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000dc',
-     '2029-07-20 12:00:00+00', '2029-07-20 12:00:00+00', '2029-07-20 12:00:00');
 
 select set_config('app.now', '2029-07-11 05:15:00+00', true);
 set local role service_role;
 select count(*) from public.inactive_users_due_erasure(100);
 reset role;
+update auth.users set last_sign_in_at = '2029-07-20 12:00:00+00'
+ where id = '00000000-0000-0000-0000-0000000000dc';
+insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000dc',
+     '2029-07-20 12:00:00+00', '2029-07-20 12:00:00+00', '2029-07-20 12:00:00');
 delete from auth.sessions where user_id in ('00000000-0000-0000-0000-0000000000db',
                                             '00000000-0000-0000-0000-0000000000dc');
 
