@@ -114,6 +114,13 @@ describe('useReportForm', () => {
     });
   });
 
+  test('counts the explanation as it will be stored, without the spaces at either end', async () => {
+    const sheet = await openSheet();
+    await sheet.type({ explanation: ' \n🎬é \t' });
+
+    expect(sheet.form().explanationLength).toBe(2);
+  });
+
   test('refuses an explanation over 500 characters without sending it', async () => {
     const sheet = await openSheet();
     await sheet.type({ reason: 'other', explanation: 'é'.repeat(501) });

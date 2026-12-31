@@ -114,7 +114,7 @@ function ReportFields({ name, form }: { name: string; form: ReportForm }) {
       />
       <Text style={[styles.count, { color: colors.textMeta }]}>
         {t('report.explanationCount', {
-          count: Array.from(draft.explanation).length,
+          count: form.explanationLength,
           limit: form.explanationLimit,
         })}
       </Text>

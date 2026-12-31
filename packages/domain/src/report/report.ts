@@ -11,6 +11,10 @@ export function storedReportExplanation(typed: string): string | null {
   return storedFeedbackMessage(typed) || null;
 }
 
+export function reportExplanationLength(typed: string): number {
+  return feedbackMessageLength(storedFeedbackMessage(typed));
+}
+
 export function isReportExplanationTooLong(stored: string): boolean {
-  return feedbackMessageLength(stored) > MAX_REPORT_EXPLANATION_LENGTH;
+  return reportExplanationLength(stored) > MAX_REPORT_EXPLANATION_LENGTH;
 }

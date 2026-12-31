@@ -2,6 +2,7 @@ import {
   isReportExplanationTooLong,
   MAX_REPORT_EXPLANATION_LENGTH,
   REPORT_REASONS,
+  reportExplanationLength,
   storedReportExplanation,
 } from '@watchline/domain';
 
@@ -21,6 +22,13 @@ describe('isReportExplanationTooLong', () => {
     expect(MAX_REPORT_EXPLANATION_LENGTH).toBe(500);
     expect(isReportExplanationTooLong('🎬'.repeat(500))).toBe(false);
     expect(isReportExplanationTooLong('é'.repeat(501))).toBe(true);
+  });
+});
+
+describe('reportExplanationLength', () => {
+  it('counts the characters that will be stored, without the spaces at either end', () => {
+    expect(reportExplanationLength(' \n🎬é \t')).toBe(2);
+    expect(reportExplanationLength('   ')).toBe(0);
   });
 });
 

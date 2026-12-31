@@ -4,6 +4,7 @@ import {
   isReportExplanationTooLong,
   MAX_REPORT_EXPLANATION_LENGTH,
   type ReportReason,
+  reportExplanationLength,
   storedReportExplanation,
 } from '@watchline/domain';
 import { useClient } from '../clientContext';
@@ -26,6 +27,7 @@ export type ReportFailure = 'limitReached' | 'sendingFailed';
 export interface ReportForm {
   draft: ReportDraft;
   update: (patch: Partial<ReportDraft>) => void;
+  explanationLength: number;
   explanationLimit: number;
   errors: ReportErrors;
   status: ReportStatus;
@@ -81,6 +83,7 @@ export function useReportForm(reportedId: string): ReportForm {
   return {
     draft,
     update,
+    explanationLength: reportExplanationLength(draft.explanation),
     explanationLimit: MAX_REPORT_EXPLANATION_LENGTH,
     errors,
     status,

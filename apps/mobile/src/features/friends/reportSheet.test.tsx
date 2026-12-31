@@ -20,6 +20,7 @@ function formWith(patch: Partial<ReportForm> = {}): ReportForm {
   return {
     draft: { reason: null, explanation: '' },
     update: mockUpdate,
+    explanationLength: 0,
     explanationLimit: 500,
     errors: {},
     status: 'idle',

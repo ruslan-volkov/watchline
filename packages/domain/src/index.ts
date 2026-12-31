@@ -27,6 +27,7 @@ export {
   MAX_REPORT_EXPLANATION_LENGTH,
   REPORT_REASONS,
   type ReportReason,
+  reportExplanationLength,
   storedReportExplanation,
 } from './report/report';
 export type { ActivityEntry } from './friends/activity';
