@@ -5,7 +5,7 @@ import type { InactivityWarning, SendWarning } from './inactiveUsers.ts';
 export const SCALEWAY_EMAILS_URL =
   'https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails';
 const SENDER = { email: 'noreply@ostensibly.app', name: 'Ostensibly' };
-const SCALEWAY_TIMEOUT_MS = 10_000;
+const SCALEWAY_TIMEOUT_MS = 3_000;
 
 interface Email {
   subject: string;
