@@ -92,7 +92,7 @@ export const fr: Policy = {
           'Les signalements : 12 mois au plus, traités ou non, et jamais plus longtemps que le compte de la personne qui signale ou de celle qui est signalée.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
           'L’e-mail de confirmation et l’avertissement avant suppression : Scaleway supprime leur contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
-          'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres et les avis sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
+          'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres, les avis et les signalements sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
         ],
       ],
     },

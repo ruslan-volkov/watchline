@@ -92,7 +92,7 @@ export const en: Policy = {
           'Reports: 12 months at most, handled or not, and never longer than the account of the person who sent it or the one reported.',
           'Emails sent to the contact address: 12 months at most after the last message.',
           'The confirmation email and the warning before deletion: Scaleway deletes their content once they are sent, and its backups within 7 days. It keeps your email address, the subject and the delivery status for as long as Ostensibly uses its service.',
-          'Backups: 30 days. Each night, accounts, what you record and Feedback are copied, encrypted, in case the database is lost. Photos and sessions are not in them.',
+          'Backups: 30 days. Each night, accounts, what you record, Feedback and reports are copied, encrypted, in case the database is lost. Photos and sessions are not in them.',
         ],
       ],
     },
