@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import type { EntryOutlook } from '@watchline/client';
@@ -13,7 +12,7 @@ import { Poster } from '../home/Poster';
 import { ProgressDots } from '../home/ProgressDots';
 import { titleRow } from '../mark/markTarget';
 import { MarkCheck } from '../mark/MarkCheck';
-import { mediaHref } from '../search/resultLine';
+import { MediaLink } from '../media/MediaLink';
 import { EntryStatus, MoreMenu } from './EntryActions';
 import type { LibraryLayout } from './libraryParams';
 import { type EntryActions, useEntryActions } from './useEntryActions';
@@ -31,8 +30,10 @@ const COLUMNS: Record<LibraryView, readonly Column[]> = {
 
 const yearOf = (entry: EntryWithMedia) => entry.media.release_date?.slice(0, 4) ?? null;
 
-const hrefOf = (entry: EntryWithMedia) =>
-  mediaHref({ mediaType: entry.media.media_type, tmdbId: entry.media.tmdb_id });
+const refOf = (entry: EntryWithMedia) => ({
+  mediaType: entry.media.media_type,
+  tmdbId: entry.media.tmdb_id,
+});
 
 function useKind(view: LibraryView) {
   const { t } = useTranslation(SHARED_NAMESPACE);
@@ -128,8 +129,9 @@ function Row({ entry, view, progress, outlook }: ItemProps) {
       {...titleRow(entry.media_id)}
       className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl px-2 py-2 hover:bg-accent"
     >
-      <Link
-        {...hrefOf(entry)}
+      <MediaLink
+        media={refOf(entry)}
+        source="library"
         className="group flex min-w-0 flex-1 basis-60 items-center gap-3 rounded-xl"
       >
         <Poster
@@ -143,7 +145,7 @@ function Row({ entry, view, progress, outlook }: ItemProps) {
           </span>
           <span className="truncate text-sm text-muted-foreground">{kind(entry)}</span>
         </span>
-      </Link>
+      </MediaLink>
       <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 max-[599px]:pl-[60px]">
         {COLUMNS[view].map((column) => (
           <Value
@@ -187,7 +189,11 @@ function PosterTile({ entry, view, progress, outlook }: ItemProps) {
   const year = yearOf(entry);
   return (
     <li {...titleRow(entry.media_id)} className="relative flex min-w-0 flex-col gap-1.5">
-      <Link {...hrefOf(entry)} className="group flex min-w-0 flex-col gap-1.5 rounded-xl">
+      <MediaLink
+        media={refOf(entry)}
+        source="library"
+        className="group flex min-w-0 flex-col gap-1.5 rounded-xl"
+      >
         <Poster
           title={entry.media.title}
           posterPath={entry.media.poster_path}
@@ -199,7 +205,7 @@ function PosterTile({ entry, view, progress, outlook }: ItemProps) {
         <span className="truncate text-sm text-muted-foreground">
           {year ? `${kind(entry)} · ${year}` : kind(entry)}
         </span>
-      </Link>
+      </MediaLink>
       {view === 'watching' ? (
         <span className="absolute top-2 right-2">
           <Mark entry={entry} outlook={outlook} />

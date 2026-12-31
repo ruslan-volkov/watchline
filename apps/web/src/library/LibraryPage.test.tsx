@@ -17,7 +17,10 @@ import { buttonNamed, loaded } from '../lib/renderFakes';
 import { LibraryPage } from './LibraryPage';
 import { libraryChoice, type LibraryPageChoice, type LibraryParams } from './libraryParams';
 
+const mockTrack = jest.fn();
+
 jest.mock('@watchline/client', () => ({
+  useAnalytics: () => mockTrack,
   useSession: jest.fn(),
   useWatchEntries: jest.fn(),
   useProgressForEntries: jest.fn(),
@@ -29,8 +32,25 @@ jest.mock('@watchline/client', () => ({
   useMarkEpisodes: () => ({}),
 }));
 jest.mock('@tanstack/react-router', () => ({
-  Link: ({ children, className, to }: { children: ReactNode; className?: string; to?: string }) => (
-    <a href={to ?? '/media'} className={className}>
+  Link: ({
+    children,
+    className,
+    to,
+    onClick,
+  }: {
+    children: ReactNode;
+    className?: string;
+    to?: string;
+    onClick?: () => void;
+  }) => (
+    <a
+      href={to ?? '/media'}
+      className={className}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.();
+      }}
+    >
       {children}
     </a>
   ),
@@ -76,6 +96,7 @@ let progress: Map<string, SeasonProgress>;
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+  mockTrack.mockClear();
   choices = [];
   progress = new Map([['entry-High Tide', { season: 1, watched: 2, total: 8 }]]);
   jest.mocked(useSession).mockReturnValue({ userId: 'user-1' } as never);
@@ -357,5 +378,65 @@ describe('the Library in French', () => {
     ]);
     expect(document.body.textContent).toContain('Trier par');
     expect(counters()).toBe('3 épisodes1 série1 filmnote moyenne 4');
+  });
+});
+
+describe('the Library’s usage events', () => {
+  it('sends nothing for the view the address opens on', async () => {
+    await show({ view: 'completed' });
+
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('sends each view someone switches to, once, and nothing for the one already shown', async () => {
+    await show();
+
+    await click(tab('Now watching'));
+    await click(tab('Plan to watch'));
+    await click(tab('Everything'));
+
+    expect(mockTrack.mock.calls).toEqual([
+      ['view_changed', { page: 'library', view: 'plan' }],
+      ['view_changed', { page: 'library', view: 'everything' }],
+    ]);
+  });
+
+  it('sends nothing for the filter, the sort or posters and rows', async () => {
+    await show();
+
+    await click(buttonNamed('Series'));
+    await click(buttonNamed('Rows'));
+    await click(buttonNamed('Posters'));
+    const press = async (element: HTMLElement | null | undefined) => {
+      await act(async () => {
+        element?.focus();
+        element?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        element?.click();
+      });
+      await settlePopups();
+    };
+    await press(document.querySelector<HTMLElement>('[role="combobox"]'));
+    await press(
+      [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => option.textContent === 'Title',
+      ),
+    );
+
+    expect(choices.at(-1)).toMatchObject({ filter: 'tv', sort: 'title', layout: 'posters' });
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('sends a title opened from the Library with its source', async () => {
+    await show();
+
+    await click(
+      [...document.querySelectorAll<HTMLElement>('[data-layout] > li a')].find((a) =>
+        a.textContent?.includes('Comet'),
+      ),
+    );
+
+    expect(mockTrack.mock.calls).toEqual([
+      ['media_opened', { media_type: 'movie', tmdb_id: 5, source: 'library' }],
+    ]);
   });
 });

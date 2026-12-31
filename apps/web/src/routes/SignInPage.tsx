@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '#components/ui/button';
 
-import { signIn, useAuth } from '@watchline/client';
+import { signIn, useAnalytics, useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
 import { paths } from '../auth/guard';
 import { type SignInErrorKey, signInErrorKey } from '../auth/signInError';
@@ -18,6 +18,7 @@ import { PageTitle, StandaloneCard, StandalonePage, TextField } from '../standal
 export function SignInPage() {
   const { t } = useTranslation();
   const { session } = useAuth();
+  const track = useAnalytics();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -29,6 +30,7 @@ export function SignInPage() {
     setError(null);
     try {
       await signIn(client, email, password);
+      track('signed_in', { method: 'email' });
     } catch (failure) {
       setError(signInErrorKey(failure, analytics.reportAuthFailure));
     }

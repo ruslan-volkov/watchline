@@ -1,11 +1,10 @@
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import type { HomeRow } from '@watchline/domain';
 import { cn } from 'cn';
 import { MarkCheck } from '../mark/MarkCheck';
 import { markTargetOf, titleRow } from '../mark/markTarget';
-import { mediaHref } from '../search/resultLine';
+import { MediaLink } from '../media/MediaLink';
 import { Poster } from './Poster';
 
 export function MediaRow({
@@ -28,7 +27,11 @@ export function MediaRow({
         stacked && 'flex-wrap',
       )}
     >
-      <Link {...mediaHref(row)} className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl">
+      <MediaLink
+        media={row}
+        source="home"
+        className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl"
+      >
         <Poster
           title={row.title}
           posterPath={row.posterPath}
@@ -40,7 +43,7 @@ export function MediaRow({
           </span>
           <span className="truncate text-sm text-muted-foreground">{line}</span>
         </span>
-      </Link>
+      </MediaLink>
       {children ? (
         <div className={cn('flex', stacked && 'order-last basis-full pl-[52px]')}>{children}</div>
       ) : null}

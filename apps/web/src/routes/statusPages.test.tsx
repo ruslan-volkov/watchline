@@ -3,19 +3,24 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
-import { signInFromLink, signUp, useAuth } from '@watchline/client';
+import { signIn, signInFromLink, signUp, useAuth } from '@watchline/client';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { ConfirmPage } from './ConfirmPage';
 import { LoadingPage } from './LoadingPage';
 import { ProfileUnavailablePage } from './ProfileUnavailablePage';
+import { SignInPage } from './SignInPage';
 import { SignUpPage } from './SignUpPage';
 
+const mockTrack = jest.fn();
+
 jest.mock('@watchline/client', () => ({
+  signIn: jest.fn(),
+  sendAuthFailure: () => {},
   signInFromLink: jest.fn(),
   signUp: jest.fn(),
   useAuth: jest.fn(),
-  useAnalytics: () => () => {},
+  useAnalytics: () => mockTrack,
   useLanguage: () => 'en',
 }));
 jest.mock('../lib/supabase', () => ({ client: {} }));
@@ -29,6 +34,7 @@ let root: Root;
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+  mockTrack.mockClear();
   jest.mocked(useAuth).mockReturnValue({ session: null, retryProfile: async () => {} } as never);
 });
 
@@ -104,5 +110,30 @@ describe('the pages outside the main layout', () => {
 
     expect(announced()).toEqual([i18n.t('signUp.checkEmail')]);
     expect(titles()).toHaveLength(1);
+  });
+});
+
+describe('signing in', () => {
+  async function signInAs(email: string) {
+    await show(<SignInPage />);
+    await act(async () => {
+      fill('Email', email);
+      fill('Password', 'test-password-123');
+    });
+    await act(async () => document.querySelector('form')?.requestSubmit());
+  }
+
+  it('sends signed_in by its method, never the address', async () => {
+    jest.mocked(signIn).mockResolvedValue(undefined as never);
+    await signInAs('ada@test.local');
+
+    expect(mockTrack.mock.calls).toEqual([['signed_in', { method: 'email' }]]);
+  });
+
+  it('sends nothing when the sign-in is refused', async () => {
+    jest.mocked(signIn).mockRejectedValue(new Error('Invalid login credentials'));
+    await signInAs('ada@test.local');
+
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 });

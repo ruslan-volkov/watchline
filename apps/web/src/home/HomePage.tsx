@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  useAnalytics,
   useNowWatching,
   useSession,
   useTimelineItems,
@@ -172,5 +173,10 @@ function Timeline({ view, onView }: ViewProps) {
 }
 
 export function HomePage({ view, onView }: ViewProps) {
-  return useSession() ? <Timeline view={view} onView={onView} /> : <EmptyHome />;
+  const track = useAnalytics();
+  const switchView = (next: HomeView) => {
+    track('view_changed', { page: 'home', view: next });
+    onView(next);
+  };
+  return useSession() ? <Timeline view={view} onView={switchView} /> : <EmptyHome />;
 }

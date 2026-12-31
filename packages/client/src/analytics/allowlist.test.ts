@@ -49,6 +49,19 @@ describe('allowedAnalyticsEvent', () => {
     });
   });
 
+  it('keeps the page and the view a switch chose, and the Similar Media a title was opened from', () => {
+    expect(
+      allowedAnalyticsEvent(
+        captured('view_changed', { page: 'library', view: 'plan', query: 'dune' }),
+      )?.properties,
+    ).toEqual({ page: 'library', view: 'plan' });
+    expect(
+      allowedAnalyticsEvent(
+        captured('media_opened', { media_type: 'tv', tmdb_id: 1399, source: 'similar_media' }),
+      )?.properties,
+    ).toEqual({ media_type: 'tv', tmdb_id: 1399, source: 'similar_media' });
+  });
+
   it('keeps falsy values, and drops an object under a listed name', () => {
     const allowed = allowedAnalyticsEvent(
       captured('entry_rated', {

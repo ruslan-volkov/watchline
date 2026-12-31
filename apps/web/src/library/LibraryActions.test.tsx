@@ -78,6 +78,7 @@ const store = {
 let outlooks = new Map<string, EntryOutlook>();
 
 jest.mock('@watchline/client', () => ({
+  useAnalytics: () => jest.fn(),
   useSession: () => ({ userId: 'user-1' }),
   useWatchEntries: jest.fn(),
   useProgressForEntries: jest.fn(),
@@ -195,6 +196,21 @@ async function press(element: HTMLElement | null | undefined) {
 }
 
 const openMore = (title: string) => press(named(`More for ${title}`));
+
+describe('the Library’s actions in the usage events', () => {
+  it('give every action the source library, in all six views', async () => {
+    for (const view of ['plan', 'completed', 'dropped', 'paused', 'everything'] as const) {
+      await show({ view });
+    }
+    await show();
+
+    const sources = [useTrack, useEntryMutations, useRemoveWithUndo].flatMap((hook) =>
+      jest.mocked(hook).mock.calls.map(([source]) => source),
+    );
+    expect(sources.length).toBeGreaterThan(0);
+    expect(new Set(sources)).toEqual(new Set(['library']));
+  });
+});
 
 describe('a Status changed from the Library', () => {
   it('moves the title, announces it, the counts follow and the focus goes to the next title', async () => {

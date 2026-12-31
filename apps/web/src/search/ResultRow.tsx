@@ -1,9 +1,9 @@
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import type { MediaSummary } from '@watchline/domain';
+import { MediaLink } from '../media/MediaLink';
 import { TitleStatus } from '../status/TitleStatus';
-import { mediaHref, releaseYear, type TrackedMedia } from './resultLine';
+import { releaseYear, type TrackedMedia } from './resultLine';
 import { RESULT_ATTRIBUTE } from './useSearchKeyboard';
 
 export function ResultRow({
@@ -19,9 +19,10 @@ export function ResultRow({
 
   return (
     <li className="flex min-h-18 flex-wrap items-center gap-x-3 gap-y-2 rounded-[36px] bg-card py-1.5 pr-2.5 pl-5 ring-1 ring-border ring-inset hover:ring-2 hover:ring-input max-[599px]:rounded-[30px] max-[599px]:pl-3">
-      <Link
-        {...mediaHref(item)}
-        {...{ [RESULT_ATTRIBUTE]: '' }}
+      <MediaLink
+        media={item}
+        source="search"
+        attributes={{ [RESULT_ATTRIBUTE]: '' }}
         className="group flex min-w-0 flex-1 basis-48 items-center gap-3.5 rounded-2xl"
       >
         {item.posterPath ? (
@@ -42,7 +43,7 @@ export function ResultRow({
             {year ? `${kind} · ${year}` : kind}
           </p>
         </div>
-      </Link>
+      </MediaLink>
       <TitleStatus item={item} tracked={tracked} surface="search" removable />
     </li>
   );

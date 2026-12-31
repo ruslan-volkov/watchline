@@ -7,7 +7,10 @@ import {
   useNowWatching,
   useSession,
   useTimelineItems,
+  useEntryMutations,
+  useRemoveWithUndo,
   useToday,
+  useTrack,
   useTrending,
   useWatchEntries,
 } from '@watchline/client';
@@ -18,32 +21,45 @@ import { buttonNamed, loaded } from '../lib/renderFakes';
 import { HomePage } from './HomePage';
 import type { HomeView } from './homeParams';
 
+const mockTrack = jest.fn();
+
 jest.mock('@watchline/client', () => ({
+  useAnalytics: () => mockTrack,
   useSession: jest.fn(),
   useWatchEntries: jest.fn(),
   useTimelineItems: jest.fn(),
   useNowWatching: jest.fn(),
   useToday: jest.fn(),
   useTrending: jest.fn(),
-  useTrack: () => ({ add: jest.fn(), setStatus: jest.fn() }),
-  useRemoveWithUndo: () => jest.fn(),
+  useTrack: jest.fn(() => ({ add: jest.fn(), setStatus: jest.fn() })),
+  useRemoveWithUndo: jest.fn(() => jest.fn()),
   useMarkEpisodes: () => ({ mark: jest.fn(), unmark: jest.fn() }),
-  useEntryMutations: () => ({
+  useEntryMutations: jest.fn(() => ({
     update: { mutateAsync: jest.fn() },
     remove: { mutateAsync: jest.fn() },
-  }),
+  })),
 }));
 jest.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     className,
     'aria-label': label,
+    onClick,
   }: {
     children: ReactNode;
     className?: string;
     'aria-label'?: string;
+    onClick?: () => void;
   }) => (
-    <a href="/media" className={className} aria-label={label}>
+    <a
+      href="/media"
+      className={className}
+      aria-label={label}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.();
+      }}
+    >
       {children}
     </a>
   ),
@@ -96,6 +112,7 @@ function given(items: TimelineItem[], cards: unknown[] = []) {
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+  mockTrack.mockClear();
   jest.mocked(useSession).mockReturnValue({ userId: 'user-1' } as never);
   jest.mocked(useToday).mockReturnValue(TODAY);
   jest.mocked(useWatchEntries).mockReturnValue(loaded([entry('watching')]) as never);
@@ -413,5 +430,86 @@ describe('Home by month', () => {
         g.getAttribute('aria-label'),
       ),
     ).toEqual(['20 décembre, 2 titres']);
+  });
+});
+
+describe('Home’s usage events', () => {
+  it('gives Home’s actions the source home, and Trending’s on an empty Home trending', async () => {
+    for (const hook of [useTrack, useEntryMutations, useRemoveWithUndo])
+      jest.mocked(hook).mockClear();
+    given([item('Comet', TODAY)]);
+    await show();
+    await show('month');
+    jest.mocked(useSession).mockReturnValue(null);
+    jest
+      .mocked(useTrending)
+      .mockReturnValue(
+        loaded([
+          { tmdbId: 7, mediaType: 'tv', title: 'High Tide', posterPath: null, releaseDate: null },
+        ]) as never,
+      );
+    await show();
+
+    const sources = [useTrack, useEntryMutations, useRemoveWithUndo].flatMap((hook) =>
+      jest.mocked(hook).mock.calls.map(([source]) => source),
+    );
+    expect(new Set(sources)).toEqual(new Set(['home', 'trending']));
+  });
+
+  it('sends nothing for the view the address opens on', async () => {
+    given([item('Comet', '2026-12-17')]);
+    await show('month');
+
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('sends each view someone switches to, and nothing for the one already shown', async () => {
+    given([item('Comet', '2026-12-17')]);
+    await show();
+
+    await act(async () => button('List')?.click());
+    await act(async () => button('Months')?.click());
+    await act(async () => button('List')?.click());
+
+    expect(mockTrack.mock.calls).toEqual([
+      ['view_changed', { page: 'home', view: 'month' }],
+      ['view_changed', { page: 'home', view: 'list' }],
+    ]);
+  });
+
+  it('sends a title opened from Home with its source, and no title', async () => {
+    given([item('Comet', TODAY)]);
+    await show();
+
+    await act(async () =>
+      document.querySelector<HTMLElement>('[data-today-card] a[aria-label^="Comet"]')?.click(),
+    );
+
+    expect(mockTrack.mock.calls).toEqual([
+      ['media_opened', expect.objectContaining({ media_type: 'movie', source: 'home' })],
+    ]);
+    expect(JSON.stringify(mockTrack.mock.calls)).not.toContain('Comet');
+  });
+
+  it('sends a title opened from Trending on an empty Home with source trending', async () => {
+    jest.mocked(useSession).mockReturnValue(null);
+    jest
+      .mocked(useTrending)
+      .mockReturnValue(
+        loaded([
+          { tmdbId: 7, mediaType: 'tv', title: 'High Tide', posterPath: null, releaseDate: null },
+        ]) as never,
+      );
+    await show();
+
+    await act(async () =>
+      [...document.querySelectorAll<HTMLElement>('a')]
+        .find((link) => link.textContent?.includes('High Tide'))
+        ?.click(),
+    );
+
+    expect(mockTrack.mock.calls).toEqual([
+      ['media_opened', { media_type: 'tv', tmdb_id: 7, source: 'trending' }],
+    ]);
   });
 });

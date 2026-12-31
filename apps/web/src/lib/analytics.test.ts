@@ -66,6 +66,28 @@ describe('createAnalytics', () => {
     expect(() => analytics.setEnabled(false)).not.toThrow();
   });
 
+  it('records a page opened as a $screen named by its route template, only once the User agreed', () => {
+    const { client, sent } = fakeClient();
+    const analytics = createAnalytics({
+      start: () => client,
+      consent: memoryConsent(),
+      appEnv: 'staging',
+    });
+
+    analytics.screen({ name: '/library', props: {} });
+    analytics.setEnabled(true);
+    analytics.screen({ name: '/media/$type/$tmdbId', props: { tmdb_id: 1399, media_type: 'tv' } });
+    analytics.setEnabled(false);
+    analytics.screen({ name: '/library', props: {} });
+
+    expect(sent).toEqual([
+      {
+        event: '$screen',
+        props: { $screen_name: '/media/$type/$tmdbId', tmdb_id: 1399, media_type: 'tv' },
+      },
+    ]);
+  });
+
   it('tells a subscriber when the choice changes', () => {
     const analytics = createAnalytics({
       start: () => null,

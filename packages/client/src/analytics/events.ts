@@ -1,4 +1,4 @@
-import type { MediaType, WatchStatus } from '@watchline/domain';
+import type { LibraryView, MediaType, WatchStatus } from '@watchline/domain';
 
 export type Surface =
   | 'home'
@@ -10,9 +10,14 @@ export type Surface =
   | 'paused'
   | 'friend'
   | 'calendar'
-  | 'recommendations';
+  | 'recommendations'
+  | 'similar_media';
 
 export type MarkMode = 'next' | 'manual' | 'cascade';
+
+export type ViewChange =
+  | { page: 'home'; view: 'list' | 'month' }
+  | { page: 'library'; view: LibraryView };
 
 export interface EventProps {
   signed_up: { method: 'email' };
@@ -31,6 +36,7 @@ export interface EventProps {
 
   media_opened: { media_type: MediaType; tmdb_id: number; source: Surface };
   search_performed: { query_length: number; result_count: number };
+  view_changed: ViewChange;
 
   friend_request_sent: undefined;
   friend_request_accepted: undefined;
@@ -81,6 +87,7 @@ export const EVENT_PROPERTIES = {
   episode_unmarked: { count: true },
   media_opened: { media_type: true, tmdb_id: true, source: true },
   search_performed: { query_length: true, result_count: true },
+  view_changed: { page: true, view: true },
   friend_request_sent: {},
   friend_request_accepted: {},
   recommendation_sent: {

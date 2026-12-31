@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +5,7 @@ import type { ByMonthItem } from '@watchline/domain';
 import { cn } from 'cn';
 import { announce } from '../announce/announcements';
 import { Icon } from '../icons/Icon';
-import { mediaHref } from '../search/resultLine';
+import { MediaLink } from '../media/MediaLink';
 import { dayOfMonth, longMonthOf, monthDay, monthYear, shortMonthOf } from './dates';
 import {
   addMonths,
@@ -55,8 +54,9 @@ function DayPoster({
   const { i18n } = useTranslation();
   const line = byMonthText(item.subtitle);
   return (
-    <Link
-      {...mediaHref(item)}
+    <MediaLink
+      media={item}
+      source="home"
       aria-label={`${item.title}, ${line}, ${monthDay(i18n.language, item.date)}`}
       className="group block w-full min-w-0 rounded-2xl"
     >
@@ -77,7 +77,7 @@ function DayPoster({
           {line}
         </span>
       ) : null}
-    </Link>
+    </MediaLink>
   );
 }
 

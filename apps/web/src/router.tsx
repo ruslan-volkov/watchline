@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter } from '@tanstack/react-rout
 
 import { CONFIRM_PATH, MEDIA_PATH, pagePaths, paths, PRIVACY_PATH } from './auth/guard';
 import { reportRenderErrors } from './lib/renderErrors';
+import { screenEvent } from './lib/screenEvent';
 import { analytics, followRoute } from './lib/webAnalytics';
 import { policyLanguage } from './privacy/policyLanguage';
 import { MainLayout } from './navigation/MainLayout';
@@ -147,8 +148,12 @@ export const router = createRouter({
   stringifySearch: writeSearch,
 });
 
-router.subscribe('onResolved', () => {
-  followRoute(router.state.matches.at(-1)?.fullPath ?? null);
+router.subscribe('onResolved', ({ pathChanged }) => {
+  const page = router.state.matches.at(-1);
+  followRoute(page?.fullPath ?? null);
+  if (page && pathChanged) {
+    analytics.screen(screenEvent({ template: page.fullPath, params: page.params }));
+  }
 });
 
 declare module '@tanstack/react-router' {
