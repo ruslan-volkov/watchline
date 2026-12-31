@@ -129,6 +129,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Feature                                              | Mobile e2e | Web e2e                                 |
 | ---------------------------------------------------- | ---------- | --------------------------------------- |
 | Send Feedback from the corner button and panel (web) | —          | journey: send Feedback with no session… |
+| Crash screen: Try again, Tell us what happened (web) | —          | none                                    |
 
 ## Notifications and links
 

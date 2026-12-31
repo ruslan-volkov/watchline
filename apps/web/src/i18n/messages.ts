@@ -68,6 +68,12 @@ export type WebMessages = {
     body: string;
     retry: string;
   };
+  crash: {
+    title: string;
+    body: string;
+    retry: string;
+    tellUs: string;
+  };
   search: {
     label: string;
     placeholder: string;
@@ -244,6 +250,12 @@ const fr: WebMessages = {
     title: 'Profil indisponible',
     body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
     retry: 'Réessayer',
+  },
+  crash: {
+    title: 'Une erreur est survenue',
+    body: 'Cette page n’a pas pu s’afficher.',
+    retry: 'Réessayer',
+    tellUs: 'Raconter ce qui s’est passé',
   },
   search: {
     label: 'Rechercher',
@@ -428,6 +440,12 @@ const en: WebMessages = {
     title: 'Profile unavailable',
     body: 'Your profile couldn’t be loaded. Check your connection.',
     retry: 'Try again',
+  },
+  crash: {
+    title: 'Something went wrong',
+    body: 'This page couldn’t be shown.',
+    retry: 'Try again',
+    tellUs: 'Tell us what happened',
   },
   search: {
     label: 'Search',
