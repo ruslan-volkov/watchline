@@ -4,6 +4,7 @@ import {
   nowWatchingCard,
   type SeriesCopy,
 } from '@watchline/domain';
+import { marks } from './markFakes';
 
 const TODAY = '2026-12-01';
 
@@ -28,9 +29,6 @@ const twoSeasons: SeriesCopy = {
     season(2, [ep(2, 1, '2026-11-24'), ep(2, 2, '2026-12-02'), ep(2, 3, null)]),
   ],
 };
-
-const marks = (...refs: [number, number][]) =>
-  refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
 
 describe('nowWatchingCard', () => {
   it('shows the Next Episode after the furthest Mark, and Progress against the copy', () => {

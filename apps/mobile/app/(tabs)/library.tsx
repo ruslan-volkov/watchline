@@ -24,7 +24,12 @@ import { averageRatingText } from '@/features/watch/ratingCopy';
 import { track } from '@/lib/analytics';
 import { storedMediaCode } from '@/lib/testIds';
 import { useTabBarClearance } from '@/theme/layout';
-import type { EntryWithMedia, MediaType, WatchStatus } from '@watchline/domain';
+import {
+  type EntryWithMedia,
+  libraryCounters,
+  type MediaType,
+  type WatchStatus,
+} from '@watchline/domain';
 
 type Sort = 'recent' | 'rating' | 'az';
 const SORTS = [
@@ -65,16 +70,11 @@ export default function Library() {
 
   const stats = useMemo(() => {
     const list = entries ?? [];
-    const rated = list.filter((e) => e.status === 'completed' && e.rating != null);
-    const avg = rated.length ? rated.reduce((s, e) => s + (e.rating ?? 0), 0) / rated.length : null;
     return {
-      movies: list.filter((e) => e.media.media_type === 'movie' && e.status === 'completed').length,
-      series: list.filter((e) => e.media.media_type === 'tv' && e.status === 'completed').length,
-      episodes: progressRows?.length ?? 0,
+      ...libraryCounters(list, progressRows ?? []),
       watching: list.filter((e) => e.status === 'watching').length,
       planToWatch: list.filter((e) => e.status === 'plan_to_watch').length,
       dropped: list.filter((e) => e.status === 'dropped').length,
-      avg,
     };
   }, [entries, progressRows]);
 
@@ -133,7 +133,10 @@ export default function Library() {
         <Counter value={stats.movies} label={t('library.counters.movies')} />
         <Counter value={stats.series} label={t('library.counters.series')} />
         <Counter value={stats.episodes} label={t('library.counters.episodes')} />
-        <Counter value={averageRatingText(stats.avg)} label={t('library.counters.average')} />
+        <Counter
+          value={averageRatingText(stats.averageRating)}
+          label={t('library.counters.average')}
+        />
         <Counter value={stats.watching} label={t('library.counters.watching')} />
         <Counter value={stats.planToWatch} label={t('library.counters.planToWatch')} />
         <Counter value={stats.dropped} label={t('library.counters.dropped')} />

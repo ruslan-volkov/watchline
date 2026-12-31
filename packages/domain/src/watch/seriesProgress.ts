@@ -23,22 +23,26 @@ const key = (e: MarkRef) => `${e.seasonNumber}-${e.episodeNumber}`;
 const byNumber = (a: MarkRef, b: MarkRef) =>
   a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber;
 
-export function seriesProgress(
-  series: SeriesCopy,
-  marks: readonly MarkRef[],
-  today: string,
-): SeriesProgress {
+export function countedEpisodes(series: SeriesCopy, marks: readonly MarkRef[]) {
   const numbered = series.seasons
     .filter((s) => !s.isSpecial)
     .flatMap((s) => s.episodes)
     .sort(byNumber);
   const marked = new Set(marks.map(key));
   const isWatched = (e: MarkRef) => marked.has(key(e));
+  const furthest = numbered.findLastIndex(isWatched);
+  return { numbered, isWatched, furthest, nextEpisode: numbered[furthest + 1] ?? null };
+}
+
+export function seriesProgress(
+  series: SeriesCopy,
+  marks: readonly MarkRef[],
+  today: string,
+): SeriesProgress {
+  const { numbered, isWatched, furthest, nextEpisode } = countedEpisodes(series, marks);
 
   const isAired = (e: { airDate: string | null }) => e.airDate !== null && e.airDate <= today;
 
-  const furthest = numbered.findLastIndex(isWatched);
-  const nextEpisode = numbered[furthest + 1] ?? null;
   return {
     watched: numbered.filter(isWatched).length,
     total: numbered.length,

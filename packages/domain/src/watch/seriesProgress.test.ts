@@ -6,6 +6,7 @@ import {
   seriesProgress,
   seriesProgressLine,
 } from '@watchline/domain';
+import { marks } from './markFakes';
 
 const TODAY = '2026-12-01';
 
@@ -27,9 +28,6 @@ const series = (seasons: CopySeason[], run: SeriesCopy['run'] = 'running'): Seri
   run,
   seasons,
 });
-
-const marks = (...refs: [number, number][]) =>
-  refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
 
 const twoSeasons = series([
   season(1, [ep(1, 1), ep(1, 2), ep(1, 3)]),

@@ -6,6 +6,7 @@ import {
   type TimelineItem,
   withMarks,
 } from '@watchline/domain';
+import { marks } from './markFakes';
 
 const TODAY = '2026-12-15';
 
@@ -28,9 +29,6 @@ const copy = (run: SeriesCopy['run']): SeriesCopy => ({
     season(2, [ep(2, 1, null)]),
   ],
 });
-const marks = (...refs: [number, number][]): MarkRef[] =>
-  refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
-
 const veilleurs: TimelineItem = {
   entryId: 'veilleurs',
   mediaId: 'media-veilleurs',
