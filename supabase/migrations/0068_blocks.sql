@@ -21,8 +21,10 @@
 --
 -- Only the blocker reads their blocks; the blocked User reads nothing, and so can't learn
 -- that they are blocked. The policies call private.blocked_between, security definer, to
--- see the other direction too. The blocker still reads the blocked User's Profile, to list
--- them under « Personnes bloquées ».
+-- see the other direction too. The blocker lists the people they blocked, under « Personnes
+-- bloquées », through blocked_profiles: security definer, and only the id, Username and avatar
+-- that User Search already shows. A select policy on profiles would have let anyone found in
+-- User Search be blocked and then read whole, timezone and settings included.
 --
 -- A Guest has no Friends (ADR 0007): they can't Block, and can't be Blocked, which
 -- private.is_guest_account checks on the blocked id, from auth.users, as the JWT only
@@ -114,10 +116,23 @@ create policy "friendships_insert_not_blocked" on public.friendships
   as restrictive for insert to authenticated
   with check (not private.blocked_between(user_id, friend_id));
 
-create policy "profiles_select_blocked_by_me" on public.profiles
-  for select using (
-    exists (select 1 from public.blocks k where k.blocker_id = auth.uid() and k.blocked_id = id)
-  );
+create or replace function public.blocked_profiles()
+returns table (id uuid, username text, avatar_url text, blocked_at timestamptz)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select p.id, p.username, p.avatar_url, k.created_at
+  from public.blocks k
+  join public.profiles p on p.id = k.blocked_id
+  where not private.is_guest()
+    and k.blocker_id = auth.uid()
+  order by k.created_at desc, k.blocked_id;
+$$;
+
+revoke execute on function public.blocked_profiles() from public, anon;
+grant execute on function public.blocked_profiles() to authenticated;
 
 create or replace function public.search_profiles(q text)
 returns table (id uuid, username text, avatar_url text)

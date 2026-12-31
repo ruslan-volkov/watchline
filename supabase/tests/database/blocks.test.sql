@@ -1,20 +1,23 @@
 begin;
-select plan(32);
+select plan(35);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'alice@test.local', false),
   ('00000000-0000-0000-0000-00000000000b', 'bob@test.local', false),
   ('00000000-0000-0000-0000-00000000000c', 'carol@test.local', false),
   ('00000000-0000-0000-0000-00000000000d', 'dave@test.local', false),
+  ('00000000-0000-0000-0000-00000000000e', 'erin@test.local', false),
   ('00000000-0000-0000-0000-0000000000a9', null, true);
 update public.profiles set username = 'alice' where id = '00000000-0000-0000-0000-00000000000a';
 update public.profiles set username = 'bob' where id = '00000000-0000-0000-0000-00000000000b';
 update public.profiles set username = 'carol' where id = '00000000-0000-0000-0000-00000000000c';
 update public.profiles set username = 'dave' where id = '00000000-0000-0000-0000-00000000000d';
+update public.profiles set username = 'erin' where id = '00000000-0000-0000-0000-00000000000e';
 
 insert into public.friendships (user_id, friend_id, status) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', 'accepted'),
-  ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000a', 'pending');
+  ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000a', 'pending'),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000e', 'pending');
 
 insert into public.media (id, tmdb_id, media_type, title) values
   ('11111111-1111-1111-1111-111111111111', 1, 'tv', 'Test Show');
@@ -37,6 +40,8 @@ select lives_ok(
   $$ insert into public.blocks (blocker_id, blocked_id) values
        ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000d') $$,
   'a User can Block someone found in User Search');
+insert into public.blocks (blocker_id, blocked_id) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000e');
 reset role;
 
 select is(
@@ -49,6 +54,11 @@ select is(
     where '00000000-0000-0000-0000-00000000000a' in (user_id, friend_id)
       and '00000000-0000-0000-0000-00000000000c' in (user_id, friend_id)),
   0, 'Blocking someone who sent a Friend Request deletes it');
+select is(
+  (select count(*)::int from public.friendships
+    where '00000000-0000-0000-0000-00000000000a' in (user_id, friend_id)
+      and '00000000-0000-0000-0000-00000000000e' in (user_id, friend_id)),
+  0, 'Blocking someone the blocker sent a Friend Request deletes it');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 set local role authenticated;
@@ -69,11 +79,18 @@ select is((select count(*)::int from public.recommendations), 0,
 select results_eq(
   $$ select blocked_id::text from public.blocks order by blocked_id $$,
   $$ values ('00000000-0000-0000-0000-00000000000b'), ('00000000-0000-0000-0000-00000000000c'),
-            ('00000000-0000-0000-0000-00000000000d') $$,
+            ('00000000-0000-0000-0000-00000000000d'), ('00000000-0000-0000-0000-00000000000e') $$,
   'the blocker reads their own blocks');
+select results_eq(
+  $$ select id::text, username from public.blocked_profiles() order by username $$,
+  $$ values ('00000000-0000-0000-0000-00000000000b', 'bob'),
+            ('00000000-0000-0000-0000-00000000000c', 'carol'),
+            ('00000000-0000-0000-0000-00000000000d', 'dave'),
+            ('00000000-0000-0000-0000-00000000000e', 'erin') $$,
+  'the blocker lists the Username of each User they blocked');
 select is(
-  (select username from public.profiles where id = '00000000-0000-0000-0000-00000000000b'),
-  'bob', 'the blocker still reads the blocked User''s Profile, to list them');
+  (select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-00000000000d'),
+  0, 'Blocking someone found in User Search does not open their whole Profile row');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
@@ -94,6 +111,8 @@ select is((select count(*)::int from public.recommendations), 0,
   'the blocked User sees no past Recommendation with the blocker');
 select is((select count(*)::int from public.blocks), 0,
   'the blocked User cannot read that they are blocked');
+select is((select count(*)::int from public.blocked_profiles()), 0,
+  'the blocked User does not find the blocker in their own Blocked people');
 select is(
   (select count(*)::int from public.profiles where id = '00000000-0000-0000-0000-00000000000a'),
   0, 'the blocked User no longer reads the blocker''s Profile');

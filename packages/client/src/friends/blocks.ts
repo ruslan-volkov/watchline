@@ -23,15 +23,12 @@ export async function fetchBlockedUsers(
 ): Promise<PublicProfile[]> {
   const rows = await readInPages(async (from, to) => {
     const { data, error } = await client
-      .from('blocks')
-      .select(
-        'blocked_id, created_at, blocked:profiles!blocks_blocked_id_fkey(id,username,avatar_url)',
-      )
-      .order('created_at', { ascending: false })
-      .order('blocked_id')
+      .rpc('blocked_profiles')
+      .order('blocked_at', { ascending: false })
+      .order('id')
       .range(from, to);
     if (error) throw error;
     return data;
   }, pageSize);
-  return rows.map((row) => row.blocked);
+  return rows.map(({ id, username, avatar_url }) => ({ id, username, avatar_url }));
 }

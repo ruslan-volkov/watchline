@@ -42,12 +42,8 @@ describe('unblockUser', () => {
   });
 });
 
-function blockRow(blockedId: string, createdAt: string) {
-  return {
-    blocked_id: blockedId,
-    created_at: createdAt,
-    blocked: { id: blockedId, username: `user-${blockedId}`, avatar_url: null },
-  };
+function blockRow(blockedId: string, blockedAt: string) {
+  return { id: blockedId, username: `user-${blockedId}`, avatar_url: null, blocked_at: blockedAt };
 }
 
 describe('fetchBlockedUsers', () => {
@@ -67,6 +63,12 @@ describe('fetchBlockedUsers', () => {
       { id: 'b1', username: 'user-b1', avatar_url: null },
     ]);
     expect(requests).toHaveLength(2);
+  });
+
+  it('reads them through blocked_profiles, not the profiles table', async () => {
+    const requests = answerWith(({ path }) => ({ body: readRows([], path) }));
+    await fetchBlockedUsers(client());
+    expect(requests[0]?.path).toMatch(/^\/rest\/v1\/rpc\/blocked_profiles/);
   });
 
   it('returns none when the User has blocked nobody', async () => {

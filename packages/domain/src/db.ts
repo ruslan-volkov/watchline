@@ -609,6 +609,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      blocked_profiles: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          id: string
+          username: string
+        }[]
+      }
       complete_analytics_erasures: {
         Args: { p_user_ids: string[] }
         Returns: undefined

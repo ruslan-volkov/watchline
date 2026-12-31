@@ -30,6 +30,7 @@ insert into expected_access values
   ('table private.scheduled_requests', 'nobody'),
   ('view private.feedback_inbox', 'nobody'),
 
+  ('function public.blocked_profiles()', 'authenticated: EXECUTE'),
   ('function public.friends_watching()', 'authenticated: EXECUTE'),
   ('function public.mark_episodes(uuid,jsonb)', 'authenticated: EXECUTE'),
   ('function public.register_push_token(text,text)', 'authenticated: EXECUTE'),
