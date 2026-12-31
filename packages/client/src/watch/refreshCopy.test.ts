@@ -1,7 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { EntryWithMedia, MediaRow } from '@watchline/domain';
 
-import { type Client, watchKeys } from '@watchline/client';
+import { watchKeys } from '@watchline/client';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith } from '../fakeSupabase';
 import type { MediaSync } from '../media/syncMedia';
 import { refreshCopy, refreshCopyInBackground } from './refreshCopy';
 
@@ -42,16 +44,17 @@ const tracked: EntryWithMedia = {
 
 const ref = { mediaType: 'movie', tmdbId: 100002 } as const;
 
-function fakeClient(answer: Partial<MediaSync> | null) {
-  const invoke = jest.fn(async (_name: string, _options: { body: unknown }) =>
-    answer
-      ? {
-          data: { mediaId: comete.id, syncedAt: null, error: null, media: comete, ...answer },
-          error: null,
-        }
-      : { data: null, error: new Error('network down') },
-  );
-  return { client: { functions: { invoke } } as unknown as Client, invoke };
+const client = clientForEachTest();
+
+function syncMediaAnswering(answer: Partial<MediaSync>) {
+  const copy = { mediaId: comete.id, syncedAt: null, error: null, media: comete };
+  return answerWith(() => ({ body: { ...copy, ...answer } }));
+}
+
+function syncMediaUnreachable() {
+  answerWith(() => {
+    throw new TypeError('network down');
+  });
 }
 
 function cache() {
@@ -67,18 +70,20 @@ const isStale = (qc: QueryClient, key: readonly unknown[]) =>
 
 describe('refreshCopy', () => {
   it('asks sync-media for a copy no older than a day', async () => {
-    const { client, invoke } = fakeClient({ refreshed: false });
+    const requests = syncMediaAnswering({ refreshed: false });
 
-    await refreshCopy(client, cache(), ref, true);
+    await refreshCopy(client(), cache(), ref, true);
 
-    expect(invoke).toHaveBeenCalledWith('sync-media', { body: { ref, maxAgeHours: 24 } });
+    expect(requests).toEqual([
+      { method: 'POST', path: '/functions/v1/sync-media', body: { ref, maxAgeHours: 24 } },
+    ]);
   });
 
   it('has the copy, the entries list and the Timeline read again once the copy is refreshed', async () => {
-    const { client } = fakeClient({ refreshed: true });
+    syncMediaAnswering({ refreshed: true });
     const qc = cache();
 
-    await refreshCopy(client, qc, ref, true);
+    await refreshCopy(client(), qc, ref, true);
 
     expect(isStale(qc, watchKeys.media('movie', 100002))).toBe(true);
     expect(isStale(qc, watchKeys.entries())).toBe(true);
@@ -86,10 +91,10 @@ describe('refreshCopy', () => {
   });
 
   it('reads nothing again when sync-media left the copy as it was', async () => {
-    const { client } = fakeClient({ refreshed: false });
+    syncMediaAnswering({ refreshed: false });
     const qc = cache();
 
-    await refreshCopy(client, qc, ref, true);
+    await refreshCopy(client(), qc, ref, true);
 
     expect(isStale(qc, watchKeys.entries())).toBe(false);
   });
@@ -97,19 +102,19 @@ describe('refreshCopy', () => {
 
 describe('refreshCopyInBackground', () => {
   it('refreshes the copy a Track used', async () => {
-    const { client } = fakeClient({ refreshed: true });
+    syncMediaAnswering({ refreshed: true });
     const qc = cache();
 
-    await refreshCopyInBackground(client, qc, ref);
+    await refreshCopyInBackground(client(), qc, ref);
 
     expect(isStale(qc, watchKeys.entries())).toBe(true);
   });
 
   it('swallows a failed refresh and leaves the Watch Entry as it is', async () => {
-    const { client } = fakeClient(null);
+    syncMediaUnreachable();
     const qc = cache();
 
-    await expect(refreshCopyInBackground(client, qc, ref)).resolves.toBeUndefined();
+    await expect(refreshCopyInBackground(client(), qc, ref)).resolves.toBeUndefined();
 
     expect(qc.getQueryData(watchKeys.entries())).toEqual([tracked]);
     expect(isStale(qc, watchKeys.entries())).toBe(false);

@@ -88,6 +88,8 @@
     },
     // supabase/functions/_shared/fakeFetch.ts is a typed fetch, so no file needs the cast.
     { "path": "./lint/fetch-casts/no-fetch-cast.grit", "includes": ["**"] },
+    // The real Supabase client runs on a fake network, so no file needs the cast.
+    { "path": "./lint/client-casts/no-client-cast.grit", "includes": ["**"] },
     {
       "path": "./lint/fixed-waits/no-fixed-wait.grit",
       "includes": [

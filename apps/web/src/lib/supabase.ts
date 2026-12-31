@@ -1,12 +1,7 @@
-import { createClient, type SessionStorage } from '@watchline/client';
+import { createClient } from '@watchline/client';
 
+import { browserStorage } from './browserStorage';
 import { analytics } from './webAnalytics';
-
-const browserStorage: SessionStorage = {
-  getItem: async (key) => localStorage.getItem(key),
-  setItem: async (key, value) => localStorage.setItem(key, value),
-  removeItem: async (key) => localStorage.removeItem(key),
-};
 
 function supabaseConfig(env: ImportMetaEnv) {
   const url = env.VITE_SUPABASE_URL;
