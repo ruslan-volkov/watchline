@@ -18,7 +18,7 @@ export async function fetchRecommendations(
       .order('id')
       .range(from, to);
     if (error) throw error;
-    return data as unknown as RecommendationWithDetails[];
+    return data;
   }, pageSize);
   return rows.map((row) => ({ ...row, media: mediaInLanguage(row.media, language) }));
 }

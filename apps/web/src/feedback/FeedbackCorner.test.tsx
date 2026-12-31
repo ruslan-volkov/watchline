@@ -48,7 +48,7 @@ afterEach(async () => {
 });
 
 async function renderCorner(session: FeedbackSession | null) {
-  const supabase = fakeFeedbackSupabase(session);
+  const supabase = await fakeFeedbackSupabase(session);
   const container = await mountWithClient(
     supabase.client,
     <>

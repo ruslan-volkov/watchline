@@ -40,7 +40,7 @@ async function renderAt(
   session: FeedbackSession | null = USER,
 ) {
   jest.mocked(useAuth).mockReturnValue({ session } as never);
-  const supabase = fakeFeedbackSupabase(session);
+  const supabase = await fakeFeedbackSupabase(session);
   const rootRoute = createRootRoute({ component: Outlet, ...reportRenderErrors(report, BUILD) });
   const router = createRouter({
     routeTree: rootRoute.addChildren([

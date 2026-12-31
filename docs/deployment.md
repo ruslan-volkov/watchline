@@ -563,6 +563,28 @@ after it was added needs Xcode 26.3 or later, and a development build needs a ne
 (`eas build --profile development`). Native crashes are dropped for people who turned off usage
 statistics (ADR 0030).
 
+## Age Check in the stores
+
+The mobile app's Age Check (`apps/mobile/src/features/age/`) uses `expo-age-range`: Apple's Declared Age Range on iOS and Google's Play Age Signals on Android. The code and the entitlement are in the repo; these steps are done by hand, once, and before the first build that ships it.
+
+**Apple**
+
+1. In Certificates, Identifiers & Profiles, open each identifier (`com.rvolkov.watchline`, `.staging`, `.dev`) and turn on **Declared Age Range**. `app.json` already asks for the `com.apple.developer.declared-age-range` entitlement; EAS's managed credentials usually turn the capability on at the next build, so check it is on rather than assuming it.
+2. Make a new native build (`eas build --profile preview --platform ios`), with the released Xcode 26.2 or later: an app built with an older SDK crashes in the eligibility call on iOS 26.2 (ADR 0040). `eas.json` sets no image, so EAS picks the one for the Expo SDK (Xcode 27.1 for SDK 58); the build's "Spin up build environment" log names it. If EAS says the profile lacks the entitlement, run `eas credentials` and regenerate the provisioning profile.
+3. In App Store Connect, under Users and Access, Sandbox, create a sandbox Apple Account, and sign in with it on an iPhone on iOS 26.2 or later (Settings, Developer, Sandbox Apple Account).
+4. Using the Age Assurance settings of that sandbox account ("Testing Age Assurance in Sandbox" in Apple's docs), check: a region with no law (nothing shown), Texas at 16 or older (shown once, then never), Texas under 16 (the refusal, with Delete my account when signed in), and declining to share (the "age needed" screen, then Try again).
+5. Before release, open the real build on an iPhone and check that it gets past launch, on iOS 26.2 if one can be found. A crash there can't be caught from JavaScript. Another crash in the same call is described in https://developer.apple.com/forums/thread/837459, with no iOS version confirmed.
+
+**Google Play**
+
+1. In Play Console, open the app's **Age signals** page and accept the Play Age Signals terms.
+2. On its **Custom age ranges** tab, enter one minimum age: 16. Play then answers "under 16" or "16 and over" instead of its default bands. It can only be changed once a year.
+3. In **App content**, Data safety: nothing new to declare (`docs/store-declarations.md`, Age).
+4. Make a new native build (`eas build --profile preview --platform android`) and install it through an internal testing track: Play Age Signals answers only apps installed from Play.
+5. On a debug build, `setFakeAgeSignals` from `expo-age-range` fakes each answer (`SHARED` under 16, `SHARED` 18+, `NOT_SHARED`, `VERIFICATION_REQUIRED`, an `errorCode`). Never leave a call to it in released code: it throws outside a debuggable build.
+
+The e2e build sets `EXPO_PUBLIC_AGE_CHECK=off` (`apps/mobile/scripts/e2e-ios.sh`), which only a `development` variant obeys, so Maestro never meets the prompt.
+
 ## E-mail confirmation
 
 After signing up, a person opens the link in the e-mail on the device that signed up, which
@@ -656,21 +678,25 @@ A bug first seen on staging opens its issue there, so production won't alert for
 
 ### PostHog alerts
 
-Three alerts, each on a Trends insight filtered to `app_env` = `production` with a **Day**
-interval, checked daily and emailed to the account address. That's 3 of the free plan's 5.
+Four alerts, each on a Trends insight filtered to `app_env` = `production` and emailed to the
+account address. The first three have a **Day** interval and are checked daily; Report sent has
+an **Hour** interval, is checked hourly with **Check ongoing interval** on, and is set up as
+`docs/reports.md` says. That's 4 of the free plan's 5.
 
 | Alert                  | Insight                                                   | Fires when                                                  |
 | ---------------------- | --------------------------------------------------------- | ----------------------------------------------------------- |
 | Scheduled job failed   | `scheduled_job_failed`, Total count                       | the last complete day's count is above 0                    |
 | Daily database missing | `database_daily`, Total count                             | the last complete day's count is below 1                    |
 | Storage above 800 MB   | `database_daily`, Maximum of the property `storage_bytes` | the last complete day's value is above `838860800` (800 MB) |
+| Report sent            | `report_sent`, Total count                                | the current hour's count is above 0                         |
 
 The daily database event leaves at 23:59 UTC, which is 00:59 or 01:59 in Paris, so each Paris day
 holds exactly one: a day without one means more than 24 hours, and at most about 26, without
 the event. That makes it the heartbeat for the jobs and for a paused project.
 
-Leave **Check ongoing interval** off, so each check reads yesterday. Check once, in Billing or
-the alerts list, whether the two Error Report notifications count toward the 5 alerts.
+Leave **Check ongoing interval** off on the daily three, so each check reads yesterday. Check
+once, in Billing or the alerts list, whether the two Error Report notifications count toward
+the 5 alerts.
 
 ### Weekly Report
 
