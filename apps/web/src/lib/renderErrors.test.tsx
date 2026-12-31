@@ -7,19 +7,16 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { I18nextProvider } from 'react-i18next';
 
+import { type FeedbackSession, useAuth } from '@watchline/client';
 import {
-  type Client,
-  ClientProvider,
-  type FeedbackSession,
-  type MediaProvider,
-  useAuth,
-} from '@watchline/client';
+  fakeFeedbackSupabase,
+  feedbackQueries,
+  mountWithClient,
+  unmountAll,
+  USER,
+} from '../feedback/feedbackFakes';
 import { i18n } from '../i18n/i18n';
-import { toasts } from '../toast/appToasts';
 import { reportRenderErrors } from './renderErrors';
 
 jest.mock('@watchline/client', () => ({
@@ -28,7 +25,6 @@ jest.mock('@watchline/client', () => ({
 }));
 
 const BUILD = { release: '4ea48c4b1f0e9a77', appEnv: 'production' } as const;
-const USER: FeedbackSession = { user: { id: 'u1', email: 'ana@example.com' } };
 
 const failure = new Error('render failed');
 let stillBroken = true;
@@ -38,30 +34,13 @@ function Broken() {
   return 'recovered';
 }
 
-function fakeSupabase(session: FeedbackSession | null) {
-  const sent: Record<string, unknown>[] = [];
-  const client = {
-    auth: {
-      getSession: async () => ({ data: { session }, error: null }),
-      signInAnonymously: async () => ({ data: { session }, error: null }),
-    },
-    rpc: async (_fn: string, args: Record<string, unknown>) => {
-      sent.push(args);
-      return { data: null, error: null };
-    },
-  };
-  return { client: client as unknown as Client, sent };
-}
-
-const mounted: { root: Root; container: HTMLElement }[] = [];
-
 async function renderAt(
   path: string,
   report: (error: unknown) => void,
   session: FeedbackSession | null = USER,
 ) {
   jest.mocked(useAuth).mockReturnValue({ session } as never);
-  const supabase = fakeSupabase(session);
+  const supabase = fakeFeedbackSupabase(session);
   const rootRoute = createRootRoute({ component: Outlet, ...reportRenderErrors(report, BUILD) });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
@@ -70,57 +49,17 @@ async function renderAt(
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  const container = document.createElement('div');
-  document.body.append(container);
-  const root = createRoot(container);
-  mounted.push({ root, container });
-  await act(async () => {
-    root.render(
-      <I18nextProvider i18n={i18n}>
-        <ClientProvider
-          client={supabase.client}
-          supabaseUrl="http://localhost"
-          catalogue={{} as MediaProvider}
-          track={() => undefined}
-          session={null}
-          language="en"
-          welcomesGuests
-        >
-          <RouterProvider router={router} />
-        </ClientProvider>
-      </I18nextProvider>,
-    );
-    await router.load();
-  });
+  const container = await mountWithClient(supabase.client, <RouterProvider router={router} />, () =>
+    router.load(),
+  );
 
-  const button = (name: string) =>
-    [...container.querySelectorAll('button')].find((found) => found.textContent === name) ?? null;
-  const labelled = <T extends HTMLElement>(name: string) => {
-    const label = [...container.querySelectorAll('label')].find((found) =>
-      found.textContent?.startsWith(name),
-    );
-    return (label?.control ?? null) as T | null;
-  };
-  const setValue = (element: HTMLTextAreaElement, value: string) => {
-    const prototype = Object.getPrototypeOf(element);
-    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, value);
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-  };
   return {
+    ...feedbackQueries(container),
     container,
     sent: supabase.sent,
-    button,
-    labelled,
     heading: () => container.querySelector('h1'),
     form: () => container.querySelector<HTMLElement>('section'),
     status: () => container.querySelector('[role="status"]')?.textContent ?? '',
-    click: (name: string) => act(async () => button(name)?.click()),
-    pick: (kind: string) => act(async () => labelled<HTMLInputElement>(kind)?.click()),
-    write: (value: string) =>
-      act(async () => {
-        const field = labelled<HTMLTextAreaElement>('Your message');
-        if (field) setValue(field, value);
-      }),
   };
 }
 
@@ -131,13 +70,8 @@ describe('reportRenderErrors', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
   afterEach(async () => {
-    for (const { root, container } of mounted.splice(0)) {
-      await act(async () => root.unmount());
-      container.remove();
-    }
-    for (const toast of toasts.getState()) toasts.dismiss(toast.id);
+    await unmountAll();
     jest.restoreAllMocks();
-    await i18n.changeLanguage('en');
   });
 
   it('reports an error a route throws while rendering, and shows the crash screen', async () => {
