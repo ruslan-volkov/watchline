@@ -111,6 +111,7 @@ export type AccountMessages = {
       pausedCount_other: string;
       hint: string;
     };
+    feedback: { hint: string };
     nas: {
       section: string;
       title: string;
@@ -298,6 +299,7 @@ export const accountFr: AccountMessages = {
       pausedCount_other: '{{count}} en pause',
       hint: 'Les titres que tu as mis de côté.',
     },
+    feedback: { hint: 'Signaler un problème ou proposer une idée' },
     nas: {
       section: 'NAS',
       title: 'Téléchargements',
@@ -492,6 +494,7 @@ export const accountEn: AccountMessages = {
       pausedCount_other: '{{count}} paused',
       hint: 'The titles you’ve set aside.',
     },
+    feedback: { hint: 'Report a problem or suggest an idea' },
     nas: {
       section: 'NAS',
       title: 'Downloads',

@@ -2,9 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { checkExports, isChecked, type WaitingExport } from './exports';
 
-const waiting: WaitingExport[] = [
-  { packageName: '@watchline/client', name: 'useFeedbackForm', issues: [426, 428] },
-];
+const waiting: WaitingExport[] = [];
 
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')

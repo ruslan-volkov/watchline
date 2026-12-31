@@ -1,0 +1,67 @@
+appId: com.rvolkov.watchline.dev
+name: A User sends Feedback from Profile and sees the thank-you
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: feedback
+
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: profile-feedback
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: profile-feedback
+
+- assertVisible:
+    id: feedback-reply-unchecked
+- tapOn:
+    id: feedback-send
+- assertVisible:
+    id: feedback-message-missing
+- assertVisible:
+    id: feedback-kind-missing
+
+- tapOn:
+    id: feedback-message
+- inputText: The Home row is empty
+- tapOn:
+    id: feedback-kind-problem-idle
+- tapOn:
+    id: feedback-reply-unchecked
+
+- tapOn:
+    id: feedback-cancel
+- assertNotVisible:
+    id: feedback-send
+- tapOn:
+    id: profile-feedback
+- assertVisible: The Home row is empty
+- assertVisible:
+    id: feedback-kind-problem-selected
+- assertVisible:
+    id: feedback-reply-checked
+- takeScreenshot: feedback-composer
+
+- tapOn:
+    id: feedback-send
+- extendedWaitUntil:
+    visible:
+      id: toast-message-feedback-sent
+    timeout: 10000
+- assertNotVisible:
+    id: feedback-send
+
+- tapOn:
+    id: profile-feedback
+- assertVisible:
+    id: feedback-reply-unchecked
+- assertVisible:
+    id: feedback-kind-problem-idle
+- tapOn:
+    id: feedback-cancel
