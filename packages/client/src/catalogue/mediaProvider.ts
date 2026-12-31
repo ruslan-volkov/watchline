@@ -5,5 +5,6 @@ export interface MediaProvider {
   getDetails(tmdbId: number, mediaType: MediaType): Promise<MediaDetails | null>;
   getShowStatus(tmdbId: number): Promise<ShowStatus | null>;
   trending(): Promise<MediaSummary[]>;
+  similar(tmdbId: number, mediaType: MediaType): Promise<MediaSummary[]>;
   getTvdbId(tmdbId: number): Promise<number | null>;
 }

@@ -203,6 +203,33 @@ describe('the Catalogue through the catalogue Edge Function', () => {
     expect(details?.title).toBe('Marée haute');
   });
 
+  it('reads a Media’s Similar Media in its Language', async () => {
+    const requests = answerWith(() => ({ body: [comet] }));
+
+    expect(await inEnglish.similar(100005, 'movie')).toEqual([comet]);
+    expect(requests.map((r) => r.path)).toEqual([
+      '/functions/v1/catalogue/media/movie/100005/similar?language=en',
+    ]);
+  });
+
+  it('reads an empty list as no Similar Media', async () => {
+    answerWith(() => ({ body: [] }));
+
+    expect(await inFrench.similar(200001, 'tv')).toEqual([]);
+  });
+
+  it('has no Similar Media for a Media the Catalogue does not know', async () => {
+    answerWith(() => ({ status: 404, body: { error: 'not_found' } }));
+
+    expect(await inFrench.similar(999999999, 'movie')).toEqual([]);
+  });
+
+  it('fails with the status when the Catalogue cannot list Similar Media', async () => {
+    answerWith(() => ({ status: 502, body: { error: 'unavailable' } }));
+
+    await expect(inFrench.similar(1, 'tv')).rejects.toMatchObject({ kind: 'http', status: 502 });
+  });
+
   it('has no TVDB ids, which only the phone’s NAS needs', async () => {
     await expect(inFrench.getTvdbId(200001)).rejects.toThrow(/TVDB/);
   });

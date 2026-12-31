@@ -188,3 +188,29 @@ describe('reading TMDB’s replies', () => {
     await expect(tmdbMediaProvider.getTvdbId(1)).rejects.toThrow('tvdb_id: expected number');
   });
 });
+
+describe('Similar Media from TMDB', () => {
+  it('reads the first page of the Media’s recommendations, as Media of its own type', async () => {
+    const fetchMock = mockResults([
+      { id: 1399, name: 'Game of Thrones', first_air_date: '2011-04-17' },
+      { id: 60059, media_type: 'tv', name: 'Better Call Saul' },
+    ]);
+
+    const similar = await tmdbMediaProvider.similar(1396, 'tv');
+
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe('/3/tv/1396/recommendations');
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('language')).toBe('fr-FR');
+    expect(similar).toMatchObject([
+      { tmdbId: 1399, mediaType: 'tv', title: 'Game of Thrones', releaseDate: '2011-04-17' },
+      { tmdbId: 60059, mediaType: 'tv', title: 'Better Call Saul' },
+    ]);
+  });
+
+  it('has none for a Media TMDB does not know', async () => {
+    global.fetch = fakeFetch(() => jsonReply({ status_code: 34 }, { status: 404 })).fetch;
+
+    expect(await tmdbMediaProvider.similar(999999999, 'movie')).toEqual([]);
+  });
+});

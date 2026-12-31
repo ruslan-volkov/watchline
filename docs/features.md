@@ -67,6 +67,8 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Media page (web): the Rating offer after a Completed                                 | —                                       | `popups.e2e.ts`                    |
 | Media page (web): Seasons fold, the one in progress open, with "Open all"            | —                                       | `media.e2e.ts`                     |
 | Media page (web): each Season’s count over all its listed Episodes                   | —                                       | `media.e2e.ts`                     |
+| Media page (web): "More like this", untracked first, five then "Show more"           | —                                       | `media.e2e.ts`                     |
+| Media page (web): "More like this" for a visitor with no session                     | —                                       | `media.e2e.ts`                     |
 | Media not found                                                                      | none                                    | none                               |
 | Media details that couldn’t be loaded, with a retry                                  | none                                    | none                               |
 

@@ -26,6 +26,7 @@ export type { ActivityEntry } from './friends/activity';
 export { otherUserId, otherProfile, type FriendshipWith } from './friends/friendship';
 export type { PublicProfile } from './friends/profile';
 export { releaseLine, type ReleaseCode, type ReleaseLine } from './media/releaseLine';
+export { similarMedia } from './media/similarMedia';
 export type {
   MediaType,
   WatchStatus,

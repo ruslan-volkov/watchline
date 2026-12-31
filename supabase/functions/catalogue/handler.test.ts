@@ -19,6 +19,7 @@ function failing(error: CatalogueError): CatalogueSource {
     details: async (_: CatalogueRef) => Promise.reject(error),
     search: async () => Promise.reject(error),
     trending: async () => Promise.reject(error),
+    similar: async () => Promise.reject(error),
   };
 }
 
@@ -172,6 +173,50 @@ describe('Media details', () => {
   });
 });
 
+describe('Similar Media', () => {
+  const titlesOf = async (res: Response) =>
+    ((await res.json()) as { title: string }[]).map((m) => m.title);
+
+  it('lists the Movies close to a Movie, in the Language asked for, cached for a day', async () => {
+    const res = await get('/media/movie/100002/similar?language=en');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=86400');
+    const similar = await res.json();
+    expect(similar[0]).toEqual({
+      tmdbId: 100001,
+      mediaType: 'movie',
+      title: 'Echoes of Silence',
+      posterPath: null,
+      backdropPath: null,
+      releaseDate: '2026-12-01',
+      overview: 'An intimate drama about memory and forgetting.',
+    });
+    expect(similar.map((m: { tmdbId: number }) => m.tmdbId)).not.toContain(100002);
+  });
+
+  it('lists the Series close to a Series, in French for a French reader', async () => {
+    const titles = await titlesOf(await get('/media/tv/200001/similar?language=fr'));
+    expect(titles).toEqual(expect.arrayContaining(['Bureau 14', 'Les Copains d’abord']));
+    expect(titles).not.toContain('Marée haute');
+  });
+
+  it('answers 404 for a Media the Catalogue does not know', async () => {
+    const res = await get('/media/movie/999999999/similar?language=fr');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('answers 502 when the Catalogue cannot answer, cached nowhere', async () => {
+    const res = await get(
+      '/media/movie/1/similar?language=fr',
+      failing(new CatalogueError('unavailable', 'TMDB 503')),
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'unavailable' });
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+});
+
 describe('any request', () => {
   it('needs no session: a request without Authorization is answered', async () => {
     const res = await get('/trending?language=fr');
@@ -200,6 +245,9 @@ describe('any request', () => {
     ['an unknown Media type', '/media/book/1?language=fr'],
     ['a TMDB id that is not a number', '/media/movie/abc?language=fr'],
     ['an empty TMDB id', '/media/movie/?language=fr'],
+    ['Similar Media with no Language', '/media/movie/100002/similar'],
+    ['Similar Media of an unknown Media type', '/media/book/1/similar?language=fr'],
+    ['Similar Media of a TMDB id that is not a number', '/media/movie/abc/similar?language=fr'],
   ])('refuses %s with 400', async (_, path) => {
     const res = await get(path);
     expect(res.status).toBe(400);
@@ -208,6 +256,11 @@ describe('any request', () => {
 
   it('answers 404 for a path it does not serve', async () => {
     const res = await get('/popular?language=fr');
+    expect(res.status).toBe(404);
+  });
+
+  it('answers 404 for a path under a Media it does not serve', async () => {
+    const res = await get('/media/movie/100002/cast?language=fr');
     expect(res.status).toBe(404);
   });
 

@@ -339,3 +339,7 @@ export const FIXTURES: FixtureMedia[] = [
     ],
   },
 ];
+
+export function similarFixtures(ref: { mediaType: MediaType; tmdbId: number }): FixtureMedia[] {
+  return FIXTURES.filter((f) => f.mediaType === ref.mediaType && f.tmdbId !== ref.tmdbId);
+}

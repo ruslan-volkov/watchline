@@ -16,6 +16,8 @@ jest.mock('@watchline/client', () => ({
   useNow: () => new Date('2026-06-01T12:00:00Z'),
   useMediaDetails: jest.fn(),
   useMedia: jest.fn(),
+  useSimilarMedia: () => ({ isPending: true, data: undefined }),
+  useWatchEntries: () => ({ isLoading: false, data: undefined }),
   useMarkFlow: (media: never) => jest.requireActual('@watchline/client').useMarkFlow(media),
   useTrack: () => ({ add: jest.fn(), setStatus: jest.fn() }),
 }));
