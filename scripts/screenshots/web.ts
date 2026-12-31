@@ -150,6 +150,12 @@ async function capture() {
     await shot('04-library-posters');
     await page.goto(`${baseUrl}/library?view=everything&as=rows`);
     await shot('04-library-rows');
+    await page
+      .getByRole('button', { name: /^More for / })
+      .first()
+      .click();
+    await shot('04-library-more');
+    await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
     await page.goto(`${baseUrl}/search?q=o`);

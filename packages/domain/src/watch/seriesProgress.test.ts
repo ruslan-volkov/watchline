@@ -384,3 +384,16 @@ describe('seriesProgress: the last Aired Episode', () => {
     expect(label(seriesProgress(twoSeasons, marks([1, 1]), TODAY).lastAired)).toBe('S2E1');
   });
 });
+
+describe('seriesProgress: allAired, for Completed by hand (set_status refuses it otherwise)', () => {
+  it.each([
+    ['every numbered Episode Aired', series([season(1, [ep(1, 1), ep(1, 2)])]), true],
+    ['one still to come', twoSeasons, false],
+    ['one undated', series([season(1, [ep(1, 1), ep(1, 2, null)])]), false],
+    ['nothing listed', series([]), false],
+    ['only Specials listed', series([season(0, [ep(0, 1)])]), false],
+    ['a Special not Aired yet', series([season(0, [ep(0, 1, null)]), season(1, [ep(1, 1)])]), true],
+  ])('%s', (_case, copy, expected) => {
+    expect(seriesProgress(copy, marks(), TODAY).allAired).toBe(expected);
+  });
+});

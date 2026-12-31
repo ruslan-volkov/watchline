@@ -22,6 +22,11 @@ jest.mock('@watchline/client', () => ({
   useWatchEntries: jest.fn(),
   useProgressForEntries: jest.fn(),
   useSeasonProgress: jest.fn(),
+  useEntryOutlook: () => new Map(),
+  useTrack: () => ({}),
+  useEntryMutations: () => ({}),
+  useRemoveWithUndo: () => jest.fn(),
+  useMarkEpisodes: () => ({}),
 }));
 jest.mock('@tanstack/react-router', () => ({
   Link: ({ children, className, to }: { children: ReactNode; className?: string; to?: string }) => (

@@ -8,7 +8,7 @@ import { EntryError, type WatchStatus } from '@watchline/domain';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { pressKey, settlePopups } from '../lib/fakePopupEvents';
-import { buttonNamed } from '../lib/renderFakes';
+import { buttonNamed, shownToasts } from '../lib/renderFakes';
 import { toasts } from '../toast/appToasts';
 import { Toaster } from '../toast/Toaster';
 import { type MarkTarget, titleRow } from './markTarget';
@@ -116,8 +116,6 @@ const press = async (name: string) => {
   });
   await settlePopups();
 };
-const shownToasts = () =>
-  [...document.querySelectorAll('[aria-label="Notifications"] li p')].map((p) => p.textContent);
 const announced = () => document.querySelector('[role="status"]')?.textContent;
 const undo = async () => {
   await act(async () => buttonNamed('Undo')?.click());

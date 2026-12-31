@@ -1,15 +1,10 @@
 /** @jest-environment @stryker-mutator/jest-runner/jest-env/jsdom */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, createElement, type ReactNode } from 'react';
+import type { QueryClient } from '@tanstack/react-query';
+import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import {
-  type Client,
-  ClientProvider,
-  type MediaProvider,
-  useSeasonProgress,
-  watchKeys,
-} from '@watchline/client';
+import { useSeasonProgress, watchKeys } from '@watchline/client';
+import { renderWithSeededCache } from './cacheFakes';
 import type { EntryWithMedia, MediaCopy, SeasonProgress } from '@watchline/domain';
 
 const entry = (id: string, mediaType: 'tv' | 'movie', tmdbId: number) =>
@@ -57,29 +52,8 @@ function Probe({ entries }: { entries: EntryWithMedia[] }) {
   return null;
 }
 
-async function show(entries: EntryWithMedia[], seed: (qc: QueryClient) => void) {
-  const qc = new QueryClient({
-    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
-  });
-  seed(qc);
-  const never = new Promise<never>(() => {});
-  const client = { from: () => never } as unknown as Client;
-  const wrap = (children: ReactNode) =>
-    createElement(
-      QueryClientProvider,
-      { client: qc },
-      createElement(ClientProvider, {
-        client,
-        supabaseUrl: 'http://localhost',
-        catalogue: {} as MediaProvider,
-        track: jest.fn(),
-        session: { userId: 'user-1', timeZone: null },
-        language: 'en',
-        children,
-      }),
-    );
-  await act(async () => root.render(wrap(createElement(Probe, { entries }))));
-}
+const show = (entries: EntryWithMedia[], seed: (qc: QueryClient) => void) =>
+  renderWithSeededCache(root, createElement(Probe, { entries }), seed);
 
 beforeEach(() => {
   root = createRoot(document.createElement('div'));

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { refuseStatistics, sidewaysScroll } from './pageChecks';
+import { pressRoundMark } from './roundMark';
 import { servedWithThePolicy, violations } from './policy';
 import { HIGH_TIDE_PAGE, searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
@@ -85,15 +86,11 @@ test('Mark from Home, then Undo from the toast, which stays while it holds the f
 
   const catchUp = page.getByRole('complementary', { name: /^Catch up/ });
   const highTide = catchUp.getByRole('listitem').filter({ hasText: 'High Tide' });
-  const mark = highTide.getByRole('button', { name: 'Mark S1 E1' });
-  await expect(mark).toBeVisible();
-  const box = await mark.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(40);
-  expect(box?.height).toBeGreaterThanOrEqual(40);
-
-  await mark.click();
-  const toasts = page.getByRole('region', { name: 'Notifications' });
-  await expect(toasts.getByText('High Tide S1 E1 watched')).toBeVisible();
+  const toasts = await pressRoundMark(
+    page,
+    highTide.getByRole('button', { name: 'Mark S1 E1' }),
+    'High Tide S1 E1 watched',
+  );
   await expect(highTide).toContainText('S1E2');
   await expect(page.getByRole('status')).toHaveText('High Tide S1 E1 watched');
 
