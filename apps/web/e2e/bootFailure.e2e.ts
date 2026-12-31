@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { colorTokens } from '@watchline/tokens';
+
 async function answer404ForBundle(page: Page, times: number): Promise<() => number> {
   let asked = 0;
   await page.route('**/assets/index-*.js', (route) => {
@@ -45,3 +47,60 @@ test.describe('in French', () => {
     await expect(page.getByRole('button', { name: 'Recharger' })).toBeVisible();
   });
 });
+
+const looks = [
+  {
+    chosen: 'dark',
+    browser: 'light',
+    colors: colorTokens.dark,
+    logo: 'logo-on-dark-transparent-small',
+  },
+  {
+    chosen: 'light',
+    browser: 'dark',
+    colors: colorTokens.light,
+    logo: 'logo-on-light-amber-small',
+  },
+  {
+    chosen: null,
+    browser: 'dark',
+    colors: colorTokens.dark,
+    logo: 'logo-on-dark-transparent-small',
+  },
+] as const;
+
+function rgb(hex: string): string {
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  return `rgb(${red}, ${green}, ${blue})`;
+}
+
+for (const { chosen, browser, colors, logo } of looks) {
+  test(`with its stylesheet gone too, the failure keeps the theme: app ${chosen}, browser ${browser}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: browser });
+    await page.addInitScript((theme) => {
+      if (theme) localStorage.setItem('watchline-theme', theme);
+    }, chosen);
+    await page.route('**/assets/*.css', (route) => route.fulfill({ status: 404, body: '' }));
+    await answer404ForBundle(page, 2);
+
+    await page.goto('/sign-in');
+
+    const image = page.getByRole('img', { name: 'Ostensibly' });
+    await expect(image).toHaveAttribute('src', `/${logo}.svg`);
+    await expect
+      .poll(() => image.evaluate((shown) => (shown as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(page.locator('body')).toHaveCSS('background-color', rgb(colors.bg));
+    await expect(page.getByRole('heading')).toHaveCSS('color', rgb(colors.textPrimary));
+    await expect(page.getByText('Check your connection')).toHaveCSS(
+      'color',
+      rgb(colors.textSecondary),
+    );
+    await expect(page.getByRole('button', { name: 'Reload' })).toHaveCSS(
+      'border-top-color',
+      rgb(colors.border),
+    );
+  });
+}
