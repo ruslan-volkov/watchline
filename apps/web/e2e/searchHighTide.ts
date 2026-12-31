@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const bilge = /^3\. Bilge/;
+export const HIGH_TIDE_PAGE = /\/media\/tv\/200001$/;
 
 async function highTideResult(page: Page): Promise<Locator> {
   await expect(page).toHaveURL(/\/search\?q=high/);

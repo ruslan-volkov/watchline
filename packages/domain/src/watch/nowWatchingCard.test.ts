@@ -49,6 +49,23 @@ describe('nowWatchingCard', () => {
     },
   );
 
+  it('counts the Season of the Next Episode, or the whole Series once caught up', () => {
+    expect(nowWatchingCard(twoSeasons, marks([1, 1], [1, 3]), TODAY).seasonProgress).toEqual({
+      season: 2,
+      watched: 0,
+      total: 3,
+    });
+    expect(nowWatchingCard(twoSeasons, marks([2, 3]), TODAY).seasonProgress).toEqual({
+      season: null,
+      watched: 1,
+      total: 6,
+    });
+  });
+
+  it('has no Season Progress without a copy of the Series', () => {
+    expect(nowWatchingCard(null, marks([1, 1]), TODAY).seasonProgress).toBeNull();
+  });
+
   it('is waiting for a date when the Next Episode has none', () => {
     const card = nowWatchingCard(twoSeasons, marks([2, 2]), TODAY);
     expect(card.awaitingDate).toBe(true);

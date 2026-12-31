@@ -5,7 +5,8 @@ import {
   type ByMonthSubtitle,
   type CatchUpSubtitle,
   type Countdown,
-  type CountdownWhen,
+  countdownMessage,
+  countOf,
   type DownloadState,
   entryErrorCode,
   isUsernameTaken,
@@ -74,19 +75,16 @@ export function usernameErrorMessage(error: unknown): string | undefined {
   return isUsernameTaken(error) ? shared('username.taken') : undefined;
 }
 
-const counted = (code: TimelineGroup | CountdownWhen | AirDate) =>
-  'days' in code ? { count: code.days } : 'weeks' in code ? { count: code.weeks } : {};
-
 export const timelineGroupText = (group: TimelineGroup): string =>
-  shared(`timelineGroup.${group.kind}`, counted(group));
+  shared(`timelineGroup.${group.kind}`, countOf(group));
 
-export const countdownText = ({ when, subject }: Countdown): string =>
-  shared(`countdown.${subject.kind}`, { ...subject, ...counted(when), context: when.kind });
+export const countdownText = (countdown: Countdown): string =>
+  shared(...countdownMessage(countdown));
 
 export const airDateText = (code: AirDate): string =>
   shared(`airDate.${code.kind}`, {
     ...code,
-    ...counted(code),
+    ...countOf(code),
   });
 
 export const catchUpSubtitleText = (code: CatchUpSubtitle): string =>

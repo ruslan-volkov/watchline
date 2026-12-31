@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { bilge, searchHighTide } from './searchHighTide';
+import { bilge, HIGH_TIDE_PAGE, searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
 
@@ -31,7 +31,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expectNoSidewaysScroll(page);
   await highTide.click();
 
-  await expect(page).toHaveURL(/\/media\/tv\/200001$/);
+  await expect(page).toHaveURL(HIGH_TIDE_PAGE);
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
   await expect(page.getByText('A coastal squad faces a string of disappearances.')).toBeVisible();
 
@@ -101,7 +101,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
     'true',
   );
   await expect(banner).toBeVisible();
-  await expect(page).toHaveURL(/\/media\/tv\/200001$/);
+  await expect(page).toHaveURL(HIGH_TIDE_PAGE);
   expect(guests).toHaveLength(1);
 
   await page.reload();

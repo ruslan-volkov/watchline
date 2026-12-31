@@ -1,0 +1,98 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { refuseStatistics, sidewaysScroll } from './pageChecks';
+import { servedWithThePolicy, violations } from './policy';
+import { HIGH_TIDE_PAGE, searchHighTide } from './searchHighTide';
+import { seedUser } from './seedUser';
+import { signInOnFirstVisit } from './signIn';
+
+const WIDTHS = [320, 390, 900, 1280];
+
+async function pickWithKeys(page: Page, name: string, presses: number) {
+  const add = page.getByRole('combobox', { name });
+  await add.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Plan to watch' })).toBeFocused();
+  for (let n = 0; n < presses; n += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
+
+async function expectOneTitleAt26px(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  const size = await page
+    .getByRole('heading', { level: 1 })
+    .evaluate((h1) => getComputedStyle(h1).fontSize);
+  expect(size).toBe('26px');
+}
+
+test('Track a Series from search and see it on Home with its Next Episode', async ({
+  page,
+}, testInfo) => {
+  await servedWithThePolicy(page);
+  const user = await seedUser(`home${testInfo.project.name}`);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+
+  await searchHighTide(page);
+  await pickWithKeys(page, 'Add High Tide as…', 1);
+  await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expectOneTitleAt26px(page);
+
+  const catchUp = page.getByRole('complementary', { name: /^Catch up/ });
+  const highTide = catchUp.getByRole('listitem').filter({ hasText: 'High Tide' });
+  await expect(highTide).toContainText('S1E1 · The Shore');
+  await expect(
+    highTide.getByRole('img', { name: 'Season 1: 0 of 8 episodes watched' }),
+  ).toBeVisible();
+  await expect(highTide).toContainText('0/8');
+  await highTide.getByRole('link').click();
+  await expect(page).toHaveURL(HIGH_TIDE_PAGE);
+
+  await page.goBack();
+  await expect(catchUp).toBeVisible();
+  if (testInfo.project.name === 'desktop') {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await sidewaysScroll(page), `Home at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('an empty Home for a visitor with no session, and Adding a Trending title from it', async ({
+  page,
+}) => {
+  await servedWithThePolicy(page);
+  const guests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
+  });
+
+  await page.goto('/');
+  await refuseStatistics(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Trending this week' })).toBeVisible();
+  await expectOneTitleAt26px(page);
+  await expect(
+    page.getByText('Add what you’re watching, and this page fills with what’s next.'),
+  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Add Echoes of Silence as…' })).toHaveText(
+    'Add to my lists',
+  );
+  expect(guests).toEqual([]);
+
+  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+
+  await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
+  await expect(page.getByText('You’re trying Ostensibly as a guest.')).toBeVisible();
+  expect(guests).toHaveLength(1);
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
