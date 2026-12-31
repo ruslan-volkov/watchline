@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { SeasonProgress, TimelineRow } from '@watchline/domain';
 import { cn } from 'cn';
+import { MarkCheck } from '../mark/MarkCheck';
+import { markTargetOf, titleRow } from '../mark/markTarget';
 import { mediaHref } from '../search/resultLine';
 import { longDate } from './dates';
 import type { HomeDay } from './homeList';
@@ -17,8 +19,9 @@ type ProgressOf = (row: TimelineRow) => SeasonProgress | null;
 
 function TodayCard({ row, progress }: { row: TimelineRow; progress: SeasonProgress | null }) {
   const line = countdownText(row.subtitle);
+  const target = markTargetOf(row);
   return (
-    <li data-today-card="" className="@container/card flex min-w-0">
+    <li data-today-card="" {...titleRow(row.mediaId)} className="@container/card flex min-w-0">
       <div className="grid w-full min-w-0 grid-cols-[80px_minmax(0,1fr)] content-start gap-3 rounded-[30px] bg-card py-3 pr-4 pl-3 ring-1 ring-border ring-inset @min-[560px]/card:grid-cols-[80px_minmax(0,1fr)_auto] @min-[560px]/card:items-center @min-[560px]/card:gap-x-[18px] @min-[560px]/card:pr-5">
         <Link
           {...mediaHref(row)}
@@ -33,9 +36,10 @@ function TodayCard({ row, progress }: { row: TimelineRow; progress: SeasonProgre
             <span className="mt-0.5 truncate text-sm text-muted-foreground">{line}</span>
           </span>
         </Link>
-        {progress ? (
-          <div className="col-span-2 flex min-h-4 items-center pl-1 @min-[560px]/card:col-span-1 @min-[560px]/card:pl-0">
-            <ProgressDots progress={progress} />
+        {progress || target ? (
+          <div className="col-span-2 flex min-h-4 items-center justify-between gap-3 pl-1 @min-[560px]/card:col-span-1 @min-[560px]/card:pl-0">
+            {progress ? <ProgressDots progress={progress} /> : <span />}
+            {target ? <MarkCheck target={target} /> : null}
           </div>
         ) : null}
       </div>

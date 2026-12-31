@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import type { HomeRow } from '@watchline/domain';
 import { cn } from 'cn';
+import { MarkCheck } from '../mark/MarkCheck';
+import { markTargetOf, titleRow } from '../mark/markTarget';
 import { mediaHref } from '../search/resultLine';
 import { Poster } from './Poster';
 
@@ -17,8 +19,10 @@ export function MediaRow({
   stacked?: boolean;
   children?: ReactNode;
 }) {
+  const target = markTargetOf(row);
   return (
     <div
+      {...titleRow(row.mediaId)}
       className={cn(
         'flex min-h-[74px] items-center gap-x-4 gap-y-1.5 py-[7px] max-[599px]:flex-wrap',
         stacked && 'flex-wrap',
@@ -38,8 +42,9 @@ export function MediaRow({
         </span>
       </Link>
       {children ? (
-        <div className={cn('flex', stacked && 'basis-full pl-[52px]')}>{children}</div>
+        <div className={cn('flex', stacked && 'order-last basis-full pl-[52px]')}>{children}</div>
       ) : null}
+      {target ? <MarkCheck target={target} /> : null}
     </div>
   );
 }

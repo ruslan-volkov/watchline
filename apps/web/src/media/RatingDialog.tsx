@@ -31,6 +31,7 @@ export function RatingDialog({
   initialNotes,
   onSave,
   onClose,
+  finalFocus,
 }: {
   open: boolean;
   title: string;
@@ -38,6 +39,7 @@ export function RatingDialog({
   initialNotes: string | null;
   onSave: (rating: number | null, notes: string | null) => Promise<void>;
   onClose: () => void;
+  finalFocus?: () => HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const [rating, setRating] = useState(initialRating);
@@ -62,7 +64,7 @@ export function RatingDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent>
+      <DialogContent finalFocus={finalFocus ?? true}>
         <DialogTitle>{t('media.ratingTitle', { title })}</DialogTitle>
         <Select items={items} value={rating} onValueChange={(value) => setRating(value)}>
           <div className="flex flex-col gap-1">

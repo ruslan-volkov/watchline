@@ -1,5 +1,5 @@
-import { airDate } from '@watchline/domain';
-import { countdownMessage, countdownWhen, daysUntil, timelineGroup } from './timeGrouping';
+import { airDate, countdownMessage } from '@watchline/domain';
+import { countdownWhen, daysUntil, timelineGroup } from './timeGrouping';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
 const NOW = new Date(2026, 2, 15, 12);

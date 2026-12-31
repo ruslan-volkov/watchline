@@ -26,6 +26,11 @@ jest.mock('@watchline/client', () => ({
   useTrending: jest.fn(),
   useTrack: () => ({ add: jest.fn(), setStatus: jest.fn() }),
   useRemoveWithUndo: () => jest.fn(),
+  useMarkEpisodes: () => ({ mark: jest.fn(), unmark: jest.fn() }),
+  useEntryMutations: () => ({
+    update: { mutateAsync: jest.fn() },
+    remove: { mutateAsync: jest.fn() },
+  }),
 }));
 jest.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -267,5 +272,25 @@ describe('Home as a list', () => {
     expect(catchUp?.querySelectorAll('li')).toHaveLength(4);
     await act(async () => button('Show all 5')?.click());
     expect(catchUp?.querySelectorAll('li')).toHaveLength(5);
+  });
+  it('offers the round Mark only on what is out, named by its words', async () => {
+    given([
+      episode('High Tide', TODAY, 1, 4),
+      item('Dune', '2026-12-10'),
+      item('Ash', '2026-10-01'),
+      episode('Fog', '2026-10-02', 3, 2),
+      item('Comet', '2026-12-17'),
+      item('Mist', null),
+    ]);
+    await show();
+
+    const marks = (where: Element | null | undefined) =>
+      [...(where?.querySelectorAll('button[aria-label^="Mark"]') ?? [])].map((b) =>
+        b.getAttribute('aria-label'),
+      );
+    expect(marks(document.querySelector('[data-today-card]'))).toEqual(['Mark S1 E4']);
+    expect(marks(section('Also out now'))).toEqual(['Mark as watched']);
+    expect(marks(section('Catch up'))).toEqual(['Mark as watched', 'Mark S3 E2']);
+    expect(marks(section('Coming up'))).toEqual([]);
   });
 });

@@ -2,6 +2,14 @@ import type { Language } from '@watchline/i18n';
 
 import { type HomeMessages, homeEn, homeFr } from './messages.home';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
+import {
+  type MarkMessages,
+  markEn,
+  markFr,
+  type ToastMessages,
+  toastEn,
+  toastFr,
+} from './messages.toast';
 
 export const WEB_NAMESPACE = 'web' as const;
 
@@ -173,16 +181,8 @@ export type WebMessages = {
     body: string;
     home: string;
   };
-  toast: {
-    changeFailed: string;
-    removed: string;
-    undo: string;
-    undoFailed: string;
-    cascaded_one: string;
-    cascaded_other: string;
-    dismiss: string;
-    region: string;
-  };
+  toast: ToastMessages;
+  mark: MarkMessages;
 };
 
 const fr: WebMessages = {
@@ -370,16 +370,8 @@ const fr: WebMessages = {
     body: 'Il n’y a rien à cette adresse.',
     home: 'Revenir à l’accueil',
   },
-  toast: {
-    changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
-    removed: 'Retiré de ton suivi',
-    undo: 'Annuler',
-    undoFailed: 'Le titre n’a pas pu être remis dans ton suivi.',
-    cascaded_one: '{{count}} épisode marqué vu',
-    cascaded_other: '{{count}} épisodes marqués vus',
-    dismiss: 'Fermer',
-    region: 'Notifications',
-  },
+  toast: toastFr,
+  mark: markFr,
 };
 
 const en: WebMessages = {
@@ -566,16 +558,8 @@ const en: WebMessages = {
     body: 'There’s nothing at this address.',
     home: 'Back to Home',
   },
-  toast: {
-    changeFailed: 'Your change couldn’t be saved. Try again.',
-    removed: 'Removed from your lists',
-    undo: 'Undo',
-    undoFailed: 'The title couldn’t be put back on your lists.',
-    cascaded_one: '{{count}} episode marked watched',
-    cascaded_other: '{{count}} episodes marked watched',
-    dismiss: 'Close',
-    region: 'Notifications',
-  },
+  toast: toastEn,
+  mark: markEn,
 };
 
 export const webResources = {

@@ -92,4 +92,61 @@ describe('the announcements and the toasts', () => {
     expect(buttonsIn(notifications())).toEqual(['Undo', 'Close']);
     expect(notifications()?.textContent).toContain('Removed from your lists');
   });
+  it('name what a Mark Marked, and offer to Undo it', () => {
+    act(() =>
+      toasts.marked(
+        { title: 'Severance', episode: { seasonNumber: 2, episodeNumber: 5 } },
+        () => {},
+      ),
+    );
+
+    expect(notifications()?.querySelector('p')?.textContent).toBe('Severance S2 E5 watched');
+    expect(statusRegions()[0]?.textContent).toBe('Severance S2 E5 watched');
+    expect(buttonsIn(notifications())).toEqual(['Undo', 'Close']);
+  });
+
+  it('keep a Mark toast open while the pointer is over it, and close it 5 seconds later', () => {
+    act(() => toasts.marked({ title: 'Dune' }, () => {}));
+    const toast = notifications()?.querySelector('li');
+
+    act(() => {
+      toast?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    act(() => jest.advanceTimersByTime(30_000));
+    expect(notifications()?.textContent).toContain('Dune watched');
+
+    act(() => {
+      toast?.dispatchEvent(
+        new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    act(() => jest.advanceTimersByTime(5_100));
+    expect(notifications()?.querySelectorAll('li')).toHaveLength(0);
+  });
+
+  it('keep a Cascade toast open while it holds the focus, and close it once the focus leaves', () => {
+    act(() => toasts.cascaded(3, () => {}));
+    const [undo] = [...(notifications()?.querySelectorAll('button') ?? [])];
+    const outside = document.body.appendChild(document.createElement('button'));
+
+    act(() => undo?.focus());
+    act(() => jest.advanceTimersByTime(30_000));
+    expect(notifications()?.textContent).toContain('3 episodes marked watched');
+
+    act(() => outside.focus());
+    act(() => jest.advanceTimersByTime(5_100));
+    expect(notifications()?.querySelectorAll('li')).toHaveLength(0);
+  });
+
+  it('show a Mark toast in French', async () => {
+    await act(async () => i18n.changeLanguage('fr'));
+    act(() =>
+      toasts.marked(
+        { title: 'Severance', episode: { seasonNumber: 2, episodeNumber: 5 } },
+        () => {},
+      ),
+    );
+
+    expect(notifications()?.querySelector('p')?.textContent).toBe('Severance S2 E5 marqué vu');
+  });
 });
