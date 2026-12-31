@@ -37,7 +37,7 @@ export const fr: Policy = {
         'Si tu essaies l’app web en invité, ta liste est gardée sous un identifiant aléatoire, sans e-mail ni pseudo.',
         'Quand l’app rencontre une erreur, un rapport d’erreur est envoyé : l’erreur, l’endroit du code où elle s’est produite, la version de l’app, l’écran, et les derniers écrans et actions. Les adresses e-mail et les textes entre guillemets sont masqués. Il porte l’identifiant de ton compte ou d’invité seulement si tu as accepté les statistiques d’usage.',
         'Les recherches sur le web et les pages des titres sont comptées par adresse IP pour éviter les abus. Ce compte est supprimé au bout d’une heure environ.',
-        'Ton appareil garde aussi ce qu’il faut pour que l’app fonctionne : ta session, tes réglages, ta réponse sur les statistiques d’usage et, sur mobile, une copie de tes listes et, le seul fait que la vérification d’âge t’a laissé entrer. L’app web n’utilise aucun cookie publicitaire ou de suivi.',
+        'Ton appareil garde aussi ce qu’il faut pour que l’app fonctionne : ta session, tes réglages, ta réponse sur les statistiques d’usage et, sur mobile, une copie de tes listes et, si la vérification d’âge t’a laissé entrer, ce seul fait. L’app web n’utilise aucun cookie publicitaire ou de suivi.',
       ],
     },
     visible: {
