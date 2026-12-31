@@ -36,3 +36,33 @@ name: A Series' detail screen reads its Episodes and Progress from the copy
 - assertVisible:
     id: media-episode-s1e2-unwatched
 - takeScreenshot: series-progress
+
+- tapOn:
+    id: media-season-1
+    point: 97%,50%
+- extendedWaitUntil:
+    visible:
+      id: media-progress-next-s2e1-6-8
+    timeout: 10000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 6 marks
+- tapOn:
+    id: media-season-1
+    point: 97%,50%
+- extendedWaitUntil:
+    visible:
+      id: media-progress-next-s1e1-0-8
+    timeout: 10000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 0 marks
+- takeScreenshot: season-unmarked

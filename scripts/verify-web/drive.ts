@@ -16,7 +16,10 @@ interface Drive {
   rows(name: string, sql: string): string;
 }
 
-const database = 'supabase_db_watchline-e2e';
+const config = readFileSync(join(__dirname, '../../supabase/config.toml'), 'utf8');
+const project = /^project_id = "(.+)"$/m.exec(config)?.[1];
+if (!project) throw new Error('supabase/config.toml has no project_id');
+const database = `supabase_db_${project}`;
 
 export async function drive(
   feature: string,

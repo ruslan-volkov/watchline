@@ -66,6 +66,10 @@ _Avoid_: Lookup, find, browse
 The **Media** most popular in the **Catalogue** this week, shown when **Media Search** is empty. UI: « Tendances cette semaine » / "Trending this week".
 _Avoid_: Discover, popular, explore
 
+**Similar Media**:
+The **Media** the **Catalogue** puts closest to another one, shown on its page. Nobody sends them, unlike a **Recommendation**. UI: « Dans le même genre » / "More like this".
+_Avoid_: Recommendation, suggestion, related titles
+
 ### Watch
 
 **Watch Entry**:
@@ -107,6 +111,10 @@ _Avoid_: Snoozed, on hold, hidden
 **Rating**:
 The user's verdict on a **Watch Entry**, from half a star to five stars, optionally with notes. It can be given at any **Status**. UI: « Note » / "Rating".
 _Avoid_: Score, review
+
+**Library**:
+All of a user's **Watch Entries**, whatever their **Status**, **Paused** or not. UI: « Bibliothèque » / "Library".
+_Avoid_: Lists, collection
 
 **Watchlist**:
 The user's **Plan to Watch** entries that aren't **Paused**. UI: « Watchlist » / "Watchlist".
@@ -166,6 +174,10 @@ _Avoid_: Bulk mark, backfill
 How many **Episodes** of a **Series** the user has **Marked**, out of all the Episodes the **Catalogue** lists. A Mark on an Episode the Catalogue no longer lists is kept, but doesn't count. UI: « 12/20 » / "12/20".
 _Avoid_: Completion, percent
 
+**Season Progress**:
+How many **Episodes** of one **Season** the user has **Marked**, out of all the Episodes the **Catalogue** lists in it, **Aired** or not. A **Series** shown with a single Season Progress shows its **Next Episode**'s Season, or its **Progress** when it has no Next Episode. UI: « S6 · 4/6 » / "S6 · 4/6".
+_Avoid_: Current season, season completion
+
 **Next Episode**:
 The first unwatched **Episode** after the furthest one the user has **Marked**, whether or not it has **Aired**. Episodes the user skipped don't come back as the Next Episode.
 _Avoid_: Up next, upcoming episode
@@ -194,7 +206,15 @@ _Avoid_: Withdraw, revoke
 
 **Unfriend**:
 Either **Friend** ending the friendship. Neither is told, and either can send a new **Friend Request** later. Their **Recommendations** are hidden, and come back if they become Friends again.
-_Avoid_: Remove, block, delete friend
+_Avoid_: Remove, delete friend
+
+**Block**:
+A **User** cutting another User off: a **Friend**, someone who sent them a **Friend Request**, or someone found in **User Search**. It ends their Friendship, or deletes the pending Friend Request either way. While it stands, in both directions, neither finds the other in User Search, sends the other a Friend Request, a **Recommendation** or a **Nudge**, or sees the other's **Activity** or past Recommendations, and no **Notification** goes between them. The blocked User is never told. A **Guest** can't Block or be Blocked. UI: « Bloquer » / "Block".
+_Avoid_: Ban, mute, ignore
+
+**Unblock**:
+The blocker lifting their **Block**. It doesn't bring the Friendship back: either can send a new **Friend Request**. When both Blocked each other, one Unblock leaves the other's Block standing. UI: « Débloquer » / "Unblock".
+_Avoid_: Unban, unmute
 
 **Activity**:
 What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it; unpausing an entry brings it back as it is now. The most recent Activity is the latest **Mark** or **Status** change, not any edit.
@@ -233,7 +253,7 @@ _Avoid_: Dismiss, reject, decline
 ### Notifications
 
 **Notification**:
-A message Ostensibly sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+A message Ostensibly sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Block**, **Unblock**, **Add to Watchlist**, **Not for Me**) never send one.
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
@@ -287,7 +307,7 @@ The optional photo on a **Profile**. Without one, the **Username**'s initial is 
 _Avoid_: Picture, photo, icon
 
 **Delete Account**:
-A **User** erasing their account and everything that belongs to it, for good. UI: « Supprimer mon compte » / "Delete my account".
+A **User** erasing their account and everything that belongs to it, for good. An account unused for 3 years is erased the same way, 30 days after a warning by email. UI: « Supprimer mon compte » / "Delete my account".
 _Avoid_: Remove, close account, deactivate
 
 **Language**:

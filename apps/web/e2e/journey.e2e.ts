@@ -1,13 +1,20 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
+
+type Box = { x: number; y: number; width: number; height: number };
 
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
 test('sign in, search, Track a Series, Mark with a Cascade and a Special, then reload', async ({
@@ -20,11 +27,9 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await page.getByRole('link', { name: 'Sign in' }).click();
   await submitSignIn(page, user);
 
-  const search = page.getByRole('searchbox', { name: 'Search' });
-  await search.fill('high tide');
-  await expect(page).toHaveURL(/\/search\?q=high/);
+  const highTide = await searchHighTide(page);
   await expectNoSidewaysScroll(page);
-  await page.getByRole('link', { name: /High Tide/ }).click();
+  await highTide.click();
 
   await expect(page).toHaveURL(/\/media\/tv\/200001$/);
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
@@ -81,9 +86,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await page.goto('/');
   const accept = page.getByRole('button', { name: 'Accept' });
   await accept.click();
-  await page.getByRole('searchbox', { name: 'Search' }).fill('high tide');
-  await expect(page).toHaveURL(/\/search\?q=high/);
-  await page.getByRole('link', { name: /High Tide/ }).click();
+  await (await searchHighTide(page)).click();
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
   expect(guests).toEqual([]);
   await expect(banner).toBeHidden();
@@ -123,4 +126,42 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   );
   await expect(banner).toBeHidden();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+});
+
+test('send Feedback with no session, and become a Guest by sending it', async ({ page }) => {
+  const guests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
+  });
+  const banner = page.getByText('You’re trying Ostensibly as a guest.');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Refuse' }).click();
+  const corner = page.getByRole('button', { name: 'Send feedback' });
+  await corner.click();
+  const panel = page.getByRole('dialog', { name: 'Send feedback' });
+  await expect(panel.getByText('Your feedback will be sent as a guest.')).toBeVisible();
+  await panel.getByRole('textbox', { name: 'Your message' }).fill('The Home row is empty');
+  await panel.getByRole('radio', { name: 'A problem' }).check();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(corner).toBeFocused();
+  expect(guests).toEqual([]);
+  await expect(banner).toBeHidden();
+
+  await corner.click();
+  await expect(panel.getByRole('textbox', { name: 'Your message' })).toHaveValue(
+    'The Home row is empty',
+  );
+  const sent = page.waitForResponse((response) => response.url().includes('/rpc/send_feedback'));
+  await panel.getByRole('button', { name: 'Send' }).click();
+  expect((await sent).ok()).toBe(true);
+
+  const thanks = page.getByRole('status').getByText("Thanks, it's sent. Every message gets read.");
+  await expect(thanks).toBeVisible();
+  await expect(panel).toBeHidden();
+  const [toast, button] = [await thanks.boundingBox(), await corner.boundingBox()];
+  expect(toast && button && overlaps(toast, button)).toBe(false);
+  await expect(banner).toBeVisible();
+  expect(guests).toHaveLength(1);
 });

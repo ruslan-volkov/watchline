@@ -1,5 +1,5 @@
 import { createCatalogueFunctionProvider } from '@watchline/client';
-import { fakeFetch, stalled, stalledBody } from '../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, stalled, stalledBody } from '@watchline/functions/_shared/fakeFetch';
 import { createTmdbMediaProvider } from './tmdb';
 
 const realFetch = global.fetch;

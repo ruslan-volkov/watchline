@@ -1,8 +1,4 @@
-import {
-  fakeFetch,
-  jsonReply,
-  type SentRequest,
-} from '../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply, type SentRequest } from '@watchline/functions/_shared/fakeFetch';
 import { webCatalogues } from './catalogue';
 
 const config = {

@@ -283,7 +283,9 @@ header is its gate. `sync-media` checks a signed-in user's token itself for ever
 `catalogue` skips it as well: it serves Media Search, Trending and Media details to the web
 with no session, and a browser's CORS preflight carries no token. It reads the same
 `TMDB_ACCESS_TOKEN` secret as `sync-media`, so the token never ships in the web bundle.
-All four are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
+`delete-account` skips it because the web calls it; it checks the signed-in user's token itself.
+`erase-analytics` and `erase-inactive-users` skip it for pg_cron, with the `x-cron-secret` gate.
+All of them are set with `verify_jwt = false` in `supabase/config.toml`, which every deploy
 applies.
 
 Every Edge Function the web calls must be wrapped in `withCors`
@@ -382,6 +384,51 @@ succeeded is in `cron.job_run_details`.
 
 Since `0066`, it also queues each deleted Guest in `private.analytics_erasures`, so the
 `watchline-erase-analytics` job erases them from PostHog as it does after a Delete Account.
+
+## Inactive accounts
+
+`0067_erase_inactive_users.sql` adds `watchline-erase-inactive-users` (`15 5 * * *`, UTC), which
+posts to `erase-inactive-users` through `private.call_edge_function()`, with the same two Vault
+secrets as the digest. Each run, at most 20 of each:
+
+- erases each User whose warning has run out and who hasn't come back since, as Delete Account
+  does: avatar files, then the PostHog erasure queued in `private.analytics_erasures`, then the
+  User (ADR 0013);
+- emails each User inactive for 3 years less 30 days a warning, in their Language, naming the day
+  their account will be erased, and records it in `private.inactivity_warnings` only once
+  Scaleway accepted the email. No recorded warning, no erasure.
+
+Activity is the Guest cleanup's (ADR 0007): a sign-in, a session refresh or a write to a Watch
+Entry. A warned User's activity is copied into the warning each run, since signing out deletes
+the session that recorded a visit; a visit and a sign-out between two runs still leave nothing,
+so the email asks the User to sign in again, which the sign-in keeps. A run where one User failed still handles the
+others, then answers 500, so the `scheduled_job_failed` alert says so.
+
+Supabase Auth sends its e-mails with its own SMTP settings ([E-mail confirmation](#e-mail-confirmation)),
+so this function sends through Scaleway's API with a key of its own. Per project:
+
+1. In Scaleway's IAM, an application (`erase-inactive-users-staging`,
+   `erase-inactive-users-production`) with a policy that allows only
+   `TransactionalEmailEmailApiCreate`, scoped to the Scaleway project that holds the
+   `ostensibly.app` domain, and an API key. Like the SMTP key, it lasts a year at most: when it
+   expires, warnings fail, every run fails, and nobody is erased.
+2. The function secrets:
+
+```bash
+supabase secrets set --project-ref <ref> "SCALEWAY_EMAIL_SECRET_KEY=<secret key>" \
+  "SCALEWAY_PROJECT_ID=<Scaleway project id>" "INACTIVITY_WARNING_RECIPIENTS=<see below>"
+```
+
+`INACTIVITY_WARNING_RECIPIENTS` says who may be warned, and so erased: `everyone` in production.
+On staging, a comma-separated list of the maintainer's own addresses, so staging never emails or
+erases anyone else. To try it there, back-date one of those accounts in the SQL editor (its
+`auth.users.last_sign_in_at` and `created_at`, and its sessions) to more than 3 years ago, run
+the job's command by hand, and check the email; then set `erase_on` in
+`private.inactivity_warnings` to today and run it again.
+
+To see who the next run would warn, as service_role: `select * from
+public.inactive_users_to_warn(20);`, and who it would erase: `select * from
+public.inactive_users_due_erasure(20);`.
 
 ## Daily database event
 
@@ -561,13 +608,14 @@ known only once exceeded.
 
 ### Secrets per surface
 
-| Surface                   | Names                                                                                                                                     | Where they're set                                                                                                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| EAS                       | `EXPO_PUBLIC_POSTHOG_KEY`, `HOG_PERSONAL_API_KEY`, `HOG_PROJECT_ID`, `HOG_HOST`                                                           | [EAS environments](#eas-environments) and [Source maps and native symbols](#source-maps-and-native-symbols), in `preview` and `production`                       |
-| GitHub                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_*`, `VITE_*`, `WEB_URL` per environment; `POSTHOG_PROJECT_ID` for the repository | [The deploy workflow](#the-deploy-workflow), [Secrets and variables](#secrets-and-variables) and [Error Reports and source maps](#error-reports-and-source-maps) |
-| Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`                            | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
-| Supabase Vault            | `project_url`, `digest_cron_secret`, `posthog_project_key`, `app_env`                                                                     | [Scheduled digest](#scheduled-digest) and [Daily database event](#daily-database-event), per project                                                             |
-| Grafana scrape jobs       | One Supabase access token per project                                                                                                     | [Scrape tokens](#scrape-tokens)                                                                                                                                  |
+| Surface                   | Names                                                                                                                                                         | Where they're set                                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EAS                       | `EXPO_PUBLIC_POSTHOG_KEY`, `HOG_PERSONAL_API_KEY`, `HOG_PROJECT_ID`, `HOG_HOST`                                                                               | [EAS environments](#eas-environments) and [Source maps and native symbols](#source-maps-and-native-symbols), in `preview` and `production`                       |
+| GitHub                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_*`, `VITE_*`, `WEB_URL` per environment; `POSTHOG_PROJECT_ID` for the repository                     | [The deploy workflow](#the-deploy-workflow), [Secrets and variables](#secrets-and-variables) and [Error Reports and source maps](#error-reports-and-source-maps) |
+| Supabase function secrets | `TMDB_ACCESS_TOKEN`, `CRON_SECRET`, `APP_ENV`, `POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, `SCALEWAY_*`, `INACTIVITY_WARNING_RECIPIENTS` | [Edge Functions](#edge-functions), per project; `supabase/functions/.env.example` lists them                                                                     |
+| Supabase Vault            | `project_url`, `digest_cron_secret`, `posthog_project_key`, `app_env`                                                                                         | [Scheduled digest](#scheduled-digest) and [Daily database event](#daily-database-event), per project                                                             |
+| GitHub, nightly backup    | `SUPABASE_*`, `R2_*` and `BACKUP_PUBLIC_KEY` in `production-backup`                                                                                           | [Backups](backups.md)                                                                                                                                            |
+| Grafana scrape jobs       | One Supabase access token per project                                                                                                                         | [Scrape tokens](#scrape-tokens)                                                                                                                                  |
 
 ### PostHog project settings
 

@@ -2,6 +2,7 @@ appId: com.rvolkov.watchline.dev
 ---
 - evalScript: ${output.email = 'maestro+' + Date.now() + '@test.local'}
 - evalScript: ${output.username = USERNAME + (Date.now() % 1000000)}
+- evalScript: ${output.password = 'test-password-123'}
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -18,7 +19,7 @@ appId: com.rvolkov.watchline.dev
 - inputText: ${output.email}
 - tapOn:
     id: sign-up-password
-- inputText: test-password-123
+- inputText: ${output.password}
 - tapOn:
     id: sign-up-submit
 

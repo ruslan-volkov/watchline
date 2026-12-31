@@ -1,4 +1,4 @@
-import { fakeFetch, jsonReply } from '../../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 
 export interface Call {
   method: string;

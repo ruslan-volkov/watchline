@@ -1,0 +1,47 @@
+appId: com.rvolkov.watchline.dev
+name: Decline a friend request, Accept the next one, then remove the Friend
+---
+- runScript: scripts/seed-friend.js
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+- tapOn:
+    id: search-cancel
+
+- runScript: scripts/request-from-friend.js
+- runFlow: subflows/open-friends.yaml
+- extendedWaitUntil:
+    visible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+- tapOn:
+    id: friends-decline-${output.friendId}
+- extendedWaitUntil:
+    notVisible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+
+- runScript: scripts/request-from-friend.js
+- runFlow: subflows/open-friends.yaml
+- extendedWaitUntil:
+    visible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+- tapOn:
+    id: friends-accept-${output.friendId}
+- extendedWaitUntil:
+    visible:
+      id: friends-friend-${output.friendId}-watching
+    timeout: 10000
+- assertNotVisible:
+    id: friends-incoming-${output.friendId}
+- takeScreenshot: friend-request-accepted
+
+- tapOn:
+    id: friends-remove-${output.friendId}
+- extendedWaitUntil:
+    notVisible:
+      id: friends-friend-${output.friendId}-.*
+    timeout: 10000
+- runScript: scripts/request-from-friend.js

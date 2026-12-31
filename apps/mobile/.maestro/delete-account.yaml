@@ -1,0 +1,40 @@
+appId: com.rvolkov.watchline.dev
+name: Cancel deleting the account, then delete it and be refused at sign-in
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    id: search-cancel
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: delete-account
+    direction: DOWN
+- scroll
+- tapOn:
+    id: delete-account
+- tapOn: Annuler|Cancel
+- runScript:
+    file: scripts/check-sign-in.js
+    env:
+      EXPECTED: accepted
+- assertVisible:
+    id: delete-account
+
+- tapOn:
+    id: delete-account
+- tapOn: Supprimer|Delete
+- runFlow: subflows/sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: sign-in-error
+    timeout: 20000
+- runScript:
+    file: scripts/check-sign-in.js
+    env:
+      EXPECTED: refused
+- takeScreenshot: account-deleted

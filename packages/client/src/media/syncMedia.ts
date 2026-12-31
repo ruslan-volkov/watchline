@@ -2,10 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import type { MediaRow } from '@watchline/domain';
 
 import type { Client } from '../createClient';
-import type {
-  CatalogueErrorKind,
-  CatalogueRef,
-} from '../../../../supabase/functions/sync-media/catalogue';
+import type { CatalogueErrorKind, CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 
 export interface MediaSync {
   mediaId: string;

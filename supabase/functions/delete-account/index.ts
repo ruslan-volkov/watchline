@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-import { posthogPersonsFromEnv, supabaseErasureQueue } from '../_shared/analyticsErasure.ts';
+import { supabaseAccountErasure } from '../_shared/accountErasure.ts';
+import { posthogPersonsFromEnv } from '../_shared/analyticsErasure.ts';
 import { supabaseCallers } from '../_shared/caller.ts';
+import { withCors } from '../_shared/cors.ts';
 import { requiredEnv } from '../_shared/env.ts';
 import { errorReporter } from '../_shared/errorReport.ts';
 import { type Accounts, type AfterResponse, handleDeleteAccount } from './handler.ts';
@@ -11,27 +13,9 @@ const SUPABASE_SERVICE_ROLE_KEY = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-/** A User keeps one avatar file; the listing reads far more than that, in one page. */
-const MAX_AVATAR_FILES = 1000;
-
 const accounts: Accounts = {
   callerOf: supabaseCallers(SUPABASE_URL, requiredEnv('SUPABASE_ANON_KEY')),
-
-  async removeAvatars(userId) {
-    const bucket = admin.storage.from('avatars');
-    const { data: files, error } = await bucket.list(userId, { limit: MAX_AVATAR_FILES });
-    if (error) throw error;
-    if (files.length === 0) return;
-    const { error: removeError } = await bucket.remove(files.map((f) => `${userId}/${f.name}`));
-    if (removeError) throw removeError;
-  },
-
-  async deleteUser(userId) {
-    const { error } = await admin.auth.admin.deleteUser(userId);
-    if (error) throw error;
-  },
-
-  erasureQueue: supabaseErasureQueue(admin),
+  ...supabaseAccountErasure(admin),
   erasePersons: posthogPersonsFromEnv(),
 };
 
@@ -42,4 +26,4 @@ const { EdgeRuntime } = globalThis as unknown as {
 };
 const afterResponse: AfterResponse = (work) => EdgeRuntime.waitUntil(work);
 
-Deno.serve((req: Request) => handleDeleteAccount(req, accounts, report, afterResponse));
+Deno.serve(withCors((req) => handleDeleteAccount(req, accounts, report, afterResponse), 'POST'));

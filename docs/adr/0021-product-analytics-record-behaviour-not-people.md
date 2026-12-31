@@ -29,6 +29,8 @@ Values are text, numbers, booleans or null, never an object, and every text is c
 
 A property missing from the list disappears from charts without an error. So whoever needs a new one adds it to the list, and checks on staging that it arrives. A new screen parameter goes in both `screenPropsByRoute` and the list. Native crashes don't pass through `before_send` and keep ADR 0030's exception.
 
+**Amended (#544): from its redesign (#452), the web records each page opened, like the phone's screens.** #244 left page views out, so a page nobody acts on, or never opens, looked the same in the numbers. So the web sends the phone's `$screen` event through its own code, with PostHog's automatic page views still off. It is named by the route template, with the `tmdb_id` and `media_type` on a Media page and nothing else from the address. Consent, the allowlist and the cut at the first `?` or `#` apply as to any other event.
+
 ## Considered Options
 
 - **Opt-out consent**: what Watchline did until #412. It counts nearly everyone, where opt-in's funnel says little about those who refuse. But French rules (CNIL) spare from consent only anonymous audience measurement, and ours is tied to an account; Apple's guideline 5.1.1 asks for consent too.

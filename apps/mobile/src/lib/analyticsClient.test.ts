@@ -1,7 +1,8 @@
 import { Linking } from 'react-native';
 
-import { type ConsentStore, createAnalytics } from './analyticsCore';
+import { createAnalytics } from './analyticsCore';
 import { postHogAnalytics } from './analyticsClient';
+import { memoryConsent } from './analyticsFakes';
 import {
   memoryStorage,
   postHogAccepts,
@@ -27,16 +28,6 @@ const nativeSdk = jest.requireMock('@posthog/react-native-plugin') as {
   setup: jest.Mock<Promise<void>, NativeSetupCall>;
   setOptOut: jest.Mock<Promise<void>, [boolean]>;
 };
-
-function memoryConsent(initial: string | null): ConsentStore {
-  let value = initial;
-  return {
-    read: async () => value,
-    write: async (next) => {
-      value = next;
-    },
-  };
-}
 
 function launch({
   consent = 'on',

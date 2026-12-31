@@ -218,9 +218,31 @@ export default function Profile() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
         </Pressable>
 
+        <Pressable
+          onPress={() => router.push('/blocked')}
+          testID="profile-blocked"
+          style={[
+            styles.soon,
+            { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 10 },
+          ]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="ban-outline" size={22} color={colors.textSecondary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.soonTitle, { color: colors.textPrimary }]}>
+              {t('profile.friends.blocked')}
+            </Text>
+            <Text style={[styles.soonText, { color: colors.textSecondary }]}>
+              {t('profile.friends.blockedHint')}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMeta} />
+        </Pressable>
+
         <SectionHeader>{t('profile.myList.section')}</SectionHeader>
         <Pressable
           onPress={() => router.push('/paused')}
+          testID="profile-paused"
           style={[styles.soon, { backgroundColor: colors.surface, borderColor: colors.border }]}
           accessibilityRole="button"
         >
@@ -441,6 +463,7 @@ export default function Profile() {
         </Row>
         <Button
           label={t('profile.account.signOut')}
+          testID="profile-sign-out"
           variant="secondary"
           onPress={() => void signOut().catch(alertChangeFailed)}
           style={{ marginTop: 16 }}

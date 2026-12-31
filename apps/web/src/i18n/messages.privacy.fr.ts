@@ -27,7 +27,7 @@ export const fr: Policy = {
         'Ce que tu enregistres :',
         [
           'les titres que tu ajoutes, leur statut, les épisodes que tu marques, les étoiles que tu donnes et les notes que tu écris, et les dates de ces actions',
-          'tes amis, tes demandes d’amis, et les recommandations que tu envoies ou reçois, avec leurs messages',
+          'tes amis, tes demandes d’amis, les personnes que tu bloques, et les recommandations que tu envoies ou reçois, avec leurs messages',
         ],
         'Si tu utilises ces fonctions :',
         [
@@ -44,7 +44,8 @@ export const fr: Policy = {
       title: 'Ce que les autres peuvent voir',
       blocks: [
         [
-          'Toute personne connectée peut te trouver par ton pseudo, et voit ton pseudo et ta photo.',
+          'Toute personne connectée peut te trouver par ton pseudo, et voit ton pseudo et ta photo, sauf les personnes que tu bloques.',
+          'Quand tu bloques quelqu’un, cette personne n’est pas prévenue. Jusqu’à ce que tu la débloques, aucun de vous deux ne trouve l’autre, ne lui envoie de demande d’ami ni de recommandation, ni ne voit son activité.',
           'Ta photo a une adresse publique : toute personne qui a cette adresse peut l’ouvrir.',
           'Tes amis voient ton activité : tes titres, leur statut, ta progression et tes étoiles. Ils ne voient jamais les notes que tu écris, ni les titres que tu as mis en pause. Tu peux couper ce partage dans Profil, avec « Activité visible ».',
         ],
@@ -72,21 +73,24 @@ export const fr: Policy = {
           'Vercel : héberge l’app web, et reçoit donc l’adresse IP et le navigateur de ses visiteurs. L’entreprise est aux États-Unis.',
           'TMDB, la base de films et de séries, aux États-Unis : les recherches faites dans l’app mobile lui sont envoyées directement, avec ton adresse IP. Les affiches viennent de chez elle dans les deux apps, elle y reçoit donc aussi ton adresse IP. Les recherches sur le web passent par le serveur d’Ostensibly, sans ton adresse IP.',
           'Expo, puis Apple ou Google : l’identifiant de ton téléphone et le texte de chaque notification. Ces entreprises sont aux États-Unis.',
-          'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation.',
+          'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation, et l’avertissement avant la suppression d’un compte inutilisé.',
+          'Cloudflare : conserve les sauvegardes chiffrées, dans l’Union européenne, et ne peut pas les lire. L’entreprise est aux États-Unis.',
           'OVHcloud : héberge la boîte contact@ostensibly.app, et reçoit donc ce que tu y écris.',
         ],
-        'Certaines de ces entreprises sont hors de l’Union européenne, surtout aux États-Unis. Vercel et Expo adhèrent au cadre de protection des données UE-États-Unis (Data Privacy Framework). Supabase s’appuie sur les clauses contractuelles types de la Commission européenne. TMDB, Apple et Google traitent ce qu’ils reçoivent selon leurs propres politiques.',
+        'Certaines de ces entreprises sont hors de l’Union européenne, surtout aux États-Unis. Vercel et Expo adhèrent au cadre de protection des données UE-États-Unis (Data Privacy Framework). PostHog peut aussi traiter des données aux États-Unis : l’entreprise adhère au même cadre et s’appuie sur les clauses contractuelles types de la Commission européenne, comme Supabase. TMDB, Apple et Google traitent ce qu’ils reçoivent selon leurs propres politiques.',
       ],
     },
     retention: {
       title: 'Combien de temps',
       blocks: [
         [
-          'Ton compte et ce que tu enregistres : jusqu’à ce que tu le supprimes. Un compte inutilisé pendant 3 ans est supprimé, après un avertissement par e-mail.',
+          'Ton compte et ce que tu enregistres : jusqu’à ce que tu le supprimes. Un compte inutilisé pendant 3 ans est supprimé, après un avertissement par e-mail 30 jours avant. Ouvrir l’app et te connecter le garde.',
           'La liste d’un invité : jusqu’à 30 jours sans activité.',
           'Les statistiques d’usage et les rapports d’erreur : 1 an, puis PostHog les supprime à son nettoyage suivant. L’identifiant auquel ils sont rattachés est gardé jusqu’à la suppression de ton compte.',
           'Les avis : 12 mois au plus, et jamais plus longtemps que ton compte.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
+          'L’e-mail de confirmation et l’avertissement avant suppression : Scaleway supprime leur contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
+          'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres et les avis sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
         ],
       ],
     },
@@ -94,8 +98,10 @@ export const fr: Policy = {
       title: 'Supprimer ton compte Ostensibly',
       blocks: [
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
-        'Sans l’app : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
-        'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement et ne peuvent pas être récupérés. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'Sur le web : connecte-toi sur ostensibly.app, ouvre le menu qui affiche ton pseudo, puis « Supprimer mon compte ».',
+        'Sinon : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
+        'Ton compte, tes listes, tes notes, tes amis, les personnes que tu bloques, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'Les traces des e-mails envoyés par Scaleway contiennent encore ton adresse e-mail.',
       ],
     },
     'usage-statistics': {

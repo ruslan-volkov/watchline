@@ -11,6 +11,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { type MediaType, pausedEntries } from '@watchline/domain';
 import { track } from '@/lib/analytics';
 import { statusLabel } from '@/lib/i18n';
+import { storedMediaCode } from '@/lib/testIds';
 import { useEntryMutations, useWatchEntries } from '@watchline/client';
 
 export default function Paused() {
@@ -30,7 +31,12 @@ export default function Paused() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          testID="paused-back"
+          accessibilityRole="button"
+        >
           <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
         </Pressable>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('paused.title')}</Text>
@@ -58,6 +64,7 @@ export default function Paused() {
               title={item.media.title}
               posterPath={item.media.poster_path}
               subtitle={statusLabel(item.status)}
+              testID={`paused-${storedMediaCode(item.media)}`}
               onPress={() => openMedia(item.media.tmdb_id, item.media.media_type)}
               right={
                 <Pressable

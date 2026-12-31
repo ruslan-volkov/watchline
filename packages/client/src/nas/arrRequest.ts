@@ -6,7 +6,7 @@ import type { ArrConfig } from './arrConfig';
 
 const RADARR_5_AND_SONARR_4_API = '/api/v3';
 const READ_TIMEOUT_MS = 8_000;
-const WRITE_TIMEOUT_MS = 30_000;
+const WRITE_WAITS_FOR_METADATA_SERVERS_MS = 30_000;
 
 export type Target = Pick<ArrConfig, 'url' | 'apiKey'>;
 
@@ -19,7 +19,10 @@ const unexpectedReply = (problem: string) => new ArrError('unexpected-reply', pr
 
 async function arrText({ url, apiKey }: Target, path: string, write?: Write): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
+  const timer = setTimeout(
+    () => controller.abort(),
+    write ? WRITE_WAITS_FOR_METADATA_SERVERS_MS : READ_TIMEOUT_MS,
+  );
   try {
     let res: Response;
     try {

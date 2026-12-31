@@ -1,0 +1,45 @@
+appId: com.rvolkov.watchline.dev
+name: Sign out, sign in again, and find the Watchlist as it was
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    id: search-input
+- inputText: Comet
+- tapOn:
+    id: search-result-movie-100002-untracked
+    point: 97%,50%
+- tapOn:
+    id: status-sheet-plan-to-watch
+- extendedWaitUntil:
+    visible:
+      id: search-result-movie-100002-plan-to-watch
+    timeout: 15000
+- tapOn:
+    id: search-cancel
+
+- tapOn:
+    id: tabs-profile
+- scrollUntilVisible:
+    element:
+      id: delete-account
+    direction: DOWN
+- scroll
+- tapOn:
+    id: profile-sign-out
+
+- runFlow: subflows/sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs-watchlist
+    timeout: 20000
+- tapOn:
+    id: tabs-watchlist
+- extendedWaitUntil:
+    visible:
+      id: watchlist-planned-movie-100002
+    timeout: 20000
+- takeScreenshot: signed-in-again

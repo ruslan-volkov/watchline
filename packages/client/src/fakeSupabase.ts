@@ -1,4 +1,4 @@
-import { fakeFetch, jsonReply } from '../../../supabase/functions/_shared/fakeFetch';
+import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 import type { SessionStorage } from './createClient';
 
 export function memoryStorage(seed: Record<string, string> = {}): SessionStorage {
