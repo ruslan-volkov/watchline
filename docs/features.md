@@ -63,20 +63,24 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Home, Watchlist, Library
 
-| Feature                                               | Mobile e2e                                           | Web e2e                    |
-| ----------------------------------------------------- | ---------------------------------------------------- | -------------------------- |
-| Home: Catch-up list, Mark the next Episode from it    | `now-watching.yaml`                                  | —                          |
-| Home: calendar view                                   | none                                                 | —                          |
-| Home: pinch the calendar to change its columns        | none                                                 | —                          |
-| Watchlist: Watching and Planned sections              | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                          |
-| Watchlist: filter by Movies or Series                 | none                                                 | —                          |
-| Dropped leaves the Watchlist and Catch-up             | `dropped.yaml`                                       | —                          |
-| Library: shelves, Dropped shelf                       | `dropped.yaml`                                       | —                          |
-| Library: sort by recent, rating or title              | none                                                 | —                          |
-| Library: counters (movies, series, episodes, average) | none                                                 | —                          |
-| Paused list, resume from it                           | `pause-remove.yaml`                                  | —                          |
-| Pull to refresh a list                                | `subflows/open-friends.yaml`, `recommendations.yaml` | —                          |
-| State survives a reload                               | none                                                 | journey: sign in… (reload) |
+| Feature                                                                         | Mobile e2e                                           | Web e2e                            |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------- |
+| Home: Catch-up list, Mark the next Episode from it                              | `now-watching.yaml`                                  | —                                  |
+| Home: calendar view                                                             | none                                                 | —                                  |
+| Home as a list (web): Today, Also out now, Coming up and Later, Catch-up beside | —                                                    | `home.e2e.ts`                      |
+| Home: Season Progress as dots, with a text equivalent (web)                     | —                                                    | `home.e2e.ts`                      |
+| Home: "Not dated yet", closed, with its count (web)                             | —                                                    | none                               |
+| Home: empty, with an invitation and Trending to add from (web)                  | —                                                    | `home.e2e.ts`, `navigation.e2e.ts` |
+| Home: pinch the calendar to change its columns                                  | none                                                 | —                                  |
+| Watchlist: Watching and Planned sections                                        | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                                  |
+| Watchlist: filter by Movies or Series                                           | none                                                 | —                                  |
+| Dropped leaves the Watchlist and Catch-up                                       | `dropped.yaml`                                       | —                                  |
+| Library: shelves, Dropped shelf                                                 | `dropped.yaml`                                       | —                                  |
+| Library: sort by recent, rating or title                                        | none                                                 | —                                  |
+| Library: counters (movies, series, episodes, average)                           | none                                                 | —                                  |
+| Paused list, resume from it                                                     | `pause-remove.yaml`                                  | —                                  |
+| Pull to refresh a list                                                          | `subflows/open-friends.yaml`, `recommendations.yaml` | —                                  |
+| State survives a reload                                                         | none                                                 | journey: sign in… (reload)         |
 
 ## Friends
 

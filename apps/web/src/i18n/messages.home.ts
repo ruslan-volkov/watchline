@@ -1,0 +1,110 @@
+export type HomeMessages = {
+  today: string;
+  outToday_one: string;
+  outToday_other: string;
+  nothingToday: string;
+  nextUp: string;
+  showAllToday: string;
+  showFewer: string;
+  alsoOutNow: string;
+  outNow: string;
+  comingUp: string;
+  nothingComing: string;
+  later: string;
+  laterCount_one: string;
+  laterCount_other: string;
+  titles_one: string;
+  titles_other: string;
+  showMoreOfDay_one: string;
+  showMoreOfDay_other: string;
+  undated: string;
+  catchUp: string;
+  catchUpHint: string;
+  showAll: string;
+  loading: string;
+  failed: string;
+  retry: string;
+  invitation: string;
+  yesterday: string;
+  daysAgo_one: string;
+  daysAgo_other: string;
+  tomorrow: string;
+  inDays_one: string;
+  inDays_other: string;
+  seasonProgress: string;
+  seriesProgress: string;
+};
+
+export const homeFr: HomeMessages = {
+  today: 'Aujourd’hui',
+  outToday_one: '{{count}} sortie aujourd’hui',
+  outToday_other: '{{count}} sorties aujourd’hui',
+  nothingToday: 'Rien de nouveau aujourd’hui.',
+  nextUp: 'Ensuite : {{title}}, {{date}}.',
+  showAllToday: 'Voir les {{count}} sorties du jour',
+  showFewer: 'Voir moins',
+  alsoOutNow: 'Aussi sortis',
+  outNow: 'Déjà sortis',
+  comingUp: 'À venir',
+  nothingComing: 'Rien de daté à venir sur tes listes.',
+  later: 'Plus tard',
+  laterCount_one: '{{count}} de plus',
+  laterCount_other: '{{count}} de plus',
+  titles_one: '{{count}} titre',
+  titles_other: '{{count}} titres',
+  showMoreOfDay_one: 'Voir {{count}} titre de plus ce jour-là',
+  showMoreOfDay_other: 'Voir {{count}} titres de plus ce jour-là',
+  undated: 'Pas encore daté',
+  catchUp: 'À rattraper',
+  catchUpHint: 'Sortis depuis un moment, ils t’attendent.',
+  showAll: 'Voir les {{count}}',
+  loading: 'Chargement de ton accueil…',
+  failed: 'Ton accueil n’a pas pu être chargé.',
+  retry: 'Réessayer',
+  invitation: 'Ajoute ce que tu regardes, et cette page se remplit de la suite.',
+  yesterday: 'Hier',
+  daysAgo_one: 'Il y a {{count}} jour',
+  daysAgo_other: 'Il y a {{count}} jours',
+  tomorrow: 'Demain',
+  inDays_one: 'Dans {{count}} jour',
+  inDays_other: 'Dans {{count}} jours',
+  seasonProgress: 'Saison {{season}} : {{watched}} épisodes vus sur {{total}}',
+  seriesProgress: '{{watched}} épisodes vus sur {{total}}',
+};
+
+export const homeEn: HomeMessages = {
+  today: 'Today',
+  outToday_one: '{{count}} out today',
+  outToday_other: '{{count}} out today',
+  nothingToday: 'Nothing new is out today.',
+  nextUp: 'Next: {{title}}, {{date}}.',
+  showAllToday: 'Show all {{count}} out today',
+  showFewer: 'Show fewer',
+  alsoOutNow: 'Also out now',
+  outNow: 'Out now',
+  comingUp: 'Coming up',
+  nothingComing: 'Nothing on your lists has a date ahead yet.',
+  later: 'Later',
+  laterCount_one: '{{count}} more',
+  laterCount_other: '{{count}} more',
+  titles_one: '{{count}} title',
+  titles_other: '{{count}} titles',
+  showMoreOfDay_one: 'Show {{count}} more title from this day',
+  showMoreOfDay_other: 'Show {{count}} more titles from this day',
+  undated: 'Not dated yet',
+  catchUp: 'Catch up',
+  catchUpHint: 'Out for a while, still waiting for you.',
+  showAll: 'Show all {{count}}',
+  loading: 'Loading your Home…',
+  failed: 'Your Home couldn’t be loaded.',
+  retry: 'Try again',
+  invitation: 'Add what you’re watching, and this page fills with what’s next.',
+  yesterday: 'Yesterday',
+  daysAgo_one: '{{count}} day ago',
+  daysAgo_other: '{{count}} days ago',
+  tomorrow: 'Tomorrow',
+  inDays_one: 'In {{count}} day',
+  inDays_other: 'In {{count}} days',
+  seasonProgress: 'Season {{season}}: {{watched}} of {{total}} episodes watched',
+  seriesProgress: '{{watched}} of {{total}} episodes watched',
+};

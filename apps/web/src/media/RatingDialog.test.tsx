@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
 import { i18n } from '../i18n/i18n';
+import { buttonNamed } from '../lib/renderFakes';
 import { pressKey, settlePopups } from '../lib/fakePopupEvents';
 import { RatingDialog } from './RatingDialog';
 
@@ -41,8 +42,7 @@ afterEach(async () => {
 });
 
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
-const button = (name: string) =>
-  [...document.querySelectorAll('button')].find((found) => found.textContent === name);
+const button = buttonNamed;
 const ratingField = () => document.querySelector<HTMLElement>('[role="combobox"]');
 const press = pressKey;
 

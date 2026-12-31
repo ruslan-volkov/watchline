@@ -1,5 +1,6 @@
 import type { Language } from '@watchline/i18n';
 
+import { type HomeMessages, homeEn, homeFr } from './messages.home';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
 
 export const WEB_NAMESPACE = 'web' as const;
@@ -71,6 +72,7 @@ export type WebMessages = {
     retry: string;
   };
   search: SearchMessages;
+  home: HomeMessages;
   media: {
     notFound: string;
     notFoundHint: string;
@@ -254,6 +256,7 @@ const fr: WebMessages = {
     retry: 'Réessayer',
   },
   search: searchFr,
+  home: homeFr,
   media: {
     notFound: 'Titre introuvable',
     notFoundHint: 'Ce titre n’est pas au catalogue.',
@@ -449,6 +452,7 @@ const en: WebMessages = {
     retry: 'Try again',
   },
   search: searchEn,
+  home: homeEn,
   media: {
     notFound: 'Title not found',
     notFoundHint: 'This title isn’t in the catalog.',

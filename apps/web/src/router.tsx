@@ -9,7 +9,7 @@ import { PrivacyPage } from './privacy/PrivacyPage';
 import { AccountSetupPage } from './routes/AccountSetupPage';
 import { ComingPage } from './routes/ComingPage';
 import { ConfirmPage } from './routes/ConfirmPage';
-import { HomePage } from './routes/HomePage';
+import { HomePage } from './home/HomePage';
 import { LibraryPage } from './routes/LibraryPage';
 import { MediaPage } from './routes/MediaPage';
 import { NotFoundPage } from './routes/NotFoundPage';

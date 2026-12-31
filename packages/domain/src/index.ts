@@ -62,6 +62,8 @@ export {
 } from './recommendations/feed';
 export {
   airDate,
+  countOf,
+  countdownMessage,
   type TimelineGroup,
   type CountdownWhen,
   type CountdownSubject,

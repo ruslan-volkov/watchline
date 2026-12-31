@@ -73,7 +73,7 @@ test('a tracked result keeps its Status and Remove without sideways scroll', asy
       page.getByRole('button', { name: 'Remove High Tide from your lists' }),
     ).toBeVisible();
     expect(await sidewaysScroll(page), `search at ${width}px`).toBeLessThanOrEqual(0);
-    await page.goto('/');
+    await page.goto('/search');
     await expect(page.locator('[data-status="add"]').first()).toBeVisible();
     expect(await sidewaysScroll(page), `trending at ${width}px`).toBeLessThanOrEqual(0);
     await page.goBack();

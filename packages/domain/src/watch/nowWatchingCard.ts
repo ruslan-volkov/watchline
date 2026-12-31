@@ -1,5 +1,6 @@
 import type { EntryWithMedia } from './entry';
 import type { CopyEpisode, SeriesCopy } from './mediaCopy';
+import { type SeasonProgress, seasonProgress } from './seasonProgress';
 import {
   type MarkRef,
   type SeriesProgressLine,
@@ -19,6 +20,7 @@ export interface NowWatchingCardView {
   nextEpisodeAired: boolean;
   awaitingDate: boolean;
   nextEpisodeCompletesSeason: boolean;
+  seasonProgress: SeasonProgress | null;
   subtitle: NowWatchingSubtitle;
 }
 
@@ -49,6 +51,7 @@ export function nowWatchingCard(
     nextEpisodeAired: next ? p.isAired(next) : false,
     awaitingDate: copy ? p.awaitingDate : false,
     nextEpisodeCompletesSeason: next ? p.completesSeason([next]) !== null : false,
+    seasonProgress: copy ? seasonProgress(copy, marks) : null,
     subtitle,
   };
 }

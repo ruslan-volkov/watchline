@@ -7,6 +7,7 @@ import { useMediaSearch, useTrending, useWatchEntries } from '@watchline/client'
 import type { MediaSummary } from '@watchline/domain';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
+import { loaded } from '../lib/renderFakes';
 import { SearchResults } from './SearchResults';
 
 jest.mock('@watchline/client', () => ({
@@ -33,12 +34,6 @@ const title = (name: string, tmdbId: number): MediaSummary => ({
 });
 const pending = { isPending: true, isError: false, data: undefined, refetch: jest.fn() };
 const failed = { isPending: false, isError: true, data: undefined, refetch: jest.fn() };
-const loaded = (data: MediaSummary[]) => ({
-  isPending: false,
-  isError: false,
-  data,
-  refetch: jest.fn(),
-});
 
 let root: Root;
 
