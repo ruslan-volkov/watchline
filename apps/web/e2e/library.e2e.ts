@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { sidewaysScroll } from './pageChecks';
+import { pressRoundMark } from './roundMark';
 import { servedWithThePolicy, violations } from './policy';
 import { seedUser } from './seedUser';
 import { signInOnFirstVisit } from './signIn';
@@ -93,6 +94,126 @@ test('filter the Library to Series, change view, and the filter and counts hold 
       expect(await sidewaysScroll(page), `Library at ${width}px`).toBeLessThanOrEqual(0);
     }
   }
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+async function openLibrary(page: Page, view?: string) {
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: 'Library', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+  if (view) await page.getByRole('tab', { name: new RegExp(`^${view}`) }).click();
+}
+
+const titleItem = (page: Page, title: string) =>
+  page.locator('[data-layout] > li').filter({ hasText: title });
+
+test('change a Status, Pause and Remove from the Library, then Undo', async ({
+  page,
+}, testInfo) => {
+  await servedWithThePolicy(page);
+  const user = await seedUser(`libraryacts${testInfo.project.name}`);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+
+  await track(page, 'high tide', 'High Tide', 'Watching');
+  await track(page, 'comet', 'Comet', 'Watching');
+  await openLibrary(page);
+  await expect(tab(page, 'Now watching', '2 titles')).toBeVisible();
+
+  if (testInfo.project.name === 'phone') {
+    await page.getByRole('button', { name: 'Rows' }).click();
+    await page.getByRole('button', { name: 'More for Comet' }).click();
+    await page.getByRole('menuitem', { name: 'Move to Dropped' }).click();
+  } else {
+    const status = page.getByRole('combobox', { name: 'Status of Comet' });
+    await status.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Dropped' })).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByRole('status')).toHaveText('Moved to Dropped');
+  await expect(tab(page, 'Now watching', '1 title')).toBeVisible();
+  await expect(tab(page, 'Dropped', '1 title')).toBeVisible();
+  await expect(titleItem(page, 'Comet')).toHaveCount(0);
+
+  const more = page.getByRole('button', { name: 'More for High Tide' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('menuitem', { name: 'Remove from my lists' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('menuitem', { name: 'Pause' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('High Tide paused');
+  await expect(tab(page, 'Paused', '1 title')).toBeVisible();
+  await expect(page.getByText('Nothing in progress.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Now watching' })).toBeFocused();
+
+  await tab(page, 'Everything', '2 titles').click();
+  await expect(titleItem(page, 'High Tide')).toContainText('Paused');
+  await page.getByRole('button', { name: 'More for High Tide' }).click();
+  if (testInfo.project.name === 'desktop') {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await sidewaysScroll(page), `Library's menu at ${width}px`).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+  await page.getByRole('menuitem', { name: 'Remove from my lists' }).click();
+  const toasts = page.getByRole('region', { name: 'Notifications' });
+  await expect(toasts.getByText('Removed from your lists')).toBeVisible();
+  await expect(tab(page, 'Everything', '1 title')).toBeVisible();
+  await expect(tab(page, 'Paused', '0 titles')).toBeVisible();
+  await expect(titleItem(page, 'High Tide')).toHaveCount(0);
+
+  await toasts.getByRole('button', { name: 'Undo' }).click();
+  await expect(titleItem(page, 'High Tide')).toBeVisible();
+  await expect(tab(page, 'Everything', '2 titles')).toBeVisible();
+  await expect(tab(page, 'Paused', '1 title')).toBeVisible();
+
+  await page.reload();
+  await expect(tab(page, 'Everything', '2 titles')).toBeVisible();
+  if (testInfo.project.name === 'desktop') {
+    await page.getByRole('button', { name: 'Rows' }).click();
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await sidewaysScroll(page), `Library's rows at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('Mark the Next Episode from Now watching, then Undo', async ({ page }, testInfo) => {
+  await servedWithThePolicy(page);
+  const user = await seedUser(`librarymark${testInfo.project.name}`);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+
+  await track(page, 'high tide', 'High Tide', 'Watching');
+  await openLibrary(page);
+
+  const highTide = titleItem(page, 'High Tide');
+  const toasts = await pressRoundMark(
+    page,
+    highTide.getByRole('button', { name: 'Mark S1 E1' }),
+    'High Tide S1 E1 watched',
+  );
+  await expect(page.getByRole('status')).toHaveText('High Tide S1 E1 watched');
+  await expect(highTide.getByText('S1 · 1/8')).toBeVisible();
+  await expect(highTide.getByRole('button', { name: 'Mark S1 E2' })).toBeVisible();
+
+  await toasts.getByRole('button', { name: 'Undo' }).click();
+  await expect(toasts.getByText('High Tide S1 E1 watched')).toBeHidden();
+  await expect(highTide.getByText('S1 · 0/8')).toBeVisible();
+  await expect(highTide.getByRole('button', { name: 'Mark S1 E1' })).toBeVisible();
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

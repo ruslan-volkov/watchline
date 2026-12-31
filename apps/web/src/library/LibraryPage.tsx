@@ -1,9 +1,10 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { Link } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  useEntryOutlook,
   useProgressForEntries,
   useSeasonProgress,
   useSession,
@@ -17,11 +18,14 @@ import {
   type LibraryView,
 } from '@watchline/domain';
 import { cn } from 'cn';
+import { announce } from '../announce/announcements';
 import { useAnnouncement } from '../announce/useAnnouncement';
 import { Count } from '../home/Heading';
+import { Marking } from '../mark/Marking';
 import { SEARCH_PATH } from '../search/searchParams';
 import { PageTitle } from '../standalone/StandalonePage';
 import { Counters } from './Counters';
+import { LeavingFocus } from './LeavingFocus';
 import { LibraryControls } from './LibraryControls';
 import type { LibraryPageChoice } from './libraryParams';
 import { LibraryTitles } from './LibraryTitles';
@@ -91,7 +95,12 @@ function Shelf({ entries, choice, onChoice }: ChoiceProps & { entries: EntryWith
     [entries, view, sort, i18n.language],
   );
   const progressOf = useSeasonProgress(shown.entries);
-  useAnnouncement(t('library.shown', { count: shown.entries.length }));
+  const outlookOf = useEntryOutlook(shown.entries);
+  const shownText = t('library.shown', { count: shown.entries.length });
+  const latestShown = useRef(shownText);
+  latestShown.current = shownText;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: announced when the view or filter changes, so an action's own announcement isn't replaced when its title leaves
+  useEffect(() => announce(latestShown.current), [view, filter]);
 
   const change = (next: Partial<LibraryPageChoice>) => onChoice({ ...choice, ...next });
 
@@ -134,26 +143,29 @@ function Shelf({ entries, choice, onChoice }: ChoiceProps & { entries: EntryWith
           onLayout={(next) => change({ layout: next })}
         />
         <Tabs.Panel value={view}>
-          <h2 id={PANEL_TITLE} className="sr-only">
-            {t(`library.view.${view}`)}
-          </h2>
-          {entries.length === 0 ? (
-            <EmptyLibrary />
-          ) : shown.entries.length === 0 ? (
-            <Empty
-              choice={choice}
-              viewHasTitles={unfiltered[view] > 0}
-              onShowAll={() => change({ filter: 'all' })}
-            />
-          ) : (
-            <LibraryTitles
-              entries={shown.entries}
-              view={view}
-              layout={layout}
-              progressOf={progressOf}
-              labelledBy={PANEL_TITLE}
-            />
-          )}
+          <section aria-labelledby={PANEL_TITLE}>
+            <h2 id={PANEL_TITLE} className="sr-only">
+              {t(`library.view.${view}`)}
+            </h2>
+            {entries.length === 0 ? (
+              <EmptyLibrary />
+            ) : shown.entries.length === 0 ? (
+              <Empty
+                choice={choice}
+                viewHasTitles={unfiltered[view] > 0}
+                onShowAll={() => change({ filter: 'all' })}
+              />
+            ) : (
+              <LibraryTitles
+                entries={shown.entries}
+                view={view}
+                layout={layout}
+                progressOf={progressOf}
+                outlookOf={outlookOf}
+                labelledBy={PANEL_TITLE}
+              />
+            )}
+          </section>
         </Tabs.Panel>
       </Tabs.Root>
     </>
@@ -189,7 +201,13 @@ function SignedIn(props: ChoiceProps) {
       </>
     );
   }
-  return <Shelf entries={entries.data} {...props} />;
+  return (
+    <Marking surface="library">
+      <LeavingFocus>
+        <Shelf entries={entries.data} {...props} />
+      </LeavingFocus>
+    </Marking>
+  );
 }
 
 export function LibraryPage(props: ChoiceProps) {

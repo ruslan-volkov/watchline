@@ -12,6 +12,10 @@ const drawings = {
   month: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4',
   left: 'M14.5 6 8.5 12l6 6',
   right: 'M9.5 6l6 6-6 6',
+  more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
+  pause: 'M9 6v12M15 6v12',
+  play: 'M8 5.5v13l10-6.5z',
+  remove: 'M6 6l12 12M18 6 6 18',
 } as const;
 
 export type IconName = keyof typeof drawings;

@@ -45,6 +45,8 @@ export function StatusMenu({
   onPick,
   addLabel,
   wide = false,
+  quiet = false,
+  compact = false,
   triggerRef,
 }: {
   title: string;
@@ -54,6 +56,8 @@ export function StatusMenu({
   onPick: (status: WatchStatus) => void;
   addLabel?: string;
   wide?: boolean;
+  quiet?: boolean;
+  compact?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation();
@@ -75,12 +79,18 @@ export function StatusMenu({
         aria-label={status ? t('search.statusOf', { title }) : t('search.trackAs', { title })}
         aria-disabled={busy}
         data-status={status ?? 'add'}
+        data-quiet={(quiet && status !== null) || undefined}
         className={cn(
           'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border-2 px-4 font-bold whitespace-nowrap select-none aria-disabled:opacity-50',
-          status ? statusPillClasses[status] : 'border-input bg-card text-link hover:bg-accent',
-          wide ? 'w-full justify-center' : 'min-[600px]:w-38',
+          !status
+            ? 'border-input bg-card text-link hover:bg-accent'
+            : quiet
+              ? 'border-input bg-card text-foreground hover:bg-accent'
+              : statusPillClasses[status],
+          wide ? 'w-full justify-center' : compact ? 'w-full px-3.5' : 'min-[600px]:w-38',
         )}
       >
+        {quiet && status && !compact ? <StatusDot status={status} /> : null}
         <span className="min-w-0 flex-1 truncate text-left">
           {status ? shared(`status.${status}`) : (addLabel ?? t('search.track'))}
         </span>

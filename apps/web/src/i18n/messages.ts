@@ -1,6 +1,7 @@
 import type { Language } from '@watchline/i18n';
 
 import { type HomeMessages, homeEn, homeFr } from './messages.home';
+import { type EntryActionsMessages, entryActionsEn, entryActionsFr } from './messages.entryActions';
 import { type LibraryMessages, libraryEn, libraryFr } from './messages.library';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
 import {
@@ -175,6 +176,7 @@ export type WebMessages = {
     line: string;
   };
   library: LibraryMessages;
+  entryActions: EntryActionsMessages;
   notFound: {
     title: string;
     body: string;
@@ -362,6 +364,7 @@ const fr: WebMessages = {
     line: 'Sur l’app mobile pour l’instant, et bientôt sur le web.',
   },
   library: libraryFr,
+  entryActions: entryActionsFr,
   notFound: {
     title: 'Page introuvable',
     body: 'Il n’y a rien à cette adresse.',
@@ -548,6 +551,7 @@ const en: WebMessages = {
     line: 'On the phone app for now, and coming to the web.',
   },
   library: libraryEn,
+  entryActions: entryActionsEn,
   notFound: {
     title: 'Page not found',
     body: 'There’s nothing at this address.',
