@@ -19,7 +19,13 @@ function Dot({ on, large = false }: { on: boolean; large?: boolean }) {
   );
 }
 
-export function ProgressDots({ progress }: { progress: SeasonProgress | null | undefined }) {
+export function ProgressDots({
+  progress,
+  named = false,
+}: {
+  progress: SeasonProgress | null | undefined;
+  named?: boolean;
+}) {
   const { t } = useTranslation();
   if (!progress || progress.total === 0) return null;
   const { season, watched, total } = progress;
@@ -27,7 +33,10 @@ export function ProgressDots({ progress }: { progress: SeasonProgress | null | u
     season === null
       ? t('home.seriesProgress', { watched, total })
       : t('home.seasonProgress', { season, watched, total });
-  const counts = `${watched}/${total}`;
+  const counts =
+    named && season !== null
+      ? t('library.seasonProgress', { season, watched, total })
+      : `${watched}/${total}`;
   return (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       <span role="img" aria-label={label} className="inline-flex flex-wrap items-center gap-1">
