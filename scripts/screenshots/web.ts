@@ -141,6 +141,11 @@ async function capture() {
     await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/`);
     await shot('04-home');
+    await page.goto(`${baseUrl}/?view=month`);
+    await shot('04-home-by-month');
+    await page.setViewportSize({ width: 900, height: 800 });
+    await shot('04-home-by-month-900');
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
     await page.goto(`${baseUrl}/search?q=o`);

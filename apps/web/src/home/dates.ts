@@ -31,3 +31,12 @@ export const farDate = (language: string, isoDate: string, today: string) =>
     day: 'numeric',
     ...(isoDate.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
   });
+
+export const monthYear = (language: string, month: string) =>
+  format(language, `${month}-01`, { month: 'long', year: 'numeric' });
+
+export const longMonthOf = (language: string, month: string) =>
+  format(language, `${month}-01`, { month: 'long' });
+
+export const shortMonthOf = (language: string, month: string) =>
+  shortMonth(language, `${month}-01`);

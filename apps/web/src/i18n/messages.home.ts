@@ -33,6 +33,19 @@ export type HomeMessages = {
   inDays_other: string;
   seasonProgress: string;
   seriesProgress: string;
+  viewAs: string;
+  viewList: string;
+  viewMonth: string;
+  shownAsList: string;
+  shownByMonth: string;
+  byMonth: string;
+  nothingDated: string;
+  monthsBack: string;
+  monthsOn: string;
+  monthRange: string;
+  showEarlierMonths_one: string;
+  showEarlierMonths_other: string;
+  hideEarlierMonths: string;
 };
 
 export const homeFr: HomeMessages = {
@@ -70,6 +83,19 @@ export const homeFr: HomeMessages = {
   inDays_other: 'Dans {{count}} jours',
   seasonProgress: 'Saison {{season}} : {{watched}} épisodes vus sur {{total}}',
   seriesProgress: '{{watched}} épisodes vus sur {{total}}',
+  viewAs: 'Afficher l’accueil en',
+  viewList: 'Liste',
+  viewMonth: 'Mois',
+  shownAsList: 'Accueil en liste',
+  shownByMonth: 'Accueil par mois',
+  byMonth: 'Mois par mois',
+  nothingDated: 'Rien n’est encore daté sur tes listes.',
+  monthsBack: 'Six mois plus tôt',
+  monthsOn: 'Six mois plus tard',
+  monthRange: '{{from}} à {{to}}',
+  showEarlierMonths_one: 'Voir {{count}} mois précédent',
+  showEarlierMonths_other: 'Voir les {{count}} mois précédents',
+  hideEarlierMonths: 'Masquer les mois précédents',
 };
 
 export const homeEn: HomeMessages = {
@@ -107,4 +133,17 @@ export const homeEn: HomeMessages = {
   inDays_other: 'In {{count}} days',
   seasonProgress: 'Season {{season}}: {{watched}} of {{total}} episodes watched',
   seriesProgress: '{{watched}} of {{total}} episodes watched',
+  viewAs: 'Show Home as',
+  viewList: 'List',
+  viewMonth: 'Months',
+  shownAsList: 'Home as a list',
+  shownByMonth: 'Home by month',
+  byMonth: 'Month by month',
+  nothingDated: 'Nothing on your lists has a date yet.',
+  monthsBack: 'Six months back',
+  monthsOn: 'Six months on',
+  monthRange: '{{from}} to {{to}}',
+  showEarlierMonths_one: 'Show {{count}} earlier month',
+  showEarlierMonths_other: 'Show {{count}} earlier months',
+  hideEarlierMonths: 'Hide earlier months',
 };
