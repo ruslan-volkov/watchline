@@ -58,7 +58,13 @@ Not shared: Supabase, PostHog, Expo, Scaleway, Cloudflare and OVHcloud act for O
 - **Error Reports** carry the account's id only once Usage Statistics are accepted. They are declared as linked, since some are.
 - **The IP address** of a session isn't declared as a location: no place is worked out from it.
 - **Feedback** follows the table decided in #416.
+- **The Age Range** from Apple's Declared Age Range or Google's Play Age Signals isn't declared: it is read on the phone and never leaves it, which neither store counts as collecting. Only "let in" is kept, on the phone. Play Age Signals' own client collects nothing, Google says.
 
 ## Age
 
-16 or older, as in the policy.
+16 or older, as in the policy. Where an age law covers the person (Texas now; Utah, Louisiana and California during 2027), the mobile app's Age Check asks the store for their Age Range at launch and refuses anyone under 16.
+
+- **App Store age rating**: describes the content and doesn't change with the Age Check, which is what holds the 16 and over minimum.
+- **Google Play target audience**: groups of 16 and over only, so the Families policy doesn't apply.
+- **Google Play Age signals page**: one custom minimum age, 16, so Play answers "under 16" or "16 and over" rather than its default bands.
+- **Google Play Data safety**: no new data type: the Age Range stays on the phone.

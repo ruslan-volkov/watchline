@@ -18,6 +18,9 @@ import { SprayProvider } from '@/components/Spray';
 import { AnalyticsProvider, useAnalyticsConsent } from '@/contexts/AnalyticsContext';
 import { DensityProvider } from '@/contexts/DensityContext';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
+import { AgeGate } from '@/features/age/AgeGate';
+import { appAgeCheck, openPlayStore } from '@/features/age/appAgeCheck';
+import { useAgeCheck } from '@/features/age/useAgeCheck';
 import { AnalyticsQuestion } from '@/features/analytics/AnalyticsQuestion';
 import { NasConfigProvider } from '@/features/nas/NasConfigContext';
 import { type Destination, whereTo } from '@watchline/domain';
@@ -111,13 +114,15 @@ function useProtectedRoute(): Destination {
 }
 
 function RootNavigator() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { colors, scheme } = useTheme();
   const destination = useProtectedRoute();
   const consent = useAnalyticsConsent();
-  const gating = destination === 'wait' || !consent.ready;
+  const age = useAgeCheck(appAgeCheck);
+  const gating = destination === 'wait' || !consent.ready || age.verdict === null;
+  const refused = age.verdict !== null && age.verdict !== 'allowed' ? age.verdict : null;
 
-  useNotificationRouting(!gating && consent.answered && !!profile?.username);
+  useNotificationRouting(!gating && !refused && consent.answered && !!profile?.username);
 
   useEffect(() => {
     if (!gating) SplashScreen.hide();
@@ -125,7 +130,7 @@ function RootNavigator() {
 
   if (gating) return <SplashGround />;
 
-  const asking = !consent.answered;
+  const asking = !consent.answered || refused !== null;
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -147,7 +152,17 @@ function RootNavigator() {
           </Stack>
         )}
       </View>
-      {asking ? (
+      {refused ? (
+        <View style={StyleSheet.absoluteFill}>
+          <AgeGate
+            verdict={refused}
+            signedIn={!!session}
+            retrying={age.retrying}
+            onRetry={age.retry}
+            onOpenPlayStore={openPlayStore}
+          />
+        </View>
+      ) : asking ? (
         <View style={StyleSheet.absoluteFill}>
           <AnalyticsQuestion onAnswer={consent.setEnabled} />
         </View>

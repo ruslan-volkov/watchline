@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { createRoot, type TestInstance } from 'test-renderer';
 
+import { texts } from '@/lib/textTesting';
+
 import { AnalyticsQuestion } from './AnalyticsQuestion';
 
 jest.mock('@/contexts/ThemeContext', () => ({
@@ -21,9 +23,6 @@ function button(screen: TestInstance, testID: string) {
   if (!node) throw new Error(`no button ${testID}`);
   return node;
 }
-
-const texts = (screen: TestInstance) =>
-  screen.queryAll((n) => n.type === 'Text').flatMap((n) => n.children);
 
 describe('AnalyticsQuestion', () => {
   it('asks whether to share usage statistics, and says what they never hold', async () => {
