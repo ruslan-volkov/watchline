@@ -123,6 +123,7 @@ export {
 export { pausedEntries } from './watch/pausedEntries';
 export { seasonProgress, type SeasonProgress } from './watch/seasonProgress';
 export {
+  isUpTo,
   seriesProgress,
   seriesProgressLine,
   type MarkRef,

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { pickStatusOnMedia } from './mediaPage';
+import { answerLater, pickStatusOnMedia } from './mediaPage';
 import { bilge, HIGH_TIDE_PAGE, searchHighTide, theShore } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
@@ -37,6 +37,7 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expect(page.getByText('A coastal squad faces a string of disappearances.')).toBeVisible();
 
   await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
 
   const third = page.getByRole('checkbox', { name: bilge });
   await third.click();
@@ -89,6 +90,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
 
   const tracked = page.waitForResponse((response) => response.url().includes('/rpc/track_media'));
   await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
   expect((await tracked).ok()).toBe(true);
   await expect(banner).toBeVisible();
   await expect(page).toHaveURL(HIGH_TIDE_PAGE);

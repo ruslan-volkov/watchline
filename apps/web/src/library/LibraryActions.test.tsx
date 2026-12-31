@@ -18,6 +18,7 @@ import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { pressKey, settlePopups } from '../lib/fakePopupEvents';
 import { buttonNamed, loaded, shownToasts } from '../lib/renderFakes';
+import { lastWatched } from '../lastWatched/lastWatched';
 import { toasts } from '../toast/appToasts';
 import { Toaster } from '../toast/Toaster';
 import { LibraryPage } from './LibraryPage';
@@ -117,8 +118,9 @@ beforeEach(async () => {
   ]);
   for (const fn of [setStatus, update, mark, undoRemove, sendRemove]) fn.mockReset();
   setStatus.mockImplementation(async ({ mediaId, status }) => {
+    const before = shelf.find((one) => one.media_id === mediaId)?.status ?? null;
     store.change(mediaId, { status });
-    return {};
+    return { entry: { status }, marks: [], previousStatus: before };
   });
   update.mockImplementation(async ({ entryId, patch }) => {
     const found = shelf.find((one) => one.id === entryId);
@@ -150,6 +152,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  lastWatched.close();
   for (const toast of toasts.getState()) act(() => toasts.dismiss(toast.id));
   await act(async () => root.unmount());
   document.body.replaceChildren();
@@ -205,6 +208,14 @@ describe('a Status changed from the Library', () => {
     expect(tab('Dropped')).toBe('Dropped1, 1 title');
     expect(announced()).toBe('Moved to Dropped');
     expect(document.activeElement?.textContent).toContain('Comet');
+  });
+
+  it('asks for the last Episode watched when a Series moves to Watching', async () => {
+    await show({ view: 'paused' });
+    await press(named('Status of Bitter Roots'));
+    await press(choice('option', 'Watching'));
+
+    expect(lastWatched.getState()).toMatchObject({ tmdbId: 12, title: 'Bitter Roots' });
   });
 
   it('sends the focus to the list’s heading when the last title leaves', async () => {

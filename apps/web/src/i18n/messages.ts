@@ -4,6 +4,7 @@ import { type HomeMessages, homeEn, homeFr } from './messages.home';
 import { type EntryActionsMessages, entryActionsEn, entryActionsFr } from './messages.entryActions';
 import { type LibraryMessages, libraryEn, libraryFr } from './messages.library';
 import { type YourEntryMessages, yourEntryEn, yourEntryFr } from './messages.yourEntry';
+import { type LastWatchedMessages, lastWatchedEn, lastWatchedFr } from './messages.lastWatched';
 import { type SearchMessages, searchEn, searchFr } from './messages.search';
 import {
   type MarkMessages,
@@ -166,6 +167,7 @@ export type WebMessages = {
   library: LibraryMessages;
   entryActions: EntryActionsMessages;
   yourEntry: YourEntryMessages;
+  lastWatched: LastWatchedMessages;
   notFound: {
     title: string;
     body: string;
@@ -342,6 +344,7 @@ const fr: WebMessages = {
   library: libraryFr,
   entryActions: entryActionsFr,
   yourEntry: yourEntryFr,
+  lastWatched: lastWatchedFr,
   notFound: {
     title: 'Page introuvable',
     body: 'Il n’y a rien à cette adresse.',
@@ -517,6 +520,7 @@ const en: WebMessages = {
   library: libraryEn,
   entryActions: entryActionsEn,
   yourEntry: yourEntryEn,
+  lastWatched: lastWatchedEn,
   notFound: {
     title: 'Page not found',
     body: 'There’s nothing at this address.',

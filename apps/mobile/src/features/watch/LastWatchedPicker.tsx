@@ -8,7 +8,7 @@ import { alertEpisodesNotSaved } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { episodeCode } from '@/lib/testIds';
 import { type EntryChange, type MarkResult, useMarkFlow, useMedia } from '@watchline/client';
-import { type CopyEpisode, numberedSeasons } from '@watchline/domain';
+import { type CopyEpisode, isUpTo, numberedSeasons } from '@watchline/domain';
 
 export const startsUnmarked = (change: EntryChange) =>
   change.entry.status === 'watching' && change.marks.length === 0;
@@ -54,10 +54,6 @@ export function LastWatchedPicker({ tmdbId, title, tracked, onMarked, onClose }:
 const Waiting = ({ children }: { children: ReactNode }) => (
   <View style={styles.waiting}>{children}</View>
 );
-
-const isUpTo = (episode: CopyEpisode, last: CopyEpisode) =>
-  episode.seasonNumber < last.seasonNumber ||
-  (episode.seasonNumber === last.seasonNumber && episode.episodeNumber <= last.episodeNumber);
 
 function Episodes({ tmdbId, onMarked, onClose }: Pick<Props, 'tmdbId' | 'onMarked' | 'onClose'>) {
   const { colors } = useTheme();

@@ -24,6 +24,8 @@ const key = (e: MarkRef) => `${e.seasonNumber}-${e.episodeNumber}`;
 const byNumber = (a: MarkRef, b: MarkRef) =>
   a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber;
 
+export const isUpTo = (episode: MarkRef, last: MarkRef) => byNumber(episode, last) <= 0;
+
 export function countedEpisodes(series: SeriesCopy, marks: readonly MarkRef[]) {
   const numbered = series.seasons
     .filter((s) => !s.isSpecial)

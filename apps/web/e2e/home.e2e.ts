@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { answerLater, lastWatchedQuestion } from './mediaPage';
 import { refuseStatistics, sidewaysScroll } from './pageChecks';
 import { pressRoundMark } from './roundMark';
 import { servedWithThePolicy, violations } from './policy';
@@ -26,7 +27,7 @@ async function expectOneTitleAt26px(page: Page) {
   expect(size).toBe('26px');
 }
 
-test('Track a Series from search and see it on Home with its Next Episode', async ({
+test('Track a Series from search, pick the last Episode watched, and see it on Home with its Next Episode', async ({
   page,
 }, testInfo) => {
   await servedWithThePolicy(page);
@@ -36,7 +37,24 @@ test('Track a Series from search and see it on Home with its Next Episode', asyn
 
   await searchHighTide(page);
   await pickWithKeys(page, 'Add High Tide as…', 1);
-  await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+  const status = page.getByRole('combobox', { name: 'Status of High Tide' });
+  await expect(status).toHaveText('Watching');
+
+  const asked = lastWatchedQuestion(page);
+  await expect(asked).toContainText('High Tide');
+  await expect(asked.getByRole('button', { name: 'Close' })).toBeFocused();
+  expect(await violations(page)).toEqual([]);
+  const confirm = asked.getByRole('button', { name: /^(Pick an episode|Mark up to)/ });
+  await expect(confirm).toHaveText('Pick an episode');
+  await expect(confirm).toBeDisabled();
+  await asked.getByRole('button', { name: /^E2 ?Undertow/ }).press('Enter');
+  await expect(confirm).toHaveText('Mark up to S1 E2');
+  await confirm.press('Enter');
+  await expect(asked).toBeHidden();
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('2 episodes marked watched'),
+  ).toBeVisible();
+  await expect(status).toBeFocused();
 
   await page
     .getByRole('navigation', { name: 'Pages' })
@@ -47,11 +65,11 @@ test('Track a Series from search and see it on Home with its Next Episode', asyn
 
   const catchUp = page.getByRole('complementary', { name: /^Catch up/ });
   const highTide = catchUp.getByRole('listitem').filter({ hasText: 'High Tide' });
-  await expect(highTide).toContainText('S1E1 · The Shore');
+  await expect(highTide).toContainText('S1E3 · Bilge');
   await expect(
-    highTide.getByRole('img', { name: 'Season 1: 0 of 8 episodes watched' }),
+    highTide.getByRole('img', { name: 'Season 1: 2 of 8 episodes watched' }),
   ).toBeVisible();
-  await expect(highTide).toContainText('0/8');
+  await expect(highTide).toContainText('2/8');
   await highTide.getByRole('link').click();
   await expect(page).toHaveURL(HIGH_TIDE_PAGE);
 
@@ -79,6 +97,7 @@ test('Mark from Home, then Undo from the toast, which stays while it holds the f
   await searchHighTide(page);
   await pickWithKeys(page, 'Add High Tide as…', 1);
   await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+  await answerLater(page);
   await page
     .getByRole('navigation', { name: 'Pages' })
     .getByRole('link', { name: 'Home', exact: true })

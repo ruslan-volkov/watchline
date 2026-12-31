@@ -104,7 +104,7 @@ function YourEntryOn({
   details: MediaDetails;
   now: Date;
 }) {
-  const page = useMediaPage(ref);
+  const page = useMediaPage(ref, details.title);
   const { entry } = page.media;
   return (
     <MediaLayout

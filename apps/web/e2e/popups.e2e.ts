@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { pickStatusOnMedia } from './mediaPage';
+import { answerLater, lastWatchedQuestion, pickStatusOnMedia } from './mediaPage';
 import { servedWithThePolicy, violations } from './policy';
 import { bilge, searchHighTide, typeHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
@@ -90,6 +90,7 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
 
   await page.goto('/media/tv/200001');
   await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
   await page.getByRole('checkbox', { name: bilge }).click();
   const cascade = await expectADialog(page, 'Earlier episodes not watched');
   await cascade.getByRole('button', { name: 'Cancel' }).click();
@@ -133,6 +134,10 @@ test('uses the Status menu, Remove, Undo and the account menu with the keyboard 
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
   await page.keyboard.press('Enter');
+  const asked = lastWatchedQuestion(page);
+  await expect(asked.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(asked).toBeHidden();
   const status = page.getByRole('combobox', { name: 'Status of High Tide' });
   await expect(status).toBeFocused();
   await expect(status).toHaveText('Watching');

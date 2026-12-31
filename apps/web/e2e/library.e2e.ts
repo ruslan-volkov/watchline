@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { sidewaysScroll } from './pageChecks';
+import { answerLater } from './mediaPage';
 import { pressRoundMark } from './roundMark';
 import { servedWithThePolicy, violations } from './policy';
 import { seedUser } from './seedUser';
@@ -38,6 +39,7 @@ test('filter the Library to Series, change view, and the filter and counts hold 
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
 
   await track(page, 'high tide', 'High Tide', 'Watching');
+  await answerLater(page);
   await track(page, 'comet', 'Comet', 'Plan to watch');
 
   await page
@@ -119,6 +121,7 @@ test('change a Status, Pause and Remove from the Library, then Undo', async ({
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
 
   await track(page, 'high tide', 'High Tide', 'Watching');
+  await answerLater(page);
   await track(page, 'comet', 'Comet', 'Watching');
   await openLibrary(page);
   await expect(tab(page, 'Now watching', '2 titles')).toBeVisible();
@@ -198,6 +201,7 @@ test('Mark the Next Episode from Now watching, then Undo', async ({ page }, test
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
 
   await track(page, 'high tide', 'High Tide', 'Watching');
+  await answerLater(page);
   await openLibrary(page);
 
   const highTide = titleItem(page, 'High Tide');

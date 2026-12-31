@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { refuseStatistics, sidewaysScroll } from './pageChecks';
+import { answerLater } from './mediaPage';
 import { searchHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { signInOnFirstVisit } from './signIn';
@@ -65,6 +66,7 @@ test('a tracked result keeps its Status and Remove without sideways scroll', asy
   await page.getByRole('option', { name: 'Watching' }).click();
   const status = page.getByRole('combobox', { name: 'Status of High Tide' });
   await expect(status).toHaveText('Watching');
+  await answerLater(page);
 
   for (const width of [320, 390, 900, 1280]) {
     await page.setViewportSize({ width, height: 800 });
