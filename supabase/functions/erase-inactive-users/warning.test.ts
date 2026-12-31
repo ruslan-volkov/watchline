@@ -19,6 +19,7 @@ describe('the warning email', () => {
     expect(email.subject).toBe('Your Ostensibly account will be deleted on 1 July 2029');
     expect(email.text).toContain('on 1 July 2029');
     expect(email.text).toContain('open Ostensibly and sign in');
+    expect(email.text).toContain('If you are already signed in, sign out and sign in again.');
     expect(email.html).toContain('on 1 July 2029');
   });
 
@@ -28,6 +29,7 @@ describe('the warning email', () => {
     expect(email.subject).toBe('Ton compte Ostensibly sera supprimé le 1 juillet 2029');
     expect(email.text).toContain('le 1 juillet 2029');
     expect(email.text).toContain('ouvre Ostensibly et connecte-toi');
+    expect(email.text).toContain('Si tu es déjà connecté, déconnecte-toi puis reconnecte-toi.');
   });
 
   it('links the privacy policy in the User’s Language', () => {

@@ -399,7 +399,9 @@ secrets as the digest. Each run, at most 20 of each:
   Scaleway accepted the email. No recorded warning, no erasure.
 
 Activity is the Guest cleanup's (ADR 0007): a sign-in, a session refresh or a write to a Watch
-Entry, so opening the app keeps an account. A run where one User failed still handles the
+Entry. A warned User's activity is copied into the warning each run, since signing out deletes
+the session that recorded a visit; a visit and a sign-out between two runs still leave nothing,
+so the email asks the User to sign in again, which the sign-in keeps. A run where one User failed still handles the
 others, then answers 500, so the `scheduled_job_failed` alert says so.
 
 Supabase Auth sends its e-mails with its own SMTP settings ([E-mail confirmation](#e-mail-confirmation)),

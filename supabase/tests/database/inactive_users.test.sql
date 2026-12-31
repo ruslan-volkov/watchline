@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(28);
 
 insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) values
   ('00000000-0000-0000-0000-0000000000d1', 'ines@test.local', false,
@@ -21,7 +21,13 @@ insert into auth.users (id, email, is_anonymous, created_at, last_sign_in_at) va
   ('00000000-0000-0000-0000-0000000000d9', 'paul@test.local', false,
      '2025-01-01 12:00:00+00', '2026-01-01 12:00:00+00'),
   ('00000000-0000-0000-0000-0000000000da', 'rose@test.local', false,
-     '2022-01-01 12:00:00+00', '2022-01-01 12:00:00+00');
+     '2022-01-01 12:00:00+00', '2022-01-01 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000db', 'sami@test.local', false,
+     '2025-01-01 12:00:00+00', '2026-07-15 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000dc', 'tara@test.local', false,
+     '2025-01-01 12:00:00+00', '2026-07-15 12:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000dd', 'ugo@test.local', false,
+     '2025-01-01 12:00:00+00', '2026-07-15 12:00:00+00');
 
 update public.profiles set language = 'fr' where id = '00000000-0000-0000-0000-0000000000d1';
 update public.profiles set language = 'en' where id = '00000000-0000-0000-0000-0000000000d9';
@@ -149,6 +155,43 @@ select results_eq(
   'a new warning starts over, and is due on the day it names');
 select is((select count(*)::int from public.inactive_users_due_erasure(1)), 1,
   'one run erases no more Users than it asks for');
+reset role;
+
+select set_config('app.now', '2029-07-01 05:15:00+00', true);
+set local role service_role;
+select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000db', '2029-07-31');
+select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000dc', '2029-07-31');
+select public.record_inactivity_warning('00000000-0000-0000-0000-0000000000dd', '2029-07-31');
+reset role;
+insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000db',
+     '2026-04-01 12:00:00+00', '2029-07-10 12:00:00+00', '2029-07-10 12:00:00');
+update auth.users set last_sign_in_at = '2029-07-20 12:00:00+00'
+ where id = '00000000-0000-0000-0000-0000000000dc';
+insert into auth.sessions (id, user_id, created_at, updated_at, refreshed_at) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000dc',
+     '2029-07-20 12:00:00+00', '2029-07-20 12:00:00+00', '2029-07-20 12:00:00');
+
+select set_config('app.now', '2029-07-11 05:15:00+00', true);
+set local role service_role;
+select count(*) from public.inactive_users_due_erasure(100);
+reset role;
+delete from auth.sessions where user_id in ('00000000-0000-0000-0000-0000000000db',
+                                            '00000000-0000-0000-0000-0000000000dc');
+
+select set_config('app.now', '2029-07-31 05:15:00+00', true);
+set local role service_role;
+select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
+                       where user_id = '00000000-0000-0000-0000-0000000000db')
+      and not exists (select 1 from public.inactive_users_to_warn(100)
+                       where user_id = '00000000-0000-0000-0000-0000000000db'),
+  'a User who opened the app after the warning, seen by a daily run, then signed out, is neither erased nor warned again');
+select ok(not exists (select 1 from public.inactive_users_due_erasure(100)
+                       where user_id = '00000000-0000-0000-0000-0000000000dc'),
+  'a User who signed in again after the warning, then signed out before any run, is not erased');
+select ok(exists (select 1 from public.inactive_users_due_erasure(100)
+                   where user_id = '00000000-0000-0000-0000-0000000000dd'),
+  'a User warned who never came back is still erased');
 reset role;
 
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000d7';

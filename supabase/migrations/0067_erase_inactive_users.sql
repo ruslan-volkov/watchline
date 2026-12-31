@@ -5,7 +5,9 @@
 --
 -- Activity is measured as the Guest cleanup measures it (0043, ADR 0007): the latest of the
 -- sign-in, the account's creation, a session refresh and a write to a Watch Entry. So a User
--- who only opens the app to read their list is kept: the refresh is the visit.
+-- who only opens the app to read their list is kept: the refresh is the visit, as long as a
+-- daily run sees it. Signing out deletes the session, so a visit and a sign-out between two
+-- runs leave no trace: the email asks a User to sign in again, which last_sign_in_at keeps.
 -- private.last_activity() writes that measure for one User. Rejected: rewriting
 -- private.delete_inactive_guests() on top of it, which would replay a shipped function to
 -- change no behaviour; its not-exists form also suits a scan over every Guest.
@@ -17,6 +19,12 @@
 -- their last activity is no later than the warning. Any activity after it makes the row stale:
 -- the User is not erased, and once inactive long enough again is listed for a new warning,
 -- which replaces the old row. The row references the User and goes with them.
+--
+-- A session a warned User refreshed is the only trace of their visit, and signing out deletes
+-- it. So inactive_users_due_erasure first copies each warned User's last activity into the
+-- row's active_at, which private.last_activity() also reads and a new warning leaves alone:
+-- the visit is kept once a run has seen it. Rejected: deleting the warning instead, after which
+-- the User's activity would look 3 years old again, and they would be warned the next day.
 --
 -- The function, not the database, erases: an avatar is a file in Storage, which no delete in
 -- SQL reaches, and Delete Account's order applies (ADR 0013): avatar files first, then the
@@ -38,7 +46,8 @@
 create table private.inactivity_warnings (
   user_id uuid primary key references auth.users (id) on delete cascade,
   warned_at timestamptz not null,
-  erase_on date not null
+  erase_on date not null,
+  active_at timestamptz
 );
 
 alter table private.inactivity_warnings enable row level security;
@@ -57,7 +66,8 @@ as $$
     (select greatest(u.last_sign_in_at, u.created_at) from auth.users u where u.id = p_user_id),
     (select max(w.updated_at) from public.watch_entries w where w.user_id = p_user_id),
     (select max(greatest(s.updated_at, s.refreshed_at at time zone 'UTC'))
-       from auth.sessions s where s.user_id = p_user_id));
+       from auth.sessions s where s.user_id = p_user_id),
+    (select w.active_at from private.inactivity_warnings w where w.user_id = p_user_id));
 $$;
 
 revoke execute on function private.last_activity(uuid) from public, anon, authenticated, service_role;
@@ -104,11 +114,15 @@ grant execute on function public.record_inactivity_warning(uuid, date) to servic
 
 create function public.inactive_users_due_erasure(p_limit integer)
 returns table (user_id uuid)
-language sql
-stable
+language plpgsql
 security definer
 set search_path = public
 as $$
+begin
+  update private.inactivity_warnings w
+     set active_at = private.last_activity(w.user_id);
+
+  return query
   select w.user_id
     from private.inactivity_warnings w
     join auth.users u on u.id = w.user_id
@@ -117,6 +131,7 @@ as $$
      and private.last_activity(w.user_id) <= w.warned_at
    order by w.erase_on, w.user_id
    limit p_limit;
+end;
 $$;
 
 revoke execute on function public.inactive_users_due_erasure(integer) from public, anon, authenticated;
