@@ -3,12 +3,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
-import { SHARED_NAMESPACE } from '@watchline/i18n';
-import { FeedbackForm } from '../feedback/FeedbackForm';
+import { FeedbackPanelContent } from '../feedback/FeedbackPanelContent';
 import { webFeedbackContext } from '../feedback/webFeedbackContext';
 import { WEB_NAMESPACE } from '../i18n/messages';
 import type { WebBuild } from '../lib/webBuild';
-import { toasts } from '../toast/appToasts';
 import { Toaster } from '../toast/Toaster';
 
 const button = 'rounded border border-border px-md py-sm font-semibold';
@@ -17,7 +15,7 @@ export function CrashPage({
   reset,
   build,
 }: Pick<ErrorComponentProps, 'reset'> & { build: WebBuild }) {
-  const { t } = useTranslation([WEB_NAMESPACE, SHARED_NAMESPACE]);
+  const { t } = useTranslation(WEB_NAMESPACE);
   const { session } = useAuth();
   const route = useRouterState({
     select: (state) => (state.resolvedLocation ? (state.matches.at(-1)?.fullPath ?? null) : null),
@@ -63,21 +61,11 @@ export function CrashPage({
               aria-labelledby={`${formId}-title`}
               className="mt-md flex w-full flex-col gap-md rounded border border-border bg-surface p-md text-textPrimary"
             >
-              <div className="flex items-center justify-between gap-sm">
-                <h2 id={`${formId}-title`} className="font-bold">
-                  {t('shared:feedback.title')}
-                </h2>
-                <button type="button" onClick={closeForm} className="font-semibold text-accentInk">
-                  {t('shared:feedback.close')}
-                </button>
-              </div>
-              <FeedbackForm
+              <FeedbackPanelContent
+                titleId={`${formId}-title`}
                 session={session}
                 context={webFeedbackContext({ build, userAgent: navigator.userAgent, route })}
-                onSent={() => {
-                  closeForm();
-                  toasts.feedbackSent();
-                }}
+                onClose={closeForm}
               />
             </section>
           ) : null}
