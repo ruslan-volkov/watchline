@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { refuseStatistics, sidewaysScroll } from './pageChecks';
 import { servedWithThePolicy, violations } from './policy';
 import { seedUser } from './seedUser';
 import { signInOnFirstVisit } from './signIn';
@@ -21,6 +22,7 @@ const EVERY_PAGE = [
   '/sign-in',
   '/sign-up',
   '/privacy',
+  '/confirm',
 ];
 
 const WIDTHS = [320, 390, 900, 1280];
@@ -39,16 +41,6 @@ function watchGuests(page: Page): string[] {
     if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
   });
   return guests;
-}
-
-async function refuseStatistics(page: Page) {
-  await page.getByRole('button', { name: 'Refuse', exact: true }).click();
-}
-
-async function sidewaysScroll(page: Page): Promise<number> {
-  return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
 }
 
 async function childrenOnOneLine(row: Locator): Promise<boolean> {

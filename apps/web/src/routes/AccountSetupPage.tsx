@@ -1,13 +1,14 @@
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '#components/ui/button';
 import { useAnalytics, useAuth } from '@watchline/client';
 import { isLongEnoughUsername, MAX_USERNAME_LENGTH, storedUsername } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { AccountMenu } from '../account/AccountMenu';
 import { type UsernameErrorKey, usernameErrorKey } from '../account/usernameError';
-import { authFieldClass } from '../auth/authForm';
 import { WEB_NAMESPACE } from '../i18n/messages';
+import { PageTitle, StandaloneCard, StandalonePage, TextField } from '../standalone/StandalonePage';
 
 export function AccountSetupPage() {
   const { t } = useTranslation([WEB_NAMESPACE, SHARED_NAMESPACE]);
@@ -32,17 +33,19 @@ export function AccountSetupPage() {
   };
 
   return (
-    <div className="min-h-dvh">
-      <header className="flex justify-end p-screenPadding">
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex justify-end px-(--page-pad) pt-3">
         <AccountMenu />
       </header>
-      <main className="mx-auto w-full max-w-[24rem] p-screenPadding">
-        <h1 className="mb-2 text-2xl font-bold">{t('accountSetup.title')}</h1>
-        <p className="text-muted-foreground">{t('accountSetup.body')}</p>
-        <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-3" noValidate>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm text-muted-foreground">{t('accountSetup.username')}</span>
-            <input
+      <StandalonePage centred={false} className="flex-1 justify-center">
+        <StandaloneCard className="gap-5">
+          <div className="flex flex-col gap-2">
+            <PageTitle>{t('accountSetup.title')}</PageTitle>
+            <p className="text-muted-foreground">{t('accountSetup.body')}</p>
+          </div>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+            <TextField
+              label={t('accountSetup.username')}
               type="text"
               name="username"
               autoComplete="username"
@@ -57,23 +60,22 @@ export function AccountSetupPage() {
               }}
               placeholder={t('accountSetup.usernamePlaceholder')}
               aria-invalid={error !== null}
-              className={authFieldClass}
             />
-          </label>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {t(error)}
-            </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={!isLongEnoughUsername(username) || submitting}
-            className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
-          >
-            {submitting ? t('accountSetup.submitting') : t('accountSetup.submit')}
-          </button>
-        </form>
-      </main>
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {t(error)}
+              </p>
+            ) : null}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!isLongEnoughUsername(username) || submitting}
+            >
+              {submitting ? t('accountSetup.submitting') : t('accountSetup.submit')}
+            </Button>
+          </form>
+        </StandaloneCard>
+      </StandalonePage>
     </div>
   );
 }

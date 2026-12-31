@@ -1,12 +1,16 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { announce } from '../announce/announcements';
+import { StandalonePage } from '../standalone/StandalonePage';
 
 export function LoadingPage() {
   const { t } = useTranslation();
+  const loading = t('common.loading');
+  useEffect(() => announce(loading), [loading]);
   return (
-    <main className="flex min-h-dvh items-center justify-center p-screenPadding">
-      <p role="status" className="text-muted-foreground">
-        {t('common.loading')}
-      </p>
-    </main>
+    <StandalonePage>
+      <p className="text-center font-heading font-bold text-lg text-muted-foreground">{loading}</p>
+    </StandalonePage>
   );
 }

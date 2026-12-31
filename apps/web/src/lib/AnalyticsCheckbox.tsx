@@ -15,17 +15,19 @@ export function AnalyticsCheckbox({ analytics }: { analytics: Analytics }) {
   const enabled = useSyncExternalStore(analytics.subscribe, analytics.enabled, analytics.enabled);
 
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-start gap-3">
       <input
         id={id}
         type="checkbox"
-        className="mt-1"
+        className="mt-0.5 size-5 shrink-0 accent-aubergine dark:accent-primary"
         checked={enabled}
         aria-describedby={hintId}
         onChange={(event) => chooseAnalytics(analytics, event.target.checked)}
       />
       <span className="flex flex-col">
-        <label htmlFor={id}>{t('analytics.share')}</label>
+        <label htmlFor={id} className="font-semibold">
+          {t('analytics.share')}
+        </label>
         <span id={hintId} className="text-sm text-muted-foreground">
           {t('analytics.hint')}
         </span>
