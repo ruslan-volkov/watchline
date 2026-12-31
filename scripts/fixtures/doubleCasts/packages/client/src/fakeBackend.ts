@@ -1,1 +1,1 @@
-const client = {} as unknown as Client;
+const media = {} as unknown as MediaRow;

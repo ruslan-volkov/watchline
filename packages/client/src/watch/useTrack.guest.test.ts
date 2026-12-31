@@ -5,6 +5,9 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { MediaRow, MediaSummary } from '@watchline/domain';
 import { type MediaProvider, ClientProvider, type Client, useTrack } from '@watchline/client';
+import { guestRefused, languageAsked, sessionOf } from '../auth/fakeSession';
+import { newClientInEachTest } from '../fakeClient';
+import { answerWith } from '../fakeSupabase';
 
 const DUNE: MediaSummary = {
   tmdbId: 438631,
@@ -20,39 +23,39 @@ const duneRow = {
   synced_at: null,
 } as MediaRow;
 
+const newClient = newClientInEachTest();
+
+const synced = {
+  mediaId: 'media-1',
+  syncedAt: null,
+  refreshed: true,
+  error: null,
+  media: duneRow,
+};
+const trackedDune = {
+  entry: { id: 'entry-1', media_id: 'media-1', status: 'plan_to_watch' },
+  marks: [],
+  previous_status: null,
+};
+
 function fakeSupabase({ signedIn = false, refuseGuests = false } = {}) {
   const calls: string[] = [];
-  let session: object | null = signedIn ? { user: { id: 'u1' } } : null;
-  const client = {
-    auth: {
-      getSession: async () => ({ data: { session }, error: null }),
-      signInAnonymously: async (options: { options: { data: { language: string } } }) => {
-        calls.push(`guest:${options.options.data.language}`);
-        if (refuseGuests) return { data: {}, error: new Error('Request rate limit reached') };
-        session = { user: { id: 'guest', is_anonymous: true } };
-        return { data: { session }, error: null };
-      },
-    },
-    functions: {
-      invoke: async (fn: string) => {
-        calls.push(fn);
-        const data = {
-          mediaId: 'media-1',
-          syncedAt: null,
-          refreshed: true,
-          error: null,
-          media: duneRow,
-        };
-        return { data, error: null };
-      },
-    },
-    rpc: async (fn: string) => {
-      calls.push(fn);
-      const entry = { id: 'entry-1', media_id: 'media-1', status: 'plan_to_watch' };
-      return { data: { entry, marks: [], previous_status: null }, error: null };
-    },
-  };
-  return { client: client as unknown as Client, calls };
+  answerWith(({ method, path, body }) => {
+    switch (`${method} ${path}`) {
+      case 'POST /auth/v1/signup':
+        calls.push(`guest:${languageAsked(body)}`);
+        return refuseGuests ? guestRefused : { body: sessionOf('guest', { is_anonymous: true }) };
+      case 'POST /functions/v1/sync-media':
+        calls.push('sync-media');
+        return { body: synced };
+      case 'POST /rest/v1/rpc/track_media':
+        calls.push('track_media');
+        return { body: trackedDune };
+      default:
+        throw new Error(`Unexpected request ${method} ${path}`);
+    }
+  });
+  return { client: newClient(signedIn ? sessionOf('u1') : null), calls };
 }
 
 const roots: Root[] = [];

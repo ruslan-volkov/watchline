@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-
+import { fakeAdmin } from '../_shared/fakeAdmin';
+import { jsonReply } from '../_shared/fakeFetch';
 import { handleRecommendMedia } from './handler';
 
 const REC = '11111111-1111-4111-8111-111111111111';
@@ -47,23 +47,14 @@ const healthy: Record<string, Reply> = {
 async function call(body: unknown, replies: Record<string, Reply | 'unreachable'> = {}) {
   const requests: string[] = [];
   const sent: Record<string, unknown> = {};
-  const admin = createClient('http://localhost', 'service-key', {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: async (input, init) => {
-        const request = `${init?.method ?? 'GET'} ${new URL(String(input)).pathname.split('/').pop()}`;
-        requests.push(request);
-        if (init?.body) sent[request] = JSON.parse(String(init.body));
-        const reply = { ...healthy, ...replies }[request];
-        if (!reply) throw new Error(`Unexpected request ${request}`);
-        if (reply === 'unreachable')
-          throw new TypeError(`error sending request for url (${input})`);
-        return new Response(JSON.stringify(reply.body), {
-          status: reply.status ?? 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      },
-    },
+  const { admin } = fakeAdmin(({ url, method, body: sentBody }) => {
+    const request = `${method} ${url.pathname.split('/').pop()}`;
+    requests.push(request);
+    if (sentBody) sent[request] = sentBody;
+    const reply = { ...healthy, ...replies }[request];
+    if (!reply) throw new Error(`Unexpected request ${request}`);
+    if (reply === 'unreachable') throw new TypeError(`error sending request for url (${url})`);
+    return jsonReply(reply.body, { status: reply.status });
   });
   const log = jest.spyOn(console, 'error').mockImplementation(() => {});
   const notify = jest.fn(async () => {});

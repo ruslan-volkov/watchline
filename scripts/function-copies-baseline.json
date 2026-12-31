@@ -83,14 +83,6 @@
     "reason": "Copied before the check saw statements"
   },
   {
-    "name": "const call: Call = { fn, args, order: [] };",
-    "files": [
-      "supabase/functions/_shared/push.test.ts",
-      "supabase/functions/daily-digest/store.test.ts"
-    ],
-    "reason": "Copied before the check saw statements"
-  },
-  {
     "name": "/watchline/i",
     "files": [
       "apps/mobile/src/i18n/messages.test.ts",

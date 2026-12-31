@@ -69,8 +69,8 @@ describe('createClient', () => {
 });
 
 describe("an Edge Function call's analytics consent", () => {
-  function invokeWith(consent: boolean, reply: unknown = { deleted: true }) {
-    const fetchMock = replyWith(reply);
+  function invokeWith(consent: boolean) {
+    const fetchMock = replyWith({ deleted: true });
     client = createClient({
       storage: memoryStorage(),
       url,
@@ -126,9 +126,10 @@ describe("an Edge Function call's analytics consent", () => {
   });
 
   it('leaves the database reads without it', async () => {
-    const fetchMock = invokeWith(true, []);
+    const fetchMock = replyWith([]);
+    client = createClient({ storage: memoryStorage(), url, anonKey, analyticsConsent: sharing });
 
-    await fetchEntries(client as Client, 'u1', 'fr');
+    await fetchEntries(client, 'u1', 'fr');
 
     expect(sentHeader(fetchMock)).toBeNull();
   });

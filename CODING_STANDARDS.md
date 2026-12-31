@@ -95,6 +95,25 @@ file, and any cast assigned to `global.fetch`. It can't see a cast to
 `Response`, a cast through an alias of the type, or an untyped `jest.fn()`
 assigned without a cast.
 
+## A test runs the real Supabase client on a fake network
+
+A hand-made client lacks what the real one does: it accepts a wrong table, filter
+or method, and the test still passes. Run the real client and answer its requests:
+
+- in `packages/client`, `clientForEachTest` or `newClientInEachTest` from
+  `fakeClient.ts`, with `answerWith` or `replyWith` from `fakeSupabase.ts`;
+- in an Edge Function, `fakeAdmin`, `adminReading` or `adminFailing` from
+  `supabase/functions/_shared/fakeAdmin.ts`;
+- in an app, `createClient` from `@watchline/client`, with `global.fetch` set to
+  `fakeFetch`.
+
+The Biome plugin in `lint/client-casts/` refuses a cast to `Client`,
+`SupabaseClient` or `ReturnType<typeof createClient>`, in any file. It also refuses
+`as never` where the syntax shows a client: a property or prop named `client`,
+`admin`, `supabase` or `supabaseClient`, or a variable declared as a client. It
+can't see `as never` passed as an argument, a cast through an alias or a union of
+the type, or a module replaced with `jest.mock`.
+
 ## A split the token limit forced is in scope
 
 No file goes over 5000 tokens, so a one-line fix to an oversized file arrives

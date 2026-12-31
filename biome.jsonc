@@ -94,6 +94,8 @@
       "path": "./lint/double-casts/no-double-cast.grit",
       "includes": ["packages/client/**", "!**/*.test.ts", "!**/*.test.tsx", "!**/fake*.ts"]
     },
+    // The real Supabase client runs on a fake network, so no file needs the cast.
+    { "path": "./lint/client-casts/no-client-cast.grit", "includes": ["**"] },
     {
       "path": "./lint/fixed-waits/no-fixed-wait.grit",
       "includes": [
