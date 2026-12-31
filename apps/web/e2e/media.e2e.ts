@@ -93,12 +93,53 @@ test('a half Rating is cleared with the keyboard, and notes are saved in place',
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
+test('Seasons fold with the keyboard, open all, and a Mark keeps the one in use open', async ({
+  page,
+}, testInfo) => {
+  await trackHighTide(page, `seasons${testInfo.project.name}`);
+  const seasonOne = page.getByRole('button', { name: 'Season 1', exact: true });
+  const seasonTwo = page.getByRole('button', { name: 'Season 2', exact: true });
+  await expect(seasonOne).toHaveAttribute('aria-expanded', 'true');
+  await expect(seasonTwo).toHaveAttribute('aria-expanded', 'false');
+
+  await seasonTwo.focus();
+  await page.keyboard.press('Enter');
+  await expect(seasonTwo).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Space');
+  await expect(seasonTwo).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+
+  const row = (episode: RegExp) =>
+    page.locator('label').filter({ has: page.getByRole('checkbox', { name: episode }) });
+  expect((await row(theShore).boundingBox())?.height).toBeGreaterThanOrEqual(40);
+
+  await page.getByRole('checkbox', { name: 'Mark Season 2 watched' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Unmark Season 2' })).toBeChecked();
+  await expect(
+    page.getByRole('listitem').filter({ has: seasonTwo }).getByText('1/8', { exact: true }),
+  ).toBeVisible();
+  await expect(seasonOne).toHaveAttribute('aria-expanded', 'true');
+  await expect(seasonTwo).toHaveAttribute('aria-expanded', 'true');
+
+  await page.getByRole('button', { name: 'Open all' }).click();
+  await expect(page.getByRole('button', { name: 'Specials', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Close all' })).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('All seasons open');
+  expect(await sidewaysScroll(page), 'every Season open').toBeLessThanOrEqual(0);
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('the sticky column taller than the window reads to its end, and nothing scrolls sideways', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'the desktop run resizes to every width');
   await trackHighTide(page, `sticky${testInfo.project.name}`);
   await yourEntry(page).getByRole('button', { name: 'Notes' }).click();
+  await page.getByRole('button', { name: 'Open all' }).click();
 
   await page.setViewportSize({ width: 1280, height: 480 });
   const column = yourEntry(page);

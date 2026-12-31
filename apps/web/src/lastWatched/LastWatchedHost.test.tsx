@@ -4,17 +4,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
 import { useMarkFlow, useMedia } from '@watchline/client';
-import {
-  type CopyEpisode,
-  type CopySeason,
-  EntryError,
-  seriesProgress,
-  type WatchStatus,
-} from '@watchline/domain';
+import { type CopySeason, EntryError, seriesProgress, type WatchStatus } from '@watchline/domain';
 import { i18n } from '../i18n/i18n';
 import { pressKey, settlePopups } from '../lib/fakePopupEvents';
 import { buttonNamed, shownToasts } from '../lib/renderFakes';
 import { toasts } from '../toast/appToasts';
+import { episode, season } from '../media/seriesFakes';
 import { Toaster } from '../toast/Toaster';
 import { lastWatched } from './lastWatched';
 import { LastWatchedHost } from './LastWatchedHost';
@@ -25,20 +20,6 @@ jest.mock('@watchline/client', () => ({
 }));
 
 const TODAY = '2026-06-01';
-
-const episode = (seasonNumber: number, episodeNumber: number, airDate: string | null) => ({
-  seasonNumber,
-  episodeNumber,
-  title: `Tide ${seasonNumber}.${episodeNumber}`,
-  airDate,
-});
-
-const season = (seasonNumber: number, episodes: CopyEpisode[]): CopySeason => ({
-  seasonNumber,
-  name: seasonNumber === 0 ? 'Specials' : `Season ${seasonNumber}`,
-  isSpecial: seasonNumber === 0,
-  episodes,
-});
 
 const TWO_SEASONS = [
   season(0, [episode(0, 1, '2024-01-01')]),
