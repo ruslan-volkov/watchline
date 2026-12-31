@@ -124,6 +124,20 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Credit to TMDB: About row in Profile (mobile), menu (web)                    | `onboarding-add-title.yaml`       | `about.e2e.ts`                                                                                      |
 | Send Feedback: row in Profile (mobile)                                       | `feedback.yaml`                   | none                                                                                                |
 
+## Navigation and pages (web)
+
+| Feature                                                                                   | Mobile e2e | Web e2e                               |
+| ----------------------------------------------------------------------------------------- | ---------- | ------------------------------------- |
+| Page links: the pill from 900px, the bottom bar under it, the current page marked         | —          | `navigation.e2e.ts`                   |
+| The pill fits on one line at 900px in French; the bottom bar holds the names at 320px     | —          | `navigation.e2e.ts`                   |
+| Every page of the main layout opens with or without a session, and never makes a Guest    | —          | `navigation.e2e.ts`                   |
+| Friends and Recommendations: the "coming to the web" page                                 | —          | `navigation.e2e.ts`                   |
+| Library: its address and link (a heading for now)                                         | —          | `navigation.e2e.ts`                   |
+| Not found, inside the main layout, with a way Home                                        | —          | `navigation.e2e.ts`                   |
+| No sideways scroll at 320, 390, 900 and 1280px on every page                              | —          | `navigation.e2e.ts`                   |
+| Toasts and the Feedback panel clear of the bar; `scroll-padding` under the header and bar | —          | `navigation.e2e.ts`                   |
+| Privacy policy link in the footer                                                         | —          | `privacy.e2e.ts`, `navigation.e2e.ts` |
+
 ## Menus, dialogs and toasts (web)
 
 | Feature                                                                        | Mobile e2e | Web e2e                                          |
@@ -134,9 +148,9 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Feedback
 
-| Feature                                              | Mobile e2e | Web e2e                                 |
-| ---------------------------------------------------- | ---------- | --------------------------------------- |
-| Send Feedback from the corner button and panel (web) | —          | journey: send Feedback with no session… |
+| Feature                                                    | Mobile e2e | Web e2e                                                      |
+| ---------------------------------------------------------- | ---------- | ------------------------------------------------------------ |
+| Send Feedback from the navigation's button and panel (web) | —          | journey: send Feedback with no session…; `navigation.e2e.ts` |
 
 ## Notifications and links
 

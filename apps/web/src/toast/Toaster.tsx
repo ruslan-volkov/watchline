@@ -7,8 +7,9 @@ import { feedbackPanel } from '../feedback/feedbackPanel';
 import { WEB_NAMESPACE } from '../i18n/messages';
 import { toasts } from './appToasts';
 
-const CLEAR_OF_THE_FEEDBACK_BUTTON = 'top-0 sm:top-auto sm:bottom-[3.5rem]';
-const CLEAR_OF_THE_FEEDBACK_PANEL = 'sm:pr-[24rem]';
+const CLEAR_OF_THE_BOTTOM_BAR = 'bottom-(--nav-bottom)';
+const CLEAR_OF_THE_FEEDBACK_PANEL =
+  'min-[900px]:pr-[24rem] max-[899px]:max-h-(--toast-room) max-[899px]:overflow-y-auto';
 const TOAST_BUTTON =
   'flex min-h-10 shrink-0 items-center rounded-toast-button border-2 px-4 font-bold';
 
@@ -28,7 +29,7 @@ export function Toaster() {
   return (
     <section
       aria-label={t('toast.region')}
-      className={`pointer-events-none fixed inset-x-0 z-50 p-3 ${CLEAR_OF_THE_FEEDBACK_BUTTON} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
+      className={`pointer-events-none fixed inset-x-0 z-50 p-3 ${CLEAR_OF_THE_BOTTOM_BAR} ${panelOpen ? CLEAR_OF_THE_FEEDBACK_PANEL : ''}`}
     >
       <ul className="flex flex-col items-center gap-2">
         {shown.map((toast) => (

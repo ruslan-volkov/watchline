@@ -5,6 +5,7 @@ import { useAuth } from '@watchline/client';
 import { isGuest } from '@watchline/domain';
 import { panelLineClasses } from '#components/ui/panel';
 import { AboutRow } from '../about/AboutRow';
+import { Icon } from '../icons/Icon';
 import { paths } from '../auth/guard';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { PrivacyLink } from '../privacy/PrivacyLink';
@@ -14,7 +15,7 @@ import { DeleteAccountButton } from './DeleteAccountButton';
 import { PreferenceFields } from './PreferenceFields';
 
 const triggerClass =
-  'min-h-10 rounded-full border-2 border-input bg-card px-4 font-semibold hover:bg-accent';
+  'min-h-[42px] rounded-full border-2 border-input bg-card px-4 font-semibold whitespace-nowrap hover:bg-accent max-[599px]:px-3';
 const lineClass = `${panelLineClasses} hover:bg-accent`;
 
 function Footnotes() {
@@ -35,16 +36,24 @@ export function AccountMenu() {
 
   if (!session) {
     return (
-      <div className="flex shrink-0 items-center gap-2">
-        <AccountPanel label={t('accountMenu.settings')} className={triggerClass}>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <AccountPanel
+          label={t('accountMenu.settings')}
+          icon="settings"
+          className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-full hover:bg-accent"
+        >
           <PreferenceFields />
           <div className="px-3.5">
             <AnalyticsField />
           </div>
           <Footnotes />
         </AccountPanel>
-        <Link to={paths.signIn} className={`inline-flex shrink-0 items-center ${triggerClass}`}>
-          {t('guest.signIn')}
+        <Link
+          to={paths.signIn}
+          className={`inline-flex shrink-0 items-center justify-center ${triggerClass} max-[599px]:size-[42px] max-[599px]:px-0`}
+        >
+          <Icon name="person" className="size-5 min-[600px]:hidden" />
+          <span className="max-[599px]:sr-only">{t('guest.signIn')}</span>
         </Link>
       </div>
     );
@@ -54,7 +63,7 @@ export function AccountMenu() {
   return (
     <AccountPanel
       label={guest ? t('guest.name') : (profile.username ?? t('accountMenu.open'))}
-      className={`max-w-28 truncate sm:max-w-40 ${triggerClass}`}
+      className={`max-w-28 truncate min-[900px]:max-w-40 ${triggerClass}`}
     >
       {guest ? (
         <div className="flex flex-col gap-0.5">

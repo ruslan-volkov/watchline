@@ -69,7 +69,7 @@ export function SearchField() {
           onChange={(event) => setTyped(event.target.value)}
           placeholder={t('search.placeholder')}
           aria-keyshortcuts="/"
-          className="w-full min-w-0 rounded border border-input bg-muted px-3 py-2 text-foreground placeholder:text-muted-foreground"
+          className="h-11 w-full min-w-0 rounded-full border-2 border-input bg-card px-4 font-semibold text-foreground placeholder:text-muted-foreground max-[599px]:px-3"
         />
       </form>
     </search>

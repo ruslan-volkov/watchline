@@ -65,10 +65,19 @@ const systemDark = '@media (prefers-color-scheme: dark)';
 const darkUnlessLightChosen = ':root:not(.light)';
 const darkChosen = ':root.dark';
 
+const night = '.night';
+const deeperNight = {
+  [variable('background')]: webColorTokens.dark.card,
+  [variable('card')]: webColorTokens.dark.background,
+};
+
 export const colorSchemeStyles = {
   ':root': { colorScheme: 'light', ...colorSchemeVariables('light') },
+  [night]: { colorScheme: 'dark', ...colorSchemeVariables('dark') },
   [systemDark]: {
     [darkUnlessLightChosen]: { colorScheme: 'dark', ...colorSchemeVariables('dark') },
+    [`${darkUnlessLightChosen} ${night}`]: deeperNight,
   },
   [darkChosen]: { colorScheme: 'dark', ...colorSchemeVariables('dark') },
+  [`${darkChosen} ${night}`]: deeperNight,
 };

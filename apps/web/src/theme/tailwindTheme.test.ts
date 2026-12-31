@@ -1,6 +1,6 @@
 import { spacingByDensity } from '@watchline/tokens';
 
-import { colorSchemeVariables, tailwindTheme } from './tailwindTheme';
+import { colorSchemeStyles, colorSchemeVariables, tailwindTheme } from './tailwindTheme';
 
 describe('the Tailwind theme, read from @watchline/tokens', () => {
   it('keeps only the spacing Tailwind has no number for, in pixels', () => {
@@ -66,5 +66,29 @@ describe('the Tailwind theme, read from @watchline/tokens', () => {
     for (const scheme of ['light', 'dark'] as const) {
       expect(Object.keys(colorSchemeVariables(scheme)).sort()).toEqual([...named].sort());
     }
+  });
+
+  describe('an aubergine block, the navigation pill', () => {
+    const styles = colorSchemeStyles as Record<string, Record<string, unknown>>;
+    const systemDark = styles['@media (prefers-color-scheme: dark)'] as Record<
+      string,
+      Record<string, string>
+    >;
+
+    it('takes the dark colours on the light theme', () => {
+      expect(styles['.night']).toMatchObject({
+        colorScheme: 'dark',
+        '--color-background': '#2B1433',
+        '--color-foreground': '#FBFAF8',
+        '--color-ring': '#F5C518',
+      });
+    });
+
+    it('sits on the deeper aubergine on the dark theme, chosen or from the computer', () => {
+      const deeper = { '--color-background': '#1A0B20', '--color-card': '#2B1433' };
+
+      expect(styles[':root.dark .night']).toEqual(deeper);
+      expect(systemDark[':root:not(.light) .night']).toEqual(deeper);
+    });
   });
 });

@@ -37,6 +37,31 @@
 
 :root {
   --radius: 0.625rem;
+  --page-pad: 24px;
+  --nav-top: 0px;
+  --nav-bottom: 0px;
+  --toast-room: 0px;
+}
+
+/* What the sticky header and the bottom bar cover, kept clear of the focus. */
+:root:has([data-main-layout]) {
+  --nav-top: 5.5rem;
+  scroll-padding-top: var(--nav-top);
+  scroll-padding-bottom: var(--nav-bottom);
+}
+
+@media (max-width: 899px) {
+  :root:has([data-main-layout]) {
+    --nav-top: 5.125rem;
+    --nav-bottom: 5.25rem;
+    --toast-room: 5.5rem;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --page-pad: 14px;
+  }
 }
 
 @layer base {

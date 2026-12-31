@@ -14,7 +14,7 @@ export function SearchResults({ query }: { query: string }) {
   const tracked = trackedByMedia(entries);
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-screenPadding">
+    <main className="w-full max-w-3xl py-5">
       <h1 className="mb-2 text-lg font-bold">
         {showTrending ? t('search.trending') : t('search.results', { query })}
       </h1>

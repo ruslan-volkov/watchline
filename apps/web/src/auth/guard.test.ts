@@ -19,17 +19,22 @@ describe('areaOf', () => {
     expect(areaOf('/account-setup')).toBe('onboarding');
   });
 
-  it.each(['/', '/search', '/search/', '/media/tv/1399'])(
-    'opens %s to anyone, signed in or not',
+  it.each([
+    '/',
+    '/search',
+    '/search/',
+    '/media/tv/1399',
+    '/library',
+    '/friends',
+    '/recommendations/',
+  ])('opens %s to anyone, signed in or not', (path) => {
+    expect(areaOf(path)).toBe('open');
+  });
+
+  it.each(['/sign-in-elsewhere', '/searching', '/media', '/no/such/page'])(
+    'opens the unknown address %s as it opens Home, for its not-found page',
     (path) => {
       expect(areaOf(path)).toBe('open');
-    },
-  );
-
-  it.each(['/sign-in-elsewhere', '/searching', '/library', '/media'])(
-    'puts %s in the app',
-    (path) => {
-      expect(areaOf(path)).toBe('app');
     },
   );
 
@@ -136,6 +141,33 @@ describe('the web guard', () => {
       }),
     ).toBe('stay');
   });
+
+  describe.each(['/library', '/friends', '/recommendations', '/no-such-page'])(
+    'on %s, as on Home',
+    (path) => {
+      const at = (input: Omit<Parameters<typeof whereTo>[0], 'area' | 'initializing'>) =>
+        whereTo({ ...input, initializing: false, area: areaOf(path) });
+
+      it('keeps someone with no session there, without making them a Guest', () => {
+        expect(at({ session: null, profile: null, profileError: null })).toBe('stay');
+      });
+
+      it('keeps a Guest there', () => {
+        expect(at({ session: guest, profile: { username: null }, profileError: null })).toBe(
+          'stay',
+        );
+      });
+
+      it('keeps a User with a Username there', () => {
+        expect(at({ session, profile: onboarded, profileError: null })).toBe('stay');
+      });
+
+      it('sends a User without a Username to account setup', () => {
+        const destination = at({ session, profile: { username: null }, profileError: null });
+        expect(redirectFor(destination)).toBe('/account-setup');
+      });
+    },
+  );
 
   it('sends a Guest who opens the account-setup page to the app', () => {
     const destination = whereTo({

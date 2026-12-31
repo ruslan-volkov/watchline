@@ -164,6 +164,25 @@ export type WebMessages = {
     signUp: string;
     endTrial: string;
   };
+  nav: {
+    label: string;
+    brandHome: string;
+    pages: { home: string; library: string; friends: string; recommendations: string };
+  };
+  coming: {
+    eyebrow: string;
+    friends: string;
+    recommendations: string;
+    line: string;
+  };
+  library: {
+    title: string;
+  };
+  notFound: {
+    title: string;
+    body: string;
+    home: string;
+  };
   toast: {
     changeFailed: string;
     removed: string;
@@ -350,6 +369,30 @@ const fr: WebMessages = {
     signUp: 'Créer un compte',
     endTrial: 'Quitter l’essai',
   },
+  nav: {
+    label: 'Pages',
+    brandHome: 'Ostensibly, accueil',
+    pages: {
+      home: 'Accueil',
+      library: 'Bibliothèque',
+      friends: 'Amis',
+      recommendations: 'Recommandations',
+    },
+  },
+  coming: {
+    eyebrow: 'Bientôt sur le web',
+    friends: 'Vois ce que regardent tes amis et suis leur activité.',
+    recommendations: 'Les titres que tes amis te recommandent, et ceux que tu leur envoies.',
+    line: 'Sur l’app mobile pour l’instant, et bientôt sur le web.',
+  },
+  library: {
+    title: 'Bibliothèque',
+  },
+  notFound: {
+    title: 'Page introuvable',
+    body: 'Il n’y a rien à cette adresse.',
+    home: 'Revenir à l’accueil',
+  },
   toast: {
     changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
     removed: 'Retiré de ton suivi',
@@ -534,6 +577,30 @@ const en: WebMessages = {
     signIn: 'Sign in',
     signUp: 'Create an account',
     endTrial: 'End the trial',
+  },
+  nav: {
+    label: 'Pages',
+    brandHome: 'Ostensibly, Home',
+    pages: {
+      home: 'Home',
+      library: 'Library',
+      friends: 'Friends',
+      recommendations: 'Recommendations',
+    },
+  },
+  coming: {
+    eyebrow: 'Coming to the web',
+    friends: 'See what your Friends watch, and follow their activity.',
+    recommendations: 'The titles your Friends recommend to you, and the ones you send them.',
+    line: 'On the phone app for now, and coming to the web.',
+  },
+  library: {
+    title: 'Library',
+  },
+  notFound: {
+    title: 'Page not found',
+    body: 'There’s nothing at this address.',
+    home: 'Back to Home',
   },
   toast: {
     changeFailed: 'Your change couldn’t be saved. Try again.',
