@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { browserPreferences } from '../account/browserPreferences';
 import { isSearchShortcut, type ResultFocus, resultAfterKey } from './keyboard';
 
 export const SEARCH_FIELD_ID = 'media-search';
@@ -20,7 +21,10 @@ export function useSearchKeyboard() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null;
-      if (isSearchShortcut({ ...event, key: event.key, target })) {
+      if (
+        browserPreferences.shortcuts() &&
+        isSearchShortcut({ ...event, key: event.key, target })
+      ) {
         event.preventDefault();
         field()?.focus();
         field()?.select();

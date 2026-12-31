@@ -12,6 +12,7 @@ import { PrivacyLink } from '../privacy/PrivacyLink';
 import { toasts } from '../toast/appToasts';
 import { AccountPanel } from './AccountPanel';
 import { DeleteAccountButton } from './DeleteAccountButton';
+import { KeyboardShortcutsField } from './KeyboardShortcutsField';
 import { PreferenceFields } from './PreferenceFields';
 
 const triggerClass =
@@ -43,6 +44,7 @@ export function AccountMenu() {
           className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-full hover:bg-accent"
         >
           <PreferenceFields />
+          <KeyboardShortcutsField />
           <div className="px-3.5">
             <AnalyticsField />
           </div>
@@ -79,6 +81,7 @@ export function AccountMenu() {
         </div>
       ) : null}
       <PreferenceFields />
+      <KeyboardShortcutsField />
       <div className="px-3.5">
         <AnalyticsField />
       </div>

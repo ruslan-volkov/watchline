@@ -69,10 +69,11 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await expect(account).toBeHidden();
 
   await searchHighTide(page);
-  await page.getByRole('button', { name: 'Add High Tide as…' }).click();
-  const trackMenu = page.getByRole('menu');
-  await expectAPanel(trackMenu, trackMenu.getByRole('menuitem'));
+  await page.getByRole('combobox', { name: 'Add High Tide as…' }).click();
+  const statuses = page.getByRole('listbox');
+  await expectAPanel(statuses.locator('..'), statuses.getByRole('option'));
   await page.keyboard.press('Escape');
+  await expect(statuses).toBeHidden();
 
   await page.goto('/media/tv/200001');
   await page.getByRole('button', { name: 'Watching' }).click();
@@ -102,7 +103,7 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   expect(await violations(page)).toEqual([]);
 });
 
-test('uses the Track menu and the account menu with the keyboard only', async ({
+test('uses the Status menu, Remove, Undo and the account menu with the keyboard only', async ({
   page,
 }, testInfo) => {
   const user = await seedUser(`keys${testInfo.project.name}`);
@@ -115,23 +116,71 @@ test('uses the Track menu and the account menu with the keyboard only', async ({
   await page.keyboard.press('ArrowDown');
   await expect(result).toBeFocused();
   await page.keyboard.press('Tab');
-  const track = page.getByRole('button', { name: 'Add High Tide as…' });
-  await expect(track).toBeFocused();
+  const add = page.getByRole('combobox', { name: 'Add High Tide as…' });
+  await expect(add).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitem', { name: 'Plan to watch' })).toBeFocused();
+  await expect(page.getByRole('option', { name: 'Plan to watch' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Watching' })).toBeFocused();
+  await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu')).toBeHidden();
-  await expect(track).toBeFocused();
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(add).toBeFocused();
 
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Plan to watch' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
   await page.keyboard.press('Enter');
+  const status = page.getByRole('combobox', { name: 'Status of High Tide' });
+  await expect(status).toBeFocused();
+  await expect(status).toHaveText('Watching');
+  await expect(page.getByRole('status')).toHaveText('Added as Watching');
+
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Watching' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: /^Completed/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('completed');
+  await expect(status).toHaveText('Watching');
+  await expect(status).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  const completed = page.getByRole('option', { name: /^Completed/ });
+  await expect(completed).toHaveText('CompletedNot all out yet');
+  await expect(completed).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('End');
+  await expect(page.getByRole('option', { name: 'Dropped' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('Dropped');
+  await expect(status).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Moved to Dropped');
+
+  await page.keyboard.press('Tab');
   await expect(
     page.getByRole('button', { name: 'Remove High Tide from your lists' }),
   ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(add).toBeFocused();
+
+  const undo = page.getByRole('region', { name: 'Notifications' }).getByRole('button', {
+    name: 'Undo',
+  });
+  for (
+    let tab = 0;
+    tab < 40 && !(await undo.evaluate((b) => b === document.activeElement));
+    tab++
+  ) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(undo).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('Dropped');
 
   await page.keyboard.press('/');
   for (
