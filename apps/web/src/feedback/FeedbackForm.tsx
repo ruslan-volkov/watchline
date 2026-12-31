@@ -14,10 +14,10 @@ import { PrivacyLink } from '../privacy/PrivacyLink';
 
 const KINDS = Constants.public.Enums.feedback_kind;
 
-const field = 'w-full rounded border border-controlBorder bg-bg px-2 py-2 text-textPrimary';
-const label = 'text-sm font-semibold text-textSecondary';
-const hint = 'text-sm text-textMeta';
-const problem = 'text-sm font-semibold text-danger';
+const field = 'w-full rounded border border-input bg-background px-2 py-2 text-foreground';
+const label = 'text-sm font-semibold text-muted-foreground';
+const hint = 'text-sm text-muted-foreground';
+const problem = 'text-sm font-semibold text-destructive';
 
 const describedBy = (...ids: (string | false)[]) => ids.filter(Boolean).join(' ') || undefined;
 
@@ -58,7 +58,7 @@ function Message({
         placeholder={placeholder}
         aria-invalid={errors.message ? true : undefined}
         aria-describedby={describedBy(errors.message ? `${id}-error` : false, `${id}-count`)}
-        className={`${field} resize-y placeholder:text-textMeta`}
+        className={`${field} resize-y placeholder:text-muted-foreground`}
       />
       <div className="flex justify-between gap-2">
         {errors.message ? (
@@ -219,13 +219,13 @@ export function FeedbackForm({
         </p>
       ) : null}
       {form.reply.control === 'typedEmail' && form.reply.sentAsGuest ? (
-        <p className="text-sm text-textSecondary">{t('feedback.sentAsGuest')}</p>
+        <p className="text-sm text-muted-foreground">{t('feedback.sentAsGuest')}</p>
       ) : null}
       <button
         ref={sendRef}
         type="submit"
         disabled={sending}
-        className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
+        className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
       >
         {sending ? t('feedback.sending') : t('feedback.send')}
       </button>

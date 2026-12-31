@@ -41,7 +41,7 @@ export function RatingDialog({
     <Dialog open={open} title={t('media.ratingTitle', { title })} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <label htmlFor={ratingId} className="text-sm font-semibold text-textSecondary">
+          <label htmlFor={ratingId} className="text-sm font-semibold text-muted-foreground">
             {t('media.ratingLabel')}
           </label>
           <select
@@ -50,7 +50,7 @@ export function RatingDialog({
             onChange={(event) =>
               setRating(event.target.value === '' ? null : Number(event.target.value))
             }
-            className="rounded border border-controlBorder bg-bg px-2 py-2"
+            className="rounded border border-input bg-background px-2 py-2"
           >
             <option value="">{t('media.noRating')}</option>
             {RATINGS.map((value) => (
@@ -61,7 +61,7 @@ export function RatingDialog({
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor={notesId} className="text-sm font-semibold text-textSecondary">
+          <label htmlFor={notesId} className="text-sm font-semibold text-muted-foreground">
             {t('media.notes')}
           </label>
           <textarea
@@ -69,7 +69,7 @@ export function RatingDialog({
             value={notes}
             rows={3}
             onChange={(event) => setNotes(event.target.value)}
-            className="rounded border border-controlBorder bg-bg px-2 py-2"
+            className="rounded border border-input bg-background px-2 py-2"
           />
         </div>
       </div>

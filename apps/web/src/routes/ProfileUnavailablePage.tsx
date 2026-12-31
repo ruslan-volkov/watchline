@@ -15,7 +15,7 @@ export function ProfileUnavailablePage() {
     <main className="flex min-h-dvh items-center justify-center p-screenPadding">
       <div role="alert" className="flex max-w-[28rem] flex-col items-start gap-2">
         <h1 className="text-2xl font-bold">{t('profileUnavailable.title')}</h1>
-        <p className="text-textSecondary">{t('profileUnavailable.body')}</p>
+        <p className="text-muted-foreground">{t('profileUnavailable.body')}</p>
         <button
           type="button"
           onClick={retry}

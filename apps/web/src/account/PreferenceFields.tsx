@@ -11,7 +11,7 @@ export function PreferenceFields() {
   return (
     <>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-textSecondary">{t('accountMenu.language')}</legend>
+        <legend className="mb-1 text-sm text-muted-foreground">{t('accountMenu.language')}</legend>
         {LANGUAGES.map((option) => (
           <label key={option} className="flex items-center gap-2" lang={option}>
             <input
@@ -25,7 +25,7 @@ export function PreferenceFields() {
         ))}
       </fieldset>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-textSecondary">{t('accountMenu.theme')}</legend>
+        <legend className="mb-1 text-sm text-muted-foreground">{t('accountMenu.theme')}</legend>
         {THEMES.map((option) => (
           <label key={option} className="flex items-center gap-2">
             <input

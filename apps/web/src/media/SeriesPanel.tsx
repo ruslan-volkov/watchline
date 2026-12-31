@@ -22,8 +22,8 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
       {entry && progress && line ? (
         <div className="flex flex-col gap-1">
           <div className="flex justify-between gap-3 text-sm font-semibold">
-            <span className="text-textSecondary">{shared(`progress.${line.kind}`, line)}</span>
-            <span className="text-textMeta">{shared('progress.counts', line)}</span>
+            <span className="text-muted-foreground">{shared(`progress.${line.kind}`, line)}</span>
+            <span className="text-muted-foreground">{shared('progress.counts', line)}</span>
           </div>
           <div
             role="progressbar"
@@ -31,10 +31,10 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
             aria-valuemax={progress.total}
             aria-valuenow={progress.watched}
             aria-label={shared('progress.counts', line)}
-            className="h-1.5 overflow-hidden rounded-full bg-surfaceAlt"
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
           >
             <div
-              className="h-full bg-accent"
+              className="h-full bg-primary"
               style={{ width: `${(progress.watched / progress.total) * 100}%` }}
             />
           </div>
@@ -44,11 +44,11 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
       <h2 className="mt-2 text-lg font-bold">{t('series.seasons')}</h2>
       <RefusedChange code={page.marksRefused} />
       {isLoading ? (
-        <p role="status" className="text-textMeta">
+        <p role="status" className="text-muted-foreground">
           {t('series.episodesLoading')}
         </p>
       ) : sections.length === 0 ? (
-        <p className="text-textMeta">{t('series.episodesMissing')}</p>
+        <p className="text-muted-foreground">{t('series.episodesMissing')}</p>
       ) : (
         <ul className="flex flex-col">
           {sections.map((season) => {

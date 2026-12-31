@@ -38,10 +38,10 @@ export function AccountSetupPage() {
       </header>
       <main className="mx-auto w-full max-w-[24rem] p-screenPadding">
         <h1 className="mb-2 text-2xl font-bold">{t('accountSetup.title')}</h1>
-        <p className="text-textSecondary">{t('accountSetup.body')}</p>
+        <p className="text-muted-foreground">{t('accountSetup.body')}</p>
         <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-3" noValidate>
           <label className="flex flex-col gap-1">
-            <span className="text-sm text-textSecondary">{t('accountSetup.username')}</span>
+            <span className="text-sm text-muted-foreground">{t('accountSetup.username')}</span>
             <input
               type="text"
               name="username"
@@ -61,14 +61,14 @@ export function AccountSetupPage() {
             />
           </label>
           {error ? (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-sm text-destructive">
               {t(error)}
             </p>
           ) : null}
           <button
             type="submit"
             disabled={!isLongEnoughUsername(username) || submitting}
-            className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
+            className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
           >
             {submitting ? t('accountSetup.submitting') : t('accountSetup.submit')}
           </button>

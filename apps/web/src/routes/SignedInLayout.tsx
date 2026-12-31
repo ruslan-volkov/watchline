@@ -17,7 +17,7 @@ export function SignedInLayout() {
   const route = useRouterState({ select: (state) => state.matches.at(-1)?.fullPath ?? null });
   return (
     <div className="min-h-dvh pb-20">
-      <header className="sticky top-0 z-30 border-b border-border bg-bg">
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-screenPadding py-2">
           <div className="hidden shrink-0 sm:block">
             <Logo place="header" />

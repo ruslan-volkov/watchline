@@ -47,7 +47,7 @@ export function AccountMenu() {
         <>
           <Link
             to={paths.signUp}
-            className="rounded bg-accent px-3 py-2 text-left font-bold text-accentText"
+            className="rounded border border-primary-edge bg-primary px-3 py-2 text-left font-bold text-primary-foreground"
           >
             {t('guest.signUp')}
           </Link>
@@ -63,7 +63,7 @@ export function AccountMenu() {
         onClick={() => {
           signOut().catch(toasts.failed);
         }}
-        className={`${buttonClass} text-left text-danger`}
+        className={`${buttonClass} text-left text-destructive`}
       >
         {guest ? t('guest.endTrial') : t('accountMenu.signOut')}
       </button>

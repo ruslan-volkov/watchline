@@ -25,7 +25,7 @@ export function MenuPanel({
       {open ? (
         <div
           id={panelId}
-          className="absolute right-screenPadding z-40 mt-2 flex max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded border border-border bg-surface p-3 shadow-lg sm:right-0"
+          className="absolute right-screenPadding z-40 mt-2 flex max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded border border-border bg-card p-3 shadow-lg sm:right-0"
         >
           {children}
         </div>

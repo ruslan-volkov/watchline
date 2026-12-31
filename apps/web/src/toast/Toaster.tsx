@@ -23,14 +23,14 @@ export function Toaster() {
       {shown.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-3 rounded border border-border bg-surface p-3 text-textPrimary shadow-lg"
+          className="pointer-events-auto flex w-full max-w-[28rem] items-start gap-3 rounded border border-border bg-card p-3 text-foreground shadow-lg"
         >
           <p className="min-w-0 flex-1">{t(toast.message, { ...toast.values })}</p>
           {toast.action ? (
             <button
               type="button"
               onClick={() => toasts.act(toast.id)}
-              className="shrink-0 font-bold text-accentInk"
+              className="shrink-0 font-bold text-link"
             >
               {t(toast.action)}
             </button>
@@ -38,7 +38,7 @@ export function Toaster() {
           <button
             type="button"
             onClick={() => toasts.dismiss(toast.id)}
-            className="shrink-0 font-semibold text-accentInk"
+            className="shrink-0 font-semibold text-link"
           >
             {t('toast.dismiss')}
           </button>

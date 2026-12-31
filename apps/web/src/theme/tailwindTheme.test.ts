@@ -22,35 +22,42 @@ describe('the Tailwind theme, read from @watchline/tokens', () => {
     expect(tailwindTheme.borderRadius).toEqual({ DEFAULT: '16px', poster: '12px' });
   });
 
-  it('names each colour after its token, resolved by the colour scheme', () => {
+  it("names each colour after the web's token, in shadcn/ui's spelling", () => {
     expect(tailwindTheme.colors).toMatchObject({
-      bg: 'var(--color-bg)',
-      textPrimary: 'var(--color-textPrimary)',
+      background: 'var(--color-background)',
+      'primary-foreground': 'var(--color-primary-foreground)',
       accent: 'var(--color-accent)',
+      'fade-out': 'var(--color-fade-out)',
       status: { watching: { bg: 'var(--color-status-watching-bg)' } },
     });
   });
 
-  it('gives every colour its light value', () => {
+  it('gives every colour its light value: cream, aubergine ink, yellow, a lilac hover tint', () => {
     expect(colorSchemeVariables('light')).toMatchObject({
-      '--color-bg': '#FBFAF8',
-      '--color-textPrimary': '#1F1B16',
-      '--color-accentInk': '#8A6A00',
-      '--color-status-watching-bg': '#DDF0E6',
-      '--color-status-watching-fg': '#2D774E',
-      '--color-controlBorder': '#A58E6D',
+      '--color-background': '#FBFAF8',
+      '--color-foreground': '#2B1433',
+      '--color-primary': '#F5C518',
+      '--color-accent': '#F2EBF3',
+      '--color-ring': '#2B1433',
+      '--color-status-watching-bg': '#FEA121',
+      '--color-status-watching-edge': '#2B1433',
     });
   });
 
-  it('gives every colour its dark value', () => {
+  it('gives every colour its dark value, on the aubergine ground', () => {
     expect(colorSchemeVariables('dark')).toMatchObject({
-      '--color-bg': '#141210',
-      '--color-textPrimary': '#F5F1EB',
-      '--color-accentInk': '#F5C518',
-      '--color-status-watching-bg': '#1F3A2C',
-      '--color-status-watching-fg': '#7FD1A0',
-      '--color-controlBorder': '#70655A',
+      '--color-background': '#2B1433',
+      '--color-foreground': '#FBFAF8',
+      '--color-primary': '#F5C518',
+      '--color-ring': '#F5C518',
+      '--color-status-dropped-bg': '#4A2A57',
     });
+  });
+
+  it("leaves out the phone's colour names", () => {
+    for (const name of ['bg', 'surface', 'textPrimary', 'accentInk']) {
+      expect(Object.keys(tailwindTheme.colors)).not.toContain(name);
+    }
   });
 
   it('defines every colour the theme names, in both schemes', () => {

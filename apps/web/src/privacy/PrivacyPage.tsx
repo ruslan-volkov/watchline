@@ -6,7 +6,7 @@ import { LAST_UPDATED, policies } from './policy';
 import { SECTION_IDS } from './policyShape';
 
 const ADDRESS = /(contact@ostensibly\.app|https:\/\/[^\s]*[^\s.,])/;
-const linkClass = 'text-accentInk underline';
+const linkClass = 'text-link underline';
 
 function Linked({ text }: { text: string }) {
   return text.split(ADDRESS).map((part) =>
@@ -40,7 +40,7 @@ export function PrivacyPage({ forced }: { forced?: Language }) {
         </a>
       </p>
       <h1 className="text-2xl font-bold">{policy.title}</h1>
-      <p className="mt-1 flex flex-wrap gap-x-1 text-sm text-textSecondary">
+      <p className="mt-1 flex flex-wrap gap-x-1 text-sm text-muted-foreground">
         {policy.updated}
         <time dateTime={LAST_UPDATED}>{updated}</time>
       </p>

@@ -26,7 +26,7 @@ export function AnalyticsCheckbox({ analytics }: { analytics: Analytics }) {
       />
       <span className="flex flex-col">
         <label htmlFor={id}>{t('analytics.share')}</label>
-        <span id={hintId} className="text-sm text-textSecondary">
+        <span id={hintId} className="text-sm text-muted-foreground">
           {t('analytics.hint')}
         </span>
       </span>

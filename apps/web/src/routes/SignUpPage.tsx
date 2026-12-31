@@ -49,15 +49,15 @@ export function SignUpPage() {
       </div>
       <h1 className="mb-3 text-2xl font-bold">{t('signUp.title')}</h1>
       {sent ? (
-        <p role="status" className="text-textSecondary">
+        <p role="status" className="text-muted-foreground">
           {t('signUp.checkEmail')}
         </p>
       ) : (
         <>
-          {guest ? <p className="mb-3 text-textSecondary">{t('signUp.guestHint')}</p> : null}
+          {guest ? <p className="mb-3 text-muted-foreground">{t('signUp.guestHint')}</p> : null}
           <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-3" noValidate>
             <label className="flex flex-col gap-1">
-              <span className="text-sm text-textSecondary">{t('signUp.email')}</span>
+              <span className="text-sm text-muted-foreground">{t('signUp.email')}</span>
               <input
                 type="email"
                 name="email"
@@ -70,7 +70,7 @@ export function SignUpPage() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-sm text-textSecondary">{t('signUp.password')}</span>
+              <span className="text-sm text-muted-foreground">{t('signUp.password')}</span>
               <input
                 type="password"
                 name="password"
@@ -85,13 +85,13 @@ export function SignUpPage() {
             </label>
             {error ? (
               <div role="alert" className="flex flex-col gap-1 text-sm">
-                <p className="text-danger">{t(error)}</p>
+                <p className="text-destructive">{t(error)}</p>
                 {error === 'signUp.error.accountExists' ? (
                   <>
                     {guest ? (
-                      <p className="text-textSecondary">{t('signUp.guestDropsTrial')}</p>
+                      <p className="text-muted-foreground">{t('signUp.guestDropsTrial')}</p>
                     ) : null}
-                    <Link to={paths.signIn} className="font-semibold text-accentInk">
+                    <Link to={paths.signIn} className="font-semibold text-link">
                       {t('signUp.signIn')}
                     </Link>
                   </>
@@ -101,7 +101,7 @@ export function SignUpPage() {
             <button
               type="submit"
               disabled={!email || !isLongEnoughPassword(password) || submitting}
-              className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
+              className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
             >
               {submitting ? t('signUp.submitting') : t('signUp.submit')}
             </button>
@@ -109,9 +109,9 @@ export function SignUpPage() {
           <div className="mt-5">
             <AnalyticsField />
           </div>
-          <p className="mt-5 flex flex-wrap justify-center gap-x-1 text-sm text-textSecondary">
+          <p className="mt-5 flex flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
             {t('signUp.haveAccount')}
-            <Link to={paths.signIn} className="font-semibold text-accentInk">
+            <Link to={paths.signIn} className="font-semibold text-link">
               {t('signUp.signIn')}
             </Link>
           </p>

@@ -31,7 +31,7 @@ export function Dialog({
         if (busy) event.preventDefault();
       }}
       onClose={onClose}
-      className="m-auto w-[calc(100vw-2rem)] max-w-[28rem] rounded border border-border bg-surface p-5 text-textPrimary shadow-lg backdrop:bg-overlay"
+      className="m-auto w-[calc(100vw-2rem)] max-w-[28rem] rounded border border-border bg-card p-5 text-foreground shadow-lg backdrop:bg-overlay"
     >
       {open ? (
         <>
@@ -50,9 +50,9 @@ export function DialogActions({ children }: { children: React.ReactNode }) {
 }
 
 const buttonClasses = {
-  primary: 'bg-accent text-accentText',
-  secondary: 'border border-border text-textPrimary',
-  danger: 'border border-danger text-danger',
+  primary: 'border border-primary-edge bg-primary text-primary-foreground',
+  secondary: 'border border-border text-foreground',
+  danger: 'border border-destructive text-destructive',
 } as const;
 
 export function DialogButton({

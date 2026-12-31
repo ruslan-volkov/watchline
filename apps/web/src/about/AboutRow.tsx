@@ -15,16 +15,16 @@ export function AboutRow() {
         aria-expanded={open}
         aria-controls={noticeId}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
-        className="flex w-full items-center justify-between py-1 text-left text-sm text-textSecondary"
+        className="flex w-full items-center justify-between py-1 text-left text-sm text-muted-foreground"
       >
         {t('about.title')}
         <span
           aria-hidden="true"
-          className={`text-textMeta before:content-['›'] ${open ? 'rotate-90' : ''}`}
+          className={`text-muted-foreground before:content-['›'] ${open ? 'rotate-90' : ''}`}
         />
       </button>
       {open ? (
-        <p id={noticeId} ref={bringIntoView} className="scroll-mb-3 text-xs text-textMeta">
+        <p id={noticeId} ref={bringIntoView} className="scroll-mb-3 text-xs text-muted-foreground">
           <a href="https://www.themoviedb.org" className="mr-2">
             <img
               src="/tmdb-logo.svg"
