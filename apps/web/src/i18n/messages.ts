@@ -1,5 +1,7 @@
 import type { Language } from '@watchline/i18n';
 
+import { type SearchMessages, searchEn, searchFr } from './messages.search';
+
 export const WEB_NAMESPACE = 'web' as const;
 
 export type WebMessages = {
@@ -68,22 +70,7 @@ export type WebMessages = {
     body: string;
     retry: string;
   };
-  search: {
-    label: string;
-    placeholder: string;
-    trending: string;
-    results: string;
-    loading: string;
-    failed: string;
-    retry: string;
-    noResults: string;
-    noResultsHint: string;
-    movie: string;
-    series: string;
-    track: string;
-    trackAs: string;
-    remove: string;
-  };
+  search: SearchMessages;
   media: {
     notFound: string;
     notFoundHint: string;
@@ -141,6 +128,7 @@ export type WebMessages = {
     themes: { system: string; light: string; dark: string };
     settings: string;
     signOut: string;
+    shortcuts: string;
   };
   deleteAccount: {
     button: string;
@@ -265,22 +253,7 @@ const fr: WebMessages = {
     body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
     retry: 'Réessayer',
   },
-  search: {
-    label: 'Rechercher',
-    placeholder: 'Rechercher un film ou une série',
-    trending: 'Tendances cette semaine',
-    results: 'Résultats pour « {{query}} »',
-    loading: 'Recherche…',
-    failed: 'La recherche n’a pas abouti.',
-    retry: 'Réessayer',
-    noResults: 'Aucun résultat',
-    noResultsHint: 'Essaie un autre nom : orthographe ou titre original.',
-    movie: 'Film',
-    series: 'Série',
-    track: 'Ajouter',
-    trackAs: 'Ajouter {{title}} comme…',
-    remove: 'Retirer {{title}} de ton suivi',
-  },
+  search: searchFr,
   media: {
     notFound: 'Titre introuvable',
     notFoundHint: 'Ce titre n’est pas au catalogue.',
@@ -340,6 +313,7 @@ const fr: WebMessages = {
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
     settings: 'Réglages',
     signOut: 'Se déconnecter',
+    shortcuts: 'Raccourcis clavier',
   },
   deleteAccount: {
     button: 'Supprimer mon compte',
@@ -474,22 +448,7 @@ const en: WebMessages = {
     body: 'Your profile couldn’t be loaded. Check your connection.',
     retry: 'Try again',
   },
-  search: {
-    label: 'Search',
-    placeholder: 'Search for a movie or a series',
-    trending: 'Trending this week',
-    results: 'Results for “{{query}}”',
-    loading: 'Searching…',
-    failed: 'The search didn’t go through.',
-    retry: 'Try again',
-    noResults: 'No results',
-    noResultsHint: 'Try another name: check the spelling, or use the original title.',
-    movie: 'Movie',
-    series: 'Series',
-    track: 'Add',
-    trackAs: 'Add {{title}} as…',
-    remove: 'Remove {{title}} from your lists',
-  },
+  search: searchEn,
   media: {
     notFound: 'Title not found',
     notFoundHint: 'This title isn’t in the catalog.',
@@ -549,6 +508,7 @@ const en: WebMessages = {
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     settings: 'Settings',
     signOut: 'Sign out',
+    shortcuts: 'Keyboard shortcuts',
   },
   deleteAccount: {
     button: 'Delete my account',

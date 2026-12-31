@@ -2,6 +2,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useKeyboardShortcuts } from '../account/useKeyboardShortcuts';
 import { SEARCH_PATH, searchParams } from './searchParams';
 import { addressAfterTyping, fieldAfterAddress } from './searchSync';
 import { useDebounced } from './useDebounced';
@@ -12,6 +13,7 @@ const SETTLE_MS = 250;
 export function SearchField() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const shortcuts = useKeyboardShortcuts();
   const location = useRouterState({ select: (state) => state.location });
   const onResultsPage = location.pathname === SEARCH_PATH;
   const addressQuery = onResultsPage
@@ -57,7 +59,7 @@ export function SearchField() {
 
   return (
     <search className="min-w-0 flex-1">
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} className="relative">
         <label htmlFor={SEARCH_FIELD_ID} className="sr-only">
           {t('search.label')}
         </label>
@@ -68,9 +70,16 @@ export function SearchField() {
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           placeholder={t('search.placeholder')}
-          aria-keyshortcuts="/"
-          className="h-11 w-full min-w-0 rounded-full border-2 border-input bg-card px-4 font-semibold text-foreground placeholder:text-muted-foreground max-[599px]:px-3"
+          aria-keyshortcuts={shortcuts ? '/' : undefined}
+          className={`h-11 w-full min-w-0 rounded-full border-2 border-input bg-card px-4 font-semibold text-foreground placeholder:text-muted-foreground max-[599px]:px-3 ${shortcuts ? 'min-[600px]:pr-11' : ''}`}
         />
+        {shortcuts ? (
+          <span
+            aria-hidden="true"
+            data-search-hint=""
+            className="pointer-events-none absolute top-1/2 right-3 hidden size-6 -translate-y-1/2 place-items-center rounded-md border-2 border-input text-sm font-bold text-muted-foreground before:content-['/'] min-[600px]:grid"
+          />
+        ) : null}
       </form>
     </search>
   );

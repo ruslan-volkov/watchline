@@ -96,6 +96,25 @@ describe('createBrowserPreferences', () => {
     expect(reload.theme()).toBe('dark');
   });
 
+  it('turns the keyboard shortcuts on in a fresh browser', () => {
+    expect(createBrowserPreferences(memoryStorage()).shortcuts()).toBe(true);
+  });
+
+  it('keeps the keyboard shortcuts off across page loads once they are turned off', () => {
+    const storage = memoryStorage();
+    const firstVisit = createBrowserPreferences(storage);
+    const listener = jest.fn();
+    firstVisit.subscribe(listener);
+
+    firstVisit.setShortcuts(false);
+
+    expect(firstVisit.shortcuts()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(createBrowserPreferences(storage).shortcuts()).toBe(false);
+    createBrowserPreferences(storage).setShortcuts(true);
+    expect(createBrowserPreferences(storage).shortcuts()).toBe(true);
+  });
+
   it('ignores a stored value it does not know', () => {
     const storage = memoryStorage();
     createBrowserPreferences(storage).setLanguage('fr');

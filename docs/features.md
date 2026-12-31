@@ -26,14 +26,18 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Search and Track
 
-| Feature                                               | Mobile e2e                                                            | Web e2e                    |
-| ----------------------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
-| Trending titles on an empty search                    | `subflows/sign-up.yaml` (waits for it)                                | none                       |
-| Search the Catalogue                                  | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search…  |
-| Search or Trending that failed, with a retry          | none                                                                  | none                       |
-| Track a Media from a search result, with a Status     | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | `popups.e2e.ts` (keyboard) |
-| Track a Media from its details, by picking a Status   | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys              |
-| Series set to Watching: pick the last Episode watched | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                          |
+| Feature                                                                                   | Mobile e2e                                                            | Web e2e                                          |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| Trending titles on an empty search                                                        | `subflows/sign-up.yaml` (waits for it)                                | none                                             |
+| Search the Catalogue                                                                      | `onboarding-add-title.yaml`, most flows                               | journey: sign in, search…                        |
+| Search or Trending that failed, with a retry                                              | none                                                                  | none                                             |
+| Track a Media from a search result, with a Status                                         | `onboarding-add-title.yaml`, `now-watching.yaml`, `rating-notes.yaml` | `popups.e2e.ts` (keyboard)                       |
+| Change a result's Status in place; Completed refused says "Not all out yet" (web)         | —                                                                     | `popups.e2e.ts` (keyboard)                       |
+| Remove a result with its held Undo, focus back on "Add" (web)                             | —                                                                     | `popups.e2e.ts` (keyboard)                       |
+| Trending as posters with "Add to my lists": its own loading, failure and empty text (web) | —                                                                     | `shortcuts.e2e.ts` (widths), `navigation.e2e.ts` |
+| Loading, the number of results and "Added as Watching" announced (web)                    | —                                                                     | `popups.e2e.ts` (keyboard)                       |
+| Track a Media from its details, by picking a Status                                       | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys                                    |
+| Series set to Watching: pick the last Episode watched                                     | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                                                |
 
 ## Media detail
 
@@ -143,11 +147,12 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Menus, dialogs and toasts (web)
 
-| Feature                                                                        | Mobile e2e | Web e2e                                          |
-| ------------------------------------------------------------------------------ | ---------- | ------------------------------------------------ |
-| Menus, dialogs and lists in the look, opened under the Content-Security-Policy | —          | `popups.e2e.ts`                                  |
-| The Track menu and the account menu with the keyboard only                     | —          | `popups.e2e.ts`                                  |
-| Toasts in the Notifications region, announced in the one status region         | —          | journey: sign in, search, Track…; send Feedback… |
+| Feature                                                                                             | Mobile e2e | Web e2e                                          |
+| --------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------ |
+| Menus, dialogs and lists in the look, opened under the Content-Security-Policy                      | —          | `popups.e2e.ts`                                  |
+| The Status menu, Remove, Undo and the account menu with the keyboard only                           | —          | `popups.e2e.ts`                                  |
+| "Keyboard shortcuts" in the account menu: off, `/` does nothing; kept after a reload and a sign-out | —          | `shortcuts.e2e.ts`                               |
+| Toasts in the Notifications region, announced in the one status region                              | —          | journey: sign in, search, Track…; send Feedback… |
 
 ## Feedback
 

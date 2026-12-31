@@ -57,7 +57,6 @@
   "apps/web/src/media/MediaDetailsView.tsx": 2,
   "apps/web/src/media/RatingDialog.tsx": 1,
   "apps/web/src/media/useMediaPage.ts": 2,
-  "apps/web/src/search/ResultRow.tsx": 2,
   "apps/web/src/search/SearchField.tsx": 1,
   "jest.config.js": 2,
   "lefthook.yml": 3,
