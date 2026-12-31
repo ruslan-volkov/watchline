@@ -3,6 +3,7 @@ import type { Client } from '../createClient';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import { inLanguage, type Language, mediaInLanguage } from '../language/inLanguage';
 import {
+  type Database,
   type EntryWithMedia,
   type MarkRef,
   type MediaCopy,
@@ -58,7 +59,7 @@ export async function fetchEntries(
       .order('id')
       .range(from, to);
     if (error) throw error;
-    return data as PostgrestEntryRow[];
+    return data;
   }, pageSize);
   return rows.map((row) => toEntry(row, language)).sort(byNewestUpdate);
 }
@@ -86,7 +87,7 @@ export async function updateEntry(
     .eq('id', entryId)
     .single();
   if (error) throw error;
-  return toEntry(data as PostgrestEntryRow, language);
+  return toEntry(data, language);
 }
 
 export type MarkRow = Tables<'episode_progress'>;
@@ -174,22 +175,7 @@ export async function removeEntry(client: Client, mediaId: string): Promise<void
 }
 
 const COPY_SELECT =
-  '*, seasons(season_number, name, name_en, is_special, episodes(episode_number, title, title_en, air_date))';
-
-interface PostgrestCopyRow extends MediaRow {
-  seasons: {
-    season_number: number;
-    name: string;
-    name_en: string | null;
-    is_special: boolean;
-    episodes: {
-      episode_number: number;
-      title: string;
-      title_en: string | null;
-      air_date: string | null;
-    }[];
-  }[];
-}
+  '*, seasons(season_number, name, name_en, episodes(episode_number, title, title_en, air_date))';
 
 export async function fetchMediaCopy(
   client: Client,
@@ -205,22 +191,21 @@ export async function fetchMediaCopy(
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const row = data as unknown as PostgrestCopyRow;
   return {
-    id: row.id,
-    tmdbId: row.tmdb_id,
-    mediaType: row.media_type,
-    title: read(row.title, row.title_en),
-    posterPath: row.poster_path,
-    backdropPath: row.backdrop_path,
-    releaseDate: row.release_date,
-    run: row.run,
-    syncedAt: row.synced_at,
-    seasons: row.seasons
+    id: data.id,
+    tmdbId: data.tmdb_id,
+    mediaType: data.media_type,
+    title: read(data.title, data.title_en),
+    posterPath: data.poster_path,
+    backdropPath: data.backdrop_path,
+    releaseDate: data.release_date,
+    run: data.run,
+    syncedAt: data.synced_at,
+    seasons: data.seasons
       .map((s) => ({
         seasonNumber: s.season_number,
         name: read(s.name, s.name_en),
-        isSpecial: s.is_special,
+        isSpecial: s.season_number === 0,
         episodes: s.episodes
           .map((e) => ({
             seasonNumber: s.season_number,
@@ -234,33 +219,32 @@ export async function fetchMediaCopy(
   };
 }
 
-/** A timeline_items() row. The generated type can't tell which columns are null: these are. */
-interface TimelineItemRow {
-  entry_id: string;
-  media_id: string;
-  tmdb_id: number;
-  media_type: TimelineItem['mediaType'];
-  title: string;
-  poster_path: string | null;
-  backdrop_path: string | null;
-  kind: TimelineItem['kind'];
-  date: string | null;
-  season_number: number | null;
-  episode_number: number | null;
-  episode_title: string | null;
-  title_en: string | null;
-  episode_title_en: string | null;
-}
+type GeneratedTimelineItemRow =
+  Database['public']['Functions']['timeline_items']['Returns'][number];
+
+type NullableTimelineColumn =
+  | 'poster_path'
+  | 'backdrop_path'
+  | 'date'
+  | 'season_number'
+  | 'episode_number'
+  | 'episode_title'
+  | 'title_en'
+  | 'episode_title_en';
+
+type TimelineItemRow = Omit<GeneratedTimelineItemRow, NullableTimelineColumn> & {
+  [Column in NullableTimelineColumn]: GeneratedTimelineItemRow[Column] | null;
+};
 
 export async function fetchTimelineItems(
   client: Client,
   language: Language,
   pageSize = READ_PAGE_SIZE,
 ): Promise<TimelineItem[]> {
-  const rows = await readInPages(async (from, to) => {
+  const rows = await readInPages<TimelineItemRow>(async (from, to) => {
     const { data, error } = await client.rpc('timeline_items').order('entry_id').range(from, to);
     if (error) throw error;
-    return data as unknown as TimelineItemRow[];
+    return data;
   }, pageSize);
   return rows.map((r) => ({
     entryId: r.entry_id,
