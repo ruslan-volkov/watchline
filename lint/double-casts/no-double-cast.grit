@@ -1,0 +1,24 @@
+language js
+
+pattern cast() {
+  or {
+    TsAsExpression(),
+    TsTypeAssertionExpression()
+  }
+}
+
+pattern already_cast() {
+  or {
+    cast(),
+    JsParenthesizedExpression(expression=cast())
+  }
+}
+
+or {
+  TsAsExpression(expression=$value) as $double where { $value <: already_cast() },
+  TsTypeAssertionExpression(expression=$value) as $double where { $value <: already_cast() },
+  TsAsExpression(ty=$type) as $double where { $type <: r"^never(?:\s*\[\s*\])*$" },
+  TsTypeAssertionExpression(ty=$type) as $double where { $type <: r"^never(?:\s*\[\s*\])*$" }
+} where {
+  register_diagnostic(span=$double, message="This cast hides the type the Supabase client works out from the schema, so a misspelled column in the select compiles: return the answer as it is, and fix the select or the type where they disagree")
+}

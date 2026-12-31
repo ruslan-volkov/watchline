@@ -81,7 +81,7 @@
   "packages/client/src/nas/useDownloads.ts": 2,
   "packages/client/src/recommendations/api.ts": 1,
   "packages/client/src/recommendations/useRecommendationMutations.ts": 2,
-  "packages/client/src/watch/api.ts": 3,
+  "packages/client/src/watch/api.ts": 2,
   "packages/client/src/watch/pendingRemoval.ts": 1,
   "packages/client/src/watch/track.ts": 1,
   "packages/client/src/watch/useMedia.ts": 2,

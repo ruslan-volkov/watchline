@@ -36,7 +36,7 @@ export type FriendshipWithProfiles = FriendshipRow & FriendshipWith<FriendProfil
 export async function searchUsers(client: Client, q: string): Promise<PublicProfile[]> {
   const { data, error } = await client.rpc('search_profiles', { q });
   if (error) throw error;
-  return (data ?? []) as PublicProfile[];
+  return data;
 }
 
 const FRIENDSHIP_SELECT =
@@ -54,7 +54,7 @@ export async function fetchFriendships(
       .order('id')
       .range(from, to);
     if (error) throw error;
-    return data as unknown as FriendshipWithProfiles[];
+    return data;
   }, pageSize);
 }
 
@@ -106,10 +106,6 @@ function byNewestActivity(a: ActivityEntry, b: ActivityEntry): number {
   return a.last_activity_at > b.last_activity_at ? -1 : 1;
 }
 
-type ActivityEntryRow = Omit<ActivityEntry, 'media'> & {
-  media: ActivityEntry['media'] & { title_en: string | null };
-};
-
 export async function fetchFriendActivity(
   client: Client,
   friendId: string,
@@ -126,7 +122,7 @@ export async function fetchFriendActivity(
       .order('id')
       .range(from, to);
     if (error) throw error;
-    return data as ActivityEntryRow[];
+    return data;
   }, pageSize);
   return rows
     .map(({ media: { title_en, ...media }, ...entry }) => ({

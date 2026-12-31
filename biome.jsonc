@@ -88,6 +88,12 @@
     },
     // supabase/functions/_shared/fakeFetch.ts is a typed fetch, so no file needs the cast.
     { "path": "./lint/fetch-casts/no-fetch-cast.grit", "includes": ["**"] },
+    // The Supabase client works out an answer's type from the select. An exception is
+    // // biome-ignore lint/plugin/no-double-cast: <reason>
+    {
+      "path": "./lint/double-casts/no-double-cast.grit",
+      "includes": ["packages/client/**", "!**/*.test.ts", "!**/*.test.tsx", "!**/fake*.ts"]
+    },
     {
       "path": "./lint/fixed-waits/no-fixed-wait.grit",
       "includes": [

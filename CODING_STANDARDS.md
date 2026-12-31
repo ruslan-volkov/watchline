@@ -34,6 +34,23 @@ External replies are decoded with Valibot (ADR 0036). The schema sits unexported
 - A schema that produces a domain type lists all its fields with `satisfies Record<keyof T, v.GenericSchema>`. A type that only describes a reply is inferred with `v.InferOutput`.
 - A reply sent back as a request body uses `looseObject`, and a round-trip test proves an unknown field survives. `object` drops it without a type error.
 
+## A database answer keeps its generated type
+
+The Supabase client works out an answer's type from the `select` and
+`packages/domain/src/db.ts`. Return that answer as it is: a cast to a handwritten row
+lets a misspelled column compile. Where the generated type is wrong, correct
+only that part and derive the rest, as `TimelineItemRow` in
+`packages/client/src/watch/api.ts` does for the columns a database function can leave
+null.
+
+The Biome plugin in `lint/double-casts/` refuses a double cast
+(`as unknown as X`) and a cast to `never` in `packages/client`, outside tests and
+fakes; `noExplicitAny` refuses `as any`. The plugin can't see a single cast
+(`data as X`), which can still hide a null, two casts split over two statements, an answer
+passed through an `unknown` parameter, or a type set with `.returns<X>()` or
+`.overrideTypes<X>()`. It leaves `supabase/functions`, whose client has no
+`Database` type.
+
 ## Check permission in the database, not only in the UI
 
 Hiding a button protects nothing: anyone signed in can call the Supabase API
