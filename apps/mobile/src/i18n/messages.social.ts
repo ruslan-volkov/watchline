@@ -31,6 +31,7 @@ export type SocialMessages = {
     more: string;
     block: string;
     blockTitle: string;
+    blockEndsFriendship: string;
     blockBody: string;
   };
   blocked: {
@@ -124,8 +125,9 @@ export const socialFr: SocialMessages = {
     more: 'Plus d’options',
     block: 'Bloquer',
     blockTitle: 'Bloquer {{name}} ?',
+    blockEndsFriendship: 'Vous ne serez plus amis.',
     blockBody:
-      'Vous ne serez plus amis. Aucun de vous deux ne pourra trouver l’autre, l’ajouter ni lui recommander un titre, ni voir son activité. {{name}} n’en saura rien.',
+      'Aucun de vous deux ne pourra trouver l’autre, l’ajouter ni lui recommander un titre, ni voir son activité. {{name}} n’en saura rien.',
   },
   blocked: {
     title: 'Personnes bloquées',
@@ -218,8 +220,9 @@ export const socialEn: SocialMessages = {
     more: 'More options',
     block: 'Block',
     blockTitle: 'Block {{name}}?',
+    blockEndsFriendship: 'You’ll no longer be friends.',
     blockBody:
-      'You’ll no longer be friends. Neither of you will be able to find the other, add them, recommend them a title or see their activity. {{name}} won’t be told.',
+      'Neither of you will be able to find the other, add them, recommend them a title or see their activity. {{name}} won’t be told.',
   },
   blocked: {
     title: 'Blocked people',
