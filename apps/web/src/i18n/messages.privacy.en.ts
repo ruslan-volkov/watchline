@@ -27,7 +27,7 @@ export const en: Policy = {
         'What you record:',
         [
           'the titles you add, their status, the episodes you mark, your star ratings and the notes you write, and the dates of these actions',
-          'your friends, your friend requests, and the recommendations you send or receive, with their messages',
+          'your friends, your friend requests, the people you block, and the recommendations you send or receive, with their messages',
         ],
         'If you use these features:',
         [
@@ -44,7 +44,8 @@ export const en: Policy = {
       title: 'What other people can see',
       blocks: [
         [
-          'Any signed-in user can find you by your username, and sees your username and photo.',
+          'Any signed-in user can find you by your username, and sees your username and photo, except the people you block.',
+          'When you block someone, they aren’t told. Until you unblock them, neither of you finds the other, sends the other a friend request or a recommendation, or sees the other’s activity.',
           'Your photo has a public address: anyone who has that address can open it.',
           'Your friends see your activity: your titles, their status, your progress and your ratings. They never see the notes you write or the titles you paused. You can turn this off in Profile, with “Visible activity”.',
         ],
@@ -99,7 +100,7 @@ export const en: Policy = {
         'In the Ostensibly mobile app: open Profile, then “Delete my account” at the bottom.',
         'On the web: sign in at ostensibly.app, open the menu that shows your username, then “Delete my account”.',
         'Otherwise: write to contact@ostensibly.app from your account’s email address and ask for its deletion. You don’t need to install the app again.',
-        'Your account, lists, notes, friends, recommendations, photo and Feedback are deleted immediately, and you can’t get them back. Encrypted backups still hold them, except the photo, for up to 30 days. Usage statistics and error reports attached to your account are deleted within 30 days.',
+        'Your account, lists, notes, friends, the people you block, recommendations, photo and Feedback are deleted immediately, and you can’t get them back. Encrypted backups still hold them, except the photo, for up to 30 days. Usage statistics and error reports attached to your account are deleted within 30 days.',
         'Scaleway’s records of the emails sent to you still hold your email address.',
       ],
     },

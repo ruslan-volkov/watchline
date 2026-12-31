@@ -27,7 +27,7 @@ export const fr: Policy = {
         'Ce que tu enregistres :',
         [
           'les titres que tu ajoutes, leur statut, les épisodes que tu marques, les étoiles que tu donnes et les notes que tu écris, et les dates de ces actions',
-          'tes amis, tes demandes d’amis, et les recommandations que tu envoies ou reçois, avec leurs messages',
+          'tes amis, tes demandes d’amis, les personnes que tu bloques, et les recommandations que tu envoies ou reçois, avec leurs messages',
         ],
         'Si tu utilises ces fonctions :',
         [
@@ -44,7 +44,8 @@ export const fr: Policy = {
       title: 'Ce que les autres peuvent voir',
       blocks: [
         [
-          'Toute personne connectée peut te trouver par ton pseudo, et voit ton pseudo et ta photo.',
+          'Toute personne connectée peut te trouver par ton pseudo, et voit ton pseudo et ta photo, sauf les personnes que tu bloques.',
+          'Quand tu bloques quelqu’un, cette personne n’est pas prévenue. Jusqu’à ce que tu la débloques, aucun de vous deux ne trouve l’autre, ne lui envoie de demande d’ami ni de recommandation, ni ne voit son activité.',
           'Ta photo a une adresse publique : toute personne qui a cette adresse peut l’ouvrir.',
           'Tes amis voient ton activité : tes titres, leur statut, ta progression et tes étoiles. Ils ne voient jamais les notes que tu écris, ni les titres que tu as mis en pause. Tu peux couper ce partage dans Profil, avec « Activité visible ».',
         ],
@@ -99,7 +100,7 @@ export const fr: Policy = {
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
         'Sur le web : connecte-toi sur ostensibly.app, ouvre le menu qui affiche ton pseudo, puis « Supprimer mon compte ».',
         'Sinon : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
-        'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'Ton compte, tes listes, tes notes, tes amis, les personnes que tu bloques, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
         'Les traces des e-mails envoyés par Scaleway contiennent encore ton adresse e-mail.',
       ],
     },

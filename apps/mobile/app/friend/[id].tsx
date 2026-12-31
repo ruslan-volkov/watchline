@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -19,11 +19,13 @@ import { ListRow } from '@/components/ListRow';
 import { PosterPlaceholder } from '@/components/PosterPlaceholder';
 import { RatingStars } from '@/components/RatingStars';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SlideSheet } from '@/components/SlideSheet';
 import { useTheme } from '@/contexts/ThemeContext';
 import { emptyActivityCopy } from '@/features/friends/activityCopy';
+import { confirmBlock } from '@/features/friends/confirmBlock';
 import { track } from '@/lib/analytics';
 import type { MediaType } from '@watchline/domain';
-import { useFriendEntries, useFriends } from '@watchline/client';
+import { useFriendEntries, useFriendMutations, useFriends } from '@watchline/client';
 
 export default function FriendProfile() {
   const { colors } = useTheme();
@@ -36,6 +38,9 @@ export default function FriendProfile() {
   const link = links.get(friendId);
   const profile = link?.profile ?? null;
   const name = profile?.username ?? params.name ?? t('friend.fallbackName');
+
+  const { block } = useFriendMutations();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: entries, isLoading: entriesLoading } = useFriendEntries(friendId);
   const isLoading = entriesLoading || linkLoading;
@@ -54,6 +59,15 @@ export default function FriendProfile() {
     router.push({ pathname: '/media/[id]', params: { id: String(tmdbId), type } });
   };
 
+  const askBlock = () => {
+    setMenuOpen(false);
+    void confirmBlock(
+      name,
+      () => block.mutateAsync(friendId),
+      () => router.back(),
+    );
+  };
+
   const cols = 3;
   const gap = 12;
   const posterW = (Dimensions.get('window').width - 20 * 2 - gap * (cols - 1)) / cols;
@@ -68,7 +82,15 @@ export default function FriendProfile() {
         <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
           {name}
         </Text>
-        <View style={{ width: 26 }} />
+        <Pressable
+          onPress={() => setMenuOpen(true)}
+          hitSlop={10}
+          testID="friend-more"
+          accessibilityRole="button"
+          accessibilityLabel={t('friend.more')}
+        >
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.textPrimary} />
+        </Pressable>
       </View>
 
       {isLoading ? (
@@ -138,6 +160,20 @@ export default function FriendProfile() {
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
+
+      <SlideSheet onClose={() => setMenuOpen(false)}>
+        {menuOpen ? (
+          <Pressable
+            onPress={askBlock}
+            testID="friend-block"
+            style={[styles.menuRow, { borderColor: colors.border }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="ban-outline" size={20} color={colors.danger} />
+            <Text style={[styles.menuText, { color: colors.danger }]}>{t('friend.block')}</Text>
+          </Pressable>
+        ) : null}
+      </SlideSheet>
     </SafeAreaView>
   );
 }
@@ -157,5 +193,13 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', marginTop: 8, marginBottom: 8 },
   name: { fontSize: 20, fontWeight: '700', marginTop: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  menuText: { fontSize: 16, fontWeight: '600' },
   posterTitle: { fontSize: 13, fontWeight: '600', marginTop: 6, marginBottom: 2 },
 });
