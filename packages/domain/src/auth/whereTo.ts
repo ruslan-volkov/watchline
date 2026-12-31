@@ -3,8 +3,8 @@ export type Area =
   | 'auth'
   | 'onboarding'
   | 'app'
-  /** A screen anyone may see with no session: the web's Media Search and Media details,
-   *  where a passer-by tries Ostensibly before they are a Guest (ADR 0007). */
+  /** A screen anyone may see with no session: every page of the web's main layout, unknown
+   *  addresses included, where a passer-by tries Ostensibly before they are a Guest (ADR 0007). */
   | 'open'
   | 'public';
 

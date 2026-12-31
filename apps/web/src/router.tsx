@@ -1,17 +1,20 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
-import { CONFIRM_PATH, MEDIA_PATH, paths, PRIVACY_PATH } from './auth/guard';
+import { CONFIRM_PATH, MEDIA_PATH, pagePaths, paths, PRIVACY_PATH } from './auth/guard';
 import { reportRenderErrors } from './lib/renderErrors';
 import { analytics, followRoute } from './lib/webAnalytics';
 import { policyLanguage } from './privacy/policyLanguage';
+import { MainLayout } from './navigation/MainLayout';
 import { PrivacyPage } from './privacy/PrivacyPage';
 import { AccountSetupPage } from './routes/AccountSetupPage';
+import { ComingPage } from './routes/ComingPage';
 import { ConfirmPage } from './routes/ConfirmPage';
 import { HomePage } from './routes/HomePage';
+import { LibraryPage } from './routes/LibraryPage';
 import { MediaPage } from './routes/MediaPage';
+import { NotFoundPage } from './routes/NotFoundPage';
 import { Root } from './routes/Root';
 import { SearchPage } from './routes/SearchPage';
-import { SignedInLayout } from './routes/SignedInLayout';
 import { SignInPage } from './routes/SignInPage';
 import { SignUpPage } from './routes/SignUpPage';
 import { readSearch, SEARCH_PATH, searchParams, writeSearch } from './search/searchParams';
@@ -54,29 +57,53 @@ const accountSetupRoute = createRoute({
   component: AccountSetupPage,
 });
 
-const signedInRoute = createRoute({
+const mainRoute = createRoute({
   getParentRoute: () => rootRoute,
-  id: 'signedIn',
-  component: SignedInLayout,
+  id: 'main',
+  component: MainLayout,
 });
 
 const homeRoute = createRoute({
-  getParentRoute: () => signedInRoute,
+  getParentRoute: () => mainRoute,
   path: paths.home,
   component: HomePage,
 });
 
 const searchRoute = createRoute({
-  getParentRoute: () => signedInRoute,
+  getParentRoute: () => mainRoute,
   path: SEARCH_PATH,
   validateSearch: searchParams,
   component: SearchPage,
 });
 
 const mediaRoute = createRoute({
-  getParentRoute: () => signedInRoute,
+  getParentRoute: () => mainRoute,
   path: MEDIA_PATH,
   component: MediaPage,
+});
+
+const libraryRoute = createRoute({
+  getParentRoute: () => mainRoute,
+  path: pagePaths.library,
+  component: LibraryPage,
+});
+
+const friendsRoute = createRoute({
+  getParentRoute: () => mainRoute,
+  path: pagePaths.friends,
+  component: () => <ComingPage page="friends" />,
+});
+
+const recommendationsRoute = createRoute({
+  getParentRoute: () => mainRoute,
+  path: pagePaths.recommendations,
+  component: () => <ComingPage page="recommendations" />,
+});
+
+const notFoundRoute = createRoute({
+  getParentRoute: () => mainRoute,
+  path: '$',
+  component: NotFoundPage,
 });
 
 export const router = createRouter({
@@ -86,7 +113,15 @@ export const router = createRouter({
     confirmRoute,
     privacyRoute,
     accountSetupRoute,
-    signedInRoute.addChildren([homeRoute, searchRoute, mediaRoute]),
+    mainRoute.addChildren([
+      homeRoute,
+      searchRoute,
+      mediaRoute,
+      libraryRoute,
+      friendsRoute,
+      recommendationsRoute,
+      notFoundRoute,
+    ]),
   ]),
   parseSearch: readSearch,
   stringifySearch: writeSearch,

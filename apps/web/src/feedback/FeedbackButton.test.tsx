@@ -20,7 +20,7 @@ import {
 import { i18n } from '../i18n/i18n';
 import { Toaster } from '../toast/Toaster';
 import { toasts } from '../toast/appToasts';
-import { FeedbackCorner } from './FeedbackCorner';
+import { FeedbackButton } from './FeedbackButton';
 
 const CONTEXT: FeedbackContext = {
   app: 'web',
@@ -130,24 +130,24 @@ async function renderCorner(session: FeedbackSession | null) {
             <PageDialog />
             <button type="button" aria-label="Open section" aria-expanded="true" />
           </main>
-          <FeedbackCorner session={session} context={CONTEXT} />
+          <FeedbackButton session={session} context={CONTEXT} />
           <Toaster />
         </ClientProvider>
       </I18nextProvider>,
     ),
   );
 
-  const query = <T extends Element>(selector: string) => container.querySelector<T>(selector);
+  const query = <T extends Element>(selector: string) => document.querySelector<T>(selector);
   const button = (name: string) =>
-    [...container.querySelectorAll('button')].find((found) => found.textContent === name) ?? null;
+    [...document.querySelectorAll('button')].find((found) => found.textContent === name) ?? null;
   const labelled = <T extends HTMLElement>(name: string) => {
-    const label = [...container.querySelectorAll('label')].find((found) =>
+    const label = [...document.querySelectorAll('label')].find((found) =>
       found.textContent?.startsWith(name),
     );
     if (!label) return null;
     return (label.control ?? null) as T | null;
   };
-  const panel = () => query<HTMLElement>('[role="dialog"]');
+  const panel = () => query<HTMLElement>('section[role="dialog"]');
   const message = () => labelled<HTMLTextAreaElement>('Your message');
   const describedBy = (element: Element | null) =>
     (element?.getAttribute('aria-describedby') ?? '')
@@ -172,7 +172,7 @@ async function renderCorner(session: FeedbackSession | null) {
     button,
     text: () => panel()?.textContent ?? '',
     alerts: () =>
-      [...container.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent),
+      [...document.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent),
     open: () => act(async () => button('Send feedback')?.click()),
     click: (name: string) => act(async () => button(name)?.click()),
     pick: (kind: 'A problem' | 'An idea') =>
@@ -199,7 +199,7 @@ async function renderCorner(session: FeedbackSession | null) {
   };
 }
 
-describe('the Send feedback corner of the main pages', () => {
+describe('the Send feedback button in the navigation', () => {
   it.each([
     ['a visitor', null],
     ['a Guest', GUEST],
@@ -333,23 +333,23 @@ describe('the Send feedback corner of the main pages', () => {
     },
   );
 
-  it('keeps toasts at the top on a narrow screen and centred above the button on a wide one', async () => {
+  it('keeps toasts above the bottom bar, and full width while the panel is closed', async () => {
     const corner = await renderCorner(USER);
 
-    expect(corner.toastClasses()).toEqual(
-      expect.arrayContaining(['top-0', 'sm:top-auto', 'sm:bottom-[3.5rem]']),
-    );
-    expect(corner.toastClasses()).not.toContain('sm:pr-[24rem]');
+    expect(corner.toastClasses()).toContain('bottom-(--nav-bottom)');
+    expect(corner.toastClasses()).not.toContain('min-[900px]:pr-[24rem]');
   });
 
-  it('moves toasts clear of the panel on a wide screen only while it is open', async () => {
+  it('moves toasts clear of the panel while it is open: beside it, or under it on a phone', async () => {
     const corner = await renderCorner(USER);
 
     await corner.open();
-    expect(corner.toastClasses()).toContain('sm:pr-[24rem]');
+    expect(corner.toastClasses()).toEqual(
+      expect.arrayContaining(['min-[900px]:pr-[24rem]', 'max-[899px]:max-h-(--toast-room)']),
+    );
 
     await corner.click('Close');
-    expect(corner.toastClasses()).not.toContain('sm:pr-[24rem]');
+    expect(corner.toastClasses()).not.toContain('min-[900px]:pr-[24rem]');
   });
 
   it('shows a User an unticked reply checkbox with their account email', async () => {
