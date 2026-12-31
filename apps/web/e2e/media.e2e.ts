@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { answerLater, pickStatusOnMedia } from './mediaPage';
-import { sidewaysScroll } from './pageChecks';
+import { refuseStatistics, sidewaysScroll } from './pageChecks';
 import { servedWithThePolicy, violations } from './policy';
 import { theShore } from './searchHighTide';
 import { seedUser } from './seedUser';
@@ -158,6 +158,69 @@ test('the sticky column taller than the window reads to its end, and nothing scr
     await page.setViewportSize({ width, height: 800 });
     expect(await sidewaysScroll(page), `the Media page at ${width}px`).toBeLessThanOrEqual(0);
   }
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+const moreLikeThis = (page: Page) => page.getByRole('region', { name: 'More like this' });
+
+test('More like this puts a tracked title last, opens the rest, and opens a title', async ({
+  page,
+}, testInfo) => {
+  const user = await seedUser(`similar${testInfo.project.name}`);
+  await servedWithThePolicy(page);
+  await signInOnFirstVisit(page, user);
+  await expect(page.getByRole('button', { name: user.username })).toBeVisible();
+  await page.goto('/media/movie/100001');
+  await pickStatusOnMedia(page, 'Echoes of Silence', 'Plan to watch');
+
+  await page.goto('/media/movie/100002');
+  const similar = moreLikeThis(page);
+  await expect(similar.getByRole('link')).toHaveCount(5);
+  await expect(similar.getByRole('link').first()).toHaveAccessibleName(/^The Last Line, Movie/);
+  await expect(similar.getByRole('link', { name: /Echoes of Silence/ })).toHaveCount(0);
+
+  await similar.getByRole('button', { name: 'Show more' }).click();
+  const tracked = similar.getByRole('link', { name: 'Echoes of Silence, Plan to watch' });
+  await expect(tracked).toBeFocused();
+  await expect(similar.getByRole('link').last()).toHaveAccessibleName(
+    'Echoes of Silence, Plan to watch',
+  );
+  await expect(similar.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await sidewaysScroll(page), `More like this at ${width}px`).toBeLessThanOrEqual(0);
+  }
+  expect(await violations(page)).toEqual([]);
+
+  await similar.getByRole('link', { name: /^Magnetic North,/ }).click();
+  await expect(page).toHaveURL(/\/media\/movie\/100005$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Magnetic North' })).toBeVisible();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('More like this, for a visitor with no session, opens a title without making a Guest', async ({
+  page,
+}) => {
+  await servedWithThePolicy(page);
+  const guests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/v1/signup')) guests.push(request.url());
+  });
+
+  await page.goto('/media/tv/200001');
+  await refuseStatistics(page);
+  const similar = moreLikeThis(page);
+  await expect(similar.getByRole('link')).toHaveCount(5);
+  await expect(similar.getByRole('link', { name: /^High Tide,/ })).toHaveCount(0);
+  await expect(similar.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+  expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+
+  await similar.getByRole('link', { name: /^Office 14,/ }).click();
+  await expect(page).toHaveURL(/\/media\/tv\/200002$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Office 14' })).toBeVisible();
+  expect(guests).toEqual([]);
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

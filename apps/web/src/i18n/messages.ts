@@ -103,6 +103,8 @@ export type WebMessages = {
     notes: string;
     save: string;
     skip: string;
+    similar: string;
+    similarShowMore: string;
   };
   series: {
     seasons: string;
@@ -271,6 +273,8 @@ const fr: WebMessages = {
     notes: 'Commentaire',
     save: 'Enregistrer',
     skip: 'Passer',
+    similar: 'Dans le même genre',
+    similarShowMore: 'Voir plus',
   },
   series: {
     seasons: 'Saisons',
@@ -451,6 +455,8 @@ const en: WebMessages = {
     notes: 'Notes',
     save: 'Save',
     skip: 'Skip',
+    similar: 'More like this',
+    similarShowMore: 'Show more',
   },
   series: {
     seasons: 'Seasons',

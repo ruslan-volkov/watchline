@@ -4,6 +4,7 @@ import {
   type CatalogueRef,
   type CatalogueDetails,
   type CatalogueSearch,
+  type CatalogueSimilar,
   type EpisodeRefSnapshot,
   type InEachLanguage,
   inLanguage,
@@ -174,7 +175,7 @@ export function tmdbCatalogue(deps: {
   timeoutMs?: number;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
-}): Catalogue & CatalogueSearch & CatalogueDetails {
+}): Catalogue & CatalogueSearch & CatalogueDetails & CatalogueSimilar {
   const doFetch = deps.fetch ?? fetch;
   const timeoutMs = deps.timeoutMs ?? TMDB_TIMEOUT_MS;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -409,6 +410,17 @@ export function tmdbCatalogue(deps: {
 
     async trending() {
       return list('/trending/all/week');
+    },
+
+    async similar(ref: CatalogueRef, language: Language) {
+      const path = `/${ref.mediaType}/${ref.tmdbId}/recommendations`;
+      const found = await get(TmdbList, path, language, { page: '1' });
+      const other = otherLanguage(language);
+      return found.results.flatMap((item) => {
+        const texts = { [language]: item, [other]: {} } as Record<Language, TmdbMedia>;
+        const summary = summaryOf({ mediaType: ref.mediaType, tmdbId: item.id }, item, texts);
+        return summary ? [summary] : [];
+      });
     },
   };
 }

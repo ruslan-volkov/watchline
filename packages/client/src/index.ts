@@ -77,6 +77,7 @@ export {
 export { MediaSyncError } from './media/syncMedia';
 export { useMediaDetails } from './media/useMediaDetails';
 export { useMediaSearch, useTrending } from './media/useMediaSearch';
+export { useSimilarMedia } from './media/useSimilarMedia';
 export {
   testConnection,
   fetchQualityProfiles,

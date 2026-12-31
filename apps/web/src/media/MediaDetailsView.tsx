@@ -7,6 +7,7 @@ import { type MediaDetails, numberedSeasons } from '@watchline/domain';
 import { FirstTrack } from './FirstTrack';
 import { MediaHeader, MediaPoster } from './MediaHeader';
 import type { MediaRef } from './mediaParams';
+import { MoreLikeThis } from './MoreLikeThis';
 import { RatingDialog } from './RatingDialog';
 import { SeriesPanel } from './SeriesPanel';
 import { useMediaPage } from './useMediaPage';
@@ -56,7 +57,9 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
           />
         }
         entry={<FirstTrack details={details.data} onTracking={setFirstTrack} />}
-      />
+      >
+        <MoreLikeThis media={ref} />
+      </MediaLayout>
     );
   }
   return <YourEntryOn media={ref} details={details.data} now={now} />;
@@ -71,7 +74,7 @@ function MediaLayout({
   details: MediaDetails;
   header: ReactNode;
   entry: ReactNode;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -88,9 +91,9 @@ function MediaLayout({
         </div>
         {entry}
       </aside>
-      {children ? (
-        <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-2">{children}</div>
-      ) : null}
+      <div className="flex min-w-0 flex-col gap-8 empty:hidden min-[900px]:col-start-2 min-[900px]:row-start-2">
+        {children}
+      </div>
     </div>
   );
 }
@@ -119,6 +122,7 @@ function YourEntryOn({
       entry={<YourEntry page={page} title={details.title} />}
     >
       {ref.mediaType === 'tv' ? <SeriesPanel page={page} /> : null}
+      <MoreLikeThis media={ref} />
       {page.rating && entry ? (
         <RatingDialog
           key={page.rating.entryId}

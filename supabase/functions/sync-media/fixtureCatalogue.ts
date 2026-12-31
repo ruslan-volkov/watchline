@@ -4,6 +4,7 @@ import {
   type CatalogueDetails,
   type CatalogueRef,
   type CatalogueSearch,
+  type CatalogueSimilar,
   type IsoDate,
   type EpisodeRefSnapshot,
   type MediaDetailsSnapshot,
@@ -11,7 +12,7 @@ import {
   type MediaSummarySnapshot,
   type SeasonSnapshot,
 } from './catalogue.ts';
-import { FIXTURES, type FixtureMedia, type FixtureSeason } from './fixtures.ts';
+import { FIXTURES, type FixtureMedia, type FixtureSeason, similarFixtures } from './fixtures.ts';
 
 export function addDays(iso: IsoDate, days: number): IsoDate {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -73,14 +74,19 @@ function detailsOf(snapshot: MediaSnapshot, today: string): MediaDetailsSnapshot
 
 export function fixtureCatalogue(
   deps: { today?: () => string } = {},
-): Catalogue & CatalogueSearch & CatalogueDetails {
+): Catalogue & CatalogueSearch & CatalogueDetails & CatalogueSimilar {
   const today = deps.today ?? utcToday;
 
-  function snapshot(ref: CatalogueRef, day: string): MediaSnapshot {
+  function fixtureOf(ref: CatalogueRef): FixtureMedia {
     const found = FIXTURES.find((f) => f.tmdbId === ref.tmdbId && f.mediaType === ref.mediaType);
     if (!found) {
       throw new CatalogueError('not_found', `no fixture for ${ref.mediaType} ${ref.tmdbId}`);
     }
+    return found;
+  }
+
+  function snapshot(ref: CatalogueRef, day: string): MediaSnapshot {
+    const found = fixtureOf(ref);
     return {
       ...summary(found, day),
       ref,
@@ -112,6 +118,11 @@ export function fixtureCatalogue(
     async trending() {
       const day = today();
       return FIXTURES.map((f) => summary(f, day));
+    },
+
+    async similar(ref: CatalogueRef) {
+      const day = today();
+      return similarFixtures(fixtureOf(ref)).map((f) => summary(f, day));
     },
   };
 }

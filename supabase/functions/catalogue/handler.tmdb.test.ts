@@ -1,6 +1,7 @@
 import { fakeFetch, jsonReply } from '../_shared/fakeFetch';
 import { tmdbCatalogue } from '../sync-media/tmdbCatalogue';
 import movie693134 from '../sync-media/recordings/movie-693134.json';
+import movie693134recommendations from '../sync-media/recordings/movie-693134-recommendations.json';
 import tv1396 from '../sync-media/recordings/tv-1396.json';
 import { uncapped } from './capTesting';
 import { handleCatalogueRequest } from './handler';
@@ -8,7 +9,11 @@ import { handleCatalogueRequest } from './handler';
 const today = () => '2026-12-01';
 
 function recordedTmdb() {
-  const recorded: Record<string, unknown> = { '/tv/1396': tv1396, '/movie/693134': movie693134 };
+  const recorded: Record<string, unknown> = {
+    '/tv/1396': tv1396,
+    '/movie/693134': movie693134,
+    '/movie/693134/recommendations': movie693134recommendations,
+  };
   const { fetch, requests } = fakeFetch(({ url }) => {
     const body = recorded[url.pathname.replace(/^\/3/, '')];
     if (!body || url.searchParams.get('language') !== 'fr-FR')
@@ -109,5 +114,71 @@ describe('the missing-translation fallback on a details request to TMDB', () => 
       lastEpisodeToAir: { episodeNumber: 3, title: 'Épisode 3' },
       nextEpisodeToAir: { episodeNumber: 4, title: 'Épisode 4' },
     });
+  });
+});
+
+describe('a cold Similar Media request to TMDB', () => {
+  it('asks TMDB once for its recommendations, first page only, in the Language asked for', async () => {
+    const tmdb = recordedTmdb();
+    const res = await get('/media/movie/693134/similar?language=fr', tmdb.catalogue);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=86400');
+    expect(
+      tmdb.requests.map(({ url }) => [
+        url.pathname,
+        url.searchParams.get('language'),
+        url.searchParams.get('page'),
+      ]),
+    ).toEqual([['/3/movie/693134/recommendations', 'fr-FR', '1']]);
+  });
+
+  it('lists them in TMDB’s order, with their posters, falling back to the original title', async () => {
+    const res = await get('/media/movie/693134/similar?language=fr', recordedTmdb().catalogue);
+    expect(await res.json()).toEqual([
+      {
+        tmdbId: 438631,
+        mediaType: 'movie',
+        title: 'Dune',
+        posterPath: 'https://image.tmdb.org/t/p/w500/qpyaW4xUPeIiYA5ckg5zAZFHvsb.jpg',
+        backdropPath: 'https://image.tmdb.org/t/p/w780/jYEW5xZkZk2WTrdbMGAPFuBqbDc.jpg',
+        releaseDate: '2021-09-15',
+        overview: expect.stringMatching(/^L'histoire de Paul Atréides/),
+      },
+      expect.objectContaining({ tmdbId: 872585, title: 'Oppenheimer' }),
+      {
+        tmdbId: 786892,
+        mediaType: 'movie',
+        title: 'Furiosa: A Mad Max Saga',
+        posterPath: null,
+        backdropPath: null,
+        releaseDate: null,
+      },
+    ]);
+  });
+
+  it('reads a Series’ recommendations as Series, even when TMDB leaves out their type', async () => {
+    const { fetch, requests } = fakeFetch(() =>
+      jsonReply({ results: [{ id: 1399, name: 'Game of Thrones', first_air_date: '2011-04-17' }] }),
+    );
+    const res = await get(
+      '/media/tv/1396/similar?language=en',
+      tmdbCatalogue({ token: 't', fetch }),
+    );
+    expect(requests.map(({ url }) => [url.pathname, url.searchParams.get('language')])).toEqual([
+      ['/3/tv/1396/recommendations', 'en-US'],
+    ]);
+    expect(await res.json()).toEqual([
+      expect.objectContaining({
+        tmdbId: 1399,
+        mediaType: 'tv',
+        title: 'Game of Thrones',
+        releaseDate: '2011-04-17',
+      }),
+    ]);
+  });
+
+  it('answers 404 for a Media TMDB does not know', async () => {
+    const res = await get('/media/movie/999999999/similar?language=fr', recordedTmdb().catalogue);
+    expect(res.status).toBe(404);
   });
 });

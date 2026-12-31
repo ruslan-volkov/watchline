@@ -14,6 +14,7 @@ import {
   FIXTURES,
   type FixtureMedia,
   type FixtureSeason,
+  similarFixtures,
 } from '@watchline/functions/sync-media/fixtures';
 
 const GENERIC_NAME = {
@@ -119,6 +120,17 @@ export function createMockMediaProvider({
 
     async trending(): Promise<MediaSummary[]> {
       return delay(all.map(toDetails));
+    },
+
+    async similar(tmdbId: number, mediaType: MediaType): Promise<MediaSummary[]> {
+      if (!findDetails(tmdbId, mediaType)) return delay([]);
+      const similar = similarFixtures({ mediaType, tmdbId });
+      return delay(
+        similar.flatMap((f) => {
+          const entry = findDetails(f.tmdbId, f.mediaType);
+          return entry ? [toDetails(entry)] : [];
+        }),
+      );
     },
 
     // The mock has no TVDB ids; the TMDB id stands in so a fake Sonarr can be tried.

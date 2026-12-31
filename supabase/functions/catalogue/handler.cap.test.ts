@@ -21,6 +21,10 @@ function countingCatalogue() {
       calls.push('details');
       return fixtures.details(ref, language);
     },
+    similar: (ref: CatalogueRef, language) => {
+      calls.push('similar');
+      return fixtures.similar(ref, language);
+    },
   };
   return { catalogue, calls };
 }
@@ -75,6 +79,20 @@ describe('the per-IP cap', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(res.headers.get('Cache-Control')).toBeNull();
     expect(calls).toEqual([]);
+  });
+
+  it('counts a Similar Media read like any other, refusing the 301st without TMDB', async () => {
+    const under = setup(requestsSoFar(300).requests);
+    expect((await under.get('/media/movie/100005/similar?language=fr', FROM_AN_IP)).status).toBe(
+      200,
+    );
+    expect(under.calls).toEqual(['similar']);
+
+    const over = setup(requestsSoFar(301).requests);
+    const res = await over.get('/media/movie/100005/similar?language=fr', FROM_AN_IP);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('150');
+    expect(over.calls).toEqual([]);
   });
 
   it('serves the request when the counter fails, and logs it', async () => {

@@ -123,3 +123,26 @@ describe('showStatusOn', () => {
     expect(status.nextEpisodeToAir).toBeNull();
   });
 });
+
+describe('the mock Catalogue’s Similar Media', () => {
+  it('lists the other fixtures of the same type, in the Language asked for', async () => {
+    const catalogue = createMockMediaProvider({ language: 'en', today: '2026-03-10' });
+
+    const similar = await catalogue.similar(100002, 'movie');
+
+    expect(similar.map((m) => m.title)).toEqual([
+      'Echoes of Silence',
+      'The Last Line',
+      'Winter Garden',
+      'Magnetic North',
+      'Papier-Mâché',
+      'Untitled Project',
+    ]);
+  });
+
+  it('has none for a Media it does not know', async () => {
+    const catalogue = createMockMediaProvider({ language: 'fr', today: '2026-03-10' });
+
+    expect(await catalogue.similar(999999999, 'movie')).toEqual([]);
+  });
+});
