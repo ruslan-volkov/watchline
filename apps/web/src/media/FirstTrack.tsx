@@ -9,6 +9,7 @@ import {
   type MediaDetails,
   type WatchStatus,
 } from '@watchline/domain';
+import { lastWatched } from '../lastWatched/lastWatched';
 import { StatusMenu } from '../status/StatusMenu';
 import { RefusedChange } from './RefusedChange';
 import { EntryHeading, NotTrackedHint } from './YourEntry';
@@ -30,7 +31,7 @@ export function FirstTrack({
     setRefused(null);
     onTracking(true);
     try {
-      await add({ summary: details, status });
+      lastWatched.ask(await add({ summary: details, status }), details);
     } catch (error) {
       // Any other failure, the Guest's creation included, shows in the query cache's toast.
       if (error instanceof EntryError) setRefused(entryErrorCode(error));

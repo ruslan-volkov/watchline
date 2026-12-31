@@ -9,6 +9,7 @@ import {
   justCompleted,
   type WatchStatus,
 } from '@watchline/domain';
+import { lastWatched } from '../lastWatched/lastWatched';
 import { toasts } from '../toast/appToasts';
 import { shownStatus } from './entryStatus';
 import type { MediaRef } from './mediaParams';
@@ -21,7 +22,7 @@ export interface CascadeQuestion {
 const refusal = (error: unknown): EntryErrorCode | null =>
   error instanceof EntryError ? entryErrorCode(error) : null;
 
-export function useMediaPage(ref: MediaRef) {
+export function useMediaPage(ref: MediaRef, title: string) {
   const media = useMedia(ref);
   const marking = useMarkFlow(media);
   const [pending, setPending] = useState<WatchStatus | null>(null);
@@ -87,6 +88,7 @@ export function useMediaPage(ref: MediaRef) {
         const change = await media.setStatus(status);
         setPending(change.entry.status);
         offerRating(change);
+        lastWatched.ask(change, { ...ref, title });
       } catch (error) {
         setPending(null);
         setStatusRefused(refusal(error));

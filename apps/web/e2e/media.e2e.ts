@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { pickStatusOnMedia } from './mediaPage';
+import { answerLater, pickStatusOnMedia } from './mediaPage';
 import { sidewaysScroll } from './pageChecks';
 import { servedWithThePolicy, violations } from './policy';
 import { theShore } from './searchHighTide';
@@ -19,6 +19,7 @@ async function trackHighTide(page: Page, label: string) {
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
   await page.goto('/media/tv/200001');
   await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
 }
 
 const entrySaved = (page: Page) =>

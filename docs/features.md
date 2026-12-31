@@ -37,7 +37,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Trending as posters with "Add to my lists": its own loading, failure and empty text (web) | —                                                                     | `shortcuts.e2e.ts` (widths), `navigation.e2e.ts` |
 | Loading, the number of results and "Added as Watching" announced (web)                    | —                                                                     | `popups.e2e.ts` (keyboard)                       |
 | Track a Media from its details, by picking a Status                                       | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys                                    |
-| Series set to Watching: pick the last Episode watched                                     | `last-watched.yaml`, `now-watching.yaml` (Later)                      | —                                                |
+| Series set to Watching: pick the last Episode watched                                     | `last-watched.yaml`, `now-watching.yaml` (Later)                      | `home.e2e.ts`: picked by keyboard from search    |
 
 ## Media detail
 

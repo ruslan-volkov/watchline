@@ -3,11 +3,12 @@ import { act, type ReactNode, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
-import { useMedia } from '@watchline/client';
+import { useMedia, useMediaDetails, useSession } from '@watchline/client';
 import type { WatchStatus } from '@watchline/domain';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { pressKey, settlePopups } from '../lib/fakePopupEvents';
+import { lastWatched } from '../lastWatched/lastWatched';
 import { buttonNamed, shownToasts } from '../lib/renderFakes';
 import { toasts } from '../toast/appToasts';
 import { Toaster } from '../toast/Toaster';
@@ -46,30 +47,17 @@ const store = {
 };
 
 const edit = jest.fn();
+const mockTrackAdd = jest.fn();
 const sendRemove = jest.fn();
 
 jest.mock('@watchline/client', () => ({
   MediaSyncError: class extends Error {},
-  useSession: () => ({ userId: 'user-1' }),
+  useSession: jest.fn(),
   useNow: () => new Date('2026-06-01T12:00:00Z'),
-  useMediaDetails: () => ({
-    isPending: false,
-    isError: false,
-    refetch: jest.fn(),
-    data: {
-      tmdbId: 1,
-      mediaType: 'movie',
-      title: 'Comet',
-      overview: 'A rock on its way.',
-      posterPath: null,
-      releaseDate: '2024-03-01',
-      runtime: 101,
-      genres: [],
-    },
-  }),
+  useMediaDetails: jest.fn(),
   useMedia: jest.fn(),
   useMarkFlow: () => ({}),
-  useTrack: () => ({ add: jest.fn(), setStatus: jest.fn() }),
+  useTrack: () => ({ add: mockTrackAdd, setStatus: jest.fn() }),
 }));
 jest.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a href="/search">{children}</a>,
@@ -77,8 +65,27 @@ jest.mock('@tanstack/react-router', () => ({
 
 let root: Root;
 
+const details = (mediaType: 'movie' | 'tv', title: string) => ({
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+  data: {
+    tmdbId: 1,
+    mediaType,
+    title,
+    overview: 'A rock on its way.',
+    posterPath: null,
+    releaseDate: '2024-03-01',
+    runtime: 101,
+    genres: [],
+  },
+});
+
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+  jest.mocked(useMediaDetails).mockReturnValue(details('movie', 'Comet') as never);
+  jest.mocked(useSession).mockReturnValue({ userId: 'user-1' } as never);
+  mockTrackAdd.mockReset();
   shown = { ...COMET };
   edit.mockReset();
   sendRemove.mockReset();
@@ -115,13 +122,14 @@ afterEach(async () => {
   for (const toast of toasts.getState()) act(() => toasts.dismiss(toast.id));
   await act(async () => root.unmount());
   document.body.replaceChildren();
+  lastWatched.close();
 });
 
-async function show() {
+async function show(mediaType: 'movie' | 'tv' = 'movie') {
   await act(async () =>
     root.render(
       <I18nextProvider i18n={i18n}>
-        <MediaDetailsView media={{ mediaType: 'movie', tmdbId: 1 }} />
+        <MediaDetailsView media={{ mediaType, tmdbId: 1 }} />
         <Announcer />
         <Toaster />
       </I18nextProvider>,
@@ -141,6 +149,8 @@ async function press(element: Element | null | undefined) {
   await settlePopups();
 }
 
+const statusPill = () =>
+  document.querySelector<HTMLElement>('aside[aria-label="Your entry"] [data-status]');
 const slider = () => document.querySelector<HTMLInputElement>('input[type="range"]');
 const yourEntry = () => document.querySelector('aside[aria-label="Your entry"]');
 const nextSave = () =>
@@ -276,9 +286,6 @@ describe('the notes in "Your entry"', () => {
 });
 
 describe('Remove from "Your entry"', () => {
-  const statusPill = () =>
-    document.querySelector<HTMLElement>('aside[aria-label="Your entry"] [data-status]');
-
   it('shows the Media as not tracked at once, with the focus on "Add to my lists"', async () => {
     await show();
 
@@ -302,5 +309,54 @@ describe('Remove from "Your entry"', () => {
     expect(document.activeElement).toBe(statusPill());
     expect(slider()?.getAttribute('aria-valuetext')).toBe('4 out of 5');
     expect(shownToasts()).toEqual([]);
+  });
+});
+
+describe('a Series set to Watching on its page', () => {
+  const nowWatching = { entry: { status: 'watching' }, marks: [], previousStatus: null };
+
+  beforeEach(() => {
+    jest.mocked(useMediaDetails).mockReturnValue(details('tv', 'High Tide') as never);
+  });
+
+  it('asks for the last Episode watched', async () => {
+    shown = { ...COMET, status: 'plan_to_watch' };
+    const setStatus = jest.fn(async () => nowWatching);
+    const shownMedia = jest.mocked(useMedia).getMockImplementation();
+    jest.mocked(useMedia).mockImplementation(
+      (ref) =>
+        ({
+          ...(shownMedia?.(ref) as object),
+          copy: { id: 'media-1', mediaType: 'tv', title: 'High Tide', seasons: [] },
+          setStatus,
+        }) as never,
+    );
+    await show('tv');
+
+    await press(statusPill());
+    await press(
+      [...document.querySelectorAll('[role="option"]')].find((option) =>
+        option.textContent?.startsWith('Watching'),
+      ),
+    );
+
+    expect(setStatus).toHaveBeenCalledWith('watching');
+    expect(lastWatched.getState()).toMatchObject({ tmdbId: 1, title: 'High Tide' });
+  });
+
+  it('asks a visitor with no session for the last Episode watched, once Tracked', async () => {
+    jest.mocked(useSession).mockReturnValue(null as never);
+    mockTrackAdd.mockResolvedValue(nowWatching);
+    await show('tv');
+
+    await press(statusPill());
+    await press(
+      [...document.querySelectorAll('[role="option"]')].find((option) =>
+        option.textContent?.startsWith('Watching'),
+      ),
+    );
+
+    expect(mockTrackAdd).toHaveBeenCalledWith(expect.objectContaining({ status: 'watching' }));
+    expect(lastWatched.getState()).toMatchObject({ tmdbId: 1, title: 'High Tide' });
   });
 });

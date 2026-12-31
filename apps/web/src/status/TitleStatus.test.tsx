@@ -8,6 +8,7 @@ import { EntryError, type MediaSummary, type WatchStatus } from '@watchline/doma
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
 import { settlePopups } from '../lib/fakePopupEvents';
+import { lastWatched } from '../lastWatched/lastWatched';
 import { TitleStatus } from './TitleStatus';
 
 jest.mock('@watchline/client', () => ({
@@ -29,8 +30,13 @@ let root: Root;
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
-  add.mockReset().mockResolvedValue({});
-  setStatus.mockReset().mockResolvedValue({});
+  const saved = async ({ status }: { status: WatchStatus }) => ({
+    entry: { status },
+    marks: [],
+    previousStatus: null,
+  });
+  add.mockReset().mockImplementation(saved);
+  setStatus.mockReset().mockImplementation(saved);
   removeWithUndo
     .mockReset()
     .mockReturnValue({ undo: jest.fn(), toastClosed: jest.fn(), whenCancelled: jest.fn() });
@@ -40,6 +46,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  lastWatched.close();
   await act(async () => root.unmount());
   document.body.replaceChildren();
 });
@@ -80,7 +87,32 @@ async function pick(name: string) {
   await settlePopups();
 }
 
+const nowWatching = (previousStatus: WatchStatus | null) => ({
+  entry: { status: 'watching' },
+  marks: [],
+  previousStatus,
+});
+
 describe('a title’s Status', () => {
+  it('asks for the last Episode watched once a Series is Tracked as Watching', async () => {
+    add.mockResolvedValue(nowWatching(null));
+    await show(null);
+
+    await pick('Watching');
+
+    expect(add).toHaveBeenCalled();
+    expect(lastWatched.getState()).toMatchObject({ tmdbId: 200001, title: 'High Tide' });
+  });
+
+  it('asks for the last Episode watched when a tracked Series moves to Watching', async () => {
+    setStatus.mockResolvedValue(nowWatching('plan_to_watch'));
+    await show('plan_to_watch');
+
+    await pick('Watching');
+
+    expect(lastWatched.getState()).toMatchObject({ tmdbId: 200001 });
+  });
+
   it('Tracks from "Add", announces it, and keeps the focus on the Status that replaced "Add"', async () => {
     await show(null);
 

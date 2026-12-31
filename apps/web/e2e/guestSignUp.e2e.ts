@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { pickStatusOnMedia } from './mediaPage';
+import { answerLater, pickStatusOnMedia } from './mediaPage';
 import { ACCOUNT_SETUP_URL } from './pageChecks';
 import { searchHighTide } from './searchHighTide';
 
@@ -15,6 +15,7 @@ test('a Guest Tracks a Series, signs up, and finds it with its Status', async ({
   await page.getByRole('button', { name: 'Refuse', exact: true }).click();
   await (await searchHighTide(page)).click();
   await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
   await expect(banner).toBeVisible();
 
   await page

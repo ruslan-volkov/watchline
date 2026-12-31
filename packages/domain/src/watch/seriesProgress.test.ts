@@ -3,6 +3,7 @@ import {
   type CopySeason,
   type MarkRef,
   type SeriesCopy,
+  isUpTo,
   seriesProgress,
   seriesProgressLine,
 } from '@watchline/domain';
@@ -395,5 +396,17 @@ describe('seriesProgress: allAired, for Completed by hand (set_status refuses it
     ['a Special not Aired yet', series([season(0, [ep(0, 1, null)]), season(1, [ep(1, 1)])]), true],
   ])('%s', (_case, copy, expected) => {
     expect(seriesProgress(copy, marks(), TODAY).allAired).toBe(expected);
+  });
+});
+
+describe('isUpTo', () => {
+  it.each([
+    ['the same Episode', ep(2, 3), true],
+    ['an earlier Episode of the Season', ep(2, 1), true],
+    ['any Episode of an earlier Season', ep(1, 9), true],
+    ['a later Episode of the Season', ep(2, 4), false],
+    ['the first Episode of a later Season', ep(3, 1), false],
+  ])('counts %s as up to S2E3', (_case, episode, expected) => {
+    expect(isUpTo(episode, ep(2, 3))).toBe(expected);
   });
 });

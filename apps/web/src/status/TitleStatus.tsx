@@ -11,6 +11,7 @@ import {
 } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { announce } from '../announce/announcements';
+import { lastWatched } from '../lastWatched/lastWatched';
 import type { TrackedMedia } from '../search/resultLine';
 import { toasts } from '../toast/appToasts';
 import { StatusMenu, type Unavailable } from './StatusMenu';
@@ -44,8 +45,10 @@ export function TitleStatus({
     setPending(next);
     setRefused(null);
     try {
-      if (tracked) await setStatus({ mediaId: tracked.mediaId, status: next });
-      else await add({ summary: item, status: next });
+      const change = tracked
+        ? await setStatus({ mediaId: tracked.mediaId, status: next })
+        : await add({ summary: item, status: next });
+      lastWatched.ask(change, item);
       const name = shared(`status.${next}`);
       announce(tracked ? t('search.moved', { status: name }) : t('search.added', { status: name }));
     } catch (error) {

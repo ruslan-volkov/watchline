@@ -15,6 +15,7 @@ import {
 } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { announce } from '../announce/announcements';
+import { lastWatched } from '../lastWatched/lastWatched';
 import type { Unavailable } from '../status/StatusMenu';
 import { toasts } from '../toast/appToasts';
 import { useLeavingFocus } from './LeavingFocus';
@@ -49,7 +50,12 @@ export function useEntryActions(
     keep(from);
     setPending(next);
     try {
-      await setStatus({ mediaId, status: next });
+      const change = await setStatus({ mediaId, status: next });
+      lastWatched.ask(change, {
+        mediaType: media.media_type,
+        tmdbId: media.tmdb_id,
+        title: media.title,
+      });
       announce(t('search.moved', { status: shared(`status.${next}`) }));
     } catch (error) {
       if (!(error instanceof EntryError)) toasts.failed(error);
