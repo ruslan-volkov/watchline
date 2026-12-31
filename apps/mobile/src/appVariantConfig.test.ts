@@ -5,7 +5,7 @@ type ExpoConfig = {
   extra?: Record<string, unknown>;
   slug?: string;
   scheme?: string;
-  ios?: { bundleIdentifier?: string };
+  ios?: { bundleIdentifier?: string; entitlements?: Record<string, unknown> };
   android?: { package?: string };
 };
 const dynamic: (ctx: { config: ExpoConfig }) => ExpoConfig = require('../app.config');
@@ -50,5 +50,13 @@ describe('the identifiers an installed app is tied to', () => {
     expect(config.android?.package).toBe(id);
     expect(config.scheme).toBe(scheme);
     expect(config.slug).toBe('Watchline');
+  });
+});
+
+describe('the Declared Age Range entitlement', () => {
+  it.each(['development', 'preview', undefined])('is in the %s build', (variant) => {
+    expect(resolveConfig(variant).ios?.entitlements).toMatchObject({
+      'com.apple.developer.declared-age-range': true,
+    });
   });
 });

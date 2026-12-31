@@ -318,6 +318,14 @@ _Avoid_: Remove, close account, deactivate
 What Ostensibly speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
 _Avoid_: Locale, lang, translation
 
+**Age Check**:
+At each mobile launch, before anything else, Ostensibly asks the phone whether an age law covers the person and, where one does, for their **Age Range**. Only "let in" is remembered, on the phone. A failure lets the person in and is checked again at the next launch. The web app has none. UI: « Ton âge est nécessaire » / "Your age is needed".
+_Avoid_: Age verification, age gate
+
+**Age Range**:
+What the App Store or Google Play tells the app of a person's age, with 16 as the threshold: under 16, or 16 and over. It never leaves the phone: not to Supabase, **Usage Statistics** or an **Error Report**.
+_Avoid_: Age, birth date
+
 **Usage Statistics**:
 What a person does in Ostensibly, recorded to improve it, only once they accept. Never their email, their searches or what they wrote. UI: « Statistiques d'usage » / "Usage statistics".
 _Avoid_: Analytics, tracking, telemetry

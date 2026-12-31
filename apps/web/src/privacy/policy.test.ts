@@ -41,6 +41,12 @@ describe('the privacy policy', () => {
     }
   });
 
+  it.each(LANGUAGES)('says in %s that the phone’s age range stays on the phone', (language) => {
+    const age = JSON.stringify(policies[language].sections.age);
+
+    for (const name of ['App Store', 'Google Play']) expect(age).toContain(name);
+  });
+
   it.each(LANGUAGES)('names the deletion button of the phone and of the web in %s', (language) => {
     const { button } = webResources[language][WEB_NAMESPACE].deleteAccount;
     const deletion = JSON.stringify(policies[language].sections['delete-account']);

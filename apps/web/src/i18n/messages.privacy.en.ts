@@ -37,7 +37,7 @@ export const en: Policy = {
         'If you try the web app as a guest, your list is kept under a random identifier, with no email or username.',
         'When the app breaks, an error report is sent: the error, where it happened in the code, the app version, the screen, and the latest screens and actions. Email addresses and quoted text are masked. It carries your account’s or guest identifier only if you accepted usage statistics.',
         'Searches on the web, and the pages of titles, are counted per IP address to prevent abuse. That count is deleted after about an hour.',
-        'Your device also keeps what the app needs to work: your session, your settings, your answer about usage statistics and, on mobile, a copy of your lists. The web app uses no advertising or tracking cookies.',
+        'Your device also keeps what the app needs to work: your session, your settings, your answer about usage statistics and, on mobile, a copy of your lists and, if the age check let you in, only that fact. The web app uses no advertising or tracking cookies.',
       ],
     },
     visible: {
@@ -144,6 +144,7 @@ export const en: Policy = {
       title: 'Minimum age',
       blocks: [
         'You must be at least 16 to use Ostensibly, or older if your country requires it. Ostensibly is not directed at children.',
+        'Where the law asks for it, as in some US states, the mobile app asks your phone for your age range at launch, to check that you are 16 or older. The App Store or Google Play provides it: the app only gets an age range, never your date of birth. It stays on the phone: it isn’t sent to Ostensibly, to usage statistics or to error reports. The phone only remembers that you were let in.',
       ],
     },
     changes: {

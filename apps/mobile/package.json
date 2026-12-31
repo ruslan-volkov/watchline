@@ -17,6 +17,7 @@
     "@watchline/tokens": "*",
     "base64-arraybuffer": "^1.0.2",
     "expo": "~58.1.1",
+    "expo-age-range": "~58.0.3",
     "expo-application": "~58.1.2",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",

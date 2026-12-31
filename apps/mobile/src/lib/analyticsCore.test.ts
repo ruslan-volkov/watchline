@@ -245,6 +245,7 @@ describe('asking before counting', () => {
         navigated: () => undefined,
         tracked: () => undefined,
         reportAuthFailure: () => undefined,
+        reportAgeCheckFailure: () => undefined,
       },
       now,
     });

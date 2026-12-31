@@ -1,6 +1,7 @@
 import type { Language } from '@watchline/i18n';
 
 import { type AccountMessages, accountEn, accountFr } from './messages.account';
+import { type AgeMessages, ageEn, ageFr } from './messages.age';
 import { type ListsMessages, listsEn, listsFr } from './messages.lists';
 import { type MediaMessages, mediaEn, mediaFr } from './messages.media';
 import { type NasMessages, nasEn, nasFr } from './messages.nas';
@@ -14,7 +15,8 @@ export type MobileMessages = AccountMessages &
   MediaMessages &
   SocialMessages &
   ReportMessages &
-  NasMessages;
+  NasMessages &
+  AgeMessages;
 
 const fr: MobileMessages = {
   ...accountFr,
@@ -23,6 +25,7 @@ const fr: MobileMessages = {
   ...socialFr,
   ...reportFr,
   ...nasFr,
+  ...ageFr,
 };
 const en: MobileMessages = {
   ...accountEn,
@@ -31,6 +34,7 @@ const en: MobileMessages = {
   ...socialEn,
   ...reportEn,
   ...nasEn,
+  ...ageEn,
 };
 
 export const mobileResources = {

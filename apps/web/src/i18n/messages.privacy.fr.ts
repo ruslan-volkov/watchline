@@ -37,7 +37,7 @@ export const fr: Policy = {
         'Si tu essaies l’app web en invité, ta liste est gardée sous un identifiant aléatoire, sans e-mail ni pseudo.',
         'Quand l’app rencontre une erreur, un rapport d’erreur est envoyé : l’erreur, l’endroit du code où elle s’est produite, la version de l’app, l’écran, et les derniers écrans et actions. Les adresses e-mail et les textes entre guillemets sont masqués. Il porte l’identifiant de ton compte ou d’invité seulement si tu as accepté les statistiques d’usage.',
         'Les recherches sur le web et les pages des titres sont comptées par adresse IP pour éviter les abus. Ce compte est supprimé au bout d’une heure environ.',
-        'Ton appareil garde aussi ce qu’il faut pour que l’app fonctionne : ta session, tes réglages, ta réponse sur les statistiques d’usage et, sur mobile, une copie de tes listes. L’app web n’utilise aucun cookie publicitaire ou de suivi.',
+        'Ton appareil garde aussi ce qu’il faut pour que l’app fonctionne : ta session, tes réglages, ta réponse sur les statistiques d’usage et, sur mobile, une copie de tes listes et, si la vérification d’âge t’a laissé entrer, ce seul fait. L’app web n’utilise aucun cookie publicitaire ou de suivi.',
       ],
     },
     visible: {
@@ -144,6 +144,7 @@ export const fr: Policy = {
       title: 'Âge minimum',
       blocks: [
         'Il faut avoir au moins 16 ans pour utiliser Ostensibly, ou plus si ton pays l’exige. Ostensibly ne s’adresse pas aux enfants.',
+        'Là où la loi le demande, comme dans certains États des États-Unis, l’app mobile demande à ton téléphone ta tranche d’âge au lancement, pour vérifier que tu as 16 ans ou plus. C’est l’App Store ou Google Play qui la donne : l’app ne reçoit qu’une tranche d’âge, jamais ta date de naissance. Elle reste sur le téléphone : elle n’est envoyée ni à Ostensibly, ni dans les statistiques d’usage, ni dans les rapports d’erreur. Le téléphone retient seulement que la vérification t’a laissé entrer.',
       ],
     },
     changes: {
