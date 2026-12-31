@@ -3,24 +3,27 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import {
-  type Client,
   ClientProvider,
   type MediaProvider,
   type ReportForm,
   useReportForm,
 } from '@watchline/client';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith } from '../fakeSupabase';
 
-type Reply = { code: string; message: string } | null;
+type Failure = 'limit' | 'offline';
 
-function fakeSupabase(failures: Reply[]) {
-  const requests: { fn: string; args: Record<string, unknown> }[] = [];
-  const client = {
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      requests.push({ fn, args });
-      return { data: null, error: failures.shift() ?? null };
-    },
-  };
-  return { client: client as unknown as Client, requests };
+const client = clientForEachTest();
+
+function answerReports(failures: Failure[]) {
+  return answerWith(() => {
+    const failure = failures.shift();
+    if (failure === 'offline') throw new TypeError('Failed to fetch');
+    if (failure === 'limit') {
+      return { status: 400, body: { code: 'WL429', message: 'report_limit_reached' } };
+    }
+    return { status: 204 };
+  });
 }
 
 const BOB = '00000000-0000-0000-0000-00000000000b';
@@ -37,15 +40,15 @@ function Probe({ reportedId }: { reportedId: string }) {
   return null;
 }
 
-async function openSheet(failures: Reply[] = []) {
-  const { client, requests } = fakeSupabase(failures);
+async function openSheet(failures: Failure[] = []) {
+  const requests = answerReports(failures);
   const root = createRoot(document.createElement('div'));
   roots.push(root);
   const children = createElement(Probe, { reportedId: BOB });
   await act(async () =>
     root.render(
       createElement(ClientProvider, {
-        client,
+        client: client(),
         supabaseUrl: 'http://127.0.0.1:54321',
         catalogue: {} as MediaProvider,
         track: () => undefined,
@@ -73,9 +76,6 @@ async function openSheet(failures: Reply[] = []) {
   };
 }
 
-const LIMIT = { code: 'WL429', message: 'report_limit_reached' };
-const OFFLINE = { code: '', message: 'TypeError: Failed to fetch' };
-
 describe('useReportForm', () => {
   test('asks for a reason before sending anything', async () => {
     const sheet = await openSheet();
@@ -94,8 +94,9 @@ describe('useReportForm', () => {
 
     expect(sheet.requests).toEqual([
       {
-        fn: 'send_report',
-        args: { p_reported: BOB, p_reason: 'harassment', p_explanation: 'Il m’insulte.' },
+        method: 'POST',
+        path: '/rest/v1/rpc/send_report',
+        body: { p_reported: BOB, p_reason: 'harassment', p_explanation: 'Il m’insulte.' },
       },
     ]);
     expect(sheet.form().status).toBe('sent');
@@ -107,11 +108,7 @@ describe('useReportForm', () => {
 
     await sheet.send();
 
-    expect(sheet.requests[0]?.args).toEqual({
-      p_reported: BOB,
-      p_reason: 'spam',
-      p_explanation: undefined,
-    });
+    expect(sheet.requests[0]?.body).toEqual({ p_reported: BOB, p_reason: 'spam' });
   });
 
   test('counts the explanation as it will be stored, without the spaces at either end', async () => {
@@ -133,7 +130,7 @@ describe('useReportForm', () => {
   });
 
   test('keeps what was typed when sending fails, and sends it on the next try', async () => {
-    const sheet = await openSheet([OFFLINE]);
+    const sheet = await openSheet(['offline']);
     await sheet.type({ reason: 'impersonation', explanation: 'Se fait passer pour moi' });
 
     expect(await sheet.send()).toBe(false);
@@ -151,7 +148,7 @@ describe('useReportForm', () => {
   });
 
   test('tells the limit of 5 a day apart from a failed send', async () => {
-    const sheet = await openSheet([LIMIT]);
+    const sheet = await openSheet(['limit']);
     await sheet.type({ reason: 'spam' });
 
     await sheet.send();
