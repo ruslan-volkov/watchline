@@ -72,7 +72,7 @@ export const fr: Policy = {
           'Vercel : héberge l’app web, et reçoit donc l’adresse IP et le navigateur de ses visiteurs. L’entreprise est aux États-Unis.',
           'TMDB, la base de films et de séries, aux États-Unis : les recherches faites dans l’app mobile lui sont envoyées directement, avec ton adresse IP. Les affiches viennent de chez elle dans les deux apps, elle y reçoit donc aussi ton adresse IP. Les recherches sur le web passent par le serveur d’Ostensibly, sans ton adresse IP.',
           'Expo, puis Apple ou Google : l’identifiant de ton téléphone et le texte de chaque notification. Ces entreprises sont aux États-Unis.',
-          'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation.',
+          'Scaleway : ton adresse e-mail, pour envoyer l’e-mail de confirmation, et l’avertissement avant la suppression d’un compte inutilisé.',
           'Cloudflare : conserve les sauvegardes chiffrées, dans l’Union européenne, et ne peut pas les lire. L’entreprise est aux États-Unis.',
           'OVHcloud : héberge la boîte contact@ostensibly.app, et reçoit donc ce que tu y écris.',
         ],
@@ -83,12 +83,12 @@ export const fr: Policy = {
       title: 'Combien de temps',
       blocks: [
         [
-          'Ton compte et ce que tu enregistres : jusqu’à ce que tu le supprimes. Un compte inutilisé pendant 3 ans est supprimé, après un avertissement par e-mail.',
+          'Ton compte et ce que tu enregistres : jusqu’à ce que tu le supprimes. Un compte inutilisé pendant 3 ans est supprimé, après un avertissement par e-mail 30 jours avant. Ouvrir l’app et te connecter le garde.',
           'La liste d’un invité : jusqu’à 30 jours sans activité.',
           'Les statistiques d’usage et les rapports d’erreur : 1 an, puis PostHog les supprime à son nettoyage suivant. L’identifiant auquel ils sont rattachés est gardé jusqu’à la suppression de ton compte.',
           'Les avis : 12 mois au plus, et jamais plus longtemps que ton compte.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
-          'L’e-mail de confirmation : Scaleway supprime son contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
+          'L’e-mail de confirmation et l’avertissement avant suppression : Scaleway supprime leur contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
           'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres et les avis sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
         ],
       ],
@@ -100,7 +100,7 @@ export const fr: Policy = {
         'Sur le web : connecte-toi sur ostensibly.app, ouvre le menu qui affiche ton pseudo, puis « Supprimer mon compte ».',
         'Sinon : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
         'Ton compte, tes listes, tes notes, tes amis, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
-        'La trace de l’e-mail de confirmation chez Scaleway contient encore ton adresse e-mail.',
+        'Les traces des e-mails envoyés par Scaleway contiennent encore ton adresse e-mail.',
       ],
     },
     'usage-statistics': {

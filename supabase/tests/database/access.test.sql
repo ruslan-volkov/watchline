@@ -25,6 +25,7 @@ insert into expected_access values
   ('table private.feedback', 'nobody'),
   ('table private.guest_conversions', 'nobody'),
   ('table private.guest_creations', 'nobody'),
+  ('table private.inactivity_warnings', 'nobody'),
   ('table private.scheduled_requests', 'nobody'),
   ('view private.feedback_inbox', 'nobody'),
 
@@ -51,9 +52,12 @@ insert into expected_access values
   ('function public.forget_push_tokens(text[])', 'nobody'),
   ('function public.handle_new_user()', 'nobody'),
   ('function public.push_recipients(uuid[],public.notification_kind)', 'nobody'),
+  ('function public.inactive_users_due_erasure(integer)', 'nobody'),
+  ('function public.inactive_users_to_warn(integer,text[])', 'nobody'),
   ('function public.queue_analytics_erasure(uuid)', 'nobody'),
   ('function public.queued_analytics_erasures(integer)', 'nobody'),
   ('function public.record_media_sync_failure(integer,public.media_type,text)', 'nobody'),
+  ('function public.record_inactivity_warning(uuid,date)', 'nobody'),
   ('function public.reject_analytics_erasures(uuid[])', 'nobody'),
   ('function public.set_updated_at()', 'PUBLIC: EXECUTE; anon: EXECUTE; authenticated: EXECUTE'),
 
@@ -78,6 +82,7 @@ insert into expected_access values
   ('function private.guest_only_catalogue()', 'nobody'),
   ('function private.guests_created_per_day(integer)', 'nobody'),
   ('function private.handle_feedback(bigint,integer)', 'nobody'),
+  ('function private.last_activity(uuid)', 'nobody'),
   ('function private.marks_move_last_activity()', 'nobody'),
   ('function private.record_guest_conversion()', 'nobody'),
   ('function private.reopen_feedback(bigint)', 'nobody'),
