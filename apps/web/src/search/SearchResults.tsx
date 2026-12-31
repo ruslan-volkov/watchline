@@ -1,17 +1,30 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMediaSearch, useWatchEntries } from '@watchline/client';
+import { useAnalytics, useMediaSearch, useWatchEntries } from '@watchline/client';
 import { useAnnouncement } from '../announce/useAnnouncement';
 import { PageTitle } from '../standalone/StandalonePage';
 import { TrendingPosters } from '../trending/TrendingPosters';
 import { ResultRow } from './ResultRow';
 import { trackedByMedia } from './resultLine';
 
+function useSearchPerformed(query: string, results: readonly unknown[] | undefined) {
+  const track = useAnalytics();
+  const sent = useRef<string | null>(null);
+  const q = query.trim();
+  useEffect(() => {
+    if (!q || !results || sent.current === q) return;
+    sent.current = q;
+    track('search_performed', { query_length: q.length, result_count: results.length });
+  }, [q, results, track]);
+}
+
 function Results({ query }: { query: string }) {
   const { t } = useTranslation();
   const search = useMediaSearch(query);
   const { data: entries } = useWatchEntries();
   const tracked = trackedByMedia(entries);
+  useSearchPerformed(query, search.data);
 
   useAnnouncement(
     search.isPending

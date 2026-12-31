@@ -156,6 +156,7 @@ async function renderSearch(entries: StoredEntry[]) {
   const supabase = fakeSupabase(entries);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tracked: string[] = [];
+  const sent: unknown[][] = [];
   const latest: { current: Screen } = { current: undefined as unknown as Screen };
   const onRender = (screen: Screen) => {
     latest.current = screen;
@@ -168,8 +169,9 @@ async function renderSearch(entries: StoredEntry[]) {
         client: supabase.client,
         supabaseUrl: 'http://localhost',
         catalogue: {} as MediaProvider,
-        track: ((event: string) => {
+        track: ((event: string, props?: unknown) => {
           tracked.push(event);
+          sent.push(props === undefined ? [event] : [event, props]);
         }) as Track,
         session: { userId: USER, timeZone: null },
         language: 'fr',
@@ -191,6 +193,7 @@ async function renderSearch(entries: StoredEntry[]) {
     ...supabase,
     remove,
     tracked,
+    sent,
     screen: () => latest.current,
     unmount: async () => {
       roots.splice(roots.indexOf(root), 1);
@@ -239,7 +242,7 @@ test('the Remove is sent once the toast closes, and the entry stays gone', async
   expect(app.removes()).toEqual(['media-1']);
   expect(app.db.entries.map((e) => e.media_id)).toEqual(['media-2']);
   expect(mediaIds(app.screen())).toEqual({ entries: ['media-2'], timeline: ['media-2'] });
-  expect(app.tracked).toContain('entry_removed');
+  expect(app.sent).toEqual([['entry_removed', { source: 'search' }]]);
 });
 
 test('Undo brings the Watch Entry back unchanged, and the Remove is never sent', async () => {
@@ -252,6 +255,7 @@ test('Undo brings the Watch Entry back unchanged, and the Remove is never sent',
   await settle();
 
   expect(app.removes()).toEqual([]);
+  expect(app.tracked).not.toContain('entry_removed');
   const after = app.screen().entries?.find((e) => e.media_id === 'media-1');
   expect(after).toEqual({
     ...before,
@@ -292,6 +296,7 @@ test('a Remove the database refuses shows the Watch Entry again', async () => {
 
   expect(app.removes()).toEqual(['media-1']);
   expect(mediaIds(app.screen()).entries).toEqual(['media-1', 'media-2']);
+  expect(app.tracked).not.toContain('entry_removed');
 });
 
 test('setting a Status on the Media while its toast shows cancels the Remove', async () => {

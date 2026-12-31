@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  useAnalytics,
   useEntryOutlook,
   useProgressForEntries,
   useSeasonProgress,
@@ -210,8 +211,16 @@ function SignedIn(props: ChoiceProps) {
   );
 }
 
-export function LibraryPage(props: ChoiceProps) {
+export function LibraryPage({ choice, onChoice }: ChoiceProps) {
   const session = useSession();
+  const track = useAnalytics();
+  const props: ChoiceProps = {
+    choice,
+    onChoice: (next) => {
+      if (next.view !== choice.view) track('view_changed', { page: 'library', view: next.view });
+      onChoice(next);
+    },
+  };
   return (
     <main className="w-full py-5">
       {session ? <SignedIn {...props} /> : <Shelf entries={NO_ENTRIES} {...props} />}

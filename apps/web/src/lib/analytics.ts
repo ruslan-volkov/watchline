@@ -1,5 +1,6 @@
 import type { AppEnv, AuthFailureReport, ErrorReportIdentity, Track } from '@watchline/client';
 import { type GuardSession, isGuest } from '@watchline/domain';
+import type { ScreenEvent } from './screenEvent';
 
 export interface IdentifyProperties {
   $set_once: { first_seen_at: string };
@@ -21,6 +22,7 @@ export interface ConsentStore {
 
 export interface Analytics {
   track: Track;
+  screen(page: ScreenEvent): void;
   enabled(): boolean;
   answered(): boolean;
   setEnabled(next: boolean): void;
@@ -105,6 +107,9 @@ export function createAnalytics({
 
   return {
     track,
+    screen({ name, props }) {
+      if (enabled()) ensureClient()?.capture('$screen', { $screen_name: name, ...props });
+    },
     setSession(next) {
       session = next;
       if (!next) reset();

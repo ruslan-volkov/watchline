@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useTrending, useWatchEntries } from '@watchline/client';
 import type { MediaSummary } from '@watchline/domain';
 import { useAnnouncement } from '../announce/useAnnouncement';
-import { mediaHref, releaseYear, type TrackedMedia, trackedByMedia } from '../search/resultLine';
+import { MediaLink } from '../media/MediaLink';
+import { releaseYear, type TrackedMedia, trackedByMedia } from '../search/resultLine';
 import { TitleStatus } from '../status/TitleStatus';
 
 const SKELETON_TILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -40,7 +40,11 @@ function Tile({
   const kind = item.mediaType === 'tv' ? t('search.series') : t('search.movie');
   return (
     <li className="flex min-w-0 flex-col gap-1">
-      <Link {...mediaHref(item)} className="group flex flex-col gap-1 rounded-[26px]">
+      <MediaLink
+        media={item}
+        source="trending"
+        className="group flex flex-col gap-1 rounded-[26px]"
+      >
         <span className="relative block">
           {item.posterPath ? (
             <img
@@ -67,7 +71,7 @@ function Tile({
         <span className="mt-1 truncate font-bold text-foreground group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
           {item.title}
         </span>
-      </Link>
+      </MediaLink>
       <p className="mb-1 truncate text-sm text-muted-foreground">
         {year ? `${kind} · ${year}` : kind}
       </p>

@@ -1,9 +1,8 @@
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SeasonProgress, TimelineRow } from '@watchline/domain';
-import { mediaHref } from '../search/resultLine';
+import { MediaLink } from '../media/MediaLink';
 import { dayOfMonth, daysFrom, farDate, monthDay, shortMonth, weekday } from './dates';
 import { Count } from './Heading';
 import type { HomeDay } from './homeList';
@@ -133,8 +132,9 @@ function Later({ days, today }: { days: HomeDay[]; today: string }) {
             <ul className="flex flex-wrap gap-3.5">
               {day.rows.map((row) => (
                 <li key={row.key} className="w-24 max-[399px]:w-20">
-                  <Link
-                    {...mediaHref(row)}
+                  <MediaLink
+                    media={row}
+                    source="home"
                     aria-label={`${row.title}, ${countdownText(row.subtitle)}, ${monthDay(i18n.language, day.date)}`}
                     className="group block rounded-2xl"
                   >
@@ -142,7 +142,7 @@ function Later({ days, today }: { days: HomeDay[]; today: string }) {
                     <span className="mt-1.5 block truncate text-[13.5px] font-semibold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
                       {row.title}
                     </span>
-                  </Link>
+                  </MediaLink>
                 </li>
               ))}
             </ul>
