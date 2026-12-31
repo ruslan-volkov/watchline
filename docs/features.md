@@ -10,19 +10,20 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 ## Account
 
-| Feature                                            | Mobile e2e                           | Web e2e                          |
-| -------------------------------------------------- | ------------------------------------ | -------------------------------- |
-| Sign up with email and password                    | `subflows/sign-up.yaml` (every flow) | `guestSignUp.e2e.ts` (a Guest)   |
-| Confirm the email from its link                    | none                                 | none                             |
-| Sign in to an existing account                     | `sign-out-sign-in.yaml`              | journey: sign in, search, Track… |
-| Onboarding: welcome, pick a username               | `subflows/sign-up.yaml`              | `guestSignUp.e2e.ts` (username)  |
-| Profile that couldn’t be loaded, with a retry      | none                                 | none                             |
-| Try Ostensibly as a Guest (anonymous sign-in)      | —                                    | journey: search with no session… |
-| A Guest signs up and keeps their list              | —                                    | `guestSignUp.e2e.ts`             |
-| Edit the profile: username and photo               | none                                 | —                                |
-| Sign out                                           | `sign-out-sign-in.yaml`              | none                             |
-| Delete the account                                 | `delete-account.yaml`                | `deleteAccount.e2e.ts`           |
-| Read the privacy policy, with or without a session | none                                 | `privacy.e2e.ts`                 |
+| Feature                                                                                            | Mobile e2e                           | Web e2e                          |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------- |
+| Sign up with email and password                                                                    | `subflows/sign-up.yaml` (every flow) | `guestSignUp.e2e.ts` (a Guest)   |
+| Confirm the email from its link                                                                    | none                                 | none                             |
+| Sign in to an existing account                                                                     | `sign-out-sign-in.yaml`              | journey: sign in, search, Track… |
+| Onboarding: welcome, pick a username                                                               | `subflows/sign-up.yaml`              | `guestSignUp.e2e.ts` (username)  |
+| Profile that couldn’t be loaded, with a retry                                                      | none                                 | none                             |
+| Try Ostensibly as a Guest (anonymous sign-in)                                                      | —                                    | journey: search with no session… |
+| A Guest signs up and keeps their list                                                              | —                                    | `guestSignUp.e2e.ts`             |
+| Edit the profile: username and photo                                                               | none                                 | —                                |
+| Sign out                                                                                           | `sign-out-sign-in.yaml`              | none                             |
+| Delete the account                                                                                 | `delete-account.yaml`                | `deleteAccount.e2e.ts`           |
+| Read the privacy policy, with or without a session                                                 | none                                 | `privacy.e2e.ts`                 |
+| Age Check at launch, where an age law covers the person (refused under 16, age needed, Play Store) | none (the e2e build turns it off)    | —                                |
 
 ## Search and Track
 

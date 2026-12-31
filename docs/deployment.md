@@ -563,6 +563,27 @@ after it was added needs Xcode 26.3 or later, and a development build needs a ne
 (`eas build --profile development`). Native crashes are dropped for people who turned off usage
 statistics (ADR 0030).
 
+## Age Check in the stores
+
+The mobile app's Age Check (`apps/mobile/src/features/age/`) uses `expo-age-range`: Apple's Declared Age Range on iOS and Google's Play Age Signals on Android. The code and the entitlement are in the repo; these steps are done by hand, once, and before the first build that ships it.
+
+**Apple**
+
+1. In Certificates, Identifiers & Profiles, open each identifier (`com.rvolkov.watchline`, `.staging`, `.dev`) and turn on **Declared Age Range**. `app.json` already asks for the `com.apple.developer.declared-age-range` entitlement; EAS's managed credentials usually turn the capability on at the next build, so check it is on rather than assuming it.
+2. Make a new native build (`eas build --profile preview --platform ios`), with Xcode 26.2 or later. If EAS says the profile lacks the entitlement, run `eas credentials` and regenerate the provisioning profile.
+3. In App Store Connect, under Users and Access, Sandbox, create a sandbox Apple Account, and sign in with it on an iPhone on iOS 26.2 or later (Settings, Developer, Sandbox Apple Account).
+4. Using the Age Assurance settings of that sandbox account ("Testing Age Assurance in Sandbox" in Apple's docs), check: a region with no law (nothing shown), Texas at 16 or older (shown once, then never), Texas under 16 (the refusal, with Delete my account when signed in), and declining to share (the "age needed" screen, then Try again).
+
+**Google Play**
+
+1. In Play Console, open the app's **Age signals** page and accept the Play Age Signals terms.
+2. On its **Custom age ranges** tab, enter one minimum age: 16. Play then answers "under 16" or "16 and over" instead of its default bands. It can only be changed once a year.
+3. In **App content**, Data safety: nothing new to declare (`docs/store-declarations.md`, Age).
+4. Make a new native build (`eas build --profile preview --platform android`) and install it through an internal testing track: Play Age Signals answers only apps installed from Play.
+5. On a debug build, `setFakeAgeSignals` from `expo-age-range` fakes each answer (`SHARED` under 16, `SHARED` 18+, `NOT_SHARED`, `VERIFICATION_REQUIRED`, an `errorCode`). Never leave a call to it in released code: it throws outside a debuggable build.
+
+The e2e build sets `EXPO_PUBLIC_AGE_CHECK=off` (`apps/mobile/scripts/e2e-ios.sh`), which only a `development` variant obeys, so Maestro never meets the prompt.
+
 ## E-mail confirmation
 
 After signing up, a person opens the link in the e-mail on the device that signed up, which

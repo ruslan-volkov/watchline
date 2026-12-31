@@ -27,11 +27,17 @@ export interface ErrorReportClient {
   captureException(error: unknown, properties?: Record<string, unknown>): void;
 }
 
+export interface AgeCheckFailure {
+  step: 'eligibility' | 'access' | 'range';
+  code: string;
+}
+
 export interface ErrorReports {
   setPerson(userId: string | null, sharesUsage: boolean): void;
   navigated(route: string): void;
   tracked(event: string): void;
   reportAuthFailure(failure: AuthFailureReport): void;
+  reportAgeCheckFailure(failure: AgeCheckFailure): void;
 }
 
 const EXCEPTION = '$exception';
@@ -96,6 +102,11 @@ export function createErrorReports<Client extends ErrorReportClient>({
     },
     reportAuthFailure({ error, fingerprint }) {
       client?.captureException(error, { $exception_fingerprint: fingerprint });
+    },
+    reportAgeCheckFailure({ step, code }) {
+      const error = new Error(`${step}: ${code}`);
+      error.name = 'AgeCheckFailure';
+      client?.captureException(error, { $exception_fingerprint: `age-check:${step}:${code}` });
     },
   };
 }
