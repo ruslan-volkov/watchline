@@ -1,0 +1,73 @@
+appId: com.rvolkov.watchline.dev
+name: Block a Friend, miss them in Friends and User Search, then Unblock and find them again
+---
+- runScript: scripts/seed-friend.js
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+- tapOn:
+    id: search-cancel
+
+- runScript: scripts/request-from-friend.js
+- runFlow: subflows/open-friends.yaml
+- extendedWaitUntil:
+    visible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+- tapOn:
+    id: friends-accept-${output.friendId}
+- extendedWaitUntil:
+    visible:
+      id: friends-friend-${output.friendId}-.*
+    timeout: 10000
+
+- tapOn:
+    id: friends-friend-${output.friendId}-.*
+- tapOn:
+    id: friend-more
+- takeScreenshot: friend-menu
+- tapOn:
+    id: friend-block
+- extendedWaitUntil:
+    notVisible:
+      id: friend-block
+    timeout: 5000
+- tapOn: Bloquer|Block
+- extendedWaitUntil:
+    notVisible:
+      id: friends-friend-${output.friendId}-.*
+    timeout: 10000
+
+- tapOn:
+    id: friends-search
+- inputText: ${output.friendName}
+- extendedWaitUntil:
+    visible: Aucun pseudo ne correspond.|No username matches.
+    timeout: 10000
+- assertNotVisible:
+    id: friends-result-${output.friendId}-.*
+
+- launchApp:
+    arguments:
+      AppleLanguages: (en)
+      AppleLocale: en_US
+- tapOn:
+    id: tabs-profile
+- tapOn:
+    id: profile-blocked
+- takeScreenshot: blocked-people
+- tapOn:
+    id: blocked-unblock-${output.friendId}
+- extendedWaitUntil:
+    visible: No one blocked
+    timeout: 10000
+
+- runFlow: subflows/open-friends.yaml
+- tapOn:
+    id: friends-search
+- inputText: ${output.friendName}
+- extendedWaitUntil:
+    visible:
+      id: friends-result-${output.friendId}-none
+    timeout: 10000

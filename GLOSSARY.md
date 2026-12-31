@@ -206,7 +206,15 @@ _Avoid_: Withdraw, revoke
 
 **Unfriend**:
 Either **Friend** ending the friendship. Neither is told, and either can send a new **Friend Request** later. Their **Recommendations** are hidden, and come back if they become Friends again.
-_Avoid_: Remove, block, delete friend
+_Avoid_: Remove, delete friend
+
+**Block**:
+A **User** cutting another User off: a **Friend**, someone who sent them a **Friend Request**, or someone found in **User Search**. It ends their Friendship, or deletes the pending Friend Request either way. While it stands, in both directions, neither finds the other in User Search, sends the other a Friend Request, a **Recommendation** or a **Nudge**, or sees the other's **Activity** or past Recommendations, and no **Notification** goes between them. The blocked User is never told. A **Guest** can't Block or be Blocked. UI: « Bloquer » / "Block".
+_Avoid_: Ban, mute, ignore
+
+**Unblock**:
+The blocker lifting their **Block**. It doesn't bring the Friendship back: either can send a new **Friend Request**. When both Blocked each other, one Unblock leaves the other's Block standing. UI: « Débloquer » / "Unblock".
+_Avoid_: Unban, unmute
 
 **Activity**:
 What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it; unpausing an entry brings it back as it is now. The most recent Activity is the latest **Mark** or **Status** change, not any edit.
@@ -245,7 +253,7 @@ _Avoid_: Dismiss, reject, decline
 ### Notifications
 
 **Notification**:
-A message Ostensibly sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Add to Watchlist**, **Not for Me**) never send one.
+A message Ostensibly sends to every device a user is signed in on: the **Daily Digest**, a **Friend Request** received or **Accepted**, a **Recommendation** or **Nudge**, or a **Download Notification**. Each kind has its own switch; a Friend Request received and one **Accepted** share one. Endings and replies (**Decline**, **Cancel**, **Unfriend**, **Block**, **Unblock**, **Add to Watchlist**, **Not for Me**) never send one.
 _Avoid_: Push, alert, ping
 
 **Daily Digest**:
@@ -299,7 +307,7 @@ The optional photo on a **Profile**. Without one, the **Username**'s initial is 
 _Avoid_: Picture, photo, icon
 
 **Delete Account**:
-A **User** erasing their account and everything that belongs to it, for good. UI: « Supprimer mon compte » / "Delete my account".
+A **User** erasing their account and everything that belongs to it, for good. An account unused for 3 years is erased the same way, 30 days after a warning by email. UI: « Supprimer mon compte » / "Delete my account".
 _Avoid_: Remove, close account, deactivate
 
 **Language**:

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useAnalytics, useClient } from '../clientContext';
+import { useAnalytics, useClient, useSession } from '../clientContext';
+import { recommendationKeys } from '../recommendations/recommendationKeys';
 import {
   acceptFriendRequest,
   notifyFriendAccepted,
@@ -8,12 +9,14 @@ import {
   removeFriendship,
   sendFriendRequest,
 } from './api';
+import { blockUser, unblockUser } from './blocks';
 import { friendKeys } from './friendKeys';
 
 export function useFriendMutations() {
   const client = useClient();
   const track = useAnalytics();
   const qc = useQueryClient();
+  const me = useSession()?.userId ?? '';
 
   const invalidate = () => qc.invalidateQueries({ queryKey: friendKeys.all });
 
@@ -40,5 +43,18 @@ export function useFriendMutations() {
     onSuccess: invalidate,
   });
 
-  return { send, accept, remove };
+  const block = useMutation({
+    mutationFn: (userId: string) => blockUser(client, me, userId),
+    onSuccess: () => {
+      invalidate();
+      qc.invalidateQueries({ queryKey: recommendationKeys.all });
+    },
+  });
+
+  const unblock = useMutation({
+    mutationFn: (userId: string) => unblockUser(client, me, userId),
+    onSuccess: invalidate,
+  });
+
+  return { send, accept, remove, block, unblock };
 }

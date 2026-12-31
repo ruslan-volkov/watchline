@@ -18,7 +18,8 @@ export function useMenu() {
       if (!menu.current?.contains(event.target as Node)) setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      const dialogOpen = menu.current?.querySelector('dialog[open]');
+      if (event.key === 'Escape' && !dialogOpen) setOpen(false);
     };
     document.addEventListener('pointerdown', closeOnOutside);
     document.addEventListener('keydown', closeOnEscape);

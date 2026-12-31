@@ -27,7 +27,7 @@ export const en: Policy = {
         'What you record:',
         [
           'the titles you add, their status, the episodes you mark, your star ratings and the notes you write, and the dates of these actions',
-          'your friends, your friend requests, and the recommendations you send or receive, with their messages',
+          'your friends, your friend requests, the people you block, and the recommendations you send or receive, with their messages',
         ],
         'If you use these features:',
         [
@@ -44,7 +44,8 @@ export const en: Policy = {
       title: 'What other people can see',
       blocks: [
         [
-          'Any signed-in user can find you by your username, and sees your username and photo.',
+          'Any signed-in user can find you by your username, and sees your username and photo, except the people you block.',
+          'When you block someone, they aren’t told. Until you unblock them, neither of you finds the other, sends the other a friend request or a recommendation, or sees the other’s activity.',
           'Your photo has a public address: anyone who has that address can open it.',
           'Your friends see your activity: your titles, their status, your progress and your ratings. They never see the notes you write or the titles you paused. You can turn this off in Profile, with “Visible activity”.',
         ],
@@ -72,21 +73,24 @@ export const en: Policy = {
           'Vercel: hosts the web app, so it receives the IP address and browser of its visitors. It is in the United States.',
           'TMDB, the film and series database, in the United States: searches made in the mobile app go straight to it, with your IP address. Posters are loaded from it in both apps, so it receives your IP address there too. Web searches go through Ostensibly’s server, without your IP address.',
           'Expo, then Apple or Google: the identifier of your phone and the text of each notification. They are in the United States.',
-          'Scaleway: your email address, to send the confirmation email.',
+          'Scaleway: your email address, to send the confirmation email, and the warning before an unused account is deleted.',
+          'Cloudflare: stores the encrypted backups, in the European Union, and can’t read them. The company is in the United States.',
           'OVHcloud: hosts the mailbox of contact@ostensibly.app, so it receives what you write there.',
         ],
-        'Some of these companies are outside the European Union, mostly in the United States. Vercel and Expo take part in the EU-US Data Privacy Framework. Supabase relies on the European Commission’s standard contractual clauses. TMDB, Apple and Google handle what they receive under their own policies.',
+        'Some of these companies are outside the European Union, mostly in the United States. Vercel and Expo take part in the EU-US Data Privacy Framework. PostHog may also process data in the United States: it takes part in the same framework and relies on the European Commission’s standard contractual clauses, as Supabase does. TMDB, Apple and Google handle what they receive under their own policies.',
       ],
     },
     retention: {
       title: 'How long it is kept',
       blocks: [
         [
-          'Your account and what you record: until you delete it. An account unused for 3 years is deleted, after a warning by email.',
+          'Your account and what you record: until you delete it. An account unused for 3 years is deleted, after a warning by email 30 days before. Opening the app and signing in keeps it.',
           'A guest’s list: until 30 days without activity.',
           'Usage statistics and error reports: 1 year, then PostHog deletes them in its next clean-up. The identifier they are attached to is kept until your account is deleted.',
           'Feedback: 12 months at most, and never longer than your account.',
           'Emails sent to the contact address: 12 months at most after the last message.',
+          'The confirmation email and the warning before deletion: Scaleway deletes their content once they are sent, and its backups within 7 days. It keeps your email address, the subject and the delivery status for as long as Ostensibly uses its service.',
+          'Backups: 30 days. Each night, accounts, what you record and Feedback are copied, encrypted, in case the database is lost. Photos and sessions are not in them.',
         ],
       ],
     },
@@ -94,8 +98,10 @@ export const en: Policy = {
       title: 'Deleting your Ostensibly account',
       blocks: [
         'In the Ostensibly mobile app: open Profile, then “Delete my account” at the bottom.',
-        'Without the app: write to contact@ostensibly.app from your account’s email address and ask for its deletion. You don’t need to install the app again.',
-        'Your account, lists, notes, friends, recommendations, photo and Feedback are deleted immediately and can’t be recovered. Usage statistics and error reports attached to your account are deleted within 30 days.',
+        'On the web: sign in at ostensibly.app, open the menu that shows your username, then “Delete my account”.',
+        'Otherwise: write to contact@ostensibly.app from your account’s email address and ask for its deletion. You don’t need to install the app again.',
+        'Your account, lists, notes, friends, the people you block, recommendations, photo and Feedback are deleted immediately, and you can’t get them back. Encrypted backups still hold them, except the photo, for up to 30 days. Usage statistics and error reports attached to your account are deleted within 30 days.',
+        'Scaleway’s records of the emails sent to you still hold your email address.',
       ],
     },
     'usage-statistics': {

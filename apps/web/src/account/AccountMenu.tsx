@@ -8,6 +8,7 @@ import { paths } from '../auth/guard';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { PrivacyLink } from '../privacy/PrivacyLink';
 import { toasts } from '../toast/appToasts';
+import { DeleteAccountButton } from './DeleteAccountButton';
 import { MenuPanel } from './MenuPanel';
 import { PreferenceFields } from './PreferenceFields';
 
@@ -66,6 +67,7 @@ export function AccountMenu() {
       >
         {guest ? t('guest.endTrial') : t('accountMenu.signOut')}
       </button>
+      {guest ? null : <DeleteAccountButton />}
       <p className="text-sm">
         <PrivacyLink />
       </p>

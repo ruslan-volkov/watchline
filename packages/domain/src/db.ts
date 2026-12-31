@@ -34,6 +34,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       episode_progress: {
         Row: {
           entry_id: string
@@ -576,6 +609,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      blocked_profiles: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          id: string
+          username: string
+        }[]
+      }
       complete_analytics_erasures: {
         Args: { p_user_ids: string[] }
         Returns: undefined
@@ -627,6 +669,21 @@ export type Database = {
           user_id: string
         }[]
       }
+      inactive_users_due_erasure: {
+        Args: { p_limit: number }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      inactive_users_to_warn: {
+        Args: { p_limit: number; p_only_emails?: string[] }
+        Returns: {
+          email: string
+          erase_on: string
+          language: Database["public"]["Enums"]["app_language"]
+          user_id: string
+        }[]
+      }
       mark_episodes: {
         Args: { p_episodes: Json; p_media_id: string }
         Returns: Json
@@ -652,6 +709,10 @@ export type Database = {
           rejected: boolean
           user_id: string
         }[]
+      }
+      record_inactivity_warning: {
+        Args: { p_erase_on: string; p_user_id: string }
+        Returns: undefined
       }
       record_media_sync_failure: {
         Args: {

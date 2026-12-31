@@ -139,6 +139,7 @@ jobs:
           functions=(
             "catalogue GET authorization,apikey,x-analytics-consent"
             "sync-media POST authorization,apikey,content-type,x-client-info,x-analytics-consent"
+            "delete-account POST authorization,apikey,x-client-info,x-analytics-consent"
           )
           failed=0
           for entry in "${functions[@]}"; do

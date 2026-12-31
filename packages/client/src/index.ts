@@ -60,6 +60,7 @@ export type {
   SentFriendRequest,
 } from './friends/api';
 export { friendKeys } from './friends/friendKeys';
+export { useBlockedUsers } from './friends/useBlockedUsers';
 export { useFriendEntries } from './friends/useFriendEntries';
 export { useFriendMutations } from './friends/useFriendMutations';
 export {

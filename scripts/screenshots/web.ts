@@ -57,6 +57,11 @@ async function removeComet(page: Page) {
   await page.getByRole('button', { name: 'Undo' }).waitFor();
 }
 
+async function askToDeleteAccount(page: Page) {
+  const ask = page.locator(menuPanel).getByRole('button', { name: 'Delete my account' });
+  if (await ask.isVisible()) await ask.click();
+}
+
 async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 },
@@ -150,14 +155,22 @@ async function capture() {
     await shot('09-privacy');
     await page.goto(`${baseUrl}/privacy?lang=fr`);
     await shot('10-privacy-french');
+    for (const lang of ['en', 'fr']) {
+      await page.goto(`${baseUrl}/privacy?lang=${lang}#delete-account`);
+      await shot(`11-privacy-delete-account-${lang}`);
+    }
+    await page.goto(`${baseUrl}/`);
+    await openMenu(page);
+    await askToDeleteAccount(page);
+    await shot('12-delete-account');
     await page.goto(`${baseUrl}/`);
     await page.waitForLoadState('networkidle');
     await openFeedback(page);
-    await shot('11-feedback-open');
+    await shot('13-feedback-open');
     await removeComet(page);
-    await shot('12-toast');
+    await shot('14-toast');
     await openFeedback(page);
-    await shot('13-toast-feedback-open');
+    await shot('15-toast-feedback-open');
     await page.getByRole('button', { name: 'Undo' }).click();
     await page.getByRole('button', { name: 'Remove Comet from your lists' }).waitFor();
     await page.close();
