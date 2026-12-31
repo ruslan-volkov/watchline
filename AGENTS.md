@@ -10,6 +10,14 @@ When reporting information to me, be extremely concise and sacrifice grammar for
 
 Several sessions work on this repo at once, and the main checkout may hold another one's unfinished work. Before your first edit there, run `git fetch origin master`, create a worktree in `.claude/worktrees/` on a new branch from `origin/master`, and make every edit in it. Stay on the current branch only when the person asks for that, or when your session already has its own worktree.
 
+After you merge a pull request the person asked you to merge, remove your own worktree and that pull request's local branch without asking. Leave the main checkout and other sessions' worktrees and branches as they are; GitHub deletes the remote branch. Ask first only if the worktree has:
+
+- uncommitted or untracked files
+- commits that are not in the pull request's final head (`gh pr view <number> --json headRefOid`)
+- ignored files that exist only there, such as an `.env` (installs and build output don't count): `git worktree remove` deletes them without a warning
+
+Run the removal with `git -C <main checkout>`, as your shell may be inside the worktree. `git branch -d` can refuse after a squash merge: use `-D` once the commit check passes.
+
 ## Module design
 
 Before code that adds or changes a module's interface, trace what the change touches, sketch two shapes using `codebase-design`, and pick one.
