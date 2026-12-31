@@ -31,11 +31,11 @@ export function Dialog({
         if (busy) event.preventDefault();
       }}
       onClose={onClose}
-      className="m-auto w-[calc(100vw-2rem)] max-w-[28rem] rounded border border-border bg-surface p-lg text-textPrimary shadow-lg backdrop:bg-overlay"
+      className="m-auto w-[calc(100vw-2rem)] max-w-[28rem] rounded border border-border bg-surface p-5 text-textPrimary shadow-lg backdrop:bg-overlay"
     >
       {open ? (
         <>
-          <h2 id={titleId} className="mb-sm text-lg font-bold">
+          <h2 id={titleId} className="mb-2 text-lg font-bold">
             {title}
           </h2>
           {children}
@@ -46,7 +46,7 @@ export function Dialog({
 }
 
 export function DialogActions({ children }: { children: React.ReactNode }) {
-  return <div className="mt-lg flex flex-wrap justify-end gap-sm">{children}</div>;
+  return <div className="mt-5 flex flex-wrap justify-end gap-2">{children}</div>;
 }
 
 const buttonClasses = {
@@ -63,7 +63,7 @@ export function DialogButton({
     <button
       type="button"
       {...props}
-      className={`rounded px-md py-sm font-semibold disabled:opacity-50 aria-disabled:opacity-50 ${buttonClasses[variant]}`}
+      className={`rounded px-3 py-2 font-semibold disabled:opacity-50 aria-disabled:opacity-50 ${buttonClasses[variant]}`}
     />
   );
 }

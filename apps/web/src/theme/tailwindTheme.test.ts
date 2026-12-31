@@ -1,17 +1,21 @@
+import { spacingByDensity } from '@watchline/tokens';
+
 import { colorSchemeVariables, tailwindTheme } from './tailwindTheme';
 
 describe('the Tailwind theme, read from @watchline/tokens', () => {
-  it('turns the unitless spacing into pixels', () => {
-    expect(tailwindTheme.spacing).toMatchObject({
-      xs: '4px',
-      sm: '8px',
-      md: '12px',
-      lg: '20px',
-      xl: '28px',
+  it('keeps only the spacing Tailwind has no number for, in pixels', () => {
+    expect(tailwindTheme.spacing).toEqual({
       rowGap: '16px',
       cardPadding: '16px',
       screenPadding: '20px',
     });
+  });
+
+  it("measures the web's steps on Tailwind's 4px numbers, which shadcn/ui sizes itself by", () => {
+    const step = 4;
+    const { xs, sm, md, lg, xl } = spacingByDensity.comfortable;
+
+    expect([xs, sm, md, lg, xl]).toEqual([1, 2, 3, 5, 7].map((n) => n * step));
   });
 
   it('turns the radii into pixels', () => {

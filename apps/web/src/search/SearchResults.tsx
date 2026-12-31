@@ -15,7 +15,7 @@ export function SearchResults({ query }: { query: string }) {
 
   return (
     <main className="mx-auto w-full max-w-3xl p-screenPadding">
-      <h1 className="mb-sm text-lg font-bold">
+      <h1 className="mb-2 text-lg font-bold">
         {showTrending ? t('search.trending') : t('search.results', { query })}
       </h1>
       {shown.isPending ? (
@@ -23,12 +23,12 @@ export function SearchResults({ query }: { query: string }) {
           {t('search.loading')}
         </p>
       ) : shown.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-sm">
+        <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-textSecondary">{t('search.failed')}</p>
           <button
             type="button"
             onClick={() => void shown.refetch()}
-            className="rounded border border-border px-md py-sm font-semibold"
+            className="rounded border border-border px-3 py-2 font-semibold"
           >
             {t('search.retry')}
           </button>

@@ -59,12 +59,12 @@ export function ResultRow({
   };
 
   return (
-    <li className="flex flex-col gap-xs py-sm">
-      <div className="flex items-center gap-md">
+    <li className="flex flex-col gap-1 py-2">
+      <div className="flex items-center gap-3">
         <Link
           {...mediaHref(item)}
           {...{ [RESULT_ATTRIBUTE]: '' }}
-          className="flex min-w-0 flex-1 items-center gap-md rounded focus:outline-2 focus:outline-accent"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded focus:outline-2 focus:outline-accent"
         >
           {item.posterPath ? (
             <img
@@ -82,9 +82,9 @@ export function ResultRow({
           </div>
         </Link>
         {tracked ? (
-          <div className="flex shrink-0 items-center gap-sm">
+          <div className="flex shrink-0 items-center gap-2">
             <span
-              className={`rounded px-sm py-xs text-sm font-semibold ${statusClasses[tracked.status]}`}
+              className={`rounded px-2 py-1 text-sm font-semibold ${statusClasses[tracked.status]}`}
             >
               {shared(`status.${tracked.status}`)}
             </span>
@@ -93,7 +93,7 @@ export function ResultRow({
               disabled={busy}
               onClick={() => removeTracked(tracked)}
               aria-label={t('search.remove', { title: item.title })}
-              className="rounded px-sm py-xs text-textMeta hover:text-danger disabled:opacity-50"
+              className="rounded px-2 py-1 text-textMeta hover:text-danger disabled:opacity-50"
             >
               <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
                 <path

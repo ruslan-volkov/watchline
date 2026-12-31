@@ -29,13 +29,13 @@ export function ConfirmPage() {
   }
   return (
     <main className="flex min-h-dvh items-center justify-center p-screenPadding">
-      <div role="alert" className="flex max-w-[28rem] flex-col items-start gap-sm">
+      <div role="alert" className="flex max-w-[28rem] flex-col items-start gap-2">
         <h1 className="text-2xl font-bold">{t('confirm.failedTitle')}</h1>
         <p className="text-textSecondary">{t('confirm.failedBody')}</p>
         <Link
           to={paths.signIn}
           replace
-          className="rounded bg-accent px-md py-sm font-bold text-accentText"
+          className="rounded bg-accent px-3 py-2 font-bold text-accentText"
         >
           {t('confirm.signIn')}
         </Link>

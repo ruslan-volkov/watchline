@@ -39,7 +39,7 @@ export function FirstTrack({
   };
 
   return (
-    <section className="flex flex-col gap-md">
+    <section className="flex flex-col gap-3">
       <StatusPicker
         legend={t('media.trackHint')}
         selected={picked}

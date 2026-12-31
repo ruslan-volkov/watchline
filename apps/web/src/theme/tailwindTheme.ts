@@ -33,11 +33,6 @@ export const tailwindTheme = {
     ),
   },
   spacing: {
-    xs: px(spacing.xs),
-    sm: px(spacing.sm),
-    md: px(spacing.md),
-    lg: px(spacing.lg),
-    xl: px(spacing.xl),
     rowGap: px(spacing.rowGap),
     cardPadding: px(spacing.cardPadding),
     screenPadding: px(spacing.screenPadding),

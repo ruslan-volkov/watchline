@@ -33,7 +33,7 @@ export function MediaHeader({
   const genres = (details.genres ?? []).slice(0, 3);
 
   return (
-    <section className="flex flex-col gap-md sm:flex-row sm:items-start">
+    <section className="flex flex-col gap-3 sm:flex-row sm:items-start">
       {details.posterPath ? (
         <img
           src={details.posterPath}
@@ -46,7 +46,7 @@ export function MediaHeader({
           className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-surfaceAlt sm:w-40"
         />
       )}
-      <div className="flex min-w-0 flex-col gap-xs">
+      <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-2xl font-bold break-words text-textPrimary">{details.title}</h1>
         <p className="text-sm font-semibold text-textMeta">{facts}</p>
         {release ? (
@@ -57,11 +57,11 @@ export function MediaHeader({
           </p>
         ) : null}
         {genres.length > 0 ? (
-          <ul className="flex flex-wrap gap-xs">
+          <ul className="flex flex-wrap gap-1">
             {genres.map((genre) => (
               <li
                 key={genre}
-                className="rounded-full bg-surfaceAlt px-sm py-xs text-xs font-semibold text-textSecondary"
+                className="rounded-full bg-surfaceAlt px-2 py-1 text-xs font-semibold text-textSecondary"
               >
                 {genre}
               </li>
@@ -69,7 +69,7 @@ export function MediaHeader({
           </ul>
         ) : null}
         {details.overview ? (
-          <p className="mt-sm leading-relaxed text-textSecondary">{details.overview}</p>
+          <p className="mt-2 leading-relaxed text-textSecondary">{details.overview}</p>
         ) : null}
       </div>
     </section>

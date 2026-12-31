@@ -5,7 +5,7 @@ import { PrivacyLink } from '../privacy/PrivacyLink';
 import type { Analytics } from './analytics';
 
 const answerButton =
-  'rounded border border-border bg-surface px-md py-xs font-semibold text-textPrimary hover:bg-bg';
+  'rounded border border-border bg-surface px-3 py-1 font-semibold text-textPrimary hover:bg-bg';
 
 export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
   const { t } = useTranslation();
@@ -21,9 +21,9 @@ export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
     <section
       aria-labelledby={`${id}-question`}
       aria-describedby={`${id}-body`}
-      className="sticky bottom-0 z-40 flex justify-center p-md"
+      className="sticky bottom-0 z-40 flex justify-center p-3"
     >
-      <div className="flex w-full max-w-[40rem] flex-col gap-sm rounded border border-border bg-surface p-md text-textPrimary shadow-lg sm:flex-row sm:items-center sm:gap-md">
+      <div className="flex w-full max-w-[40rem] flex-col gap-2 rounded border border-border bg-surface p-3 text-textPrimary shadow-lg sm:flex-row sm:items-center sm:gap-3">
         <div className="min-w-0 flex-1">
           <h2 id={`${id}-question`} className="font-semibold">
             {t('analytics.ask.question')}
@@ -35,7 +35,7 @@ export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
             <PrivacyLink />
           </p>
         </div>
-        <div className="flex shrink-0 gap-sm">
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
             className={answerButton}

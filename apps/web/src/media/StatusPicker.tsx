@@ -19,8 +19,8 @@ export function StatusPicker({
   const { t: shared } = useTranslation(SHARED_NAMESPACE);
   return (
     <fieldset disabled={disabled}>
-      <legend className="mb-xs text-sm font-semibold text-textSecondary">{legend}</legend>
-      <div className="grid grid-cols-2 gap-xs rounded bg-surfaceAlt p-xs sm:grid-cols-4">
+      <legend className="mb-1 text-sm font-semibold text-textSecondary">{legend}</legend>
+      <div className="grid grid-cols-2 gap-1 rounded bg-surfaceAlt p-1 sm:grid-cols-4">
         {STATUSES.map((status) => {
           const active = selected === status;
           return (
@@ -31,7 +31,7 @@ export function StatusPicker({
               onClick={() => {
                 if (!active) onPick(status);
               }}
-              className={`rounded px-sm py-sm text-sm font-semibold ${
+              className={`rounded px-2 py-2 text-sm font-semibold ${
                 active ? 'bg-surface text-textPrimary shadow' : 'text-textSecondary'
               }`}
             >

@@ -12,7 +12,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
   const { entry } = page.media;
 
   return (
-    <section className="flex flex-col gap-md">
+    <section className="flex flex-col gap-3">
       <StatusPicker
         legend={entry ? t('media.status') : t('media.trackHint')}
         selected={page.status}
@@ -22,29 +22,29 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
 
       {entry ? (
         <>
-          <div className="flex flex-wrap items-center gap-sm">
+          <div className="flex flex-wrap items-center gap-2">
             {entry.paused ? (
-              <span className="rounded bg-surfaceAlt px-sm py-xs text-sm font-semibold text-textSecondary">
+              <span className="rounded bg-surfaceAlt px-2 py-1 text-sm font-semibold text-textSecondary">
                 {t('media.paused')}
               </span>
             ) : null}
             <button
               type="button"
               onClick={page.pause}
-              className="rounded border border-border px-md py-sm font-semibold"
+              className="rounded border border-border px-3 py-2 font-semibold"
             >
               {entry.paused ? t('media.unpause') : t('media.pause')}
             </button>
             <button
               type="button"
               onClick={() => setConfirmRemove(true)}
-              className="rounded border border-border px-md py-sm font-semibold text-danger"
+              className="rounded border border-border px-3 py-2 font-semibold text-danger"
             >
               {t('media.remove')}
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-md rounded border border-border p-md">
+          <div className="flex items-center justify-between gap-3 rounded border border-border p-3">
             <div>
               <p className="text-sm font-semibold text-textSecondary">{t('media.yourRating')}</p>
               <p className="text-textPrimary">
@@ -58,7 +58,7 @@ export function EntryPanel({ page }: { page: MediaPageState }) {
             </button>
           </div>
           {entry.notes ? (
-            <p className="rounded border border-border p-md whitespace-pre-line text-textSecondary">
+            <p className="rounded border border-border p-3 whitespace-pre-line text-textSecondary">
               {entry.notes}
             </p>
           ) : null}

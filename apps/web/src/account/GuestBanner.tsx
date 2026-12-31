@@ -11,7 +11,7 @@ export function GuestBanner() {
   if (!isGuest(session)) return null;
   return (
     <aside className="border-b border-border bg-surfaceAlt">
-      <p className="mx-auto flex max-w-5xl flex-wrap gap-x-xs px-screenPadding py-xs text-sm text-textSecondary">
+      <p className="mx-auto flex max-w-5xl flex-wrap gap-x-1 px-screenPadding py-1 text-sm text-textSecondary">
         {t('guest.banner')}
         <Link to={paths.signUp} className="font-semibold text-accentInk">
           {t('guest.signUp')}

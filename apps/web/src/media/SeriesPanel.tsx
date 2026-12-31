@@ -18,10 +18,10 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
   const line = progress && progress.total > 0 ? seriesProgressLine(progress) : null;
 
   return (
-    <section className="flex flex-col gap-sm">
+    <section className="flex flex-col gap-2">
       {entry && progress && line ? (
-        <div className="flex flex-col gap-xs">
-          <div className="flex justify-between gap-md text-sm font-semibold">
+        <div className="flex flex-col gap-1">
+          <div className="flex justify-between gap-3 text-sm font-semibold">
             <span className="text-textSecondary">{shared(`progress.${line.kind}`, line)}</span>
             <span className="text-textMeta">{shared('progress.counts', line)}</span>
           </div>
@@ -41,7 +41,7 @@ export function SeriesPanel({ page }: { page: MediaPageState }) {
         </div>
       ) : null}
 
-      <h2 className="mt-sm text-lg font-bold">{t('series.seasons')}</h2>
+      <h2 className="mt-2 text-lg font-bold">{t('series.seasons')}</h2>
       <RefusedChange code={page.marksRefused} />
       {isLoading ? (
         <p role="status" className="text-textMeta">

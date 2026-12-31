@@ -30,12 +30,12 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   }
   if (details.isError) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-sm">
+      <div role="alert" className="flex flex-col items-start gap-2">
         <p className="text-textSecondary">{t('media.failed')}</p>
         <button
           type="button"
           onClick={() => void details.refetch()}
-          className="rounded border border-border px-md py-sm font-semibold"
+          className="rounded border border-border px-3 py-2 font-semibold"
         >
           {t('search.retry')}
         </button>
@@ -46,7 +46,7 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
 
   if (!signedIn || firstTrack) {
     return (
-      <div className="flex flex-col gap-lg">
+      <div className="flex flex-col gap-5">
         <MediaHeader details={details.data} seasonCount={details.data.seasonCount ?? 0} now={now} />
         <FirstTrack details={details.data} onTracking={setFirstTrack} />
       </div>
@@ -67,7 +67,7 @@ function YourEntryOn({
   const page = useMediaPage(ref);
   const { entry } = page.media;
   return (
-    <div className="flex flex-col gap-lg">
+    <div className="flex flex-col gap-5">
       <MediaHeader
         details={details}
         seasonCount={numberedSeasons(page.media.copy).length}
@@ -93,7 +93,7 @@ function YourEntryOn({
 export function MediaNotFound() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-start gap-sm">
+    <div className="flex flex-col items-start gap-2">
       <h1 className="text-lg font-bold">{t('media.notFound')}</h1>
       <p className="text-textSecondary">{t('media.notFoundHint')}</p>
       <Link to="/search" className="font-semibold text-accentInk">

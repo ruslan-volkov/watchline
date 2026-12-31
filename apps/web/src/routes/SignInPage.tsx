@@ -35,17 +35,17 @@ export function SignInPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
-      <div className="mb-md">
+      <div className="mb-3">
         <Logo place="page" />
       </div>
-      <h1 className="mb-xl text-2xl font-bold">{t('signIn.tagline')}</h1>
+      <h1 className="mb-7 text-2xl font-bold">{t('signIn.tagline')}</h1>
       {isGuest(session) ? (
-        <p role="note" className="mb-lg text-sm text-textSecondary">
+        <p role="note" className="mb-5 text-sm text-textSecondary">
           {t('signIn.guestDropsTrial')}
         </p>
       ) : null}
-      <form onSubmit={onSubmit} className="flex flex-col gap-md" noValidate>
-        <label className="flex flex-col gap-xs">
+      <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+        <label className="flex flex-col gap-1">
           <span className="text-sm text-textSecondary">{t('signIn.email')}</span>
           <input
             type="email"
@@ -58,7 +58,7 @@ export function SignInPage() {
             className={authFieldClass}
           />
         </label>
-        <label className="flex flex-col gap-xs">
+        <label className="flex flex-col gap-1">
           <span className="text-sm text-textSecondary">{t('signIn.password')}</span>
           <input
             type="password"
@@ -78,21 +78,21 @@ export function SignInPage() {
         <button
           type="submit"
           disabled={!email || !password || submitting}
-          className="rounded bg-accent px-md py-sm font-bold text-accentText disabled:opacity-50"
+          className="rounded bg-accent px-3 py-2 font-bold text-accentText disabled:opacity-50"
         >
           {submitting ? t('signIn.submitting') : t('signIn.submit')}
         </button>
       </form>
-      <div className="mt-lg">
+      <div className="mt-5">
         <AnalyticsField />
       </div>
-      <p className="mt-lg flex flex-wrap justify-center gap-x-xs text-sm text-textSecondary">
+      <p className="mt-5 flex flex-wrap justify-center gap-x-1 text-sm text-textSecondary">
         {t('signIn.noAccount')}
         <Link to={paths.signUp} className="font-semibold text-accentInk">
           {t('signIn.signUp')}
         </Link>
       </p>
-      <p className="mt-md text-center text-sm">
+      <p className="mt-3 text-center text-sm">
         <PrivacyLink />
       </p>
     </main>
