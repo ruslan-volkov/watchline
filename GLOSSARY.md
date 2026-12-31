@@ -216,6 +216,10 @@ _Avoid_: Ban, mute, ignore
 The blocker lifting their **Block**. It doesn't bring the Friendship back: either can send a new **Friend Request**. When both Blocked each other, one Unblock leaves the other's Block standing. UI: « Débloquer » / "Unblock".
 _Avoid_: Unban, unmute
 
+**Report**:
+A **User** telling Ostensibly's maker that another User breaks the rules, from that User's profile, with one reason and an optional explanation. It is about a person, unlike **Feedback**, which is about Ostensibly, and unlike an **Error Report**, which says something broke. Only the maker reads it; the reported User is never told. It keeps the reported User's **Username** and the messages of the **Recommendations** they sent the reporter as they were when it was sent. A **Guest** can't Report or be Reported. UI: « Signaler » / "Report".
+_Avoid_: Flag, complaint
+
 **Activity**:
 What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it; unpausing an entry brings it back as it is now. The most recent Activity is the latest **Mark** or **Status** change, not any edit.
 _Avoid_: Feed, history, profile

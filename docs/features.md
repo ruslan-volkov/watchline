@@ -89,6 +89,8 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Block someone from their profile screen   | `block.yaml` (a Friend)                                     | —       |
 | Blocked User gone from Friends and search | `block.yaml`                                                | —       |
 | Unblock from Blocked people, in Profile   | `block.yaml`                                                | —       |
+| Report someone from their profile screen  | `report.yaml` (a Friend)                                    | —       |
+| Block from a Report's thank-you           | `report.yaml`                                               | —       |
 
 ## Recommendations
 

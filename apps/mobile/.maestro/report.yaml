@@ -1,0 +1,57 @@
+appId: com.rvolkov.watchline.dev
+name: Report a Friend, then Block them from the thank-you
+---
+- runScript: scripts/seed-friend.js
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+- tapOn:
+    id: search-cancel
+
+- runScript: scripts/request-from-friend.js
+- runFlow: subflows/open-friends.yaml
+- extendedWaitUntil:
+    visible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+- tapOn:
+    id: friends-accept-${output.friendId}
+- extendedWaitUntil:
+    visible:
+      id: friends-friend-${output.friendId}-.*
+    timeout: 10000
+
+- tapOn:
+    id: friends-friend-${output.friendId}-.*
+- tapOn:
+    id: friend-more
+- tapOn:
+    id: friend-report
+- extendedWaitUntil:
+    visible:
+      id: report-reason-harassment
+    timeout: 5000
+- takeScreenshot: report-sheet
+- tapOn:
+    id: report-reason-harassment
+- tapOn:
+    id: report-explanation
+- inputText: Insultes en message
+- hideKeyboard
+- tapOn:
+    id: report-send
+- extendedWaitUntil:
+    visible:
+      id: report-block
+    timeout: 10000
+- takeScreenshot: report-thanks
+
+- tapOn:
+    id: report-block
+- assertVisible: .*Vous ne serez plus amis.*|.*You’ll no longer be friends.*
+- tapOn: Bloquer|Block
+- extendedWaitUntil:
+    notVisible:
+      id: friends-friend-${output.friendId}-.*
+    timeout: 10000

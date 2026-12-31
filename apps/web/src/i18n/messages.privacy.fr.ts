@@ -60,6 +60,7 @@ export const fr: Policy = {
           'Les rapports d’erreur : trouver et corriger ce qui ne marche pas (intérêt légitime).',
           'Les adresses IP des sessions et du compte des requêtes : protéger les comptes et éviter les abus (intérêt légitime).',
           'Les avis : corriger et améliorer l’app (intérêt légitime). Te répondre : ton consentement.',
+          'Les signalements : protéger les personnes qui utilisent Ostensibly des abus, et faire respecter ses règles (intérêt légitime).',
         ],
       ],
     },
@@ -68,8 +69,8 @@ export const fr: Policy = {
       blocks: [
         'Seules les entreprises qui font fonctionner Ostensibly reçoivent des données :',
         [
-          'Supabase : les comptes, tout ce que tu enregistres, les photos et les avis. La base de données est à Paris. Ses journaux techniques, et le code qui répond aux apps, peuvent fonctionner hors de l’Union européenne.',
-          'PostHog : les statistiques d’usage et les rapports d’erreur, conservés dans l’Union européenne. Les adresses IP sont écartées.',
+          'Supabase : les comptes, tout ce que tu enregistres, les photos, les avis et les signalements. La base de données est à Paris. Ses journaux techniques, et le code qui répond aux apps, peuvent fonctionner hors de l’Union européenne.',
+          'PostHog : les statistiques d’usage et les rapports d’erreur, conservés dans l’Union européenne. Les adresses IP sont écartées. Pour chaque signalement, il ne reçoit que son motif.',
           'Vercel : héberge l’app web, et reçoit donc l’adresse IP et le navigateur de ses visiteurs. L’entreprise est aux États-Unis.',
           'TMDB, la base de films et de séries, aux États-Unis : les recherches faites dans l’app mobile lui sont envoyées directement, avec ton adresse IP. Les affiches viennent de chez elle dans les deux apps, elle y reçoit donc aussi ton adresse IP. Les recherches sur le web passent par le serveur d’Ostensibly, sans ton adresse IP.',
           'Expo, puis Apple ou Google : l’identifiant de ton téléphone et le texte de chaque notification. Ces entreprises sont aux États-Unis.',
@@ -88,6 +89,7 @@ export const fr: Policy = {
           'La liste d’un invité : jusqu’à 30 jours sans activité.',
           'Les statistiques d’usage et les rapports d’erreur : 1 an, puis PostHog les supprime à son nettoyage suivant. L’identifiant auquel ils sont rattachés est gardé jusqu’à la suppression de ton compte.',
           'Les avis : 12 mois au plus, et jamais plus longtemps que ton compte.',
+          'Les signalements : 12 mois au plus, traités ou non, et jamais plus longtemps que le compte de la personne qui signale ou de celle qui est signalée.',
           'Les e-mails envoyés à l’adresse de contact : 12 mois au plus après le dernier message.',
           'L’e-mail de confirmation et l’avertissement avant suppression : Scaleway supprime leur contenu une fois l’envoi terminé, et ses sauvegardes sous 7 jours. L’entreprise garde ton adresse e-mail, l’objet et l’état de l’envoi tant qu’Ostensibly utilise son service.',
           'Les sauvegardes : 30 jours. Chaque nuit, les comptes, ce que tu enregistres et les avis sont copiés, chiffrés, au cas où la base de données serait perdue. Les photos et les sessions n’y sont pas.',
@@ -100,7 +102,7 @@ export const fr: Policy = {
         'Dans l’app mobile Ostensibly : ouvre Profil, puis « Supprimer mon compte » tout en bas.',
         'Sur le web : connecte-toi sur ostensibly.app, ouvre le menu qui affiche ton pseudo, puis « Supprimer mon compte ».',
         'Sinon : écris à contact@ostensibly.app depuis l’adresse e-mail de ton compte et demande sa suppression. Tu n’as pas besoin de réinstaller l’app.',
-        'Ton compte, tes listes, tes notes, tes amis, les personnes que tu bloques, tes recommandations, ta photo et tes avis sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
+        'Ton compte, tes listes, tes notes, tes amis, les personnes que tu bloques, tes recommandations, ta photo, tes avis, et les signalements que tu as envoyés ou qui te concernent, sont supprimés immédiatement, et tu ne peux pas les récupérer. Les sauvegardes chiffrées les contiennent encore, sauf la photo, pendant 30 jours au plus. Les statistiques d’usage et les rapports d’erreur rattachés à ton compte sont supprimés sous 30 jours.',
         'Les traces des e-mails envoyés par Scaleway contiennent encore ton adresse e-mail.',
       ],
     },
@@ -120,6 +122,14 @@ export const fr: Policy = {
         'Seul Ruslan Volkov le lit, et Supabase le conserve. Le problème ou l’idée peut être décrit dans une liste de tâches publique, sans jamais te citer ni te nommer.',
         'Un invité peut laisser une adresse e-mail. Elle est facultative, n’est pas vérifiée, et sert seulement à répondre à cet avis. Elle est supprimée avec lui.',
         'Si tu reçois une réponse par e-mail, l’échange reste dans la boîte 12 mois au plus après son dernier message. Tu peux demander la suppression plus tôt d’un avis ou d’un échange.',
+      ],
+    },
+    reports: {
+      title: 'Signalements',
+      blocks: [
+        'Tu peux signaler une autre personne depuis son profil. Sont conservés : qui tu es, qui tu signales, le motif que tu choisis, l’explication que tu écris si tu en écris une, et la date. Son pseudo et les messages des recommandations qu’elle t’a envoyées sont copiés à ce moment-là, car ils peuvent changer ensuite.',
+        'Seul Ruslan Volkov lit les signalements, pour décider s’il faut retirer une photo, changer un pseudo ou supprimer un compte. La personne signalée n’est pas prévenue, et ne voit jamais le signalement.',
+        'Un signalement est conservé 12 mois au plus, traité ou non. Il est supprimé plus tôt avec ton compte ou le sien, ou si tu le demandes.',
       ],
     },
     rights: {
