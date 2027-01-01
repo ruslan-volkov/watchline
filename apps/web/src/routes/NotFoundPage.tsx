@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <h1 className="text-[26px] font-bold">{t('notFound.title')}</h1>
       <Link
         to={paths.home}
-        className="inline-flex min-h-10 items-center rounded-full border-2 border-primary-edge bg-primary px-5 font-bold text-primary-foreground"
+        className="inline-flex min-h-10 items-center rounded-full border-2 border-primary-edge bg-primary px-5 font-bold text-primary-foreground hover:brightness-95"
       >
         {t('notFound.home')}
       </Link>
