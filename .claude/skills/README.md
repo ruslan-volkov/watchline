@@ -18,7 +18,7 @@ Copied from [mattpocock/skills](https://github.com/mattpocock/skills) at commit 
 | implement | `skills/engineering/implement` | no |
 | implement-spec | `skills/engineering/implement-spec` | no |
 | improve-codebase-architecture | `skills/engineering/improve-codebase-architecture` | no |
-| pr | `skills/engineering/pr` | no |
+| pr | `skills/engineering/pr` | yes: the sections are pstack's (`Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`) with `Reversibility` and `Evidence`; upstream has `Summary`, `Evidence`, `Merge Danger`. The menu of visuals is upstream's, moved under `What changed` |
 | prototype | `skills/engineering/prototype` | no |
 | research | `skills/engineering/research` | no (dependency of wayfinder) |
 | setup-matt-pocock-skills | `skills/engineering/setup-matt-pocock-skills` | no |
