@@ -3,6 +3,7 @@ import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 
 import { ClientProvider, type MediaProvider } from '@watchline/client';
+import { fakeFetch, stalled } from '@watchline/functions/_shared/fakeFetch';
 import { newClientInEachTest } from '../fakeClient';
 
 const newClient = newClientInEachTest();
@@ -15,7 +16,7 @@ function withSeededCache(
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   seed(qc);
-  global.fetch = () => new Promise<never>(() => {});
+  global.fetch = fakeFetch(stalled).fetch;
   const client = newClient();
   return (children) =>
     createElement(
