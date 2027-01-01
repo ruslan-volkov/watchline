@@ -50,7 +50,6 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
         unavailable={{}}
         busy={page.busy}
         onPick={(status) => void page.pickStatus(status)}
-        addLabel={t('yourEntry.add')}
         wide
         triggerRef={trigger}
       />

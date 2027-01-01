@@ -43,7 +43,6 @@ export function StatusMenu({
   unavailable,
   busy,
   onPick,
-  addLabel,
   wide = false,
   quiet = false,
   compact = false,
@@ -54,7 +53,6 @@ export function StatusMenu({
   unavailable: Unavailable;
   busy: boolean;
   onPick: (status: WatchStatus) => void;
-  addLabel?: string;
   wide?: boolean;
   quiet?: boolean;
   compact?: boolean;
@@ -76,13 +74,7 @@ export function StatusMenu({
     >
       <SelectPrimitive.Trigger
         ref={triggerRef}
-        aria-label={
-          status
-            ? t('search.statusOf', { title })
-            : addLabel
-              ? `${addLabel} ${title}`
-              : t('search.trackAs', { title })
-        }
+        aria-label={status ? t('search.statusOf', { title }) : t('search.trackAs', { title })}
         aria-disabled={busy}
         data-status={status ?? 'add'}
         data-quiet={(quiet && status !== null) || undefined}
@@ -98,7 +90,7 @@ export function StatusMenu({
       >
         {quiet && status && !compact ? <StatusDot status={status} /> : null}
         <span className="min-w-0 flex-1 truncate text-left">
-          {status ? shared(`status.${status}`) : (addLabel ?? t('search.track'))}
+          {status ? shared(`status.${status}`) : t('search.track')}
         </span>
         <span aria-hidden="true" className="before:content-['▾']" />
       </SelectPrimitive.Trigger>

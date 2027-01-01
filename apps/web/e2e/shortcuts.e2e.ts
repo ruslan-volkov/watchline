@@ -62,7 +62,7 @@ test('a tracked result keeps its Status and Remove without sideways scroll', asy
   const user = await seedUser(`widths${testInfo.project.name}`);
   await signInOnFirstVisit(page, user);
   await expect(await searchHighTide(page)).toBeVisible();
-  await page.getByRole('combobox', { name: 'Add High Tide as…' }).click();
+  await page.getByRole('combobox', { name: 'Track High Tide as…' }).click();
   await page.getByRole('option', { name: 'Watching' }).click();
   const status = page.getByRole('combobox', { name: 'Status of High Tide' });
   await expect(status).toHaveText('Watching');

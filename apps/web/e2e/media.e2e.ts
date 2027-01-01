@@ -43,7 +43,7 @@ test('Remove from the Media page, Undo, and the Marks and Rating are still there
 
   await yourEntry(page).getByRole('button', { name: 'Stop tracking' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Track High Tide' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Track High Tide as…' })).toBeFocused();
   await expect(rating(page)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: theShore })).not.toBeChecked();
 

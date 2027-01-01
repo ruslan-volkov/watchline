@@ -21,14 +21,12 @@ export function TitleStatus({
   tracked,
   surface,
   removable = false,
-  addLabel,
   wide = false,
 }: {
   item: MediaSummary;
   tracked: TrackedMedia | undefined;
   surface: Surface;
   removable?: boolean;
-  addLabel?: string;
   wide?: boolean;
 }) {
   const { t } = useTranslation();
@@ -81,7 +79,6 @@ export function TitleStatus({
         unavailable={unavailable}
         busy={pending !== null}
         onPick={(next) => void pick(next)}
-        addLabel={addLabel}
         wide={wide}
         triggerRef={trigger}
       />

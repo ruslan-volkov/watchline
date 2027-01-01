@@ -77,7 +77,7 @@ A user's relationship to one **Media**: where they are with it and what they tho
 _Avoid_: List item, tracking, title
 
 **Track**:
-Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear; « Suivre » / "Track" on the web's Media page.
+Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear; « Suivre » / "Track" on the web.
 _Avoid_: Add, follow, save
 
 **Status**:

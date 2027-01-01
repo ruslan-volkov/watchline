@@ -70,14 +70,14 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await expect(account).toBeHidden();
 
   await searchHighTide(page);
-  await page.getByRole('combobox', { name: 'Add High Tide as…' }).click();
+  await page.getByRole('combobox', { name: 'Track High Tide as…' }).click();
   const statuses = page.getByRole('listbox');
   await expectAPanel(statuses.locator('..'), statuses.getByRole('option'));
   await page.keyboard.press('Escape');
   await expect(statuses).toBeHidden();
 
   await page.goto('/media/movie/100005');
-  await page.getByRole('combobox', { name: 'Track Magnetic North' }).click();
+  await page.getByRole('combobox', { name: 'Track Magnetic North as…' }).click();
   await page.getByRole('option', { name: 'Completed', exact: true }).click();
   const rating = await expectADialog(page, 'Rate Magnetic North');
   await rating.getByRole('combobox', { name: 'Rating' }).click();
@@ -118,7 +118,7 @@ test('uses the Status menu, Remove, Undo and the account menu with the keyboard 
   await page.keyboard.press('ArrowDown');
   await expect(result).toBeFocused();
   await page.keyboard.press('Tab');
-  const add = page.getByRole('combobox', { name: 'Add High Tide as…' });
+  const add = page.getByRole('combobox', { name: 'Track High Tide as…' });
   await expect(add).toBeFocused();
 
   await page.keyboard.press('Enter');

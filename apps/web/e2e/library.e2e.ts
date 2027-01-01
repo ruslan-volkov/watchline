@@ -12,7 +12,7 @@ const WIDTHS = [320, 390, 900, 1280];
 async function track(page: Page, search: string, title: string, status: string) {
   await page.getByRole('searchbox', { name: 'Search' }).fill(search);
   await expect(page).toHaveURL(new RegExp(`/search\\?q=${search.replace(' ', '(%20|\\+)')}$`));
-  await page.getByRole('combobox', { name: `Add ${title} as…` }).click();
+  await page.getByRole('combobox', { name: `Track ${title} as…` }).click();
   await page.getByRole('option', { name: status, exact: true }).click();
   await expect(page.getByRole('combobox', { name: `Status of ${title}` })).toHaveText(status);
 }

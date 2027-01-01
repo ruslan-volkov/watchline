@@ -60,11 +60,11 @@ async function open() {
 }
 
 describe('the Status menu', () => {
-  it('reads "Add" on an untracked title and offers the three Statuses it can be Tracked at', async () => {
+  it('reads "Track" on an untracked title and offers the three Statuses it can be Tracked at', async () => {
     await show(null);
 
-    expect(trigger()?.getAttribute('aria-label')).toBe('Add High Tide as…');
-    expect(trigger()?.textContent).toBe('Add');
+    expect(trigger()?.getAttribute('aria-label')).toBe('Track High Tide as…');
+    expect(trigger()?.textContent).toBe('Track');
     await open();
     expect(options().map((found) => found.textContent)).toEqual([
       'Plan to watch',

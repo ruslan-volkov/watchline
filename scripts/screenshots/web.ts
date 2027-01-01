@@ -25,7 +25,7 @@ async function track(
   const asked = page.getByRole('dialog', { name: 'Last episode watched?' });
   for (const [title, status] of titles) {
     await page.goto(`${baseUrl}/search?q=${encodeURIComponent(title)}`);
-    await addTo(page, `Add ${title} as…`).click();
+    await addTo(page, new RegExp(`^(Add|Track) ${title} as…$`)).click();
     await page
       .getByRole('option', { name: status, exact: true })
       .or(page.getByRole('button', { name: status, exact: true }))
@@ -74,6 +74,20 @@ async function openAbout(page: Page) {
 async function openFeedback(page: Page) {
   const button = page.getByRole('button', { name: 'Send feedback' });
   if (await button.isVisible()) await button.click();
+}
+
+async function shootLongOverview(page: Page, shot: () => Promise<unknown>) {
+  const sentence = 'A coastal squad faces a string of disappearances.';
+  const served = '**/functions/v1/**';
+  await page.route(served, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(sentence, Array(8).fill(sentence).join(' '));
+    await route.fulfill({ response, body });
+  });
+  await page.goto(`${baseUrl}/media/tv/200001`);
+  await page.waitForLoadState('networkidle');
+  await shot();
+  await page.unroute(served);
 }
 
 async function rateHalfway(page: Page) {
@@ -152,6 +166,7 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await shot('07-home');
   await openFeedback(page);
   await shot('08-feedback-open');
+  await shootLongOverview(page, () => shot('08-media-not-tracked'));
   await track(
     page,
     [
@@ -207,7 +222,7 @@ async function capture() {
 
     await page.goto(`${baseUrl}/search?q=o`);
     await shot('02-search-with-statuses');
-    await addTo(page, /^Add .* as…$/).click();
+    await addTo(page, /^(Add|Track) .* as…$/).click();
     await shot('03-track-menu');
     await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/`);

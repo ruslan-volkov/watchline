@@ -122,7 +122,7 @@ describe('Trending, with nothing typed', () => {
     expect(page()).not.toContain('check the spelling');
   });
 
-  it('shows each title as a poster with "Add", and announces how many', async () => {
+  it('shows each title as a poster with "Track", and announces how many', async () => {
     jest
       .mocked(useTrending)
       .mockReturnValue(loaded([title('High Tide', 1), title('Low Tide', 2)]) as never);
@@ -130,10 +130,10 @@ describe('Trending, with nothing typed', () => {
 
     const adds = [...document.querySelectorAll('[role="combobox"]')];
     expect(adds.map((add) => add.getAttribute('aria-label'))).toEqual([
-      'Add High Tide as…',
-      'Add Low Tide as…',
+      'Track High Tide as…',
+      'Track Low Tide as…',
     ]);
-    expect(adds.map((add) => add.textContent)).toEqual(['Add', 'Add']);
+    expect(adds.map((add) => add.textContent)).toEqual(['Track', 'Track']);
     expect(announced()).toBe('2 titles trending');
   });
 });

@@ -33,7 +33,7 @@ test('Track a Series from search, pick the last Episode watched, and see it on H
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
 
   await searchHighTide(page);
-  await pickWithKeys(page, 'Add High Tide as…', 1);
+  await pickWithKeys(page, 'Track High Tide as…', 1);
   const status = page.getByRole('combobox', { name: 'Status of High Tide' });
   await expect(status).toHaveText('Watching');
 
@@ -92,7 +92,7 @@ test('Mark from Home, then Undo from the toast, which stays while it holds the f
   await expect(page.getByRole('button', { name: user.username })).toBeVisible();
 
   await searchHighTide(page);
-  await pickWithKeys(page, 'Add High Tide as…', 1);
+  await pickWithKeys(page, 'Track High Tide as…', 1);
   await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
   await answerLater(page);
   await page
@@ -141,10 +141,12 @@ test('an empty Home for a visitor with no session, and Adding a Trending title f
       .getByRole('main')
       .getByText('Add what you’re watching, and this page fills with what’s next.'),
   ).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Add Echoes of Silence as…' })).toHaveText('Add');
+  await expect(page.getByRole('combobox', { name: 'Track Echoes of Silence as…' })).toHaveText(
+    'Track',
+  );
   expect(guests).toEqual([]);
 
-  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+  await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
 
   await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
@@ -160,7 +162,7 @@ test('switch Home to months with the keyboard, reload, and still see them', asyn
   await servedWithThePolicy(page);
   await page.goto('/');
   await refuseStatistics(page);
-  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+  await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
   await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
 
   const months = page.getByRole('group', { name: 'Show Home as' }).getByRole('button', {
@@ -213,7 +215,7 @@ test('open Trending from Home, search from it, and clearing the search comes bac
   await servedWithThePolicy(page);
   await page.goto('/');
   await refuseStatistics(page);
-  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+  await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
   const field = page.getByRole('searchbox', { name: 'Search' });
   const today = page.getByRole('heading', { level: 1, name: /^Today/ });
   const trending = page.getByRole('heading', { level: 1, name: 'Trending this week' });

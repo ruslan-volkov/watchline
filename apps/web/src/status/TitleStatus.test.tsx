@@ -113,7 +113,7 @@ describe('a title’s Status', () => {
     expect(lastWatched.getState()).toMatchObject({ tmdbId: 200001 });
   });
 
-  it('Tracks from "Add", announces it, and keeps the focus on the Status that replaced "Add"', async () => {
+  it('Tracks from "Track", announces it, and keeps the focus on the Status that replaced "Add"', async () => {
     await show(null);
 
     await pick('Watching');
@@ -148,7 +148,7 @@ describe('a title’s Status', () => {
     expect(option('Completed')?.getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('holds a Remove and moves the focus to the new "Add"', async () => {
+  it('holds a Remove and moves the focus to the new "Track"', async () => {
     await show('watching');
 
     await act(async () => removeButton()?.click());
@@ -156,7 +156,7 @@ describe('a title’s Status', () => {
 
     expect(removeWithUndo).toHaveBeenCalledWith('media-1');
     expect(removeButton()).toBeNull();
-    expect(trigger()?.textContent).toBe('Add');
+    expect(trigger()?.textContent).toBe('Track');
     expect(document.activeElement).toBe(trigger());
   });
 });

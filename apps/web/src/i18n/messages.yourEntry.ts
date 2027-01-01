@@ -1,6 +1,5 @@
 export type YourEntryMessages = {
   heading: string;
-  add: string;
   ofEpisodes_one: string;
   ofEpisodes_other: string;
   nextEpisode: string;
@@ -22,7 +21,6 @@ export type YourEntryMessages = {
 
 export const yourEntryFr: YourEntryMessages = {
   heading: 'Ton suivi',
-  add: 'Suivre',
   ofEpisodes_one: 'sur {{count}} épisode',
   ofEpisodes_other: 'sur {{count}} épisodes',
   nextEpisode: 'Prochain épisode',
@@ -44,7 +42,6 @@ export const yourEntryFr: YourEntryMessages = {
 
 export const yourEntryEn: YourEntryMessages = {
   heading: 'Your entry',
-  add: 'Track',
   ofEpisodes_one: 'of {{count}} episode',
   ofEpisodes_other: 'of {{count}} episodes',
   nextEpisode: 'Next episode',

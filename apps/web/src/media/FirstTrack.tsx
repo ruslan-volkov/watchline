@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useTrack } from '@watchline/client';
 import {
@@ -20,7 +19,6 @@ export function FirstTrack({
   details: MediaDetails;
   onTracking: (tracking: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const { add } = useTrack('media_detail');
   const [picked, setPicked] = useState<WatchStatus | null>(null);
   const [refused, setRefused] = useState<EntryErrorCode | null>(null);
@@ -47,7 +45,6 @@ export function FirstTrack({
         unavailable={{}}
         busy={picked !== null}
         onPick={(status) => void trackAt(status)}
-        addLabel={t('yourEntry.add')}
         wide
       />
       <RefusedChange code={refused} />
