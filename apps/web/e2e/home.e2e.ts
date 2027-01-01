@@ -21,10 +21,7 @@ async function pickWithKeys(page: Page, name: string, presses: number) {
 
 async function expectOneTitleAt26px(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  const size = await page
-    .getByRole('heading', { level: 1 })
-    .evaluate((h1) => getComputedStyle(h1).fontSize);
-  expect(size).toBe('26px');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '26px');
 }
 
 test('Track a Series from search, pick the last Episode watched, and see it on Home with its Next Episode', async ({
@@ -140,7 +137,9 @@ test('an empty Home for a visitor with no session, and Adding a Trending title f
   await expect(page.getByRole('heading', { level: 1, name: 'Trending this week' })).toBeVisible();
   await expectOneTitleAt26px(page);
   await expect(
-    page.getByText('Add what you’re watching, and this page fills with what’s next.'),
+    page
+      .getByRole('main')
+      .getByText('Add what you’re watching, and this page fills with what’s next.'),
   ).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Add Echoes of Silence as…' })).toHaveText(
     'Add to my lists',

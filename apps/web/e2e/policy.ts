@@ -19,11 +19,15 @@ export async function servedWithThePolicy(page: Page) {
   await page.route(
     (url) => !url.pathname.includes('.'),
     async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        headers: { ...response.headers(), 'content-security-policy': policy },
-      });
+      try {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          headers: { ...response.headers(), 'content-security-policy': policy },
+        });
+      } catch (error) {
+        if (!/Test ended|has been closed/.test(String(error))) throw error;
+      }
     },
   );
   await page.addInitScript(() => {

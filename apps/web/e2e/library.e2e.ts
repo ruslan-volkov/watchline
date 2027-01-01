@@ -48,9 +48,7 @@ test('filter the Library to Series, change view, and the filter and counts hold 
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  expect(
-    await page.getByRole('heading', { level: 1 }).evaluate((h1) => getComputedStyle(h1).fontSize),
-  ).toBe('26px');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '26px');
   await expect(tab(page, 'Everything', '2 titles')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Season 1: 0 of 8 episodes watched' })).toBeVisible();
   await expect(page.getByText('S1 · 0/8')).toBeVisible();
