@@ -76,6 +76,14 @@ async function openFeedback(page: Page) {
   if (await button.isVisible()) await button.click();
 }
 
+async function rateHalfway(page: Page) {
+  const half = page.locator('[data-value="3.5"]');
+  if (!(await half.isVisible())) return;
+  await half.click();
+  await page.mouse.move(0, 0);
+  await page.evaluate('window.scrollTo(0, 0)');
+}
+
 async function removeComet(page: Page) {
   await page.goto(`${baseUrl}/search?q=comet`);
   await page.getByRole('button', { name: 'Remove Comet from your lists' }).click();
@@ -221,6 +229,10 @@ async function capture() {
     await shot('05-media');
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
     await shot('05-media-end');
+    await rateHalfway(page);
+    await shot('05-media-rated');
+    await page.goto(`${baseUrl}/library?view=watching`);
+    await shot('05-library-watching');
     await page.goto(`${baseUrl}/friends`);
     await shot('05-friends');
     await page.goto(`${baseUrl}/search?q=o`);
