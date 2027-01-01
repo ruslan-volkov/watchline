@@ -6,7 +6,7 @@ import { Icon } from '../icons/Icon';
 import { StatusMenu } from '../status/StatusMenu';
 import { EntryNext, EntryProgress } from './EntryProgress';
 import { EntryNotes } from './EntryNotes';
-import { RatingDots } from './RatingDots';
+import { RatingStars } from './RatingStars';
 import { RefusedChange } from './RefusedChange';
 import type { MediaPageState } from './useMediaPage';
 
@@ -15,16 +15,11 @@ const PAUSABLE: readonly WatchStatus[] = ['watching', 'plan_to_watch'];
 const actionClass =
   'inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-input bg-card px-3 text-sm font-bold whitespace-nowrap text-foreground hover:bg-accent aria-expanded:bg-accent';
 
-export function EntryHeading({ tracked, paused }: { tracked: boolean; paused?: boolean }) {
+export function NotTrackedHeading() {
   const { t } = useTranslation();
   return (
-    <h2 className="flex items-center justify-between gap-2 font-accent text-[23px] leading-tight text-foreground italic">
-      {tracked ? t('yourEntry.heading') : t('yourEntry.notTracked')}
-      {paused ? (
-        <span className="rounded-full bg-muted px-2.5 py-1 font-sans text-sm font-bold text-muted-foreground not-italic">
-          {t('entryActions.paused')}
-        </span>
-      ) : null}
+    <h2 className="font-accent text-[23px] leading-tight text-foreground italic">
+      {t('yourEntry.notTracked')}
     </h2>
   );
 }
@@ -63,7 +58,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
 
   return (
     <div className="flex flex-col gap-4">
-      <EntryHeading tracked={tracked} paused={entry?.paused} />
+      {tracked ? null : <NotTrackedHeading />}
       <StatusMenu
         title={title}
         status={page.status}
@@ -74,12 +69,17 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
         wide
         triggerRef={trigger}
       />
+      {entry?.paused ? (
+        <p className="self-start rounded-full bg-muted px-2.5 py-1 text-sm font-bold text-muted-foreground">
+          {t('entryActions.paused')}
+        </p>
+      ) : null}
       <RefusedChange code={page.statusRefused} />
       {entry ? (
         <>
           <EntryProgress page={page} />
           <EntryNext page={page} />
-          <RatingDots rating={entry.rating} onRate={(rating) => page.media.edit({ rating })} />
+          <RatingStars rating={entry.rating} onRate={(rating) => page.media.edit({ rating })} />
           <EntryNotes
             key={entry.id}
             title={title}

@@ -12,7 +12,7 @@ import {
 import { lastWatched } from '../lastWatched/lastWatched';
 import { StatusMenu } from '../status/StatusMenu';
 import { RefusedChange } from './RefusedChange';
-import { EntryHeading, NotTrackedHint } from './YourEntry';
+import { NotTrackedHeading, NotTrackedHint } from './YourEntry';
 
 export function FirstTrack({
   details,
@@ -42,7 +42,7 @@ export function FirstTrack({
 
   return (
     <div className="flex flex-col gap-4">
-      <EntryHeading tracked={false} />
+      <NotTrackedHeading />
       <StatusMenu
         title={details.title}
         status={picked}

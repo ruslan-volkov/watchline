@@ -188,7 +188,7 @@ function PosterTile({ entry, view, progress, outlook }: ItemProps) {
   const quiet = statusOfView(view) !== null;
   const year = yearOf(entry);
   return (
-    <li {...titleRow(entry.media_id)} className="relative flex min-w-0 flex-col gap-1.5">
+    <li {...titleRow(entry.media_id)} className="flex min-w-0 flex-col gap-1.5">
       <MediaLink
         media={refOf(entry)}
         source="library"
@@ -206,14 +206,12 @@ function PosterTile({ entry, view, progress, outlook }: ItemProps) {
           {year ? `${kind(entry)} · ${year}` : kind(entry)}
         </span>
       </MediaLink>
-      {view === 'watching' ? (
-        <span className="absolute top-2 right-2">
-          <Mark entry={entry} outlook={outlook} />
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col items-start gap-1">
+          <ProgressDots progress={progress} named stacked />
+          {entry.rating !== null ? <Rating rating={entry.rating} /> : null}
         </span>
-      ) : null}
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <ProgressDots progress={progress} named />
-        {entry.rating !== null ? <Rating rating={entry.rating} /> : null}
+        {view === 'watching' ? <Mark entry={entry} outlook={outlook} /> : null}
       </span>
       <span className="mt-auto flex min-w-0 items-center gap-1">
         <span className="flex min-w-0 flex-1">

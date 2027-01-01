@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { useMediaDetails, useNow, useSession } from '@watchline/client';
 import { type MediaDetails, numberedSeasons } from '@watchline/domain';
 import { FirstTrack } from './FirstTrack';
-import { MediaHeader, MediaPoster } from './MediaHeader';
+import { MediaHeader } from './MediaHeader';
 import type { MediaRef } from './mediaParams';
 import { MoreLikeThis } from './MoreLikeThis';
 import { RatingDialog } from './RatingDialog';
 import { SeriesPanel } from './SeriesPanel';
 import { useMediaPage } from './useMediaPage';
+import { usePanelHeight } from './usePanelHeight';
 import { YourEntry } from './YourEntry';
 
 export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
@@ -48,7 +49,6 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   if (!signedIn || firstTrack) {
     return (
       <MediaLayout
-        details={details.data}
         header={
           <MediaHeader
             details={details.data}
@@ -66,29 +66,24 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
 }
 
 function MediaLayout({
-  details,
   header,
   entry,
   children,
 }: {
-  details: MediaDetails;
   header: ReactNode;
   entry: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const panel = usePanelHeight();
   return (
     <div className="grid items-start gap-5 min-[900px]:grid-cols-[304px_minmax(0,1fr)] min-[900px]:gap-x-10 min-[900px]:gap-y-8 min-[1100px]:grid-cols-[344px_minmax(0,1fr)] min-[1100px]:gap-x-12">
-      <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:pt-2">
-        {header}
-      </div>
+      <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1">{header}</div>
       <aside
+        ref={panel}
         aria-label={t('yourEntry.heading')}
-        className="flex flex-col gap-4 rounded-[34px] bg-card p-5 ring-1 ring-border ring-inset min-[900px]:sticky min-[900px]:top-(--nav-top) min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:max-h-[calc(100dvh-var(--nav-top)-1rem)] min-[900px]:overflow-y-auto min-[900px]:overscroll-contain min-[900px]:rounded-[38px] min-[900px]:px-5.5 min-[900px]:pt-6"
+        className="flex flex-col gap-4 rounded-[34px] bg-card p-5 ring-1 ring-border ring-inset min-[900px]:sticky min-[900px]:top-[min(var(--nav-top),calc(100dvh-var(--panel-height,0px)-1rem))] min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:rounded-[38px] min-[900px]:px-5.5 min-[900px]:py-6"
       >
-        <div className="flex min-[900px]:justify-center">
-          <MediaPoster details={details} />
-        </div>
         {entry}
       </aside>
       <div className="flex min-w-0 flex-col gap-8 empty:hidden min-[900px]:col-start-2 min-[900px]:row-start-2">
@@ -111,7 +106,6 @@ function YourEntryOn({
   const { entry } = page.media;
   return (
     <MediaLayout
-      details={details}
       header={
         <MediaHeader
           details={details}

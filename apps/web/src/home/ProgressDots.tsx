@@ -22,9 +22,11 @@ export function Dot({ on, large = false }: { on: boolean; large?: boolean }) {
 export function ProgressDots({
   progress,
   named = false,
+  stacked = false,
 }: {
   progress: SeasonProgress | null | undefined;
   named?: boolean;
+  stacked?: boolean;
 }) {
   const { t } = useTranslation();
   if (!progress || progress.total === 0) return null;
@@ -38,7 +40,12 @@ export function ProgressDots({
       ? t('library.seasonProgress', { season, watched, total })
       : `${watched}/${total}`;
   return (
-    <span className="inline-flex min-w-0 items-center gap-2.5">
+    <span
+      className={cn(
+        'inline-flex min-w-0',
+        stacked ? 'flex-col items-start gap-1' : 'items-center gap-2.5',
+      )}
+    >
       <span role="img" aria-label={label} className="inline-flex flex-wrap items-center gap-1">
         {season === null ? (
           <Dot on={watched === total} large />

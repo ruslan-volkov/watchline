@@ -235,7 +235,7 @@ describe('the Rating in "Your entry"', () => {
     expect(buttonNamed('Clear rating')).toBeUndefined();
   });
 
-  it('takes a half from a press on a dot’s left side', async () => {
+  it('takes a half from a press on a star’s left side', async () => {
     shown = { ...COMET, rating: null };
     await show();
 
@@ -243,6 +243,24 @@ describe('the Rating in "Your entry"', () => {
 
     expect(edit).toHaveBeenCalledWith({ rating: 2.5 });
     expect(slider()?.getAttribute('aria-valuetext')).toBe('2.5 out of 5');
+  });
+
+  it('previews the Rating under the pointer, and saves nothing until the press', async () => {
+    shown = { ...COMET, rating: 2 };
+    await show();
+    const point = (type: string, target: Element | null | undefined) =>
+      act(async () => {
+        target?.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      });
+    const star = document.querySelector('[data-value="4.5"]');
+
+    await point('pointermove', star);
+    expect(yourEntry()?.textContent).toContain('4.5/5');
+    expect(slider()?.getAttribute('aria-valuetext')).toBe('2 out of 5');
+
+    await point('pointerout', star);
+    expect(yourEntry()?.textContent).toContain('2/5');
+    expect(edit).not.toHaveBeenCalled();
   });
 });
 

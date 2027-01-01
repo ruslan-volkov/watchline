@@ -35,7 +35,7 @@ export const yourEntryFr: YourEntryMessages = {
   upToDate: 'À jour',
   rating: 'Ta note',
   ratingValue: '{{rating}} sur 5',
-  notRated: 'Pas encore notée',
+  notRated: 'Pas encore noté',
   ratingHint: 'Les flèches la changent d’un demi-point, Suppr l’efface.',
   clearRating: 'Effacer la note',
   notes: 'Notes',

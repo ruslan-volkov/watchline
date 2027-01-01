@@ -133,7 +133,7 @@ test('Seasons fold with the keyboard, open all, and a Mark keeps the one in use 
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('the sticky column taller than the window reads to its end, and nothing scrolls sideways', async ({
+test('the sticky column taller than the window scrolls with the page to its end, and nothing scrolls sideways', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'the desktop run resizes to every width');
@@ -144,14 +144,15 @@ test('the sticky column taller than the window reads to its end, and nothing scr
   await page.setViewportSize({ width: 1280, height: 480 });
   const column = yourEntry(page);
   expect(await column.evaluate((aside) => getComputedStyle(aside).position)).toBe('sticky');
+  const box = await column.boundingBox();
+  expect(box?.height, 'the column is taller than the window').toBeGreaterThan(480);
   expect(
-    await column.evaluate((aside) => aside.scrollHeight > aside.clientHeight),
-    'the column is taller than the window',
-  ).toBe(true);
-  await page.mouse.wheel(0, 2000);
+    await column.evaluate((aside) => aside.scrollHeight - aside.clientHeight),
+    'the column has no scroll of its own',
+  ).toBeLessThanOrEqual(0);
   const remove = column.getByRole('button', { name: 'Remove from my lists' });
-  await column.hover();
-  await page.mouse.wheel(0, 2000);
+  await page.mouse.move(900, 300);
+  await page.mouse.wheel(0, 600);
   await expect(remove).toBeInViewport({ ratio: 1 });
 
   for (const width of WIDTHS) {
