@@ -42,6 +42,7 @@ Use this template for writing the PR body:
 
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
+- **Not run:** <what a person still has to check>
 ```
 
 ## Sections
@@ -199,3 +200,5 @@ Screenshots are S-tier - when the environment is set up for it and the change is
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
 Then list the other checks that ran, each with its result. Show only what was run.
+
+End with what was not run, and what a person still has to check: a flow that needs a simulator, a feel on a device, a migration to ship.
