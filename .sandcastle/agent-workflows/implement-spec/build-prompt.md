@@ -75,8 +75,8 @@ pull request for the whole spec, and `/tmp/pr-body.md` replaces that pull
 request's body. `/tmp/spec-pr.md` is its body so far, written by the tickets
 before yours (empty if yours is the first). Write one body for the spec as it
 stands after your ticket, in the same pr skill structure: fold your ticket
-into the existing Summary, Evidence and Merge Danger rather than adding a
-second set of sections, and keep what the earlier tickets recorded. Say in
-each item which ticket it comes from (`#<n>`).
+into the existing sections rather than adding a second set, and keep what the
+earlier tickets recorded. Say in each item which ticket it comes from
+(`#<n>`).
 
 When you are done, reply with `<promise>COMPLETE</promise>`.

@@ -12,31 +12,48 @@ metadata:
 Use this template for writing the PR body:
 
 ```markdown
-## Summary
+## Why
+
+<the problem or the goal, in one or two sentences>
+
+## What changed
 
 <diagram, diff-sketch, or tree>
+
+## Scope
+
+<what this PR leaves out on purpose>
+
+## Tradeoffs
+
+<the options you rejected, and why>
+
+## Blast Radius
+
+<what merging this can break outside the diff>
+
+## Reversibility
+
+**Door:** <one-way or two-way>
+
+<two-way: how to undo it. one-way: what can't be undone, why, and what reduced the risk>
 
 ## Evidence
 
 - **Before:** <screenshot/output/failing test run>
   **After:** <screenshot/output/passing test run>
-
-## Merge Danger
-
-**Door:** <one-way or two-way>
-
-<optional: description>
-
-**Blast Radius:** <one-word description>
-
-<optional: potential ramifications of merge>
+- **Not run:** <what a person still has to check>
 ```
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Skip all preambles and keep prose brief: under 40 lines, not counting the visuals. Drop a heading that has nothing to say. Use the user's domain language from `GLOSSARY.md`.
 
-### Summary
+### Why
+
+The problem or the goal, as the reader would put it. Link the issue; don't repeat it.
+
+### What changed
 
 Pick the smallest view that makes the key point clear.
 
@@ -155,16 +172,33 @@ Place each visual next to the short text it supports. Keep only the calls, files
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
 
+### Scope
+
+What a reviewer might expect in this PR and won't find, and where it goes instead.
+
+### Tradeoffs
+
+Only the rejected options a reviewer would otherwise ask about.
+
+### Blast Radius
+
+The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+
+### Reversibility
+
+Say whether it's a one-way or a two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors: a migration that ran, deleted data, a released build, anything a user has already received.
+
+- **Two-way:** one line on how to undo it, such as "Revert the PR."
+- **One-way:** what can't be undone, why, and what was done to reduce the risk.
+
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Concrete evidence that the change works. Show a before and after. When there is no before, such as for a new file, say so and show the after.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
-### Merge Danger
+Then list the other checks that ran, each with its result. Show only what was run.
 
-Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
-
-The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+End with what was not run, and what a person still has to check: a flow that needs a simulator, a feel on a device, a migration to ship.
