@@ -186,6 +186,7 @@ describe('the Seasons on the Media page', () => {
 
     expect(count('Season 2')).toBe('0/3');
     await press(checkbox('Mark Season 2 watched'));
+    await press(buttonNamed('Only this season'));
 
     expect(count('Season 2')).toBe('2/3');
     expect(checkbox('Unmark Season 2')?.checked).toBe(true);

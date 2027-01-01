@@ -40,6 +40,8 @@ export function createMarkFlow(source: MarkFlowSource) {
 
   const earlierOf = (episode: CopyEpisode, options: { withEarlier?: boolean }) =>
     options.withEarlier ? (progress?.earlierUnwatched(episode) ?? []) : [];
+  const earlierThanSeason = (seasonNumber: number) =>
+    progress?.earlierUnwatched({ seasonNumber, episodeNumber: 0 }) ?? [];
   const completes = (episodes: readonly MarkRef[]) =>
     (progress?.completesSeason(episodes) ?? null) !== null;
 
@@ -78,6 +80,12 @@ export function createMarkFlow(source: MarkFlowSource) {
     unmark: (episode: MarkRef) => source.unmarkEpisodes([episode]),
     markSeason: (seasonNumber: number) =>
       source.markEpisodes(season(seasonNumber).airedUnwatched, 'manual'),
+    earlierThanSeason: (seasonNumber: number) => earlierThanSeason(seasonNumber).length,
+    async markSeasonWithEarlier(seasonNumber: number): Promise<MarkResult> {
+      const episodes = [...earlierThanSeason(seasonNumber), ...season(seasonNumber).airedUnwatched];
+      const change = await source.markEpisodes(episodes, 'cascade');
+      return { change, episodes, undo: () => undo(episodes, change) };
+    },
     unmarkSeason: (seasonNumber: number) => source.unmarkEpisodes(season(seasonNumber).aired),
   };
 }

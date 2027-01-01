@@ -22,6 +22,9 @@ async function trackHighTide(page: Page, label: string) {
   await answerLater(page);
 }
 
+const earlierQuestion = (page: Page) =>
+  page.getByRole('dialog', { name: 'Earlier episodes not watched' });
+
 const entrySaved = (page: Page) =>
   page.waitForResponse((response) => response.url().includes('/rpc/update_entry'));
 
@@ -133,6 +136,7 @@ test('Seasons fold with the keyboard, open all, and a Mark keeps the one in use 
   expect((await row(theShore).boundingBox())?.height).toBeGreaterThanOrEqual(40);
 
   await page.getByRole('checkbox', { name: 'Mark Season 2 watched' }).click();
+  await earlierQuestion(page).getByRole('button', { name: 'Only this season' }).click();
   await expect(page.getByRole('checkbox', { name: 'Unmark Season 2' })).toBeChecked();
   await expect(
     page.getByRole('listitem').filter({ has: seasonTwo }).getByText('1/8', { exact: true }),
@@ -210,6 +214,37 @@ test('the title comes first: beside the entry on a computer, just above it and t
   await yourEntry(page).getByRole('button', { name: 'More for High Tide' }).click();
   await expect(page.getByRole('menuitem')).toHaveText(['Notes', 'Pause', 'Stop tracking']);
   expect(await violations(page)).toEqual([]);
+});
+
+test('Marking a Season asks about the earlier ones: Cancel, both, then Undo', async ({
+  page,
+}, testInfo) => {
+  await trackHighTide(page, `whole${testInfo.project.name}`);
+  const markSeasonTwo = page.getByRole('checkbox', { name: 'Mark Season 2 watched' });
+  const seasonOneDone = page.getByRole('checkbox', { name: 'Unmark Season 1' });
+  const seasonTwoDone = page.getByRole('checkbox', { name: 'Unmark Season 2' });
+
+  await markSeasonTwo.click();
+  const asked = earlierQuestion(page);
+  await expect(asked).toContainText('8 episodes before Season 2 aren’t watched.');
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await expect(asked).toBeHidden();
+  await expect(markSeasonTwo).toBeFocused();
+  await expect(markSeasonTwo).not.toBeChecked();
+
+  await markSeasonTwo.click();
+  await asked.getByRole('button', { name: 'This season + the earlier ones' }).click();
+  await expect(seasonOneDone).toBeChecked();
+  await expect(seasonTwoDone).toBeChecked();
+
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect(seasonOneDone).toHaveCount(0);
+  await expect(seasonTwoDone).toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 const moreLikeThis = (page: Page) => page.getByRole('region', { name: 'More like this' });

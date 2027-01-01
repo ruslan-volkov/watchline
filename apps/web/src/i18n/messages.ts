@@ -131,6 +131,10 @@ export type WebMessages = {
     cascadeBody_other: string;
     onlyThis: string;
     withEarlier: string;
+    cascadeSeasonBody_one: string;
+    cascadeSeasonBody_other: string;
+    onlyThisSeason: string;
+    seasonWithEarlier: string;
   };
   accountMenu: {
     open: string;
@@ -307,6 +311,12 @@ const fr: WebMessages = {
       '{{count}} épisodes avant S{{season}}E{{episode}} ne sont pas vus. Que veux-tu marquer ?',
     onlyThis: 'Seulement celui-ci',
     withEarlier: 'Celui-ci + les précédents',
+    cascadeSeasonBody_one:
+      '{{count}} épisode avant la saison {{season}} n’est pas vu. Que veux-tu marquer ?',
+    cascadeSeasonBody_other:
+      '{{count}} épisodes avant la saison {{season}} ne sont pas vus. Que veux-tu marquer ?',
+    onlyThisSeason: 'Seulement cette saison',
+    seasonWithEarlier: 'Cette saison + les précédents',
   },
   accountMenu: {
     open: 'Compte',
@@ -493,6 +503,12 @@ const en: WebMessages = {
       '{{count}} episodes before S{{season}}E{{episode}} aren’t watched. What do you want to mark?',
     onlyThis: 'Only this one',
     withEarlier: 'This one + the earlier ones',
+    cascadeSeasonBody_one:
+      '{{count}} episode before Season {{season}} isn’t watched. What do you want to mark?',
+    cascadeSeasonBody_other:
+      '{{count}} episodes before Season {{season}} aren’t watched. What do you want to mark?',
+    onlyThisSeason: 'Only this season',
+    seasonWithEarlier: 'This season + the earlier ones',
   },
   accountMenu: {
     open: 'Account',
