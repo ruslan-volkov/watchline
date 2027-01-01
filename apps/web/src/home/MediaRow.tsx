@@ -38,14 +38,21 @@ export function MediaRow({
           className="w-10 shrink-0 rounded-lg"
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
+          <span className="font-bold break-words group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
             {row.title}
           </span>
-          <span className="truncate text-sm text-muted-foreground">{line}</span>
+          <span className="text-sm break-words text-muted-foreground">{line}</span>
         </span>
       </MediaLink>
       {children ? (
-        <div className={cn('flex', stacked && 'order-last basis-full pl-[52px]')}>{children}</div>
+        <div
+          className={cn(
+            'flex max-[599px]:order-last max-[599px]:basis-full max-[599px]:pl-[52px]',
+            stacked && 'order-last basis-full pl-[52px]',
+          )}
+        >
+          {children}
+        </div>
       ) : null}
       {target ? <MarkCheck target={target} /> : null}
     </div>

@@ -16,7 +16,7 @@ const MOST_IN_DAY = 6;
 type ProgressOf = (row: TimelineRow) => SeasonProgress | null;
 
 const railLine =
-  "before:absolute before:left-[calc(92px+14px+27px-1.5px)] before:top-[70px] before:-bottom-[22px] before:border-l-[3px] before:border-dotted before:border-input before:content-[''] last:before:hidden @max-[599px]:before:left-[21.5px] @max-[599px]:before:top-[82px]";
+  "before:absolute before:left-[calc(92px+14px+27px-1.5px)] before:top-[70px] before:-bottom-[22px] before:border-l-[3px] before:border-dotted before:border-input before:content-[''] last:before:hidden @max-[599px]:before:left-[21.5px] @max-[599px]:before:top-[82px] @max-[599px]:before:bottom-0";
 
 function useWhen() {
   const { t } = useTranslation();
@@ -71,7 +71,7 @@ function RailDay({
     <li
       className={`relative grid grid-cols-[92px_54px_minmax(0,1fr)] items-start gap-x-3.5 @max-[599px]:grid-cols-[46px_minmax(0,1fr)] @max-[599px]:gap-x-2.5 ${railLine}`}
     >
-      <h3 className="flex min-h-[74px] flex-col justify-center text-right text-[15px] leading-tight font-bold @max-[599px]:col-span-2 @max-[599px]:min-h-0 @max-[599px]:flex-row @max-[599px]:items-baseline @max-[599px]:gap-2 @max-[599px]:pb-2 @max-[599px]:pl-1 @max-[599px]:text-left">
+      <h3 className="flex min-h-[74px] flex-col justify-center text-right text-[15px] leading-tight font-bold @max-[599px]:col-span-2 @max-[599px]:min-h-0 @max-[599px]:flex-row @max-[599px]:items-baseline @max-[599px]:justify-start @max-[599px]:gap-2 @max-[599px]:pb-2 @max-[599px]:pl-1 @max-[599px]:text-left">
         {when(daysFrom(today, day.date))}
         <span className="text-[13px] font-medium text-muted-foreground">
           {weekday(i18n.language, day.date)}
@@ -139,7 +139,7 @@ function Later({ days, today }: { days: HomeDay[]; today: string }) {
                     className="group block rounded-2xl"
                   >
                     <Poster title={row.title} posterPath={row.posterPath} className="rounded-2xl" />
-                    <span className="mt-1.5 block truncate text-[13.5px] font-semibold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
+                    <span className="mt-1.5 line-clamp-3 text-[13.5px] leading-tight break-words font-semibold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
                       {row.title}
                     </span>
                   </MediaLink>

@@ -30,10 +30,10 @@ function TodayCard({ row, progress }: { row: TimelineRow; progress: SeasonProgre
         >
           <Poster title={row.title} posterPath={row.posterPath} className="rounded-2xl" />
           <span className="flex min-w-0 flex-col pt-1 @min-[560px]/card:pt-0">
-            <span className="line-clamp-2 font-heading text-[19px] leading-[1.18] font-extrabold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
+            <span className="font-heading break-words text-[19px] leading-[1.18] font-extrabold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
               {row.title}
             </span>
-            <span className="mt-0.5 truncate text-sm text-muted-foreground">{line}</span>
+            <span className="mt-0.5 text-sm break-words text-muted-foreground">{line}</span>
           </span>
         </MediaLink>
         {progress || target ? (

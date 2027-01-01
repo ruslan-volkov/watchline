@@ -66,14 +66,16 @@ function DayPoster({
       </span>
       <span
         className={cn(
-          'mt-1.5 block truncate text-[12.5px] font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3',
+          'mt-1.5 line-clamp-3 text-[12.5px] leading-tight break-words font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3',
           inTray && 'px-[3px]',
         )}
       >
         {item.title}
       </span>
       {withLine ? (
-        <span className={cn('block truncate text-xs text-muted-foreground', inTray && 'px-[3px]')}>
+        <span
+          className={cn('block text-xs break-words text-muted-foreground', inTray && 'px-[3px]')}
+        >
           {line}
         </span>
       ) : null}
