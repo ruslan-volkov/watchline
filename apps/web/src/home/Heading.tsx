@@ -8,7 +8,7 @@ export function Count({ count, spoken }: { count: number; spoken?: string }) {
     <>
       <span
         aria-hidden="true"
-        className="inline-grid h-[1.7em] min-w-[1.7em] place-items-center rounded-full bg-muted px-[0.45em] align-middle font-sans text-[0.62em] font-bold tabular-nums"
+        className="inline-grid h-[1.7em] min-w-[1.7em] place-items-center rounded-full bg-muted px-[0.45em] align-middle font-sans text-[0.62em] font-bold text-foreground tabular-nums"
       >
         {count}
       </span>

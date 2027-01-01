@@ -17,17 +17,12 @@ const tracked = [
 const addTo = (page: Page, name: string | RegExp) =>
   page.getByRole('combobox', { name }).or(page.getByRole('button', { name })).first();
 
-async function answerLater(page: Page) {
-  const later = page
-    .getByRole('dialog', { name: 'Last episode watched?' })
-    .getByRole('button', { name: 'Later' });
-  await later
-    .waitFor({ timeout: 1_500 })
-    .then(() => later.click())
-    .catch(() => undefined);
-}
-
-async function track(page: Page, titles: readonly (readonly [string, string])[]) {
+async function track(
+  page: Page,
+  titles: readonly (readonly [string, string])[],
+  shotOnceTracked?: () => Promise<unknown>,
+) {
+  const asked = page.getByRole('dialog', { name: 'Last episode watched?' });
   for (const [title, status] of titles) {
     await page.goto(`${baseUrl}/search?q=${encodeURIComponent(title)}`);
     await addTo(page, `Add ${title} as…`).click();
@@ -36,8 +31,14 @@ async function track(page: Page, titles: readonly (readonly [string, string])[])
       .or(page.getByRole('button', { name: status, exact: true }))
       .first()
       .click();
-    await page.getByRole('button', { name: `Remove ${title} from your lists` }).waitFor();
-    if (status === 'Watching') await answerLater(page);
+    const tracked = page.getByRole('button', { name: `Remove ${title} from your lists` });
+    await asked.or(tracked).first().waitFor();
+    if (status === 'Watching') {
+      await page.waitForLoadState('networkidle');
+      await shotOnceTracked?.();
+    }
+    if (await asked.isVisible()) await asked.getByRole('button', { name: 'Later' }).click();
+    await tracked.waitFor();
   }
 }
 
@@ -46,16 +47,26 @@ async function refuseStatistics(page: Page) {
   if (await refuse.isVisible()) await refuse.click();
 }
 
-const menuPanel = '[data-slot="popover-content"], header button[aria-expanded] + div';
+const panelIsAPopover = (page: Page) =>
+  page.locator('header [data-slot="popover-trigger"]').isVisible();
+
+async function menuPanel(page: Page) {
+  return (await panelIsAPopover(page))
+    ? page.locator('[data-slot="popover-content"]')
+    : page.locator('header button[aria-expanded] + div');
+}
 
 async function openMenu(page: Page) {
-  const account = page.locator('header [data-slot="popover-trigger"]');
-  await ((await account.count()) ? account : page.locator('header button[aria-expanded]')).click();
-  await page.locator(menuPanel).waitFor();
+  await page.waitForLoadState('networkidle');
+  const button = (await panelIsAPopover(page))
+    ? page.locator('header [data-slot="popover-trigger"]')
+    : page.locator('header button[aria-expanded]');
+  await button.click();
+  await (await menuPanel(page)).waitFor();
 }
 
 async function openAbout(page: Page) {
-  const about = page.locator(menuPanel).getByRole('button', { name: 'About' });
+  const about = (await menuPanel(page)).getByRole('button', { name: 'About' });
   if (await about.isVisible()) await about.click();
   await page.waitForFunction('[...document.images].every((image) => image.complete)');
 }
@@ -72,7 +83,7 @@ async function removeComet(page: Page) {
 }
 
 async function askToDeleteAccount(page: Page) {
-  const ask = page.locator(menuPanel).getByRole('button', { name: 'Delete my account' });
+  const ask = (await menuPanel(page)).getByRole('button', { name: 'Delete my account' });
   if (await ask.isVisible()) await ask.click();
 }
 
@@ -102,6 +113,7 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
     isMobile: true,
     hasTouch: true,
     colorScheme: scheme,
+    reducedMotion: 'reduce',
     locale: 'en-US',
   });
   const shot = (name: string) =>
@@ -132,10 +144,14 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await shot('07-home');
   await openFeedback(page);
   await shot('08-feedback-open');
-  await track(page, [
-    ['High Tide', 'Watching'],
-    ['Comet', 'Plan to watch'],
-  ]);
+  await track(
+    page,
+    [
+      ['High Tide', 'Watching'],
+      ['Comet', 'Plan to watch'],
+    ],
+    () => shot('08-tracked-as-watching'),
+  );
   for (const [name, path] of [
     ['home-tracked', ''],
     ['library', 'library'],
@@ -162,6 +178,7 @@ async function capture() {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 800 },
       colorScheme: scheme,
+      reducedMotion: 'reduce',
       locale: 'en-US',
     });
     const shot = async (name: string) => {
@@ -178,7 +195,7 @@ async function capture() {
     await shot('01-sign-in-error');
     await submitSignIn(page, user);
     await page.getByRole('searchbox', { name: 'Search' }).waitFor();
-    if (scheme === 'light') await track(page, tracked);
+    if (scheme === 'light') await track(page, tracked, () => shot('02-tracked-as-watching'));
 
     await page.goto(`${baseUrl}/search?q=o`);
     await shot('02-search-with-statuses');
