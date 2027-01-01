@@ -47,6 +47,13 @@ class ProfileNotSavedError extends Error {
   }
 }
 
+class ProfileMissingError extends Error {
+  constructor() {
+    super('The User has no profile row');
+    this.name = 'ProfileMissingError';
+  }
+}
+
 const UNKNOWN = Symbol('unknown user');
 
 function userOf(session: Session | null, profile: Profile | null): SignedInUser | null {
@@ -92,15 +99,15 @@ export function createAuthSession({
     currentUserId = userId;
   }
 
-  async function readProfile(userId: string): Promise<Profile | null> {
+  async function readProfile(userId: string): Promise<Profile> {
     for (let attempt = 0; ; attempt++) {
       const { data, error } = await client
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .maybeSingle();
-      if (!error) return data;
-      if (attempt === PROFILE_READ_RETRIES) throw error;
+      if (data) return data;
+      if (attempt === PROFILE_READ_RETRIES) throw error ?? new ProfileMissingError();
       await new Promise((resolve) => setTimeout(resolve, profileRetryDelayMs));
     }
   }
@@ -115,7 +122,7 @@ export function createAuthSession({
   }
 
   async function loadProfile(userId: string) {
-    let data: Profile | null;
+    let data: Profile;
     try {
       data = await readProfile(userId);
     } catch (error) {
@@ -127,7 +134,7 @@ export function createAuthSession({
     if (state.session?.user.id !== userId) return;
     set({ profile: data, profileError: null });
     const zone = timeZone();
-    if (data && zone && data.timezone !== zone) {
+    if (zone && data.timezone !== zone) {
       // A query builder sends nothing until it is awaited or `then`'d.
       void client
         .from('profiles')

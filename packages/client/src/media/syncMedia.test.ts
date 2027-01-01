@@ -1,6 +1,7 @@
 import type { MediaRow } from '@watchline/domain';
 
-import type { Client } from '../createClient';
+import { clientForEachTest } from '../fakeClient';
+import { answerWith } from '../fakeSupabase';
 import { type MediaSync, mustRereadCopy, syncMedia } from './syncMedia';
 
 const media: MediaRow = {
@@ -52,48 +53,45 @@ describe('syncMedia', () => {
     media,
   };
 
-  function fakeClient() {
-    const invoke = jest.fn(async (_name: string, _options: { body: unknown }) => ({
-      data: answer,
-      error: null,
-    }));
-    return { client: { functions: { invoke } } as unknown as Client, invoke };
-  }
+  const client = clientForEachTest();
+  const syncMediaRequest = (body: unknown) => ({
+    method: 'POST',
+    path: '/functions/v1/sync-media',
+    body,
+  });
 
   it('asks for a copy no older than a day by default', async () => {
-    const { client, invoke } = fakeClient();
+    const requests = answerWith(() => ({ body: answer }));
 
-    await syncMedia(client, { ref: { mediaType: 'movie', tmdbId: 100002 } });
+    await syncMedia(client(), { ref: { mediaType: 'movie', tmdbId: 100002 } });
 
-    expect(invoke).toHaveBeenCalledWith('sync-media', {
-      body: { ref: { mediaType: 'movie', tmdbId: 100002 }, maxAgeHours: 24 },
-    });
+    expect(requests).toEqual([
+      syncMediaRequest({ ref: { mediaType: 'movie', tmdbId: 100002 }, maxAgeHours: 24 }),
+    ]);
   });
 
   it('asks for a copy no older than the given age', async () => {
-    const { client, invoke } = fakeClient();
+    const requests = answerWith(() => ({ body: answer }));
 
-    await syncMedia(client, { mediaId: 'media-1' }, { maxAgeHours: 0 });
+    await syncMedia(client(), { mediaId: 'media-1' }, { maxAgeHours: 0 });
 
-    expect(invoke).toHaveBeenCalledWith('sync-media', {
-      body: { mediaId: 'media-1', maxAgeHours: 0 },
-    });
+    expect(requests).toEqual([syncMediaRequest({ mediaId: 'media-1', maxAgeHours: 0 })]);
   });
 
   it('asks for any existing copy, however old', async () => {
-    const { client, invoke } = fakeClient();
+    const requests = answerWith(() => ({ body: answer }));
 
-    await syncMedia(client, { ref: { mediaType: 'movie', tmdbId: 100002 } }, { anyCopy: true });
+    await syncMedia(client(), { ref: { mediaType: 'movie', tmdbId: 100002 } }, { anyCopy: true });
 
-    expect(invoke).toHaveBeenCalledWith('sync-media', {
-      body: { ref: { mediaType: 'movie', tmdbId: 100002 }, anyCopy: true },
-    });
+    expect(requests).toEqual([
+      syncMediaRequest({ ref: { mediaType: 'movie', tmdbId: 100002 }, anyCopy: true }),
+    ]);
   });
 
   it('answers with the copy sync-media sent', async () => {
-    const { client } = fakeClient();
+    answerWith(() => ({ body: answer }));
 
-    const result = await syncMedia(client, { mediaId: 'media-1' }, { anyCopy: true });
+    const result = await syncMedia(client(), { mediaId: 'media-1' }, { anyCopy: true });
 
     expect(result.media).toEqual(media);
   });

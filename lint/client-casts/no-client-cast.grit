@@ -1,0 +1,17 @@
+language js
+
+pattern client_type() {
+  r"^\s*(?:(?:[\w$]+\s*\.\s*)*(?:Supabase)?Client(?:\s*<[\s\S]*>)?|import\([^)]*\)\s*\.\s*(?:Supabase)?Client(?:\s*<[\s\S]*>)?|ReturnType\s*<\s*typeof\s+(?:[\w$]+\s*\.\s*)*createClient\s*>)\s*$"
+}
+
+pattern client_name() { r"^(?:client|admin|supabase|supabaseClient)$" }
+
+or {
+  TsAsExpression(ty=client_type()) as $cast,
+  TsTypeAssertionExpression(ty=client_type()) as $cast,
+  JsPropertyObjectMember(name=client_name(), value=TsAsExpression(ty=`never`) as $cast),
+  JsxAttribute(name=client_name(), initializer=JsxAttributeInitializerClause(value=JsxExpressionAttributeValue(expression=TsAsExpression(ty=`never`) as $cast))),
+  JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=client_type()), initializer=JsInitializerClause(expression=TsAsExpression(ty=`never`) as $cast))
+} where {
+  register_diagnostic(span=$cast, message="A cast hides what this fake lacks and the real Supabase client has. Run the real client on a fake network: clientForEachTest from packages/client/src/fakeClient.ts, fakeAdmin from supabase/functions/_shared/fakeAdmin.ts, or in an app createClient from @watchline/client on fakeFetch")
+}

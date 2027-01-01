@@ -1,28 +1,13 @@
 import { QueryClient } from '@tanstack/react-query';
 
 import type { Tables } from '@watchline/domain';
-import { answerWith, memoryStorage, type SupabaseRequest } from '../fakeSupabase';
-import { type Client, createClient } from '@watchline/client';
+import { fakeClient } from '../fakeClient';
+import { answerWith, type SupabaseRequest } from '../fakeSupabase';
+import type { Client } from '@watchline/client';
 import { type AuthSession, type AuthState, createAuthSession } from './authSession';
+import { sessionOf } from './fakeSession';
 
-const url = 'http://127.0.0.1:54321';
-const sessionKey = 'sb-127-auth-token';
 export const zone = 'Europe/Paris';
-
-function user(id: string) {
-  return { id, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '' };
-}
-
-function sessionOf(userId: string) {
-  return {
-    access_token: `token-${userId}`,
-    refresh_token: `refresh-${userId}`,
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: user(userId),
-  };
-}
 
 export function profileOf(id: string, patch: Partial<Tables<'profiles'>> = {}): Tables<'profiles'> {
   return {
@@ -57,8 +42,7 @@ export function serve(backend: Backend): SupabaseRequest[] {
       return { body: sessionOf(email.split('@')[0]) };
     }
     if (request.path.startsWith('/auth/v1/signup')) {
-      const guest = sessionOf('guest');
-      return { body: { ...guest, user: { ...guest.user, is_anonymous: true } } };
+      return { body: sessionOf('guest', { is_anonymous: true }) };
     }
     if (request.path.startsWith('/auth/v1/logout')) {
       return backend.failLogout ? { status: 500, body: {} } : { status: 204 };
@@ -116,13 +100,7 @@ export function stopAuthSessions() {
 }
 
 export function start(storedUserId?: string, pushToken: string | null = null) {
-  client = createClient({
-    storage: memoryStorage(
-      storedUserId ? { [sessionKey]: JSON.stringify(sessionOf(storedUserId)) } : {},
-    ),
-    url,
-    anonKey: 'anon-key',
-  });
+  client = fakeClient(storedUserId ? sessionOf(storedUserId) : null);
   const queryClient = new QueryClient();
   queryClients.push(queryClient);
   queryClient.setQueryData(['entries'], ['cached']);

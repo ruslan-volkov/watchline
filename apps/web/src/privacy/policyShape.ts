@@ -8,6 +8,7 @@ export const SECTION_IDS = [
   'delete-account',
   'usage-statistics',
   'feedback',
+  'reports',
   'rights',
   'age',
   'changes',

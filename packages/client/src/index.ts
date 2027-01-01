@@ -59,6 +59,14 @@ export type {
   FriendRequestOutcome,
   SentFriendRequest,
 } from './friends/api';
+export {
+  type ReportDraft,
+  type ReportErrors,
+  type ReportFailure,
+  type ReportForm,
+  type ReportStatus,
+  useReportForm,
+} from './report/useReportForm';
 export { friendKeys } from './friends/friendKeys';
 export { useBlockedUsers } from './friends/useBlockedUsers';
 export { useFriendEntries } from './friends/useFriendEntries';

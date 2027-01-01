@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement, type ReactElement, type ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 
-import { type Client, ClientProvider, type MediaProvider } from '@watchline/client';
+import { ClientProvider, type MediaProvider } from '@watchline/client';
+import { newClientInEachTest } from '../fakeClient';
+
+const newClient = newClientInEachTest();
 
 function withSeededCache(
   seed: (qc: QueryClient) => void,
@@ -12,8 +15,8 @@ function withSeededCache(
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   seed(qc);
-  const never = new Promise<never>(() => {});
-  const client = { from: () => never } as unknown as Client;
+  global.fetch = () => new Promise<never>(() => {});
+  const client = newClient();
   return (children) =>
     createElement(
       QueryClientProvider,

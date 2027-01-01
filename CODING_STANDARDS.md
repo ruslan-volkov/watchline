@@ -34,6 +34,23 @@ External replies are decoded with Valibot (ADR 0036). The schema sits unexported
 - A schema that produces a domain type lists all its fields with `satisfies Record<keyof T, v.GenericSchema>`. A type that only describes a reply is inferred with `v.InferOutput`.
 - A reply sent back as a request body uses `looseObject`, and a round-trip test proves an unknown field survives. `object` drops it without a type error.
 
+## A database answer keeps its generated type
+
+The Supabase client works out an answer's type from the `select` and
+`packages/domain/src/db.ts`. Return that answer as it is: a cast to a handwritten row
+lets a misspelled column compile. Where the generated type is wrong, correct
+only that part and derive the rest, as `TimelineItemRow` in
+`packages/client/src/watch/api.ts` does for the columns a database function can leave
+null.
+
+The Biome plugin in `lint/double-casts/` refuses a double cast
+(`as unknown as X`) and a cast to `never` in `packages/client`, outside tests and
+fakes; `noExplicitAny` refuses `as any`. The plugin can't see a single cast
+(`data as X`), which can still hide a null, two casts split over two statements, an answer
+passed through an `unknown` parameter, or a type set with `.returns<X>()` or
+`.overrideTypes<X>()`. It leaves `supabase/functions`, whose client has no
+`Database` type.
+
 ## Check permission in the database, not only in the UI
 
 Hiding a button protects nothing: anyone signed in can call the Supabase API
@@ -77,6 +94,25 @@ The Biome plugin in `lint/fetch-casts/` refuses a cast to `typeof fetch`, in any
 file, and any cast assigned to `global.fetch`. It can't see a cast to
 `Response`, a cast through an alias of the type, or an untyped `jest.fn()`
 assigned without a cast.
+
+## A test runs the real Supabase client on a fake network
+
+A hand-made client lacks what the real one does: it accepts a wrong table, filter
+or method, and the test still passes. Run the real client and answer its requests:
+
+- in `packages/client`, `clientForEachTest` or `newClientInEachTest` from
+  `fakeClient.ts`, with `answerWith` or `replyWith` from `fakeSupabase.ts`;
+- in an Edge Function, `fakeAdmin`, `adminReading` or `adminFailing` from
+  `supabase/functions/_shared/fakeAdmin.ts`;
+- in an app, `createClient` from `@watchline/client`, with `global.fetch` set to
+  `fakeFetch`.
+
+The Biome plugin in `lint/client-casts/` refuses a cast to `Client`,
+`SupabaseClient` or `ReturnType<typeof createClient>`, in any file. It also refuses
+`as never` where the syntax shows a client: a property or prop named `client`,
+`admin`, `supabase` or `supabaseClient`, or a variable declared as a client. It
+can't see `as never` passed as an argument, a cast through an alias or a union of
+the type, or a module replaced with `jest.mock`.
 
 ## A split the token limit forced is in scope
 

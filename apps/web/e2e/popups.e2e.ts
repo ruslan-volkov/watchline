@@ -160,6 +160,7 @@ test('uses the Status menu, Remove, Undo and the account menu with the keyboard 
   const completed = page.getByRole('option', { name: /^Completed/ });
   await expect(completed).toHaveText('CompletedNot all out yet');
   await expect(completed).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByRole('option', { name: 'Watching' })).toBeFocused();
   await page.keyboard.press('End');
   await expect(page.getByRole('option', { name: 'Dropped' })).toBeFocused();
   await page.keyboard.press('Enter');

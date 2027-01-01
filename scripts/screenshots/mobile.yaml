@@ -144,3 +144,38 @@ name: Screenshots of the screens a visual change touches
     id: profile-about
     optional: true
 - takeScreenshot: 17-profile-about-open
+
+- runScript: ../../apps/mobile/.maestro/scripts/seed-friend.js
+- runScript: ../../apps/mobile/.maestro/scripts/request-from-friend.js
+- runFlow: ../../apps/mobile/.maestro/subflows/open-friends.yaml
+- extendedWaitUntil:
+    visible:
+      id: friends-incoming-${output.friendId}
+    timeout: 10000
+- tapOn:
+    id: friends-accept-${output.friendId}
+- tapOn:
+    id: friends-friend-${output.friendId}-.*
+- tapOn:
+    id: friend-more
+- extendedWaitUntil:
+    visible:
+      id: friend-block
+    timeout: 5000
+- takeScreenshot: 18-friend-menu
+- tapOn:
+    id: friend-report
+    optional: true
+- takeScreenshot: 19-report-sheet
+- tapOn:
+    id: report-reason-harassment
+    optional: true
+- tapOn:
+    id: report-send
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: report-block
+    timeout: 10000
+    optional: true
+- takeScreenshot: 20-report-thanks

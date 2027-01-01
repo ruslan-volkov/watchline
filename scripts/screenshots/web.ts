@@ -14,16 +14,30 @@ const tracked = [
   ['Comet', 'Plan to watch'],
 ] as const;
 
+const addTo = (page: Page, name: string | RegExp) =>
+  page.getByRole('combobox', { name }).or(page.getByRole('button', { name })).first();
+
+async function answerLater(page: Page) {
+  const later = page
+    .getByRole('dialog', { name: 'Last episode watched?' })
+    .getByRole('button', { name: 'Later' });
+  await later
+    .waitFor({ timeout: 1_500 })
+    .then(() => later.click())
+    .catch(() => undefined);
+}
+
 async function track(page: Page, titles: readonly (readonly [string, string])[]) {
   for (const [title, status] of titles) {
     await page.goto(`${baseUrl}/search?q=${encodeURIComponent(title)}`);
-    await page.getByRole('button', { name: `Add ${title} as…` }).click();
+    await addTo(page, `Add ${title} as…`).click();
     await page
-      .getByRole('menuitem', { name: status })
+      .getByRole('option', { name: status, exact: true })
       .or(page.getByRole('button', { name: status, exact: true }))
       .first()
       .click();
     await page.getByRole('button', { name: `Remove ${title} from your lists` }).waitFor();
+    if (status === 'Watching') await answerLater(page);
   }
 }
 
@@ -32,11 +46,11 @@ async function refuseStatistics(page: Page) {
   if (await refuse.isVisible()) await refuse.click();
 }
 
-const menuButton = 'header button[aria-expanded]';
-const menuPanel = `${menuButton} + div`;
+const menuPanel = '[data-slot="popover-content"], header button[aria-expanded] + div';
 
 async function openMenu(page: Page) {
-  await page.locator(menuButton).click();
+  const account = page.locator('header [data-slot="popover-trigger"]');
+  await ((await account.count()) ? account : page.locator('header button[aria-expanded]')).click();
   await page.locator(menuPanel).waitFor();
 }
 
@@ -60,6 +74,25 @@ async function removeComet(page: Page) {
 async function askToDeleteAccount(page: Page) {
   const ask = page.locator(menuPanel).getByRole('button', { name: 'Delete my account' });
   if (await ask.isVisible()) await ask.click();
+}
+
+const breakMediaFactsLine = `{
+  const join = Array.prototype.join;
+  Array.prototype.join = function (separator) {
+    if (separator === ' · ') throw new Error('Crash for a screenshot');
+    return join.call(this, separator);
+  };
+}`;
+
+async function crashMedia(page: Page) {
+  await page.addInitScript(breakMediaFactsLine);
+  await page.goto(`${baseUrl}/media/tv/200001`);
+  await page.getByText('Something went wrong').waitFor({ timeout: 10_000 });
+}
+
+async function tellWhatHappened(page: Page) {
+  const button = page.getByRole('button', { name: 'Tell us what happened' });
+  if (await button.isVisible()) await button.click();
 }
 
 async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
@@ -99,9 +132,25 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await shot('07-home');
   await openFeedback(page);
   await shot('08-feedback-open');
-  await track(page, [['Comet', 'Plan to watch']]);
+  await track(page, [
+    ['High Tide', 'Watching'],
+    ['Comet', 'Plan to watch'],
+  ]);
+  for (const [name, path] of [
+    ['home-tracked', ''],
+    ['library', 'library'],
+    ['media', 'media/tv/200001'],
+  ] as const) {
+    await page.goto(`${baseUrl}/${path}`);
+    await page.waitForLoadState('networkidle');
+    await shot(`08-${name}`);
+  }
   await removeComet(page);
   await shot('09-toast');
+  await crashMedia(page);
+  await shot('10-crash');
+  await tellWhatHappened(page);
+  await shot('11-crash-feedback-open');
   await page.close();
 }
 
@@ -133,10 +182,7 @@ async function capture() {
 
     await page.goto(`${baseUrl}/search?q=o`);
     await shot('02-search-with-statuses');
-    await page
-      .getByRole('button', { name: /^Add .* as…$/ })
-      .first()
-      .click();
+    await addTo(page, /^Add .* as…$/).click();
     await shot('03-track-menu');
     await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/`);
@@ -150,14 +196,16 @@ async function capture() {
     await shot('04-library-posters');
     await page.goto(`${baseUrl}/library?view=everything&as=rows`);
     await shot('04-library-rows');
-    await page
-      .getByRole('button', { name: /^More for / })
-      .first()
-      .click();
+    const more = page.getByRole('button', { name: /^More for / }).first();
+    if (await more.isVisible()) await more.click();
     await shot('04-library-more');
     await page.keyboard.press('Escape');
     await page.goto(`${baseUrl}/media/tv/200001`);
     await shot('05-media');
+    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+    await shot('05-media-end');
+    await page.goto(`${baseUrl}/friends`);
+    await shot('05-friends');
     await page.goto(`${baseUrl}/search?q=o`);
     await page.waitForLoadState('networkidle');
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
@@ -188,6 +236,10 @@ async function capture() {
     await shot('15-toast-feedback-open');
     await page.getByRole('button', { name: 'Undo' }).click();
     await page.getByRole('button', { name: 'Remove Comet from your lists' }).waitFor();
+    await crashMedia(page);
+    await shot('16-crash');
+    await tellWhatHappened(page);
+    await shot('17-crash-feedback-open');
     await page.close();
   }
   await browser.close();

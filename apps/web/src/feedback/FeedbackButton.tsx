@@ -6,9 +6,8 @@ import type { FeedbackContext, FeedbackSession } from '@watchline/client';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { isAPopupOpen } from '#lib/openPopups';
 import { Icon } from '../icons/Icon';
-import { toasts } from '../toast/appToasts';
-import { FeedbackForm } from './FeedbackForm';
 import { feedbackPanel } from './feedbackPanel';
+import { FeedbackPanelContent } from './FeedbackPanelContent';
 
 const BEFORE_A_MENU_CLOSES_ITSELF = { capture: true };
 
@@ -65,21 +64,11 @@ export function FeedbackButton({
               aria-labelledby={`${panelId}-title`}
               className="fixed top-(--nav-top) right-3 z-40 flex max-h-[calc(100dvh-var(--nav-top)-var(--nav-bottom)-var(--toast-room))] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-menu border-2 border-border bg-card p-4 text-foreground shadow-lg min-[1228px]:right-[calc((100vw-1180px)/2)]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 id={`${panelId}-title`} className="font-bold">
-                  {t('feedback.title')}
-                </h2>
-                <button type="button" onClick={close} className="font-semibold text-link">
-                  {t('feedback.close')}
-                </button>
-              </div>
-              <FeedbackForm
+              <FeedbackPanelContent
+                titleId={`${panelId}-title`}
                 context={context}
                 session={session}
-                onSent={() => {
-                  close();
-                  toasts.feedbackSent();
-                }}
+                onClose={close}
               />
             </section>,
             document.body,

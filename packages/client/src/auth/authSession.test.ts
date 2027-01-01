@@ -81,13 +81,21 @@ describe('createAuthSession', () => {
     expect(auth.getState().profileError).toMatchObject({ message: 'server down' });
   });
 
-  it('settles with an empty profile and no failure when the User has no profile row', async () => {
-    serve({ profiles: new Map() });
+  it('settles with a failure when the User has no profile row, and a retry finds one added since', async () => {
+    const backend: Backend = { profiles: new Map() };
+    const requests = serve(backend);
     const { auth } = start('u1');
 
     const state = await until(auth, settled);
 
-    expect(state).toMatchObject({ profile: null, profileError: null });
+    expect(state.profile).toBeNull();
+    expect(state.profileError).toMatchObject({ name: 'ProfileMissingError' });
+    expect(requests.filter(isProfileRead)).toHaveLength(3);
+
+    backend.profiles.set('u1', profileOf('u1'));
+    await auth.retryProfile();
+
+    expect(auth.getState()).toMatchObject({ profile: { username: 'user-u1' }, profileError: null });
   });
 
   it('settles with nobody signed in when no session is stored', async () => {

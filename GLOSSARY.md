@@ -216,6 +216,10 @@ _Avoid_: Ban, mute, ignore
 The blocker lifting their **Block**. It doesn't bring the Friendship back: either can send a new **Friend Request**. When both Blocked each other, one Unblock leaves the other's Block standing. UI: « Débloquer » / "Unblock".
 _Avoid_: Unban, unmute
 
+**Report**:
+A **User** telling Ostensibly's maker that another User breaks the rules, from that User's profile, with one reason and an optional explanation. It is about a person, unlike **Feedback**, which is about Ostensibly, and unlike an **Error Report**, which says something broke. Only the maker reads it; the reported User is never told. It keeps the reported User's **Username** and the messages of the **Recommendations** they sent the reporter as they were when it was sent. A **Guest** can't Report or be Reported. UI: « Signaler » / "Report".
+_Avoid_: Flag, complaint
+
 **Activity**:
 What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rating** and **Progress** of each one. **Paused** entries and Rating notes are never part of it; unpausing an entry brings it back as it is now. The most recent Activity is the latest **Mark** or **Status** change, not any edit.
 _Avoid_: Feed, history, profile
@@ -313,6 +317,14 @@ _Avoid_: Remove, close account, deactivate
 **Language**:
 What Ostensibly speaks to a **User**: French or English. A new User starts in their device's or browser's language when it is one of the two, and in English otherwise. UI: « Langue » / "Language".
 _Avoid_: Locale, lang, translation
+
+**Age Check**:
+At each mobile launch, before anything else, Ostensibly asks the phone whether an age law covers the person and, where one does, for their **Age Range**. Only "let in" is remembered, on the phone. A failure lets the person in and is checked again at the next launch. The web app has none. UI: « Ton âge est nécessaire » / "Your age is needed".
+_Avoid_: Age verification, age gate
+
+**Age Range**:
+What the App Store or Google Play tells the app of a person's age, with 16 as the threshold: under 16, or 16 and over. It never leaves the phone: not to Supabase, **Usage Statistics** or an **Error Report**.
+_Avoid_: Age, birth date
 
 **Usage Statistics**:
 What a person does in Ostensibly, recorded to improve it, only once they accept. Never their email, their searches or what they wrote. UI: « Statistiques d'usage » / "Usage statistics".

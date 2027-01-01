@@ -51,18 +51,10 @@ export function StandaloneCard({
   );
 }
 
-export function PageTitle({
-  children,
-  className,
-  id,
-}: {
-  children: ReactNode;
-  className?: string;
-  id?: string;
-}) {
+export function PageTitle({ children, className, ...title }: ComponentProps<'h1'>) {
   return (
     <h1
-      id={id}
+      {...title}
       className={cn(
         'font-heading font-extrabold text-[26px] leading-tight tracking-[-0.01em]',
         className,

@@ -6,7 +6,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   type Track,
   ClientProvider,
-  type Client,
   type MediaProvider,
   type HeldRemove,
   useRemoveWithUndo,
@@ -15,6 +14,9 @@ import {
   useTrack,
   useWatchEntries,
 } from '@watchline/client';
+import { sessionOf } from '../auth/fakeSession';
+import { newClientInEachTest } from '../fakeClient';
+import { answerWith, readRows, type SupabaseReply } from '../fakeSupabase';
 import type { MediaRow, TimelineItem, WatchEntryRow, WatchStatus } from '@watchline/domain';
 
 const USER = 'user-1';
@@ -43,6 +45,8 @@ const storedEntry = (mediaId: string, title: string): StoredEntry => ({
   watch_entry_notes: { notes: 'Une fin parfaite' },
 });
 
+const newClient = newClientInEachTest();
+
 function fakeSupabase(entries: StoredEntry[]) {
   const db = { entries: [...entries], failRemove: false };
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
@@ -60,77 +64,48 @@ function fakeSupabase(entries: StoredEntry[]) {
     episode_number: null,
     episode_title: null,
   });
-  const write = async (fn: string, args: Record<string, unknown>) => {
+  const write = (fn: string, args: Record<string, unknown>): SupabaseReply => {
     if (fn === 'remove_entry') {
-      if (db.failRemove) return { data: null, error: { message: 'refused', code: 'P0001' } };
+      if (db.failRemove) return { status: 400, body: { message: 'refused', code: 'P0001' } };
       db.entries = db.entries.filter((e) => e.media_id !== args.p_media_id);
-      return { data: null, error: null };
+      return { status: 204 };
     }
     if (fn === 'set_status') {
       const entry = db.entries.find((e) => e.media_id === args.p_media_id) as StoredEntry;
       const previous = entry.status;
       entry.status = args.p_status as WatchStatus;
       const { media: _m, watch_entry_notes: _n, ...row } = entry;
-      return { data: { entry: row, marks: [], previous_status: previous }, error: null };
+      return { body: { entry: row, marks: [], previous_status: previous } };
     }
     throw new Error(`unexpected rpc ${fn}`);
   };
-  const copyRow = (tmdbId: number) => {
-    const found = db.entries.find((e) => e.media.tmdb_id === tmdbId);
+  const copyRow = (path: string) => {
+    const tmdbId = new URL(path, 'http://fake').searchParams.get('tmdb_id');
+    const found = db.entries.find((e) => `eq.${e.media.tmdb_id}` === tmdbId);
     return found
-      ? {
-          ...found.media,
-          title_en: null,
-          run: null,
-          synced_at: '2999-01-01T00:00:00Z',
-          seasons: [],
-        }
-      : null;
+      ? [
+          {
+            ...found.media,
+            title_en: null,
+            run: null,
+            synced_at: '2999-01-01T00:00:00Z',
+            seasons: [],
+          },
+        ]
+      : [];
   };
-  const watchEntries = () => ({
-    select: () => ({
-      eq: () => ({
-        order: () => ({
-          range: async (from: number, to: number) => ({
-            data: db.entries.slice(from, to + 1).map((e) => ({ ...e })),
-            error: null,
-          }),
-        }),
-      }),
-    }),
+  answerWith(({ path, body }) => {
+    if (path.startsWith('/rest/v1/watch_entries?')) return { body: readRows(db.entries, path) };
+    if (path.startsWith('/rest/v1/media?')) return { body: copyRow(path) };
+    if (path.startsWith('/rest/v1/episode_progress?')) return { body: [] };
+    const fn = path.replace('/rest/v1/rpc/', '').split('?')[0];
+    const args = (body ?? {}) as Record<string, unknown>;
+    rpcs.push({ fn, args });
+    if (fn === 'timeline_items') return { body: readRows(db.entries.map(timelineRow), path) };
+    return write(fn, args);
   });
-  const mediaCopy = () => ({
-    select: () => ({
-      eq: (_column: string, tmdbId: number) => ({
-        eq: () => ({ maybeSingle: async () => ({ data: copyRow(tmdbId), error: null }) }),
-      }),
-    }),
-  });
-  const noMarks = () => ({
-    select: () => ({
-      eq: () => ({ order: () => ({ range: async () => ({ data: [], error: null }) }) }),
-    }),
-  });
-  const client = {
-    from: (table: string) =>
-      table === 'media' ? mediaCopy() : table === 'episode_progress' ? noMarks() : watchEntries(),
-    rpc: (fn: string, args: Record<string, unknown> = {}) => {
-      rpcs.push({ fn, args });
-      if (fn === 'timeline_items') {
-        return {
-          order: () => ({
-            range: async (from: number, to: number) => ({
-              data: db.entries.slice(from, to + 1).map(timelineRow),
-              error: null,
-            }),
-          }),
-        };
-      }
-      return write(fn, args);
-    },
-  };
   const removes = () => rpcs.filter((r) => r.fn === 'remove_entry').map((r) => r.args.p_media_id);
-  return { client: client as unknown as Client, db, removes };
+  return { client: newClient(sessionOf(USER)), db, removes };
 }
 
 function useSearchScreen() {

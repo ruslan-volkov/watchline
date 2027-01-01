@@ -22,6 +22,14 @@ export {
   feedbackMessageLength,
   isEmailShaped,
 } from './feedback/feedback';
+export {
+  isReportExplanationTooLong,
+  MAX_REPORT_EXPLANATION_LENGTH,
+  REPORT_REASONS,
+  type ReportReason,
+  reportExplanationLength,
+  storedReportExplanation,
+} from './report/report';
 export type { ActivityEntry } from './friends/activity';
 export { otherUserId, otherProfile, type FriendshipWith } from './friends/friendship';
 export type { PublicProfile } from './friends/profile';
