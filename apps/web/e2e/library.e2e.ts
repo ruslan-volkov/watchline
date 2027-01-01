@@ -163,7 +163,9 @@ test('change a Status, Pause and Remove from the Library, then Undo', async ({
   if (testInfo.project.name === 'desktop') {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      expect(await sidewaysScroll(page), `Library's menu at ${width}px`).toBeLessThanOrEqual(0);
+      await expect
+        .poll(() => sidewaysScroll(page), `Library's menu at ${width}px`)
+        .toBeLessThanOrEqual(0);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   }

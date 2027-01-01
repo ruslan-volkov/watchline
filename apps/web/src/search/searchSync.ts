@@ -1,6 +1,11 @@
 import { type SearchParams, searchHref } from './searchParams';
 
-export function addressAfterTyping({
+export type SearchMove =
+  | { kind: 'search'; query: string; replace: boolean }
+  | { kind: 'leave' }
+  | { kind: 'forget' };
+
+export function moveAfterTyping({
   typed,
   sent,
   onResultsPage,
@@ -8,10 +13,11 @@ export function addressAfterTyping({
   typed: string;
   sent: string;
   onResultsPage: boolean;
-}) {
-  const href = searchHref(typed);
-  if ((href.search.q ?? '') === sent) return null;
-  return { ...href, replace: onResultsPage };
+}): SearchMove | null {
+  const query = searchHref(typed).search.q ?? '';
+  if (query === sent) return null;
+  if (query === '') return { kind: onResultsPage ? 'leave' : 'forget' };
+  return { kind: 'search', query, replace: onResultsPage && sent !== '' };
 }
 
 export function fieldAfterAddress({

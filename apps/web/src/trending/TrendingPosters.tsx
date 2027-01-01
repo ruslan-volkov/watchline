@@ -75,13 +75,7 @@ function Tile({
       <p className="mb-1 truncate text-sm text-muted-foreground">
         {year ? `${kind} · ${year}` : kind}
       </p>
-      <TitleStatus
-        item={item}
-        tracked={tracked}
-        surface="trending"
-        addLabel={t('search.addToLists')}
-        wide
-      />
+      <TitleStatus item={item} tracked={tracked} surface="trending" wide />
     </li>
   );
 }

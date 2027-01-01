@@ -122,7 +122,7 @@ describe('Trending, with nothing typed', () => {
     expect(page()).not.toContain('check the spelling');
   });
 
-  it('shows each title as a poster with "Add to my lists", and announces how many', async () => {
+  it('shows each title as a poster with "Add", and announces how many', async () => {
     jest
       .mocked(useTrending)
       .mockReturnValue(loaded([title('High Tide', 1), title('Low Tide', 2)]) as never);
@@ -133,7 +133,7 @@ describe('Trending, with nothing typed', () => {
       'Add High Tide as…',
       'Add Low Tide as…',
     ]);
-    expect(adds.map((add) => add.textContent)).toEqual(['Add to my lists', 'Add to my lists']);
+    expect(adds.map((add) => add.textContent)).toEqual(['Add', 'Add']);
     expect(announced()).toBe('2 titles trending');
   });
 });

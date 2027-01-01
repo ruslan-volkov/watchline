@@ -1,4 +1,4 @@
-import { episodeCheck, seasonCheck, seasonRow } from './marks';
+import { episodeCheck, namedByNumber, seasonCheck, seasonRow } from './marks';
 
 describe('episodeCheck: what an Episode’s check box shows and allows', () => {
   it('lets an Aired Episode be Marked', () => {
@@ -75,5 +75,17 @@ describe('seasonRow: a Season’s count, over all its listed Episodes', () => {
       total: 6,
       check: { state: 'none', action: null },
     });
+  });
+});
+
+describe('namedByNumber', () => {
+  it('is true for a title that only repeats its number', () => {
+    expect(namedByNumber({ title: 'Épisode 3', episodeNumber: 3 })).toBe(true);
+    expect(namedByNumber({ title: 'Episode 12', episodeNumber: 12 })).toBe(true);
+  });
+
+  it('is false for a real title, or another number', () => {
+    expect(namedByNumber({ title: 'Le survivant', episodeNumber: 1 })).toBe(false);
+    expect(namedByNumber({ title: 'Episode 12', episodeNumber: 2 })).toBe(false);
   });
 });

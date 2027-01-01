@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { LANGUAGES } from '@watchline/i18n';
+import { Segments } from '#components/ui/controls';
 import { THEMES } from './preferences';
 import { usePreferences } from './usePreferences';
 
@@ -10,34 +11,27 @@ export function PreferenceFields() {
 
   return (
     <>
-      <fieldset className="flex flex-col px-3.5">
-        <legend className="text-sm text-muted-foreground">{t('accountMenu.language')}</legend>
-        {LANGUAGES.map((option) => (
-          <label key={option} className="flex min-h-10 items-center gap-2" lang={option}>
-            <input
-              type="radio"
-              name="language"
-              checked={language === option}
-              onChange={() => chooseLanguage(option)}
-            />
-            {t(`accountMenu.languages.${option}`)}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset className="flex flex-col px-3.5">
-        <legend className="text-sm text-muted-foreground">{t('accountMenu.theme')}</legend>
-        {THEMES.map((option) => (
-          <label key={option} className="flex min-h-10 items-center gap-2">
-            <input
-              type="radio"
-              name="theme"
-              checked={theme === option}
-              onChange={() => chooseTheme(option)}
-            />
-            {t(`accountMenu.themes.${option}`)}
-          </label>
-        ))}
-      </fieldset>
+      <Segments
+        legend={t('accountMenu.language')}
+        name="language"
+        value={language}
+        onChoose={chooseLanguage}
+        options={LANGUAGES.map((option) => ({
+          value: option,
+          label: t(`accountMenu.languages.${option}`),
+          lang: option,
+        }))}
+      />
+      <Segments
+        legend={t('accountMenu.theme')}
+        name="theme"
+        value={theme}
+        onChoose={chooseTheme}
+        options={THEMES.map((option) => ({
+          value: option,
+          label: t(`accountMenu.themes.${option}`),
+        }))}
+      />
     </>
   );
 }

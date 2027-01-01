@@ -36,3 +36,13 @@ export function seasonRow<E>(
     check: seasonCheck({ watched: aired.filter(isMarked).length, aired: aired.length }),
   };
 }
+
+export function namedByNumber({
+  title,
+  episodeNumber,
+}: {
+  title: string;
+  episodeNumber: number;
+}): boolean {
+  return new RegExp(`^[eé]pisode ${episodeNumber}$`, 'i').test(title.trim());
+}

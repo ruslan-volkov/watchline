@@ -95,6 +95,7 @@ function Kind({
             <input
               ref={index === 0 ? kindRef : undefined}
               type="radio"
+              className="accent-aubergine dark:accent-primary"
               name={name}
               checked={draft.kind === kind}
               aria-invalid={errors.kind ? true : undefined}
@@ -129,7 +130,7 @@ function Reply({
       <label className="flex items-start gap-2">
         <input
           type="checkbox"
-          className="mt-1"
+          className="mt-1 accent-aubergine dark:accent-primary"
           checked={draft.wantsReply}
           onChange={(event) => form.update({ wantsReply: event.target.checked })}
         />

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +12,9 @@ import {
 } from '@watchline/client';
 import { groupTimeline, hasHomeContent, type HomeRow } from '@watchline/domain';
 import { useAnnouncement } from '../announce/useAnnouncement';
+import { Icon } from '../icons/Icon';
 import { Marking } from '../mark/Marking';
+import { SEARCH_PATH } from '../search/searchParams';
 import { PageTitle } from '../standalone/StandalonePage';
 import { CatchUp } from './CatchUp';
 import { longDate } from './dates';
@@ -50,7 +53,16 @@ function PageHead({ today, count, view, onView }: ViewProps & { today: string; c
           ) : null}
         </PageTitle>
       </div>
-      <ViewSwitch view={view} onView={onView} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={SEARCH_PATH}
+          className="inline-flex min-h-[50px] items-center gap-1.5 rounded-full border-2 border-input px-3.5 text-[13.5px] max-[389px]:px-[15px] font-bold hover:bg-accent"
+        >
+          <Icon name="trending" className="size-4" />
+          <span className="max-[389px]:sr-only">{t('home.trending')}</span>
+        </Link>
+        <ViewSwitch view={view} onView={onView} />
+      </div>
     </div>
   );
 }

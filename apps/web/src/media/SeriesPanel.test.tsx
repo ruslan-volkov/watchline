@@ -126,8 +126,8 @@ async function press(element: Element | null | undefined) {
 const fold = (name: string) => buttonNamed(name);
 const isOpen = (name: string) => fold(name)?.getAttribute('aria-expanded') === 'true';
 const checkbox = (name: string) =>
-  [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
-    (box) => box.closest('label')?.textContent?.startsWith(name) || box.ariaLabel === name,
+  [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((box) =>
+    box.getAttribute('aria-label')?.startsWith(name),
   );
 const count = (name: string) =>
   fold(name)?.closest('li')?.querySelector('[data-season-count]')?.textContent;
@@ -189,7 +189,8 @@ describe('the Seasons on the Media page', () => {
 
     expect(count('Season 2')).toBe('2/3');
     expect(checkbox('Unmark Season 2')?.checked).toBe(true);
-    expect(checkbox('3. Tide 2.3')?.disabled).toBe(true);
+    expect(checkbox('3. Tide 2.3')).toBeUndefined();
+    expect(document.body.textContent).toContain('Tide 2.3July 1, 2026');
   });
 
   it('stay as they are when the last Episode of the open Season is Marked', async () => {

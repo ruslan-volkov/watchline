@@ -21,7 +21,6 @@ export type SearchMessages = {
   trendingEmptyHint: string;
   trendingFound_one: string;
   trendingFound_other: string;
-  addToLists: string;
   statusOf: string;
   notAllOut: string;
   added: string;
@@ -30,7 +29,7 @@ export type SearchMessages = {
 
 export const searchFr: SearchMessages = {
   label: 'Rechercher',
-  placeholder: 'Rechercher un film ou une série',
+  placeholder: 'Rechercher',
   trending: 'Tendances cette semaine',
   results: 'Résultats pour « {{query}} »',
   loading: 'Recherche…',
@@ -51,7 +50,6 @@ export const searchFr: SearchMessages = {
   trendingEmptyHint: 'Cherche un titre avec le champ de recherche.',
   trendingFound_one: '{{count}} titre en tendance',
   trendingFound_other: '{{count}} titres en tendance',
-  addToLists: 'Ajouter à mes listes',
   statusOf: 'Statut de {{title}}',
   notAllOut: 'Pas encore tout sorti',
   added: 'Ajouté dans « {{status}} »',
@@ -60,7 +58,7 @@ export const searchFr: SearchMessages = {
 
 export const searchEn: SearchMessages = {
   label: 'Search',
-  placeholder: 'Search for a movie or a series',
+  placeholder: 'Search',
   trending: 'Trending this week',
   results: 'Results for “{{query}}”',
   loading: 'Searching…',
@@ -81,7 +79,6 @@ export const searchEn: SearchMessages = {
   trendingEmptyHint: 'Look for a title with the search field.',
   trendingFound_one: '{{count}} title trending',
   trendingFound_other: '{{count}} titles trending',
-  addToLists: 'Add to my lists',
   statusOf: 'Status of {{title}}',
   notAllOut: 'Not all out yet',
   added: 'Added as {{status}}',

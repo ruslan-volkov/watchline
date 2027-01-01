@@ -1,6 +1,7 @@
 import { useId, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Switch } from '#components/ui/controls';
 import type { Analytics } from './analytics';
 
 export function chooseAnalytics(analytics: Analytics, on: boolean) {
@@ -15,15 +16,7 @@ export function AnalyticsCheckbox({ analytics }: { analytics: Analytics }) {
   const enabled = useSyncExternalStore(analytics.subscribe, analytics.enabled, analytics.enabled);
 
   return (
-    <div className="flex items-start gap-3">
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-0.5 size-5 shrink-0 accent-aubergine dark:accent-primary"
-        checked={enabled}
-        aria-describedby={hintId}
-        onChange={(event) => chooseAnalytics(analytics, event.target.checked)}
-      />
+    <div className="flex items-start justify-between gap-3">
       <span className="flex flex-col">
         <label htmlFor={id} className="font-semibold">
           {t('analytics.share')}
@@ -32,6 +25,12 @@ export function AnalyticsCheckbox({ analytics }: { analytics: Analytics }) {
           {t('analytics.hint')}
         </span>
       </span>
+      <Switch
+        id={id}
+        checked={enabled}
+        aria-describedby={hintId}
+        onChange={(event) => chooseAnalytics(analytics, event.target.checked)}
+      />
     </div>
   );
 }

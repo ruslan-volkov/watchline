@@ -10,6 +10,7 @@ export type HomeMessages = {
   outNow: string;
   comingUp: string;
   nothingComing: string;
+  trending: string;
   later: string;
   laterCount_one: string;
   laterCount_other: string;
@@ -60,6 +61,7 @@ export const homeFr: HomeMessages = {
   outNow: 'Déjà sortis',
   comingUp: 'À venir',
   nothingComing: 'Rien de daté à venir sur tes listes.',
+  trending: 'Tendances',
   later: 'Plus tard',
   laterCount_one: '{{count}} de plus',
   laterCount_other: '{{count}} de plus',
@@ -110,6 +112,7 @@ export const homeEn: HomeMessages = {
   outNow: 'Out now',
   comingUp: 'Coming up',
   nothingComing: 'Nothing on your lists has a date ahead yet.',
+  trending: 'Trending',
   later: 'Later',
   laterCount_one: '{{count}} more',
   laterCount_other: '{{count}} more',

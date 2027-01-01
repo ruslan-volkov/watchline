@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { SeasonProgress } from '@watchline/domain';
 import { cn } from 'cn';
 
-function Dot({ on, large = false }: { on: boolean; large?: boolean }) {
+export function Dot({ on, large = false }: { on: boolean; large?: boolean }) {
   return (
     <i
       className={cn(

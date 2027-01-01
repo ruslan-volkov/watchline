@@ -19,14 +19,30 @@ const triggerClass =
   'min-h-[42px] rounded-full border-2 border-input bg-card px-4 font-semibold whitespace-nowrap hover:bg-accent max-[599px]:px-3';
 const lineClass = `${panelLineClasses} hover:bg-accent`;
 
-function Footnotes() {
+const groupClass = 'flex flex-col gap-3 px-3.5 py-2';
+const nextGroupClass = `${groupClass} border-t border-border pt-3.5`;
+
+function Fields() {
   return (
     <>
-      <p className="px-3.5 text-sm">
-        <PrivacyLink />
-      </p>
-      <AboutRow />
+      <div className={groupClass}>
+        <PreferenceFields />
+      </div>
+      <div className={nextGroupClass}>
+        <KeyboardShortcutsField />
+        <AnalyticsField />
+      </div>
     </>
+  );
+}
+
+function Footnotes() {
+  return (
+    <div className="border-t border-border px-3.5 pt-1.5 text-sm">
+      <AboutRow>
+        <PrivacyLink />
+      </AboutRow>
+    </div>
   );
 }
 
@@ -43,11 +59,7 @@ export function AccountMenu() {
           icon="settings"
           className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-full hover:bg-accent"
         >
-          <PreferenceFields />
-          <KeyboardShortcutsField />
-          <div className="px-3.5">
-            <AnalyticsField />
-          </div>
+          <Fields />
           <Footnotes />
         </AccountPanel>
         <Link
@@ -68,7 +80,7 @@ export function AccountMenu() {
       className={`max-w-28 truncate min-[900px]:max-w-40 ${triggerClass}`}
     >
       {guest ? (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 border-b border-border pb-1.5">
           <Link
             to={paths.signUp}
             className={`${panelLineClasses} border-2 border-primary-edge bg-primary font-bold text-primary-foreground`}
@@ -80,12 +92,8 @@ export function AccountMenu() {
           </Link>
         </div>
       ) : null}
-      <PreferenceFields />
-      <KeyboardShortcutsField />
-      <div className="px-3.5">
-        <AnalyticsField />
-      </div>
-      <div className="flex flex-col gap-0.5">
+      <Fields />
+      <div className="flex flex-col gap-0.5 border-t border-border pt-1.5">
         <button
           type="button"
           onClick={() => {

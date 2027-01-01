@@ -141,9 +141,7 @@ test('an empty Home for a visitor with no session, and Adding a Trending title f
       .getByRole('main')
       .getByText('Add what you’re watching, and this page fills with what’s next.'),
   ).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Add Echoes of Silence as…' })).toHaveText(
-    'Add to my lists',
-  );
+  await expect(page.getByRole('combobox', { name: 'Add Echoes of Silence as…' })).toHaveText('Add');
   expect(guests).toEqual([]);
 
   await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
@@ -206,5 +204,37 @@ test('switch Home to months with the keyboard, reload, and still see them', asyn
   await page.goto('/?view=year');
   await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('open Trending from Home, search from it, and clearing the search comes back', async ({
+  page,
+}) => {
+  await servedWithThePolicy(page);
+  await page.goto('/');
+  await refuseStatistics(page);
+  await pickWithKeys(page, 'Add Echoes of Silence as…', 0);
+  const field = page.getByRole('searchbox', { name: 'Search' });
+  const today = page.getByRole('heading', { level: 1, name: /^Today/ });
+  const trending = page.getByRole('heading', { level: 1, name: 'Trending this week' });
+  await expect(today).toBeVisible();
+
+  await field.fill('high tide');
+  await expect(page.getByRole('heading', { level: 1, name: /^Results for/ })).toBeVisible();
+  await field.fill('');
+  await expect(today).toBeVisible();
+  await expect(field).toBeFocused();
+
+  await page.getByRole('link', { name: 'Trending', exact: true }).click();
+  await expect(trending).toBeVisible();
+  await field.fill('high tide');
+  await expect(page.getByRole('heading', { level: 1, name: /^Results for/ })).toBeVisible();
+  await field.fill('');
+  await expect(trending).toBeVisible();
+
+  await page.goto('/search?q=comet');
+  await expect(page.getByRole('heading', { level: 1, name: /^Results for/ })).toBeVisible();
+  await field.fill('');
+  await expect(today).toBeVisible();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

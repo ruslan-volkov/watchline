@@ -334,7 +334,7 @@ const fr: WebMessages = {
   },
   analytics: {
     share: 'Partager les statistiques d’usage',
-    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Décoché, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
+    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Désactivé, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
     ask: {
       question: 'Partager les statistiques d’usage ?',
       body: 'Elles aident à améliorer Ostensibly. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',

@@ -1,36 +1,45 @@
-import { addressAfterTyping, fieldAfterAddress } from './searchSync';
+import { fieldAfterAddress, moveAfterTyping } from './searchSync';
 
-describe('addressAfterTyping', () => {
+describe('moveAfterTyping', () => {
   it('opens the results page when the User starts typing on another page', () => {
-    expect(addressAfterTyping({ typed: 'dune', sent: '', onResultsPage: false })).toEqual({
-      to: '/search',
-      search: { q: 'dune' },
+    expect(moveAfterTyping({ typed: 'dune', sent: '', onResultsPage: false })).toEqual({
+      kind: 'search',
+      query: 'dune',
       replace: false,
     });
   });
 
   it('replaces the address while the User types on the results page, so Back leaves search', () => {
-    expect(addressAfterTyping({ typed: 'dune 2', sent: 'dune', onResultsPage: true })).toEqual({
-      to: '/search',
-      search: { q: 'dune 2' },
+    expect(moveAfterTyping({ typed: 'dune 2', sent: 'dune', onResultsPage: true })).toEqual({
+      kind: 'search',
+      query: 'dune 2',
       replace: true,
     });
   });
 
-  it('shows Trending on the results page once the field is emptied', () => {
-    expect(addressAfterTyping({ typed: '', sent: 'dune', onResultsPage: true })).toEqual({
-      to: '/search',
-      search: {},
-      replace: true,
+  it('keeps Trending behind a search that starts there', () => {
+    expect(moveAfterTyping({ typed: 'dune', sent: '', onResultsPage: true })).toEqual({
+      kind: 'search',
+      query: 'dune',
+      replace: false,
     });
   });
 
-  it('leaves the address alone when the query is the one already sent', () => {
-    expect(addressAfterTyping({ typed: 'dune ', sent: 'dune', onResultsPage: true })).toBeNull();
+  it('leaves the results once the field is emptied', () => {
+    expect(moveAfterTyping({ typed: ' ', sent: 'dune', onResultsPage: true })).toEqual({
+      kind: 'leave',
+    });
   });
 
-  it('does not pull the User back to search from a page they opened from the results', () => {
-    expect(addressAfterTyping({ typed: 'dune', sent: 'dune', onResultsPage: false })).toBeNull();
+  it('stays on a page opened from the results when the field is emptied there', () => {
+    expect(moveAfterTyping({ typed: '', sent: 'dune', onResultsPage: false })).toEqual({
+      kind: 'forget',
+    });
+  });
+
+  it('does nothing when the query is the one already sent', () => {
+    expect(moveAfterTyping({ typed: 'dune ', sent: 'dune', onResultsPage: true })).toBeNull();
+    expect(moveAfterTyping({ typed: 'dune', sent: 'dune', onResultsPage: false })).toBeNull();
   });
 });
 

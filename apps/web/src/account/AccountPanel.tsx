@@ -29,7 +29,7 @@ export function AccountPanel({
           label
         )}
       </PopoverTrigger>
-      <PopoverContent aria-label={label} className="gap-3">
+      <PopoverContent aria-label={label} className="w-80 gap-1.5">
         {children}
       </PopoverContent>
     </Popover>
