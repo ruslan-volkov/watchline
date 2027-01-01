@@ -101,10 +101,7 @@ export type WebMessages = {
     seasons_one: string;
     seasons_other: string;
     cancel: string;
-    ratingOutOf: string;
     ratingTitle: string;
-    ratingLabel: string;
-    noRating: string;
     notes: string;
     save: string;
     skip: string;
@@ -278,10 +275,7 @@ const fr: WebMessages = {
     seasons_one: '{{count}} saison',
     seasons_other: '{{count}} saisons',
     cancel: 'Annuler',
-    ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Noter {{title}}',
-    ratingLabel: 'Note',
-    noRating: 'Sans note',
     notes: 'Commentaire',
     save: 'Enregistrer',
     skip: 'Passer',
@@ -467,10 +461,7 @@ const en: WebMessages = {
     seasons_one: '{{count}} season',
     seasons_other: '{{count}} seasons',
     cancel: 'Cancel',
-    ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Rate {{title}}',
-    ratingLabel: 'Rating',
-    noRating: 'No rating',
     notes: 'Notes',
     save: 'Save',
     skip: 'Skip',

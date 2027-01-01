@@ -80,11 +80,9 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await page.getByRole('combobox', { name: 'Track Magnetic North as…' }).click();
   await page.getByRole('option', { name: 'Completed', exact: true }).click();
   const rating = await expectADialog(page, 'Rate Magnetic North');
-  await rating.getByRole('combobox', { name: 'Rating' }).click();
-  const ratings = page.getByRole('listbox');
-  await expectAPanel(ratings.locator('..'), ratings.getByRole('option'));
-  await page.keyboard.press('Escape');
-  await expect(ratings).toBeHidden();
+  const stars = rating.getByRole('slider', { name: 'Your rating' });
+  await rating.locator('[data-value="3.5"]').click();
+  await expect(stars).toHaveAttribute('aria-valuetext', '3.5 out of 5');
   await page.keyboard.press('Escape');
   await expect(rating).toBeHidden();
 

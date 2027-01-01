@@ -7,7 +7,7 @@ import { useEntryMutations, useMarkEpisodes, useTrack, useWatchEntries } from '@
 import { EntryError, type WatchStatus } from '@watchline/domain';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
-import { pressKey, settlePopups } from '../lib/fakePopupEvents';
+import { settlePopups } from '../lib/fakePopupEvents';
 import { buttonNamed, shownToasts } from '../lib/renderFakes';
 import { toasts } from '../toast/appToasts';
 import { Toaster } from '../toast/Toaster';
@@ -218,7 +218,9 @@ describe('a Mark from a list', () => {
     await press('Mark as watched');
 
     expect(document.querySelector('textarea')?.value).toBe('Loved it');
-    expect(document.querySelector('[role="combobox"]')?.textContent).toContain('4 / 5');
+    expect(dialog()?.querySelector('input[type="range"]')?.getAttribute('aria-valuetext')).toBe(
+      '4 out of 5',
+    );
   });
 
   it('puts a completed Movie back to Plan to Watch on Undo, without touching its Rating', async () => {
@@ -244,12 +246,7 @@ describe('a Mark from a list', () => {
     await press('Mark S1 E8');
     expect(dialog()?.textContent).toContain('Rate Bitter Roots');
 
-    await act(async () => document.querySelector<HTMLElement>('[role="combobox"]')?.focus());
-    await pressKey('ArrowDown');
-    await settlePopups();
-    await pressKey('ArrowDown');
-    await act(async () => (document.activeElement as HTMLElement | null)?.click());
-    await settlePopups();
+    await act(async () => dialog()?.querySelector<HTMLElement>('[data-value="0.5"]')?.click());
     await act(async () => buttonNamed('Save')?.click());
     await settlePopups();
 

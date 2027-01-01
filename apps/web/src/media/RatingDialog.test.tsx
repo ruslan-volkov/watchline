@@ -43,7 +43,7 @@ afterEach(async () => {
 
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const button = buttonNamed;
-const ratingField = () => document.querySelector<HTMLElement>('[role="combobox"]');
+const stars = () => dialog()?.querySelector<HTMLInputElement>('input[type="range"]');
 const press = pressKey;
 
 describe('the Rating dialog', () => {
@@ -54,33 +54,31 @@ describe('the Rating dialog', () => {
     expect(dialog()?.contains(document.activeElement)).toBe(true);
   });
 
-  it('offers the Rating in a list drawn in the look, with the current one chosen', async () => {
-    expect(ratingField()?.textContent).toContain('3 / 5');
+  it('shows the current Rating as stars, and saves the star pressed', async () => {
+    expect(stars()?.getAttribute('aria-valuetext')).toBe('3 out of 5');
 
-    await act(async () => ratingField()?.click());
-    await settle();
+    await act(async () => dialog()?.querySelector<HTMLElement>('[data-value="4.5"]')?.click());
+    expect(stars()?.getAttribute('aria-valuetext')).toBe('4.5 out of 5');
+    expect(onSave).not.toHaveBeenCalled();
+    await act(async () => button('Save')?.click());
 
-    const options = [...document.querySelectorAll('[role="option"]')];
-    expect(options.map((option) => option.textContent)).toContain('3.5 / 5');
-    expect(
-      options.find((option) => option.getAttribute('aria-selected') === 'true')?.textContent,
-    ).toBe('3 / 5');
+    expect(onSave).toHaveBeenCalledWith(4.5, null);
   });
 
   it('saves the Rating chosen with the keyboard', async () => {
-    await act(async () => ratingField()?.focus());
-    await press('ArrowDown');
-    await settle();
-    const highlighted = () => document.activeElement?.textContent;
-    expect(highlighted()).toBe('3 / 5');
-
-    await press('ArrowDown');
-    expect(highlighted()).toBe('3.5 / 5');
-    await act(async () => (document.activeElement as HTMLElement | null)?.click());
-    await settle();
+    await act(async () => stars()?.focus());
+    await press('ArrowRight');
+    await act(async () => button('Save')?.focus());
     await act(async () => button('Save')?.click());
 
     expect(onSave).toHaveBeenCalledWith(3.5, null);
+  });
+
+  it('clears the Rating', async () => {
+    await act(async () => button('Clear rating')?.click());
+    await act(async () => button('Save')?.click());
+
+    expect(onSave).toHaveBeenCalledWith(null, null);
   });
 
   it('closes with Escape', async () => {

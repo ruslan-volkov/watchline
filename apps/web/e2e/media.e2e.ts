@@ -37,8 +37,7 @@ async function rateThreeAndAHalf(page: Page, onPhone: boolean) {
   const rate = yourEntry(page).getByRole('button', { name: 'Rate', exact: true });
   await rate.click();
   const dialog = page.getByRole('dialog', { name: 'Rate High Tide' });
-  await dialog.getByRole('combobox', { name: 'Rating' }).click();
-  await page.getByRole('option', { name: /^3\.5/ }).click();
+  await dialog.locator('[data-value="3.5"]').click();
   const saved = entrySaved(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await saved;
