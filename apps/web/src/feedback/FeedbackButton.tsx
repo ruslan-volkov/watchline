@@ -62,7 +62,7 @@ export function FeedbackButton({
               id={panelId}
               role="dialog"
               aria-labelledby={`${panelId}-title`}
-              className="fixed top-(--nav-top) right-3 z-40 flex max-h-[calc(100dvh-var(--nav-top)-var(--nav-bottom)-var(--toast-room))] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-menu border-2 border-border bg-card p-4 text-foreground shadow-lg min-[1228px]:right-[calc((100vw-1180px)/2)]"
+              className="fixed top-(--nav-top) right-3 z-40 flex max-h-[calc(100dvh-var(--nav-top)-var(--nav-bottom)-var(--toast-room))] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-menu border-2 border-input bg-card p-4 text-foreground shadow-lg min-[1228px]:right-[calc((100vw-1180px)/2)]"
             >
               <FeedbackPanelContent
                 titleId={`${panelId}-title`}

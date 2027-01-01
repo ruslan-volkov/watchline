@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,11 +11,14 @@ import {
 } from '@watchline/client';
 import { Constants, feedbackMessageLength, storedFeedbackMessage } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { Button } from '#components/ui/button';
+import { SegmentTrack, Switch } from '#components/ui/controls';
 import { PrivacyLink } from '../privacy/PrivacyLink';
 
 const KINDS = Constants.public.Enums.feedback_kind;
 
-const field = 'w-full rounded border border-input bg-background px-2 py-2 text-foreground';
+const field =
+  'w-full border-2 border-input bg-background px-4 py-2 text-foreground aria-invalid:border-destructive';
 const label = 'text-sm font-semibold text-muted-foreground';
 const hint = 'text-sm text-muted-foreground';
 const problem = 'text-sm font-semibold text-destructive';
@@ -52,13 +56,13 @@ function Message({
       <textarea
         ref={messageRef}
         id={id}
-        rows={6}
+        rows={5}
         value={draft.message}
         onChange={(event) => form.update({ message: event.target.value })}
         placeholder={placeholder}
         aria-invalid={errors.message ? true : undefined}
         aria-describedby={describedBy(errors.message ? `${id}-error` : false, `${id}-count`)}
-        className={`${field} resize-y placeholder:text-muted-foreground`}
+        className={cn(field, 'resize-y rounded-[1.25rem] placeholder:text-muted-foreground')}
       />
       <div className="flex justify-between gap-2">
         {errors.message ? (
@@ -88,24 +92,16 @@ function Kind({
   const { draft, errors } = form;
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className={label}>{t('feedback.kindLabel')}</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
-        {KINDS.map((kind, index) => (
-          <label key={kind} className="flex items-center gap-2">
-            <input
-              ref={index === 0 ? kindRef : undefined}
-              type="radio"
-              className="accent-aubergine dark:accent-primary"
-              name={name}
-              checked={draft.kind === kind}
-              aria-invalid={errors.kind ? true : undefined}
-              aria-describedby={errors.kind ? `${name}-error` : undefined}
-              onChange={() => form.update({ kind })}
-            />
-            {t(`feedback.kind_${kind}`)}
-          </label>
-        ))}
-      </div>
+      <legend className={cn(label, 'mb-1')}>{t('feedback.kindLabel')}</legend>
+      <SegmentTrack
+        wide
+        name={name}
+        firstRef={kindRef}
+        options={KINDS.map((kind) => ({ value: kind, label: t(`feedback.kind_${kind}`) }))}
+        value={draft.kind}
+        onChoose={(kind) => form.update({ kind })}
+        errorId={errors.kind ? `${name}-error` : undefined}
+      />
       {errors.kind ? (
         <p id={`${name}-error`} className={problem}>
           {t('feedback.noKind')}
@@ -127,17 +123,19 @@ function Reply({
   const { draft, errors, reply } = form;
   if (reply.control === 'accountEmail') {
     return (
-      <label className="flex items-start gap-2">
-        <input
-          type="checkbox"
-          className="mt-1 accent-aubergine dark:accent-primary"
+      <label
+        htmlFor={id}
+        className="flex cursor-pointer items-center justify-between gap-3 rounded-menu-line bg-accent px-3.5 py-2.5"
+      >
+        <span className="min-w-0 leading-snug font-semibold">
+          {t('feedback.replyByAccountEmail')}
+          <span className={cn(hint, 'block font-medium break-words')}>{reply.accountEmail}</span>
+        </span>
+        <Switch
+          id={id}
           checked={draft.wantsReply}
           onChange={(event) => form.update({ wantsReply: event.target.checked })}
         />
-        <span>
-          {t('feedback.replyByAccountEmail')}
-          <span className={`block ${hint}`}>{reply.accountEmail}</span>
-        </span>
       </label>
     );
   }
@@ -155,7 +153,7 @@ function Reply({
         onChange={(event) => form.update({ email: event.target.value })}
         aria-invalid={errors.email ? true : undefined}
         aria-describedby={describedBy(errors.email ? `${id}-error` : false, `${id}-hint`)}
-        className={field}
+        className={cn(field, 'rounded-full')}
       />
       {errors.email ? (
         <p id={`${id}-error`} className={problem}>
@@ -222,14 +220,9 @@ export function FeedbackForm({
       {form.reply.control === 'typedEmail' && form.reply.sentAsGuest ? (
         <p className="text-sm text-muted-foreground">{t('feedback.sentAsGuest')}</p>
       ) : null}
-      <button
-        ref={sendRef}
-        type="submit"
-        disabled={sending}
-        className="rounded border border-primary-edge bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50"
-      >
+      <Button ref={sendRef} type="submit" size="lg" disabled={sending} className="w-full font-bold">
         {sending ? t('feedback.sending') : t('feedback.send')}
-      </button>
+      </Button>
     </form>
   );
 }

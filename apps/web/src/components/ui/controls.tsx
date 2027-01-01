@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, Ref } from 'react';
 
 type BoxProps = Omit<ComponentProps<'input'>, 'type'>;
 
@@ -47,16 +47,72 @@ export function Switch({ className, ...props }: BoxProps) {
   );
 }
 
-export function Segments<Value extends string>({
-  legend,
+interface SegmentOption<Value extends string> {
+  value: Value;
+  label: string;
+  lang?: string;
+}
+
+export function SegmentTrack<Value extends string>({
   name,
   options,
   value,
   onChoose,
+  firstRef,
+  errorId,
+  wide = false,
+}: {
+  name: string;
+  options: readonly SegmentOption<Value>[];
+  value: Value | null;
+  onChoose: (value: Value) => void;
+  firstRef?: Ref<HTMLInputElement>;
+  errorId?: string;
+  wide?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        'gap-0.5 rounded-full border-2 border-input p-[3px]',
+        wide ? 'flex' : 'inline-flex',
+        errorId && 'border-destructive',
+      )}
+    >
+      {options.map((option, index) => (
+        <label
+          key={option.value}
+          lang={option.lang}
+          className={cn(
+            'relative inline-flex min-h-8 items-center rounded-full px-2.5 text-[13.5px] font-bold hover:bg-accent',
+            wide && 'flex-1 justify-center',
+          )}
+        >
+          <input
+            ref={index === 0 ? firstRef : undefined}
+            type="radio"
+            name={name}
+            checked={value === option.value}
+            aria-invalid={errorId ? true : undefined}
+            aria-describedby={errorId}
+            onChange={() => onChoose(option.value)}
+            className="peer absolute inset-0 cursor-pointer appearance-none rounded-full checked:bg-primary"
+          />
+          <span className="pointer-events-none relative peer-checked:text-primary-foreground">
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </span>
+  );
+}
+
+export function Segments<Value extends string>({
+  legend,
+  ...track
 }: {
   legend: string;
   name: string;
-  options: readonly { value: Value; label: string; lang?: string }[];
+  options: readonly SegmentOption<Value>[];
   value: Value;
   onChoose: (value: Value) => void;
 }) {
@@ -66,26 +122,7 @@ export function Segments<Value extends string>({
       <span aria-hidden="true" className="font-semibold">
         {legend}
       </span>
-      <span className="inline-flex gap-0.5 rounded-full border-2 border-input p-[3px]">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            lang={option.lang}
-            className="relative inline-flex min-h-8 items-center rounded-full px-2.5 text-[13.5px] font-bold hover:bg-accent"
-          >
-            <input
-              type="radio"
-              name={name}
-              checked={value === option.value}
-              onChange={() => onChoose(option.value)}
-              className="peer absolute inset-0 cursor-pointer appearance-none rounded-full checked:bg-primary"
-            />
-            <span className="pointer-events-none relative peer-checked:text-primary-foreground">
-              {option.label}
-            </span>
-          </label>
-        ))}
-      </span>
+      <SegmentTrack {...track} />
     </fieldset>
   );
 }
