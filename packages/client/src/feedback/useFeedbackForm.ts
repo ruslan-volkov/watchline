@@ -58,6 +58,16 @@ function errorsIn(draft: FeedbackDraft, reply: FeedbackReply): FeedbackErrors {
   return errors;
 }
 
+function stillWrong(said: FeedbackErrors, now: FeedbackErrors): FeedbackErrors {
+  const left: FeedbackErrors = {};
+  if (said.kind === now.kind) left.kind = said.kind;
+  if (said.message === now.message) left.message = said.message;
+  if (said.email === now.email) left.email = said.email;
+  const same =
+    left.kind === said.kind && left.message === said.message && left.email === said.email;
+  return same ? said : left;
+}
+
 function feedbackFrom(
   draft: FeedbackDraft & { kind: NonNullable<FeedbackDraft['kind']> },
   reply: FeedbackReply,
@@ -97,6 +107,11 @@ export function useFeedbackForm({
   const sending = useRef(false);
   const reply = replyFor(session);
 
+  const update = (patch: Partial<FeedbackDraft>) => {
+    drafts.update(patch);
+    setErrors((said) => stillWrong(said, errorsIn(drafts.draft(), reply)));
+  };
+
   const send = async (): Promise<boolean> => {
     if (sending.current) return false;
     const current = drafts.draft();
@@ -128,7 +143,7 @@ export function useFeedbackForm({
 
   return {
     draft,
-    update: drafts.update,
+    update,
     reply,
     messageLimit: MAX_FEEDBACK_MESSAGE_LENGTH,
     errors,

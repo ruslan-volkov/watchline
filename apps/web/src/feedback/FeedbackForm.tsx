@@ -188,12 +188,15 @@ export function FeedbackForm({
 
   useEffect(() => messageRef.current?.focus(), []);
 
-  const invalid = firstInvalid(form.errors);
+  const invalid = useRef<Field | null>(null);
+  invalid.current = firstInvalid(form.errors);
   useEffect(() => {
     if (refused === 0) return;
-    const target = { message: messageRef, kind: kindRef, email: emailRef }[invalid ?? 'message'];
-    (invalid ? target.current : sendRef.current)?.focus();
-  }, [refused, invalid]);
+    const target = { message: messageRef, kind: kindRef, email: emailRef }[
+      invalid.current ?? 'message'
+    ];
+    (invalid.current ? target.current : sendRef.current)?.focus();
+  }, [refused]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();

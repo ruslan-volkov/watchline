@@ -209,6 +209,38 @@ describe('validation on Send', () => {
     expect(supabase.calls).toEqual([]);
   });
 
+  test('an error goes as soon as its field is fixed, and the others stay', async () => {
+    const supabase = fakeSupabase({ session: GUEST });
+    const mounted = await openForm(supabase.client, { session: GUEST });
+    await mounted.type({ email: 'ana@example' });
+    await mounted.send();
+
+    await mounted.type({ message: ' ' });
+    expect(mounted.form().errors).toEqual({
+      kind: 'missing',
+      message: 'missing',
+      email: 'malformed',
+    });
+    await mounted.type({ message: 'T' });
+    expect(mounted.form().errors).toEqual({ kind: 'missing', email: 'malformed' });
+    await mounted.type({ kind: 'idea' });
+    expect(mounted.form().errors).toEqual({ email: 'malformed' });
+    await mounted.type({ email: 'ana@example.com' });
+    expect(mounted.form().errors).toEqual({});
+  });
+
+  test('a fixed field says nothing more until the next Send', async () => {
+    const supabase = fakeSupabase({ session: USER });
+    const mounted = await openForm(supabase.client, { session: USER });
+    await mounted.type({ kind: 'idea' });
+    await mounted.send();
+
+    await mounted.type({ message: 'T' });
+    await mounted.type({ message: '' });
+
+    expect(mounted.form().errors).toEqual({});
+  });
+
   test('fixing every field lets the next Send through and clears what was said', async () => {
     const supabase = fakeSupabase({ session: USER });
     const mounted = await openForm(supabase.client, { session: USER });

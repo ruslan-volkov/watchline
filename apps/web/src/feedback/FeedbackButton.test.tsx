@@ -312,6 +312,18 @@ describe('the Send feedback button in the navigation', () => {
     expect(corner.calls).toEqual([]);
   });
 
+  it('leaves the focus in the message while it is being fixed', async () => {
+    const corner = await renderCorner(null);
+    await corner.open();
+    await corner.send();
+
+    await corner.write('T');
+
+    expect(corner.message()?.getAttribute('aria-invalid')).toBeNull();
+    expect(corner.text()).toContain('Choose a problem or an idea.');
+    expect(document.activeElement).toBe(corner.message());
+  });
+
   it('catches a mistyped email', async () => {
     const corner = await renderCorner(GUEST);
     await corner.open();
