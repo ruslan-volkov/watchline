@@ -27,11 +27,26 @@ describe('resolvePreferences', () => {
   it("uses the profile's Language and theme over the browser's choice", () => {
     expect(
       resolvePreferences({
-        profile: { language: 'en', theme_preference: 'light' },
+        profile: { username: 'ada', language: 'en', theme_preference: 'light' },
         browser: browserChoice,
         browserLanguage: 'fr-FR',
       }),
     ).toEqual({ language: 'en', theme: 'light' });
+  });
+
+  it("uses the browser's choice over the profile of someone with no Username yet, a Guest's included", () => {
+    const profile = { username: null, language: 'en', theme_preference: 'system' } as const;
+
+    expect(
+      resolvePreferences({ profile, browser: browserChoice, browserLanguage: 'en-US' }),
+    ).toEqual({ language: 'fr', theme: 'dark' });
+    expect(
+      resolvePreferences({
+        profile,
+        browser: { language: null, theme: null },
+        browserLanguage: 'fr-FR',
+      }),
+    ).toEqual({ language: 'en', theme: 'system' });
   });
 
   it("uses the browser's choice when there is no profile", () => {

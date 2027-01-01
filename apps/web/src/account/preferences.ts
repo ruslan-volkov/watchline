@@ -24,14 +24,19 @@ export function resolvePreferences({
   browser,
   browserLanguage,
 }: {
-  profile: { language: Language; theme_preference: ThemePreference } | null;
+  profile: {
+    username: string | null;
+    language: Language;
+    theme_preference: ThemePreference;
+  } | null;
   browser: BrowserChoice;
   browserLanguage: string | null | undefined;
 }): PagePreferences {
   const chosenLanguage = browser.language ? { language: browser.language } : null;
+  if (profile?.username) return { language: profile.language, theme: profile.theme_preference };
   return {
-    language: appLanguage(profile ?? chosenLanguage, browserLanguage),
-    theme: profile?.theme_preference ?? browser.theme ?? 'system',
+    language: appLanguage(chosenLanguage ?? profile, browserLanguage),
+    theme: browser.theme ?? profile?.theme_preference ?? 'system',
   };
 }
 

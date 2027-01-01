@@ -152,7 +152,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 
 | Feature                                                                      | Mobile e2e                        | Web e2e                                                                                             |
 | ---------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Language, applied at once and kept on relaunch                               | `onboarding-add-title.yaml`       | none                                                                                                |
+| Language, applied at once and kept on relaunch                               | `onboarding-add-title.yaml`       | `guestSignUp.e2e.ts`: a Guest’s choice holds                                                        |
 | Theme (system, light, dark)                                                  | none                              | `logo.e2e.ts`: the logo follows the theme; `look.e2e.ts`: copied components' dark details follow it |
 | The web's fonts, served from our own build under the Content-Security-Policy | none                              | `look.e2e.ts`                                                                                       |
 | Density (comfortable, compact)                                               | none                              | —                                                                                                   |

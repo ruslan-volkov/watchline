@@ -6,6 +6,7 @@ import { useAnalytics, useAuth } from '@watchline/client';
 import { isLongEnoughUsername, MAX_USERNAME_LENGTH, storedUsername } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { AccountMenu } from '../account/AccountMenu';
+import { usePreferences } from '../account/usePreferences';
 import { type UsernameErrorKey, usernameErrorKey } from '../account/usernameError';
 import { WEB_NAMESPACE } from '../i18n/messages';
 import { PageTitle, StandaloneCard, StandalonePage, TextField } from '../standalone/StandalonePage';
@@ -13,6 +14,7 @@ import { PageTitle, StandaloneCard, StandalonePage, TextField } from '../standal
 export function AccountSetupPage() {
   const { t } = useTranslation([WEB_NAMESPACE, SHARED_NAMESPACE]);
   const { updateProfile } = useAuth();
+  const { language, theme } = usePreferences();
   const track = useAnalytics();
   const [typed, setTyped] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -24,7 +26,7 @@ export function AccountSetupPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await updateProfile({ username });
+      await updateProfile({ username, language, theme_preference: theme });
       track('onboarding_completed');
     } catch (failure) {
       setError(usernameErrorKey(failure));
