@@ -1,70 +1,55 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { seasonSections, seriesProgressLine } from '@watchline/domain';
-import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { seasonSections } from '@watchline/domain';
+import { announce } from '../announce/announcements';
 import { CascadeDialog } from './CascadeDialog';
 import { RefusedChange } from './RefusedChange';
 import { SeasonSection } from './SeasonSection';
+import { firstOpenSeason, useSeasonFolds } from './seasonFolds';
 import type { MediaPageState } from './useMediaPage';
 
 export function SeriesPanel({ page }: { page: MediaPageState }) {
   const { t } = useTranslation();
-  const { t: shared } = useTranslation(SHARED_NAMESPACE);
-  const { copy, progress, entry, isLoading } = page.media;
+  const { copy, progress, isLoading } = page.media;
   const sections = seasonSections(copy);
-  const [opened, setOpened] = useState<Record<number, boolean>>({});
-
-  const line = progress && progress.total > 0 ? seriesProgressLine(progress) : null;
+  const folds = useSeasonFolds(sections, firstOpenSeason(progress, sections));
 
   return (
-    <section className="flex flex-col gap-sm">
-      {entry && progress && line ? (
-        <div className="flex flex-col gap-xs">
-          <div className="flex justify-between gap-md text-sm font-semibold">
-            <span className="text-textSecondary">{shared(`progress.${line.kind}`, line)}</span>
-            <span className="text-textMeta">{shared('progress.counts', line)}</span>
-          </div>
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={progress.total}
-            aria-valuenow={progress.watched}
-            aria-label={shared('progress.counts', line)}
-            className="h-1.5 overflow-hidden rounded-full bg-surfaceAlt"
+    <section className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[22px] font-extrabold text-foreground">{t('series.seasons')}</h2>
+        {sections.length > 1 ? (
+          <button
+            type="button"
+            onClick={() => {
+              announce(t(folds.allOpen ? 'series.allClosed' : 'series.allOpen'));
+              folds.toggleAll();
+            }}
+            className="min-h-10 rounded-full border border-input px-4 text-sm font-semibold text-foreground hover:bg-accent"
           >
-            <div
-              className="h-full bg-accent"
-              style={{ width: `${(progress.watched / progress.total) * 100}%` }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      <h2 className="mt-sm text-lg font-bold">{t('series.seasons')}</h2>
+            {t(folds.allOpen ? 'series.closeAll' : 'series.openAll')}
+          </button>
+        ) : null}
+      </div>
       <RefusedChange code={page.marksRefused} />
       {isLoading ? (
-        <p role="status" className="text-textMeta">
+        <p role="status" className="text-muted-foreground">
           {t('series.episodesLoading')}
         </p>
       ) : sections.length === 0 ? (
-        <p className="text-textMeta">{t('series.episodesMissing')}</p>
+        <p className="text-muted-foreground">{t('series.episodesMissing')}</p>
       ) : (
-        <ul className="flex flex-col">
-          {sections.map((season) => {
-            const open =
-              opened[season.seasonNumber] ??
-              (!season.isSpecial && season.seasonNumber === progress?.defaultSeason);
-            return (
-              <SeasonSection
-                key={season.seasonNumber}
-                season={season}
-                open={open}
-                onToggleOpen={() => setOpened((was) => ({ ...was, [season.seasonNumber]: !open }))}
-                page={page}
-              />
-            );
-          })}
+        <ul className="flex flex-col rounded-[30px] bg-card px-5 py-2 ring-1 ring-border ring-inset">
+          {sections.map((season) => (
+            <SeasonSection
+              key={season.seasonNumber}
+              season={season}
+              open={folds.isOpen(season.seasonNumber)}
+              onToggleOpen={() => folds.toggle(season.seasonNumber)}
+              onUse={folds.keepAsTheyAre}
+              page={page}
+            />
+          ))}
         </ul>
       )}
       <CascadeDialog page={page} />

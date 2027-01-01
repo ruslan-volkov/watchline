@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useTrack } from '@watchline/client';
 import {
@@ -9,8 +8,9 @@ import {
   type MediaDetails,
   type WatchStatus,
 } from '@watchline/domain';
+import { lastWatched } from '../lastWatched/lastWatched';
+import { StatusMenu } from '../status/StatusMenu';
 import { RefusedChange } from './RefusedChange';
-import { StatusPicker } from './StatusPicker';
 
 export function FirstTrack({
   details,
@@ -19,7 +19,6 @@ export function FirstTrack({
   details: MediaDetails;
   onTracking: (tracking: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const { add } = useTrack('media_detail');
   const [picked, setPicked] = useState<WatchStatus | null>(null);
   const [refused, setRefused] = useState<EntryErrorCode | null>(null);
@@ -29,7 +28,7 @@ export function FirstTrack({
     setRefused(null);
     onTracking(true);
     try {
-      await add({ summary: details, status });
+      lastWatched.ask(await add({ summary: details, status }), details);
     } catch (error) {
       // Any other failure, the Guest's creation included, shows in the query cache's toast.
       if (error instanceof EntryError) setRefused(entryErrorCode(error));
@@ -39,14 +38,16 @@ export function FirstTrack({
   };
 
   return (
-    <section className="flex flex-col gap-md">
-      <StatusPicker
-        legend={t('media.trackHint')}
-        selected={picked}
+    <div className="flex flex-col gap-4">
+      <StatusMenu
+        title={details.title}
+        status={picked}
+        unavailable={{}}
+        busy={picked !== null}
         onPick={(status) => void trackAt(status)}
-        disabled={picked !== null}
+        wide
       />
       <RefusedChange code={refused} />
-    </section>
+    </div>
   );
 }

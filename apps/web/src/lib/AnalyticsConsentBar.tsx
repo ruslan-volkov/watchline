@@ -1,11 +1,9 @@
 import { useId, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '#components/ui/button';
 import { PrivacyLink } from '../privacy/PrivacyLink';
 import type { Analytics } from './analytics';
-
-const answerButton =
-  'rounded border border-border bg-surface px-md py-xs font-semibold text-textPrimary hover:bg-bg';
 
 export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
   const { t } = useTranslation();
@@ -21,31 +19,27 @@ export function AnalyticsConsentBar({ analytics }: { analytics: Analytics }) {
     <section
       aria-labelledby={`${id}-question`}
       aria-describedby={`${id}-body`}
-      className="sticky bottom-0 z-40 flex justify-center p-md"
+      className="sticky bottom-(--nav-bottom) z-40 flex justify-center p-3"
     >
-      <div className="flex w-full max-w-[40rem] flex-col gap-sm rounded border border-border bg-surface p-md text-textPrimary shadow-lg sm:flex-row sm:items-center sm:gap-md">
+      <div className="flex w-full max-w-[40rem] flex-col gap-3 rounded-[26px] bg-card px-5 py-4 text-card-foreground shadow-lg ring-1 ring-border sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h2 id={`${id}-question`} className="font-semibold">
+          <h2 id={`${id}-question`} className="font-extrabold">
             {t('analytics.ask.question')}
           </h2>
-          <p id={`${id}-body`} className="text-sm text-textSecondary">
+          <p id={`${id}-body`} className="text-sm text-muted-foreground">
             {t('analytics.ask.body')}
           </p>
           <p className="text-sm">
             <PrivacyLink />
           </p>
         </div>
-        <div className="flex shrink-0 gap-sm">
-          <button
-            type="button"
-            className={answerButton}
-            onClick={() => analytics.setEnabled(false)}
-          >
+        <div className="flex shrink-0 gap-2">
+          <Button variant="outline" onClick={() => analytics.setEnabled(false)}>
             {t('analytics.ask.refuse')}
-          </button>
-          <button type="button" className={answerButton} onClick={() => analytics.setEnabled(true)}>
+          </Button>
+          <Button variant="outline" onClick={() => analytics.setEnabled(true)}>
             {t('analytics.ask.accept')}
-          </button>
+          </Button>
         </div>
       </div>
     </section>

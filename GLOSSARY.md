@@ -77,7 +77,7 @@ A user's relationship to one **Media**: where they are with it and what they tho
 _Avoid_: List item, tracking, title
 
 **Track**:
-Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear.
+Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear; « Suivre » / "Track" on the web.
 _Avoid_: Add, follow, save
 
 **Status**:
@@ -133,7 +133,7 @@ Things from the **Watchlist** and **Now Watching** that came out more than 14 da
 _Avoid_: Backlog, overdue, missed
 
 **Untrack**:
-Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi » / "Remove from my lists".
+Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi » / "Remove from my lists"; « Ne plus suivre » / "Stop tracking" on the web.
 _Avoid_: Remove, delete
 
 ### Episodes
@@ -167,7 +167,7 @@ Taking back a **Mark**. Unmarking an Episode that counts toward **Progress** on 
 _Avoid_: Uncheck, undo
 
 **Cascade**:
-Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents » / "This one + the earlier ones", or « Dernier épisode vu ? » / "Last episode watched?" when a **Series** becomes **Watching** with nothing Marked); marking a whole **Season** at once isn't a Cascade and isn't asked.
+Marking an **Episode** together with every earlier unwatched one. The user is always asked first (« Celui-ci + les précédents » / "This one + the earlier ones", or « Dernier épisode vu ? » / "Last episode watched?" when a **Series** becomes **Watching** with nothing Marked); on the web, marking a whole **Season** with unwatched Episodes in earlier Seasons asks too (« Cette saison + les précédents » / "This season + the earlier ones"); the phone app marks that Season alone, without asking.
 _Avoid_: Bulk mark, backfill
 
 **Progress**:

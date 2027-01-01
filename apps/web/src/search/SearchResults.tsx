@@ -1,53 +1,82 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMediaSearch, useTrending, useWatchEntries } from '@watchline/client';
+import { useAnalytics, useMediaSearch, useWatchEntries } from '@watchline/client';
+import { useAnnouncement } from '../announce/useAnnouncement';
+import { PageTitle } from '../standalone/StandalonePage';
+import { TrendingPosters } from '../trending/TrendingPosters';
 import { ResultRow } from './ResultRow';
 import { trackedByMedia } from './resultLine';
+import { FailedWithRetry } from '../lib/FailedWithRetry';
+
+function useSearchPerformed(query: string, results: readonly unknown[] | undefined) {
+  const track = useAnalytics();
+  const sent = useRef<string | null>(null);
+  const q = query.trim();
+  useEffect(() => {
+    if (!q || !results || sent.current === q) return;
+    sent.current = q;
+    track('search_performed', { query_length: q.length, result_count: results.length });
+  }, [q, results, track]);
+}
+
+function Results({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const search = useMediaSearch(query);
+  const { data: entries } = useWatchEntries();
+  const tracked = trackedByMedia(entries);
+  useSearchPerformed(query, search.data);
+
+  useAnnouncement(
+    search.isPending
+      ? t('search.loading')
+      : search.isError
+        ? null
+        : search.data.length === 0
+          ? t('search.noResults')
+          : t('search.found', { count: search.data.length }),
+  );
+
+  if (search.isPending) return <p className="text-muted-foreground">{t('search.loading')}</p>;
+  if (search.isError) {
+    return <FailedWithRetry message={t('search.failed')} onRetry={() => void search.refetch()} />;
+  }
+  if (search.data.length === 0) {
+    return (
+      <div>
+        <p className="font-semibold">{t('search.noResults')}</p>
+        <p className="text-muted-foreground">{t('search.noResultsHint')}</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {search.data.map((item) => (
+        <ResultRow
+          key={`${item.mediaType}-${item.tmdbId}`}
+          item={item}
+          tracked={tracked.get(item)}
+        />
+      ))}
+    </ul>
+  );
+}
 
 export function SearchResults({ query }: { query: string }) {
   const { t } = useTranslation();
   const showTrending = query.trim() === '';
-  const search = useMediaSearch(query);
-  const trending = useTrending();
-  const shown = showTrending ? trending : search;
-  const { data: entries } = useWatchEntries();
-  const tracked = trackedByMedia(entries);
 
   return (
-    <main className="mx-auto w-full max-w-3xl p-screenPadding">
-      <h1 className="mb-sm text-lg font-bold">
+    <main className="w-full py-5">
+      <PageTitle className="mb-5">
         {showTrending ? t('search.trending') : t('search.results', { query })}
-      </h1>
-      {shown.isPending ? (
-        <p role="status" className="text-textMeta">
-          {t('search.loading')}
-        </p>
-      ) : shown.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-sm">
-          <p className="text-textSecondary">{t('search.failed')}</p>
-          <button
-            type="button"
-            onClick={() => void shown.refetch()}
-            className="rounded border border-border px-md py-sm font-semibold"
-          >
-            {t('search.retry')}
-          </button>
-        </div>
-      ) : shown.data.length === 0 ? (
-        <div>
-          <p className="font-semibold">{t('search.noResults')}</p>
-          <p className="text-textSecondary">{t('search.noResultsHint')}</p>
-        </div>
+      </PageTitle>
+      {showTrending ? (
+        <TrendingPosters />
       ) : (
-        <ul className="divide-y divide-border">
-          {shown.data.map((item) => (
-            <ResultRow
-              key={`${item.mediaType}-${item.tmdbId}`}
-              item={item}
-              tracked={tracked.get(item)}
-            />
-          ))}
-        </ul>
+        <div className="max-w-3xl">
+          <Results query={query} />
+        </div>
       )}
     </main>
   );

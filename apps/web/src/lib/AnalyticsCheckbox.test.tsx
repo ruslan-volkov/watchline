@@ -21,7 +21,7 @@ describe('AnalyticsCheckbox', () => {
     const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
 
     expect(checkbox(markup)).not.toBe('');
-    expect(checkbox(markup)).not.toContain('checked');
+    expect(checkbox(markup)).not.toContain('checked=""');
   });
 
   it('is ticked for a visitor who said yes', () => {
@@ -29,7 +29,7 @@ describe('AnalyticsCheckbox', () => {
 
     const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
 
-    expect(checkbox(markup)).toContain('checked');
+    expect(checkbox(markup)).toContain('checked=""');
   });
 
   it('shows the choice this browser already made elsewhere', () => {
@@ -38,7 +38,7 @@ describe('AnalyticsCheckbox', () => {
     const markup = renderToStaticMarkup(<AnalyticsCheckbox analytics={analytics} />);
 
     expect(checkbox(markup)).not.toBe('');
-    expect(checkbox(markup)).not.toContain('checked');
+    expect(checkbox(markup)).not.toContain('checked=""');
   });
 
   it('names the box with the analytics text, and describes it with the hint', () => {

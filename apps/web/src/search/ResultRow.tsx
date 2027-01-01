@@ -1,28 +1,10 @@
-import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRemoveWithUndo, useTrack } from '@watchline/client';
-import {
-  EntryError,
-  type EntryErrorCode,
-  entryErrorCode,
-  type MediaSummary,
-  type WatchStatus,
-} from '@watchline/domain';
-import { SHARED_NAMESPACE } from '@watchline/i18n';
-import { toasts } from '../toast/appToasts';
-import { mediaHref, releaseYear, type TrackedMedia } from './resultLine';
-import { TrackMenu } from './TrackMenu';
+import type { MediaSummary } from '@watchline/domain';
+import { MediaLink } from '../media/MediaLink';
+import { TitleStatus } from '../status/TitleStatus';
+import { releaseYear, type TrackedMedia } from './resultLine';
 import { RESULT_ATTRIBUTE } from './useSearchKeyboard';
-
-/** A Status's colours, written out whole so Tailwind finds them. */
-const statusClasses: Record<WatchStatus, string> = {
-  plan_to_watch: 'bg-status-plan_to_watch-bg text-status-plan_to_watch-fg',
-  watching: 'bg-status-watching-bg text-status-watching-fg',
-  completed: 'bg-status-completed-bg text-status-completed-fg',
-  dropped: 'bg-status-dropped-bg text-status-dropped-fg',
-};
 
 export function ResultRow({
   item,
@@ -32,88 +14,37 @@ export function ResultRow({
   tracked: TrackedMedia | undefined;
 }) {
   const { t } = useTranslation();
-  const { t: shared } = useTranslation(SHARED_NAMESPACE);
-  const { add } = useTrack('search');
-  const removeWithUndo = useRemoveWithUndo('search');
-  const [busy, setBusy] = useState(false);
-  const [refused, setRefused] = useState<EntryErrorCode | null>(null);
   const year = releaseYear(item.releaseDate);
   const kind = item.mediaType === 'tv' ? t('search.series') : t('search.movie');
 
-  const trackAt = async (status: WatchStatus) => {
-    setBusy(true);
-    setRefused(null);
-    try {
-      await add({ summary: item, status });
-    } catch (error) {
-      // Any other failure shows in the query cache's toast.
-      if (error instanceof EntryError) setRefused(entryErrorCode(error));
-    }
-    setBusy(false);
-  };
-
-  const removeTracked = ({ mediaId }: TrackedMedia) => {
-    const held = removeWithUndo(mediaId);
-    const closeToast = toasts.removed(held.undo, held.toastClosed);
-    held.whenCancelled(closeToast);
-  };
-
   return (
-    <li className="flex flex-col gap-xs py-sm">
-      <div className="flex items-center gap-md">
-        <Link
-          {...mediaHref(item)}
-          {...{ [RESULT_ATTRIBUTE]: '' }}
-          className="flex min-w-0 flex-1 items-center gap-md rounded focus:outline-2 focus:outline-accent"
-        >
-          {item.posterPath ? (
-            <img
-              src={item.posterPath}
-              alt=""
-              loading="lazy"
-              className="h-18 w-12 shrink-0 rounded-poster bg-surfaceAlt object-cover"
-            />
-          ) : (
-            <div aria-hidden="true" className="h-18 w-12 shrink-0 rounded-poster bg-surfaceAlt" />
-          )}
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-textPrimary">{item.title}</p>
-            <p className="text-sm text-textSecondary">{year ? `${kind} · ${year}` : kind}</p>
-          </div>
-        </Link>
-        {tracked ? (
-          <div className="flex shrink-0 items-center gap-sm">
-            <span
-              className={`rounded px-sm py-xs text-sm font-semibold ${statusClasses[tracked.status]}`}
-            >
-              {shared(`status.${tracked.status}`)}
-            </span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => removeTracked(tracked)}
-              aria-label={t('search.remove', { title: item.title })}
-              className="rounded px-sm py-xs text-textMeta hover:text-danger disabled:opacity-50"
-            >
-              <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
+    <li className="flex min-h-18 flex-wrap items-center gap-x-3 gap-y-2 rounded-[36px] bg-card py-1.5 pr-2.5 pl-5 ring-1 ring-border ring-inset hover:ring-2 hover:ring-input max-[599px]:rounded-[30px] max-[599px]:pl-3">
+      <MediaLink
+        media={item}
+        source="search"
+        attributes={{ [RESULT_ATTRIBUTE]: '' }}
+        className="group flex min-w-0 flex-1 basis-48 items-center gap-3.5 rounded-2xl"
+      >
+        {item.posterPath ? (
+          <img
+            src={item.posterPath}
+            alt=""
+            loading="lazy"
+            className="h-15 w-10 shrink-0 rounded-poster bg-muted object-cover"
+          />
         ) : (
-          <TrackMenu title={item.title} busy={busy} onTrack={(status) => void trackAt(status)} />
+          <div aria-hidden="true" className="h-15 w-10 shrink-0 rounded-poster bg-muted" />
         )}
-      </div>
-      {refused ? (
-        <p role="alert" className="text-sm text-danger">
-          {shared(`entryError.${refused.kind}`, refused)}
-        </p>
-      ) : null}
+        <div className="min-w-0">
+          <p className="truncate font-bold text-foreground group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
+            {item.title}
+          </p>
+          <p className="truncate text-sm text-muted-foreground">
+            {year ? `${kind} · ${year}` : kind}
+          </p>
+        </div>
+      </MediaLink>
+      <TitleStatus item={item} tracked={tracked} surface="search" removable />
     </li>
   );
 }

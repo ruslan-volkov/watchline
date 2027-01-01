@@ -1,16 +1,19 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMediaDetails, useNow, useSession } from '@watchline/client';
 import { type MediaDetails, numberedSeasons } from '@watchline/domain';
-import { EntryPanel } from './EntryPanel';
 import { FirstTrack } from './FirstTrack';
 import { MediaHeader } from './MediaHeader';
 import type { MediaRef } from './mediaParams';
+import { MoreLikeThis } from './MoreLikeThis';
 import { RatingDialog } from './RatingDialog';
 import { SeriesPanel } from './SeriesPanel';
 import { useMediaPage } from './useMediaPage';
+import { usePanelHeight } from './usePanelHeight';
+import { YourEntry } from './YourEntry';
+import { FailedWithRetry } from '../lib/FailedWithRetry';
 
 export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   const { t } = useTranslation();
@@ -23,36 +26,61 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
 
   if (details.isPending) {
     return (
-      <p role="status" className="text-textMeta">
+      <p role="status" className="text-muted-foreground">
         {t('common.loading')}
       </p>
     );
   }
   if (details.isError) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-sm">
-        <p className="text-textSecondary">{t('media.failed')}</p>
-        <button
-          type="button"
-          onClick={() => void details.refetch()}
-          className="rounded border border-border px-md py-sm font-semibold"
-        >
-          {t('search.retry')}
-        </button>
-      </div>
-    );
+    return <FailedWithRetry message={t('media.failed')} onRetry={() => void details.refetch()} />;
   }
   if (!details.data) return <MediaNotFound />;
 
   if (!signedIn || firstTrack) {
     return (
-      <div className="flex flex-col gap-lg">
-        <MediaHeader details={details.data} seasonCount={details.data.seasonCount ?? 0} now={now} />
-        <FirstTrack details={details.data} onTracking={setFirstTrack} />
-      </div>
+      <MediaLayout
+        header={
+          <MediaHeader
+            details={details.data}
+            seasonCount={details.data.seasonCount ?? 0}
+            now={now}
+          />
+        }
+        entry={<FirstTrack details={details.data} onTracking={setFirstTrack} />}
+      >
+        <MoreLikeThis media={ref} />
+      </MediaLayout>
     );
   }
   return <YourEntryOn media={ref} details={details.data} now={now} />;
+}
+
+function MediaLayout({
+  header,
+  entry,
+  children,
+}: {
+  header: ReactNode;
+  entry: ReactNode;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const panel = usePanelHeight();
+  return (
+    <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_304px] min-[900px]:gap-x-10 min-[900px]:gap-y-8 min-[1100px]:grid-cols-[minmax(0,1fr)_344px] min-[1100px]:gap-x-12">
+      <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1">{header}</div>
+      <aside
+        ref={panel}
+        aria-label={t('yourEntry.heading')}
+        className="flex min-w-0 flex-col gap-4 min-[900px]:sticky min-[900px]:top-[min(var(--nav-top),calc(100dvh-var(--panel-height,0px)-1rem))] min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:rounded-[38px] min-[900px]:bg-card min-[900px]:ring-1 min-[900px]:ring-border min-[900px]:ring-inset min-[900px]:px-5.5 min-[900px]:py-6"
+      >
+        {entry}
+      </aside>
+      <div className="flex min-w-0 flex-col gap-8 empty:hidden min-[900px]:col-start-1 min-[900px]:row-start-2">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function YourEntryOn({
@@ -64,17 +92,21 @@ function YourEntryOn({
   details: MediaDetails;
   now: Date;
 }) {
-  const page = useMediaPage(ref);
+  const page = useMediaPage(ref, details.title);
   const { entry } = page.media;
   return (
-    <div className="flex flex-col gap-lg">
-      <MediaHeader
-        details={details}
-        seasonCount={numberedSeasons(page.media.copy).length}
-        now={now}
-      />
-      <EntryPanel page={page} />
+    <MediaLayout
+      header={
+        <MediaHeader
+          details={details}
+          seasonCount={numberedSeasons(page.media.copy).length}
+          now={now}
+        />
+      }
+      entry={<YourEntry page={page} title={details.title} />}
+    >
       {ref.mediaType === 'tv' ? <SeriesPanel page={page} /> : null}
+      <MoreLikeThis media={ref} />
       {page.rating && entry ? (
         <RatingDialog
           key={page.rating.entryId}
@@ -86,17 +118,16 @@ function YourEntryOn({
           onClose={page.closeRating}
         />
       ) : null}
-    </div>
+    </MediaLayout>
   );
 }
 
 export function MediaNotFound() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-start gap-sm">
-      <h1 className="text-lg font-bold">{t('media.notFound')}</h1>
-      <p className="text-textSecondary">{t('media.notFoundHint')}</p>
-      <Link to="/search" className="font-semibold text-accentInk">
+    <div className="flex flex-col items-start gap-2">
+      <h1 className="text-[26px] font-bold">{t('media.notFound')}</h1>
+      <Link to="/search" className="font-semibold text-link">
         {t('media.back')}
       </Link>
     </div>

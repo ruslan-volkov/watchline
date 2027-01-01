@@ -9,5 +9,6 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
   },
 });

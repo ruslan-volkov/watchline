@@ -28,6 +28,7 @@ function failing(error: unknown): CatalogueSource {
     details: async (_: CatalogueRef) => Promise.reject(error),
     search: async () => Promise.reject(error),
     trending: async () => Promise.reject(error),
+    similar: async () => Promise.reject(error),
   };
 }
 

@@ -3,13 +3,14 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchProgress } from '../episodes/api';
 import { syncMedia } from '../media/syncMedia';
-import { type EntryChange, fetchMediaCopy } from './api';
+import { type EntryChange, type EntryPatch, fetchMediaCopy } from './api';
 import { watchKeys } from './watchKeys';
 import { useClient, useLanguage } from '../clientContext';
 import { EntryError, type MarkRef, seriesProgress, type WatchStatus } from '@watchline/domain';
 import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 import { useEntryMutations } from './useEntryMutations';
 import { useMarkEpisodes } from './useMarkEpisodes';
+import { type HeldRemove, useRemoveWithUndo } from './useRemoveWithUndo';
 import { useRevalidateCopy } from './useRevalidateCopy';
 import { useTrack } from './useTrack';
 import { useToday } from './useToday';
@@ -73,6 +74,7 @@ export function useMedia(ref: CatalogueRef) {
   const marking = useMarkEpisodes();
   const statusActions = useTrack('media_detail');
   const { update, remove: removeEntry } = useEntryMutations('media_detail');
+  const holdRemove = useRemoveWithUndo('media_detail');
   const mediaId = copy?.id ?? null;
 
   const markEpisodes = useCallback(
@@ -110,6 +112,10 @@ export function useMedia(ref: CatalogueRef) {
       const id = knownEntryId();
       return id ? update.mutateAsync({ entryId: id, patch: { rating, notes } }) : notTracked();
     },
+    edit: (patch: Pick<EntryPatch, 'rating' | 'notes'>) => {
+      const id = knownEntryId();
+      return id ? update.mutateAsync({ entryId: id, patch }) : notTracked();
+    },
     pause: (paused: boolean) => {
       const id = knownEntryId();
       return id ? update.mutateAsync({ entryId: id, patch: { paused } }) : notTracked();
@@ -118,6 +124,10 @@ export function useMedia(ref: CatalogueRef) {
     remove: () => {
       const id = entry?.media_id ?? mediaId;
       return id ? removeEntry.mutateAsync(id) : notTracked();
+    },
+    removeWithUndo: (): HeldRemove | null => {
+      const id = entry?.media_id ?? mediaId;
+      return id ? holdRemove(id) : null;
     },
   };
 }

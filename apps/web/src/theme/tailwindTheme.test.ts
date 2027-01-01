@@ -1,52 +1,63 @@
-import { colorSchemeVariables, tailwindTheme } from './tailwindTheme';
+import { spacingByDensity } from '@watchline/tokens';
+
+import { colorSchemeStyles, colorSchemeVariables, tailwindTheme } from './tailwindTheme';
 
 describe('the Tailwind theme, read from @watchline/tokens', () => {
-  it('turns the unitless spacing into pixels', () => {
-    expect(tailwindTheme.spacing).toMatchObject({
-      xs: '4px',
-      sm: '8px',
-      md: '12px',
-      lg: '20px',
-      xl: '28px',
+  it('keeps only the spacing Tailwind has no number for, in pixels', () => {
+    expect(tailwindTheme.spacing).toEqual({
       rowGap: '16px',
       cardPadding: '16px',
       screenPadding: '20px',
     });
   });
 
+  it("measures the web's steps on Tailwind's 4px numbers, which shadcn/ui sizes itself by", () => {
+    const step = 4;
+    const { xs, sm, md, lg, xl } = spacingByDensity.comfortable;
+
+    expect([xs, sm, md, lg, xl]).toEqual([1, 2, 3, 5, 7].map((n) => n * step));
+  });
+
   it('turns the radii into pixels', () => {
     expect(tailwindTheme.borderRadius).toEqual({ DEFAULT: '16px', poster: '12px' });
   });
 
-  it('names each colour after its token, resolved by the colour scheme', () => {
+  it("names each colour after the web's token, in shadcn/ui's spelling", () => {
     expect(tailwindTheme.colors).toMatchObject({
-      bg: 'var(--color-bg)',
-      textPrimary: 'var(--color-textPrimary)',
+      background: 'var(--color-background)',
+      'primary-foreground': 'var(--color-primary-foreground)',
       accent: 'var(--color-accent)',
+      'fade-out': 'var(--color-fade-out)',
       status: { watching: { bg: 'var(--color-status-watching-bg)' } },
     });
   });
 
-  it('gives every colour its light value', () => {
+  it('gives every colour its light value: cream, aubergine ink, yellow, a lilac hover tint', () => {
     expect(colorSchemeVariables('light')).toMatchObject({
-      '--color-bg': '#FBFAF8',
-      '--color-textPrimary': '#1F1B16',
-      '--color-accentInk': '#8A6A00',
-      '--color-status-watching-bg': '#DDF0E6',
-      '--color-status-watching-fg': '#2D774E',
-      '--color-controlBorder': '#A58E6D',
+      '--color-background': '#FBFAF8',
+      '--color-foreground': '#2B1433',
+      '--color-primary': '#F5C518',
+      '--color-accent': '#F2EBF3',
+      '--color-ring': '#2B1433',
+      '--color-status-watching-bg': '#FEA121',
+      '--color-status-watching-edge': '#2B1433',
     });
   });
 
-  it('gives every colour its dark value', () => {
+  it('gives every colour its dark value, on the aubergine ground', () => {
     expect(colorSchemeVariables('dark')).toMatchObject({
-      '--color-bg': '#141210',
-      '--color-textPrimary': '#F5F1EB',
-      '--color-accentInk': '#F5C518',
-      '--color-status-watching-bg': '#1F3A2C',
-      '--color-status-watching-fg': '#7FD1A0',
-      '--color-controlBorder': '#70655A',
+      '--color-background': '#2B1433',
+      '--color-foreground': '#FBFAF8',
+      '--color-primary': '#F5C518',
+      '--color-ring': '#F5C518',
+      '--color-status-dropped-bg': '#4A2A57',
     });
+  });
+
+  it("leaves out the phone's colour names", () => {
+    for (const name of ['bg', 'surface', 'textPrimary', 'accentInk']) {
+      expect(Object.keys(tailwindTheme.colors)).not.toContain(name);
+    }
   });
 
   it('defines every colour the theme names, in both schemes', () => {
@@ -55,5 +66,29 @@ describe('the Tailwind theme, read from @watchline/tokens', () => {
     for (const scheme of ['light', 'dark'] as const) {
       expect(Object.keys(colorSchemeVariables(scheme)).sort()).toEqual([...named].sort());
     }
+  });
+
+  describe('an aubergine block, the navigation pill', () => {
+    const styles = colorSchemeStyles as Record<string, Record<string, unknown>>;
+    const systemDark = styles['@media (prefers-color-scheme: dark)'] as Record<
+      string,
+      Record<string, string>
+    >;
+
+    it('takes the dark colours on the light theme', () => {
+      expect(styles['.night']).toMatchObject({
+        colorScheme: 'dark',
+        '--color-background': '#2B1433',
+        '--color-foreground': '#FBFAF8',
+        '--color-ring': '#F5C518',
+      });
+    });
+
+    it('sits on the deeper aubergine on the dark theme, chosen or from the computer', () => {
+      const deeper = { '--color-background': '#1A0B20', '--color-card': '#2B1433' };
+
+      expect(styles[':root.dark .night']).toEqual(deeper);
+      expect(systemDark[':root:not(.light) .night']).toEqual(deeper);
+    });
   });
 });

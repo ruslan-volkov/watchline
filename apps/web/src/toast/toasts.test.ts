@@ -188,4 +188,126 @@ describe('createToasts', () => {
     jest.advanceTimersByTime(6_000);
     expect(toasts.getState()).toEqual([]);
   });
+  it('names what a Mark Marked, with an Undo that runs once', () => {
+    const toasts = createToasts();
+    const undo = jest.fn();
+    toasts.marked({ title: 'Severance', episode: { seasonNumber: 2, episodeNumber: 5 } }, undo);
+    const [toast] = toasts.getState();
+
+    expect(toast).toMatchObject({
+      message: 'toast.markedEpisode',
+      values: { title: 'Severance', season: 2, episode: 5 },
+      action: 'toast.undo',
+    });
+    toasts.act(toast.id);
+    toasts.act(toast.id);
+
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it('names a Movie a Mark completed by its title', () => {
+    const toasts = createToasts();
+    toasts.marked({ title: 'Dune' }, jest.fn());
+
+    expect(toasts.getState()[0]).toMatchObject({
+      message: 'toast.markedMovie',
+      values: { title: 'Dune' },
+    });
+  });
+
+  it("replaces the toast of a Mark with the next Mark's, so only the last can be undone", () => {
+    const toasts = createToasts();
+    const firstUndo = jest.fn();
+    toasts.cascaded(2, jest.fn());
+    toasts.marked({ title: 'Dune' }, firstUndo);
+    toasts.marked(
+      { title: 'Severance', episode: { seasonNumber: 2, episodeNumber: 5 } },
+      jest.fn(),
+    );
+
+    expect(toasts.getState().map((toast) => toast.message)).toEqual([
+      'toast.cascaded',
+      'toast.markedEpisode',
+    ]);
+    expect(firstUndo).not.toHaveBeenCalled();
+  });
+
+  it('closes the toast of a Mark after 5 seconds', () => {
+    const toasts = createToasts();
+    toasts.marked({ title: 'Dune' }, jest.fn());
+
+    jest.advanceTimersByTime(4_900);
+    expect(toasts.getState()).toHaveLength(1);
+    jest.advanceTimersByTime(200);
+
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('pauses the timer while the toast is hovered, then gives it the time it had left', () => {
+    const toasts = createToasts();
+    toasts.marked({ title: 'Dune' }, jest.fn());
+    const [toast] = toasts.getState();
+
+    jest.advanceTimersByTime(3_000);
+    toasts.hold(toast.id, 'hover');
+    jest.advanceTimersByTime(60_000);
+    expect(toasts.getState()).toEqual([toast]);
+
+    toasts.release(toast.id, 'hover');
+    jest.advanceTimersByTime(1_900);
+    expect(toasts.getState()).toEqual([toast]);
+    jest.advanceTimersByTime(200);
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('pauses the timer of a Cascade while the toast holds the focus', () => {
+    const toasts = createToasts();
+    toasts.cascaded(3, jest.fn());
+    const [toast] = toasts.getState();
+
+    toasts.hold(toast.id, 'focus');
+    jest.advanceTimersByTime(60_000);
+    expect(toasts.getState()).toEqual([toast]);
+
+    toasts.release(toast.id, 'focus');
+    jest.advanceTimersByTime(5_100);
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('stays paused while it is hovered or focused, until both let go', () => {
+    const toasts = createToasts();
+    toasts.marked({ title: 'Dune' }, jest.fn());
+    const [toast] = toasts.getState();
+
+    toasts.hold(toast.id, 'hover');
+    toasts.hold(toast.id, 'focus');
+    toasts.release(toast.id, 'hover');
+    jest.advanceTimersByTime(60_000);
+    expect(toasts.getState()).toEqual([toast]);
+
+    toasts.release(toast.id, 'focus');
+    jest.advanceTimersByTime(5_100);
+    expect(toasts.getState()).toEqual([]);
+  });
+
+  it('keeps the toast of a Remove after it is hovered and left', () => {
+    const toasts = createToasts();
+    toasts.removed(jest.fn(), jest.fn());
+    const [toast] = toasts.getState();
+
+    toasts.hold(toast.id, 'hover');
+    toasts.release(toast.id, 'hover');
+    jest.advanceTimersByTime(60 * 60 * 1_000);
+
+    expect(toasts.getState()).toEqual([toast]);
+  });
+
+  it('says why the database refused a Mark, once', () => {
+    const toasts = createToasts();
+    toasts.refused(new EntryError('entry_not_found', []));
+
+    expect(toasts.getState()).toEqual([
+      expect.objectContaining({ message: 'shared:entryError.entry_not_found' }),
+    ]);
+  });
 });

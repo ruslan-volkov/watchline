@@ -1,0 +1,58 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "backdrop_path": "/jYEW5xZkZk2WTrdbMGAPFuBqbDc.jpg",
+      "id": 438631,
+      "title": "Dune",
+      "original_title": "Dune",
+      "overview": "L'histoire de Paul Atréides, jeune homme aussi doué que brillant, voué à connaître un destin hors du commun qui le dépasse totalement.",
+      "poster_path": "/qpyaW4xUPeIiYA5ckg5zAZFHvsb.jpg",
+      "media_type": "movie",
+      "adult": false,
+      "original_language": "en",
+      "genre_ids": [878, 12],
+      "popularity": 120.4,
+      "release_date": "2021-09-15",
+      "video": false,
+      "vote_average": 7.8,
+      "vote_count": 12880
+    },
+    {
+      "backdrop_path": "/nb3xI8XI3w4pMVZ38VijbsyBqP4.jpg",
+      "id": 872585,
+      "title": "Oppenheimer",
+      "original_title": "Oppenheimer",
+      "overview": "En 1942, convaincus que l'Allemagne nazie est en train de développer une arme nucléaire, les États-Unis initient, dans le plus grand secret, le « Projet Manhattan ».",
+      "poster_path": "/boAUuJBeID7VNp4L7LNMQs8mfQS.jpg",
+      "media_type": "movie",
+      "adult": false,
+      "original_language": "en",
+      "genre_ids": [18, 36],
+      "popularity": 95.1,
+      "release_date": "2023-07-19",
+      "video": false,
+      "vote_average": 8.1,
+      "vote_count": 9930
+    },
+    {
+      "backdrop_path": null,
+      "id": 786892,
+      "title": "",
+      "original_title": "Furiosa: A Mad Max Saga",
+      "overview": "",
+      "poster_path": null,
+      "media_type": "movie",
+      "adult": false,
+      "original_language": "en",
+      "genre_ids": [28, 12, 878],
+      "popularity": 80.2,
+      "release_date": "",
+      "video": false,
+      "vote_average": 7.5,
+      "vote_count": 3500
+    }
+  ],
+  "total_pages": 2,
+  "total_results": 40
+}

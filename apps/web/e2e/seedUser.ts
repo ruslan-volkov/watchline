@@ -1,3 +1,5 @@
+import type { Enums } from '@watchline/domain';
+
 import { localStack } from './localStack';
 
 export interface SeededUser {
@@ -6,7 +8,10 @@ export interface SeededUser {
   username: string;
 }
 
-export async function seedUser(label: string): Promise<SeededUser> {
+export async function seedUser(
+  label: string,
+  language: Enums<'app_language'> = 'en',
+): Promise<SeededUser> {
   const { apiUrl, anonKey } = localStack();
   const username = `${label}${Date.now() % 1_000_000}`;
   const user = { email: `${username}@test.local`, password: 'test-password-123', username };
@@ -31,7 +36,7 @@ export async function seedUser(label: string): Promise<SeededUser> {
   const profile = await fetch(`${apiUrl}/rest/v1/profiles?id=eq.${created.id}`, {
     method: 'PATCH',
     headers: { ...headers, Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ username }),
+    body: JSON.stringify({ username, language }),
   });
   if (!profile.ok) throw new Error(`username: ${profile.status} ${await profile.text()}`);
   return user;

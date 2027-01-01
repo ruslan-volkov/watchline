@@ -4,6 +4,7 @@ import {
   type CatalogueDetails,
   CatalogueError,
   type CatalogueSearch,
+  type CatalogueSimilar,
   type EpisodeRefSnapshot,
   inLanguage,
   type Language,
@@ -16,7 +17,7 @@ import { type CapDeps, checkCap } from './cap.ts';
 
 export type { RequestCounter } from './cap.ts';
 
-export type CatalogueSource = CatalogueSearch & CatalogueDetails;
+export type CatalogueSource = CatalogueSearch & CatalogueDetails & CatalogueSimilar;
 
 export interface MediaResult {
   tmdbId: number;
@@ -130,7 +131,14 @@ function details(
 type Route =
   | { endpoint: 'search'; language: Language; query: string }
   | { endpoint: 'trending'; language: Language }
-  | { endpoint: 'details'; language: Language; mediaType: MediaType; tmdbId: number };
+  | { endpoint: 'details'; language: Language; mediaType: MediaType; tmdbId: number }
+  | { endpoint: 'similar'; language: Language; mediaType: MediaType; tmdbId: number };
+
+function mediaRead(path: string[]): 'details' | 'similar' | null {
+  if (path.length === 3) return 'details';
+  if (path.length === 4 && path[3] === 'similar') return 'similar';
+  return null;
+}
 
 function readRoute(url: URL): Route | 'bad_request' | null {
   const segments = url.pathname.split('/');
@@ -146,11 +154,12 @@ function readRoute(url: URL): Route | 'bad_request' | null {
     return query === null ? 'bad_request' : { endpoint: 'search', language, query };
   }
   if (endpoint === 'trending' && path.length === 1) return { endpoint: 'trending', language };
-  if (endpoint === 'media' && path.length === 3) {
+  const read = mediaRead(path);
+  if (endpoint === 'media' && read !== null) {
     const [, mediaType, id] = path;
     if (mediaType !== 'movie' && mediaType !== 'tv') return 'bad_request';
     if (!/^[1-9][0-9]*$/.test(id)) return 'bad_request';
-    return { endpoint: 'details', language, mediaType, tmdbId: Number(id) };
+    return { endpoint: read, language, mediaType, tmdbId: Number(id) };
   }
   return null;
 }
@@ -176,6 +185,14 @@ async function answer(route: Route, catalogue: CatalogueSource, today: string) {
       const { mediaType, tmdbId } = route;
       const media = await catalogue.details({ mediaType, tmdbId }, language);
       return cached(details(media, language, today), DETAILS_CACHE);
+    }
+    case 'similar': {
+      const { mediaType, tmdbId } = route;
+      const found = await catalogue.similar({ mediaType, tmdbId }, language);
+      return cached(
+        found.map((m) => result(m, language)),
+        DETAILS_CACHE,
+      );
     }
   }
 }

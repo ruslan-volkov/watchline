@@ -1,9 +1,15 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, DialogActions, DialogButton } from './Dialog';
-
-const RATINGS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
+import { Button } from '#components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '#components/ui/dialog';
+import { RatingStars } from './RatingStars';
 
 /**
  * Rates a Watch Entry and writes its notes. Key it by the entry it rates, so another entry
@@ -16,6 +22,7 @@ export function RatingDialog({
   initialNotes,
   onSave,
   onClose,
+  finalFocus,
 }: {
   open: boolean;
   title: string;
@@ -23,13 +30,14 @@ export function RatingDialog({
   initialNotes: string | null;
   onSave: (rating: number | null, notes: string | null) => Promise<void>;
   onClose: () => void;
+  finalFocus?: () => HTMLElement | null;
 }) {
   const { t } = useTranslation();
   const [rating, setRating] = useState(initialRating);
   const [notes, setNotes] = useState(initialNotes ?? '');
   const [saving, setSaving] = useState(false);
-  const ratingId = useId();
   const notesId = useId();
+  const stars = useRef<HTMLDivElement>(null);
 
   const save = async () => {
     setSaving(true);
@@ -38,30 +46,19 @@ export function RatingDialog({
   };
 
   return (
-    <Dialog open={open} title={t('media.ratingTitle', { title })} onClose={onClose}>
-      <div className="flex flex-col gap-md">
-        <div className="flex flex-col gap-xs">
-          <label htmlFor={ratingId} className="text-sm font-semibold text-textSecondary">
-            {t('media.ratingLabel')}
-          </label>
-          <select
-            id={ratingId}
-            value={rating ?? ''}
-            onChange={(event) =>
-              setRating(event.target.value === '' ? null : Number(event.target.value))
-            }
-            className="rounded border border-controlBorder bg-bg px-sm py-sm"
-          >
-            <option value="">{t('media.noRating')}</option>
-            {RATINGS.map((value) => (
-              <option key={value} value={value}>
-                {t('media.ratingOutOf', { rating: value })}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-xs">
-          <label htmlFor={notesId} className="text-sm font-semibold text-textSecondary">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent
+        initialFocus={() => stars.current?.querySelector('input') ?? true}
+        finalFocus={finalFocus ?? true}
+      >
+        <DialogTitle className="sr-only">{t('media.ratingTitle', { title })}</DialogTitle>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={notesId} className="text-sm font-semibold text-muted-foreground">
             {t('media.notes')}
           </label>
           <textarea
@@ -69,16 +66,19 @@ export function RatingDialog({
             value={notes}
             rows={3}
             onChange={(event) => setNotes(event.target.value)}
-            className="rounded border border-controlBorder bg-bg px-sm py-sm"
+            className="rounded-[1.25rem] border-2 border-input bg-background px-4 py-2"
           />
         </div>
-      </div>
-      <DialogActions>
-        <DialogButton onClick={onClose}>{t('media.skip')}</DialogButton>
-        <DialogButton variant="primary" disabled={saving} onClick={() => void save()}>
-          {t('media.save')}
-        </DialogButton>
-      </DialogActions>
+        <div ref={stars}>
+          <RatingStars rating={rating} onRate={async (next) => setRating(next)} />
+        </div>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>{t('media.skip')}</DialogClose>
+          <Button disabled={saving} onClick={() => void save()}>
+            {t('media.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

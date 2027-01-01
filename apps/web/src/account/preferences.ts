@@ -24,14 +24,19 @@ export function resolvePreferences({
   browser,
   browserLanguage,
 }: {
-  profile: { language: Language; theme_preference: ThemePreference } | null;
+  profile: {
+    username: string | null;
+    language: Language;
+    theme_preference: ThemePreference;
+  } | null;
   browser: BrowserChoice;
   browserLanguage: string | null | undefined;
 }): PagePreferences {
   const chosenLanguage = browser.language ? { language: browser.language } : null;
+  if (profile?.username) return { language: profile.language, theme: profile.theme_preference };
   return {
-    language: appLanguage(profile ?? chosenLanguage, browserLanguage),
-    theme: profile?.theme_preference ?? browser.theme ?? 'system',
+    language: appLanguage(chosenLanguage ?? profile, browserLanguage),
+    theme: browser.theme ?? profile?.theme_preference ?? 'system',
   };
 }
 
@@ -45,11 +50,15 @@ export interface BrowserPreferences {
   theme(): ThemePreference | null;
   setLanguage(language: Language): void;
   setTheme(theme: ThemePreference): void;
+  shortcuts(): boolean;
+  setShortcuts(on: boolean): void;
   subscribe(listener: () => void): () => void;
 }
 
 const LANGUAGE_KEY = 'watchline-language';
 const THEME_KEY = 'watchline-theme';
+const SHORTCUTS_KEY = 'watchline-shortcuts';
+const SHORTCUTS: readonly ('on' | 'off')[] = ['on', 'off'];
 
 function readKnown<T extends string>(
   storage: PreferenceStorage,
@@ -73,6 +82,7 @@ function writeQuietly(storage: PreferenceStorage, key: string, value: string) {
 export function createBrowserPreferences(storage: PreferenceStorage): BrowserPreferences {
   let language = readKnown(storage, LANGUAGE_KEY, LANGUAGES);
   let theme = readKnown(storage, THEME_KEY, THEMES);
+  let shortcuts = readKnown(storage, SHORTCUTS_KEY, SHORTCUTS) !== 'off';
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const listener of listeners) listener();
@@ -91,6 +101,13 @@ export function createBrowserPreferences(storage: PreferenceStorage): BrowserPre
       if (next === theme) return;
       theme = next;
       writeQuietly(storage, THEME_KEY, next);
+      notify();
+    },
+    shortcuts: () => shortcuts,
+    setShortcuts(on) {
+      if (on === shortcuts) return;
+      shortcuts = on;
+      writeQuietly(storage, SHORTCUTS_KEY, on ? 'on' : 'off');
       notify();
     },
     subscribe(listener) {

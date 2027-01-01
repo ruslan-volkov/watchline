@@ -1,2 +1,103 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
+@import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+
+/* Follows our "System" theme too: dark on a dark computer unless the app is set to Light. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
 @config "../tailwind.config.ts";
+
+@theme inline {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-heading: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
+  --font-accent: "Fraunces Variable", Georgia, serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-menu: 1.625rem;
+  --radius-menu-line: calc(var(--radius-menu) - 0.625rem);
+  --radius-toast: 1.75rem;
+  --radius-toast-button: calc(var(--radius-toast) - 0.5rem);
+}
+
+:root {
+  --radius: 0.625rem;
+  --page-pad: 24px;
+  --nav-top: 0px;
+  --nav-bottom: 0px;
+  --toast-room: 0px;
+}
+
+/* What the sticky header and the bottom bar cover, kept clear of the focus. */
+:root:has([data-main-layout]) {
+  --nav-top: 5.5rem;
+  scroll-padding-top: var(--nav-top);
+  scroll-padding-bottom: var(--nav-bottom);
+}
+
+@media (max-width: 899px) {
+  :root:has([data-main-layout]) {
+    --nav-top: 5.125rem;
+    --nav-bottom: 5.25rem;
+    --toast-room: 5.5rem;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --page-pad: 14px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* One ring, at full strength, on every control. */
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Motion is cut short when the system asks for less of it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

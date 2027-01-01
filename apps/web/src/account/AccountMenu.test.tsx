@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 
 import { useAuth } from '@watchline/client';
 import { i18n } from '../i18n/i18n';
+import { pressKey, settlePopups } from '../lib/fakePopupEvents';
 import { AccountMenu } from './AccountMenu';
 
 jest.mock('@watchline/client', () => ({ useAuth: jest.fn() }));
@@ -15,50 +16,47 @@ jest.mock('@tanstack/react-router', () => ({
 }));
 jest.mock('../lib/AnalyticsField', () => ({ AnalyticsField: () => null }));
 
-const { prototype } = HTMLDialogElement;
-
 let root: Root;
-
-beforeAll(() => {
-  prototype.showModal = function showModal() {
-    this.open = true;
-  };
-  prototype.close = function close() {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 
 beforeEach(() => i18n.changeLanguage('en'));
 
-afterEach(() => {
-  act(() => root.unmount());
+afterEach(async () => {
+  await act(async () => root.unmount());
   document.body.replaceChildren();
 });
 
 const user = { user: { id: 'u1' } };
 const guest = { user: { id: 'g1', is_anonymous: true } };
 
-function openMenu(session: object | null, deleteAccount = jest.fn(async () => {})) {
+const trigger = () => document.querySelector<HTMLElement>('[aria-haspopup="dialog"]');
+
+async function openMenu(session: object | null, deleteAccount = jest.fn(async () => {})) {
   const profile = session && { username: 'ada' };
   jest.mocked(useAuth).mockReturnValue({ session, profile, deleteAccount } as never);
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  act(() =>
+  await act(async () =>
     root.render(
       <I18nextProvider i18n={i18n}>
         <AccountMenu />
       </I18nextProvider>,
     ),
   );
-  act(() => document.querySelector<HTMLElement>('[aria-expanded]')?.click());
+  await act(async () => trigger()?.focus());
+  await act(async () => trigger()?.click());
+  await settle();
   return deleteAccount;
 }
 
-const dialog = () => document.querySelector<HTMLDialogElement>('dialog[open]');
+const panel = () => document.querySelector<HTMLElement>('[data-slot="popover-content"]');
+const dialog = () =>
+  document.querySelector<HTMLElement>('[data-slot="dialog-content"]:not([data-closed])');
 const button = (name: string, within: ParentNode | null = document) =>
   [...(within?.querySelectorAll('button') ?? [])].find((found) => found.textContent === name);
-const press = (name: string, within?: ParentNode | null) =>
-  act(async () => button(name, within)?.click());
+const settle = settlePopups;
+const press = async (name: string, within?: ParentNode | null) => {
+  await act(async () => button(name, within)?.click());
+  await settle();
+};
 
 function heldDeletion() {
   let settle = { succeed: () => {}, fail: () => {} };
@@ -75,19 +73,50 @@ function heldDeletion() {
   };
 }
 
+describe('the account menu', () => {
+  it('opens a panel with the focus inside, and Escape gives it back to its button', async () => {
+    await openMenu(user);
+
+    expect(panel()).not.toBeNull();
+    expect(panel()?.contains(document.activeElement)).toBe(true);
+    await pressKey('Escape');
+
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('offers Sign out of a full account without the red of destructive actions', async () => {
+    await openMenu(user);
+
+    expect(button('Sign out')?.className).not.toMatch(/destructive/);
+  });
+
+  it('closes a dialog opened from it on Escape, and the panel stays', async () => {
+    await openMenu(user);
+    await press('Delete my account');
+    expect(dialog()).not.toBeNull();
+
+    await pressKey('Escape');
+
+    expect(dialog()).toBeNull();
+    expect(panel()).not.toBeNull();
+    expect(document.activeElement).toBe(button('Delete my account'));
+  });
+});
+
 describe('Delete Account in the account menu', () => {
   it.each([
     ['a Guest', guest, 'End the trial'],
     ['a visitor with no session', null, 'Settings'],
-  ])('is not offered to %s', (_who, session, shown) => {
-    openMenu(session);
+  ])('is not offered to %s', async (_who, session, shown) => {
+    await openMenu(session);
 
     expect(button(shown)).toBeDefined();
     expect(button('Delete my account')).toBeUndefined();
   });
 
   it('asks a User first, deleting nothing when they cancel', async () => {
-    const deleteAccount = openMenu(user);
+    const deleteAccount = await openMenu(user);
 
     await press('Delete my account');
     expect(dialog()?.textContent).toContain('Delete your account?');
@@ -100,7 +129,7 @@ describe('Delete Account in the account menu', () => {
 
   it('deletes the account once, however often the person presses', async () => {
     const { deleteAccount, succeed } = heldDeletion();
-    openMenu(user, deleteAccount);
+    await openMenu(user, deleteAccount);
     await press('Delete my account');
 
     await press('Delete', dialog());
@@ -115,23 +144,19 @@ describe('Delete Account in the account menu', () => {
 
   it('cannot be dismissed with Escape while the account is being deleted', async () => {
     const { deleteAccount, succeed } = heldDeletion();
-    openMenu(user, deleteAccount);
+    await openMenu(user, deleteAccount);
     await press('Delete my account');
-    const dismissed = () => {
-      const cancel = new Event('cancel', { cancelable: true });
-      act(() => dialog()?.dispatchEvent(cancel));
-      return !cancel.defaultPrevented;
-    };
 
-    expect(dismissed()).toBe(true);
     await press('Delete', dialog());
-    expect(dismissed()).toBe(false);
+    await pressKey('Escape');
+
+    expect(dialog()).not.toBeNull();
     await succeed();
   });
 
   it('says when it failed, and lets the person try again', async () => {
     const { deleteAccount, succeed, fail } = heldDeletion();
-    openMenu(user, deleteAccount);
+    await openMenu(user, deleteAccount);
     await press('Delete my account');
     expect(dialog()?.querySelector('[role="alert"]')).toBeNull();
 

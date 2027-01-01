@@ -19,3 +19,5 @@
 
 - The Cascade Undo (ADR 0002) and the confirm-then-Remove on the phone's Media details screen still erase at once.
 - **Amended (#458): from the web's redesign (#452), every Remove there is held this way**, from the Media page too, which drops its confirmation.
+
+**Amended (#570): on the web, a toast that closes by itself pauses while it is hovered or holds the focus.** The Undo toast after a **Mark** from Home or the Library, and the Cascade's (ADR 0002), still close after 5 seconds, but the timer stops while the pointer is over the toast or the focus is inside it, and starts again with the time it had left once both have gone. So a keyboard or screen-reader user who reaches Undo keeps it for as long as they need (WCAG 2.2.1), and a toast that nobody touches still leaves the bottom of the page. Every timed toast pauses the same way, a failed change and the thanks for Feedback included, since they share one timer. The Remove toast is unchanged: it stays until it is dismissed. A new Mark's toast replaces the one before it, so only the last Mark can be undone from a toast.

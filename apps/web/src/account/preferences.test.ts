@@ -27,11 +27,26 @@ describe('resolvePreferences', () => {
   it("uses the profile's Language and theme over the browser's choice", () => {
     expect(
       resolvePreferences({
-        profile: { language: 'en', theme_preference: 'light' },
+        profile: { username: 'ada', language: 'en', theme_preference: 'light' },
         browser: browserChoice,
         browserLanguage: 'fr-FR',
       }),
     ).toEqual({ language: 'en', theme: 'light' });
+  });
+
+  it("uses the browser's choice over the profile of someone with no Username yet, a Guest's included", () => {
+    const profile = { username: null, language: 'en', theme_preference: 'system' } as const;
+
+    expect(
+      resolvePreferences({ profile, browser: browserChoice, browserLanguage: 'en-US' }),
+    ).toEqual({ language: 'fr', theme: 'dark' });
+    expect(
+      resolvePreferences({
+        profile,
+        browser: { language: null, theme: null },
+        browserLanguage: 'fr-FR',
+      }),
+    ).toEqual({ language: 'en', theme: 'system' });
   });
 
   it("uses the browser's choice when there is no profile", () => {
@@ -94,6 +109,25 @@ describe('createBrowserPreferences', () => {
     const reload = createBrowserPreferences(storage);
     expect(reload.language()).toBe('fr');
     expect(reload.theme()).toBe('dark');
+  });
+
+  it('turns the keyboard shortcuts on in a fresh browser', () => {
+    expect(createBrowserPreferences(memoryStorage()).shortcuts()).toBe(true);
+  });
+
+  it('keeps the keyboard shortcuts off across page loads once they are turned off', () => {
+    const storage = memoryStorage();
+    const firstVisit = createBrowserPreferences(storage);
+    const listener = jest.fn();
+    firstVisit.subscribe(listener);
+
+    firstVisit.setShortcuts(false);
+
+    expect(firstVisit.shortcuts()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(createBrowserPreferences(storage).shortcuts()).toBe(false);
+    createBrowserPreferences(storage).setShortcuts(true);
+    expect(createBrowserPreferences(storage).shortcuts()).toBe(true);
   });
 
   it('ignores a stored value it does not know', () => {

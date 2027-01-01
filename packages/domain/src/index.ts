@@ -34,6 +34,7 @@ export type { ActivityEntry } from './friends/activity';
 export { otherUserId, otherProfile, type FriendshipWith } from './friends/friendship';
 export type { PublicProfile } from './friends/profile';
 export { releaseLine, type ReleaseCode, type ReleaseLine } from './media/releaseLine';
+export { similarMedia } from './media/similarMedia';
 export type {
   MediaType,
   WatchStatus,
@@ -70,6 +71,8 @@ export {
 } from './recommendations/feed';
 export {
   airDate,
+  countOf,
+  countdownMessage,
   type TimelineGroup,
   type CountdownWhen,
   type CountdownSubject,
@@ -83,6 +86,7 @@ export {
   type MonthHeader,
   type ByMonthGroup,
 } from './watch/byMonth';
+export { canPause } from './watch/canPause';
 export { cascadeUndo, type CascadeUndo } from './watch/cascadeUndo';
 export type { MediaRow, WatchEntryRow, EntryWithMedia } from './watch/entry';
 export {
@@ -109,8 +113,27 @@ export {
   type NowWatchingCardView,
   type NowWatchingCardData,
 } from './watch/nowWatchingCard';
-export { pausedEntries } from './watch/pausedEntries';
 export {
+  library,
+  LIBRARY_SORTS,
+  LIBRARY_VIEWS,
+  statusOfView,
+  type Library,
+  type LibraryChoice,
+  type LibraryEntry,
+  type LibraryFilter,
+  type LibrarySort,
+  type LibraryView,
+} from './watch/library';
+export {
+  libraryCounters,
+  type CountedEntry,
+  type LibraryCounters,
+} from './watch/libraryCounters';
+export { pausedEntries } from './watch/pausedEntries';
+export { seasonProgress, type SeasonProgress } from './watch/seasonProgress';
+export {
+  isUpTo,
   seriesProgress,
   seriesProgressLine,
   type MarkRef,

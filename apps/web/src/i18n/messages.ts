@@ -1,5 +1,20 @@
 import type { Language } from '@watchline/i18n';
 
+import { type HomeMessages, homeEn, homeFr } from './messages.home';
+import { type EntryActionsMessages, entryActionsEn, entryActionsFr } from './messages.entryActions';
+import { type LibraryMessages, libraryEn, libraryFr } from './messages.library';
+import { type YourEntryMessages, yourEntryEn, yourEntryFr } from './messages.yourEntry';
+import { type LastWatchedMessages, lastWatchedEn, lastWatchedFr } from './messages.lastWatched';
+import { type SearchMessages, searchEn, searchFr } from './messages.search';
+import {
+  type MarkMessages,
+  markEn,
+  markFr,
+  type ToastMessages,
+  toastEn,
+  toastFr,
+} from './messages.toast';
+
 export const WEB_NAMESPACE = 'web' as const;
 
 export type WebMessages = {
@@ -74,25 +89,10 @@ export type WebMessages = {
     retry: string;
     tellUs: string;
   };
-  search: {
-    label: string;
-    placeholder: string;
-    trending: string;
-    results: string;
-    loading: string;
-    failed: string;
-    retry: string;
-    noResults: string;
-    noResultsHint: string;
-    movie: string;
-    series: string;
-    track: string;
-    trackAs: string;
-    remove: string;
-  };
+  search: SearchMessages;
+  home: HomeMessages;
   media: {
     notFound: string;
-    notFoundHint: string;
     failed: string;
     back: string;
     runtime: string;
@@ -100,33 +100,26 @@ export type WebMessages = {
     runtimeMinutes: string;
     seasons_one: string;
     seasons_other: string;
-    status: string;
-    trackHint: string;
-    paused: string;
-    pause: string;
-    unpause: string;
-    remove: string;
-    removeTitle: string;
-    removeBody: string;
-    removeConfirm: string;
     cancel: string;
-    yourRating: string;
-    notRated: string;
-    rate: string;
-    editRating: string;
-    ratingOutOf: string;
     ratingTitle: string;
-    ratingLabel: string;
-    noRating: string;
     notes: string;
     save: string;
     skip: string;
+    readMore: string;
+    readLess: string;
+    similar: string;
+    similarShowMore: string;
   };
   series: {
     seasons: string;
+    openAll: string;
+    closeAll: string;
+    allOpen: string;
+    allClosed: string;
     episodesMissing: string;
     episodesLoading: string;
     episode: string;
+    numbered: string;
     airs: string;
     notDated: string;
     markSeason: string;
@@ -138,6 +131,10 @@ export type WebMessages = {
     cascadeBody_other: string;
     onlyThis: string;
     withEarlier: string;
+    cascadeSeasonBody_one: string;
+    cascadeSeasonBody_other: string;
+    onlyThisSeason: string;
+    seasonWithEarlier: string;
   };
   accountMenu: {
     open: string;
@@ -147,6 +144,7 @@ export type WebMessages = {
     themes: { system: string; light: string; dark: string };
     settings: string;
     signOut: string;
+    shortcuts: string;
   };
   deleteAccount: {
     button: string;
@@ -170,15 +168,27 @@ export type WebMessages = {
     signUp: string;
     endTrial: string;
   };
-  toast: {
-    changeFailed: string;
-    removed: string;
-    undo: string;
-    undoFailed: string;
-    cascaded_one: string;
-    cascaded_other: string;
-    dismiss: string;
+  nav: {
+    label: string;
+    brandHome: string;
+    pages: { home: string; library: string; friends: string; recommendations: string };
   };
+  coming: {
+    eyebrow: string;
+    friends: string;
+    recommendations: string;
+    line: string;
+  };
+  library: LibraryMessages;
+  entryActions: EntryActionsMessages;
+  yourEntry: YourEntryMessages;
+  lastWatched: LastWatchedMessages;
+  notFound: {
+    title: string;
+    home: string;
+  };
+  toast: ToastMessages;
+  mark: MarkMessages;
 };
 
 const fr: WebMessages = {
@@ -196,7 +206,7 @@ const fr: WebMessages = {
     noAccount: 'Pas encore de compte ?',
     signUp: 'Créer un compte',
     guestDropsTrial:
-      'Te connecter à un compte existant abandonne ta liste d’essai : elle n’est pas fusionnée. Pour la garder, crée plutôt un compte.',
+      'Te connecter à un compte existant abandonne ton suivi d’essai : il n’est pas fusionné. Pour le garder, crée plutôt un compte.',
     error: {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
@@ -207,7 +217,7 @@ const fr: WebMessages = {
   },
   signUp: {
     title: 'Créer un compte',
-    guestHint: 'Ta liste d’essai est gardée : elle devient celle de ton compte.',
+    guestHint: 'Ton suivi d’essai est gardé : il devient celui de ton compte.',
     email: 'E-mail',
     password: 'Mot de passe',
     passwordHint: '6 caractères minimum',
@@ -226,7 +236,7 @@ const fr: WebMessages = {
       unknown: 'La création du compte a échoué. Réessaie.',
     },
     guestDropsTrial:
-      'Te connecter à ce compte abandonne ta liste d’essai : elle n’est pas fusionnée.',
+      'Te connecter à ce compte abandonne ton suivi d’essai : il n’est pas fusionné.',
   },
   confirm: {
     signingIn: 'Connexion…',
@@ -248,7 +258,7 @@ const fr: WebMessages = {
   },
   profileUnavailable: {
     title: 'Profil indisponible',
-    body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
+    body: 'Vérifie ta connexion.',
     retry: 'Réessayer',
   },
   crash: {
@@ -257,25 +267,10 @@ const fr: WebMessages = {
     retry: 'Réessayer',
     tellUs: 'Raconter ce qui s’est passé',
   },
-  search: {
-    label: 'Rechercher',
-    placeholder: 'Rechercher un film ou une série',
-    trending: 'Tendances cette semaine',
-    results: 'Résultats pour « {{query}} »',
-    loading: 'Recherche…',
-    failed: 'La recherche n’a pas abouti.',
-    retry: 'Réessayer',
-    noResults: 'Aucun résultat',
-    noResultsHint: 'Essaie un autre nom : orthographe ou titre original.',
-    movie: 'Film',
-    series: 'Série',
-    track: 'Ajouter',
-    trackAs: 'Ajouter {{title}} comme…',
-    remove: 'Retirer {{title}} de ton suivi',
-  },
+  search: searchFr,
+  home: homeFr,
   media: {
     notFound: 'Titre introuvable',
-    notFoundHint: 'Ce titre n’est pas au catalogue.',
     failed: 'La fiche de ce titre n’a pas pu être chargée.',
     back: 'Retour à la recherche',
     runtime: '{{hours}} h {{minutes}}',
@@ -283,33 +278,26 @@ const fr: WebMessages = {
     runtimeMinutes: '{{minutes}} min',
     seasons_one: '{{count}} saison',
     seasons_other: '{{count}} saisons',
-    status: 'Statut',
-    trackHint: 'Choisis un statut pour ajouter ce titre à ton suivi.',
-    paused: 'En pause',
-    pause: 'Mettre en pause',
-    unpause: 'Reprendre',
-    remove: 'Retirer de mon suivi',
-    removeTitle: 'Retirer ce titre ?',
-    removeBody: 'Il sera retiré de ton suivi et de ta watchlist.',
-    removeConfirm: 'Retirer',
     cancel: 'Annuler',
-    yourRating: 'Ta note',
-    notRated: 'Pas encore notée',
-    rate: 'Noter',
-    editRating: 'Modifier',
-    ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Noter {{title}}',
-    ratingLabel: 'Note',
-    noRating: 'Sans note',
     notes: 'Commentaire',
     save: 'Enregistrer',
     skip: 'Passer',
+    readMore: 'Lire la suite',
+    readLess: 'Réduire',
+    similar: 'Dans le même genre',
+    similarShowMore: 'Voir plus',
   },
   series: {
     seasons: 'Saisons',
+    openAll: 'Tout ouvrir',
+    closeAll: 'Tout replier',
+    allOpen: 'Toutes les saisons sont ouvertes',
+    allClosed: 'Toutes les saisons sont repliées',
     episodesMissing: 'Épisodes indisponibles pour le moment.',
     episodesLoading: 'Chargement des épisodes…',
     episode: '{{number}}. {{title}}',
+    numbered: 'Épisode {{number}}',
     airs: '{{date, longDate}}',
     notDated: 'Pas encore daté',
     markSeason: 'Marquer {{season}} vue',
@@ -323,6 +311,12 @@ const fr: WebMessages = {
       '{{count}} épisodes avant S{{season}}E{{episode}} ne sont pas vus. Que veux-tu marquer ?',
     onlyThis: 'Seulement celui-ci',
     withEarlier: 'Celui-ci + les précédents',
+    cascadeSeasonBody_one:
+      '{{count}} épisode avant la saison {{season}} n’est pas vu. Que veux-tu marquer ?',
+    cascadeSeasonBody_other:
+      '{{count}} épisodes avant la saison {{season}} ne sont pas vus. Que veux-tu marquer ?',
+    onlyThisSeason: 'Seulement cette saison',
+    seasonWithEarlier: 'Cette saison + les précédents',
   },
   accountMenu: {
     open: 'Compte',
@@ -332,21 +326,22 @@ const fr: WebMessages = {
     themes: { system: 'Système', light: 'Clair', dark: 'Sombre' },
     settings: 'Réglages',
     signOut: 'Se déconnecter',
+    shortcuts: 'Raccourcis clavier',
   },
   deleteAccount: {
     button: 'Supprimer mon compte',
     confirmTitle: 'Supprimer ton compte ?',
     confirmBody:
-      'Ton profil, ta liste, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
+      'Ton profil, ton suivi, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
     cancel: 'Annuler',
     delete: 'Supprimer',
     deleting: 'Suppression…',
     failedTitle: 'Compte non supprimé',
-    failedBody: 'La suppression a échoué. Réessaie.',
+    failedBody: 'Réessaie.',
   },
   analytics: {
     share: 'Partager les statistiques d’usage',
-    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Décoché, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
+    hint: 'Des événements d’usage pour améliorer l’app. Jamais ton e-mail, tes recherches ni tes notes. Désactivé, les rapports d’erreur sont encore envoyés, mais sans ton nom.',
     ask: {
       question: 'Partager les statistiques d’usage ?',
       body: 'Elles aident à améliorer Ostensibly. Jamais ton e-mail, tes recherches ni tes notes. Tu peux changer d’avis à tout moment.',
@@ -356,20 +351,37 @@ const fr: WebMessages = {
   },
   guest: {
     name: 'Invité',
-    banner: 'Tu essaies Ostensibly en invité. Crée un compte pour garder ta liste.',
+    banner: 'Tu essaies Ostensibly en invité. Crée un compte pour garder ton suivi.',
     signIn: 'Se connecter',
     signUp: 'Créer un compte',
     endTrial: 'Quitter l’essai',
   },
-  toast: {
-    changeFailed: 'La modification n’a pas pu être enregistrée. Réessaie.',
-    removed: 'Retiré de ton suivi',
-    undo: 'Annuler',
-    undoFailed: 'Le titre n’a pas pu être remis dans ton suivi.',
-    cascaded_one: '{{count}} épisode marqué vu',
-    cascaded_other: '{{count}} épisodes marqués vus',
-    dismiss: 'Fermer',
+  nav: {
+    label: 'Pages',
+    brandHome: 'Ostensibly, accueil',
+    pages: {
+      home: 'Accueil',
+      library: 'Bibliothèque',
+      friends: 'Amis',
+      recommendations: 'Recommandations',
+    },
   },
+  coming: {
+    eyebrow: 'Bientôt sur le web',
+    friends: 'Vois ce que regardent tes amis et suis leur activité.',
+    recommendations: 'Les titres que tes amis te recommandent, et ceux que tu leur envoies.',
+    line: 'Déjà sur l’app mobile.',
+  },
+  library: libraryFr,
+  entryActions: entryActionsFr,
+  yourEntry: yourEntryFr,
+  lastWatched: lastWatchedFr,
+  notFound: {
+    title: 'Page introuvable',
+    home: 'Revenir à l’accueil',
+  },
+  toast: toastFr,
+  mark: markFr,
 };
 
 const en: WebMessages = {
@@ -438,7 +450,7 @@ const en: WebMessages = {
   },
   profileUnavailable: {
     title: 'Profile unavailable',
-    body: 'Your profile couldn’t be loaded. Check your connection.',
+    body: 'Check your connection.',
     retry: 'Try again',
   },
   crash: {
@@ -447,25 +459,10 @@ const en: WebMessages = {
     retry: 'Try again',
     tellUs: 'Tell us what happened',
   },
-  search: {
-    label: 'Search',
-    placeholder: 'Search for a movie or a series',
-    trending: 'Trending this week',
-    results: 'Results for “{{query}}”',
-    loading: 'Searching…',
-    failed: 'The search didn’t go through.',
-    retry: 'Try again',
-    noResults: 'No results',
-    noResultsHint: 'Try another name: check the spelling, or use the original title.',
-    movie: 'Movie',
-    series: 'Series',
-    track: 'Add',
-    trackAs: 'Add {{title}} as…',
-    remove: 'Remove {{title}} from your lists',
-  },
+  search: searchEn,
+  home: homeEn,
   media: {
     notFound: 'Title not found',
-    notFoundHint: 'This title isn’t in the catalog.',
     failed: 'This title’s page couldn’t be loaded.',
     back: 'Back to search',
     runtime: '{{hours}}h {{minutes}}m',
@@ -473,33 +470,26 @@ const en: WebMessages = {
     runtimeMinutes: '{{minutes}} min',
     seasons_one: '{{count}} season',
     seasons_other: '{{count}} seasons',
-    status: 'Status',
-    trackHint: 'Pick a status to add this title to your lists.',
-    paused: 'Paused',
-    pause: 'Pause',
-    unpause: 'Unpause',
-    remove: 'Remove from my lists',
-    removeTitle: 'Remove this title?',
-    removeBody: 'It will be removed from your lists and your watchlist.',
-    removeConfirm: 'Remove',
     cancel: 'Cancel',
-    yourRating: 'Your rating',
-    notRated: 'Not rated yet',
-    rate: 'Rate',
-    editRating: 'Edit',
-    ratingOutOf: '{{rating}} / 5',
     ratingTitle: 'Rate {{title}}',
-    ratingLabel: 'Rating',
-    noRating: 'No rating',
     notes: 'Notes',
     save: 'Save',
     skip: 'Skip',
+    readMore: 'Read more',
+    readLess: 'Show less',
+    similar: 'More like this',
+    similarShowMore: 'Show more',
   },
   series: {
     seasons: 'Seasons',
+    openAll: 'Open all',
+    closeAll: 'Close all',
+    allOpen: 'All seasons open',
+    allClosed: 'All seasons closed',
     episodesMissing: 'Episodes aren’t available right now.',
     episodesLoading: 'Loading the episodes…',
     episode: '{{number}}. {{title}}',
+    numbered: 'Episode {{number}}',
     airs: '{{date, longDate}}',
     notDated: 'Not dated yet',
     markSeason: 'Mark {{season}} watched',
@@ -513,6 +503,12 @@ const en: WebMessages = {
       '{{count}} episodes before S{{season}}E{{episode}} aren’t watched. What do you want to mark?',
     onlyThis: 'Only this one',
     withEarlier: 'This one + the earlier ones',
+    cascadeSeasonBody_one:
+      '{{count}} episode before Season {{season}} isn’t watched. What do you want to mark?',
+    cascadeSeasonBody_other:
+      '{{count}} episodes before Season {{season}} aren’t watched. What do you want to mark?',
+    onlyThisSeason: 'Only this season',
+    seasonWithEarlier: 'This season + the earlier ones',
   },
   accountMenu: {
     open: 'Account',
@@ -522,6 +518,7 @@ const en: WebMessages = {
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     settings: 'Settings',
     signOut: 'Sign out',
+    shortcuts: 'Keyboard shortcuts',
   },
   deleteAccount: {
     button: 'Delete my account',
@@ -532,7 +529,7 @@ const en: WebMessages = {
     delete: 'Delete',
     deleting: 'Deleting…',
     failedTitle: 'Account not deleted',
-    failedBody: 'Deleting failed. Try again.',
+    failedBody: 'Try again.',
   },
   analytics: {
     share: 'Share usage statistics',
@@ -551,15 +548,32 @@ const en: WebMessages = {
     signUp: 'Create an account',
     endTrial: 'End the trial',
   },
-  toast: {
-    changeFailed: 'Your change couldn’t be saved. Try again.',
-    removed: 'Removed from your lists',
-    undo: 'Undo',
-    undoFailed: 'The title couldn’t be put back on your lists.',
-    cascaded_one: '{{count}} episode marked watched',
-    cascaded_other: '{{count}} episodes marked watched',
-    dismiss: 'Close',
+  nav: {
+    label: 'Pages',
+    brandHome: 'Ostensibly, Home',
+    pages: {
+      home: 'Home',
+      library: 'Library',
+      friends: 'Friends',
+      recommendations: 'Recommendations',
+    },
   },
+  coming: {
+    eyebrow: 'Coming to the web',
+    friends: 'See what your Friends watch, and follow their activity.',
+    recommendations: 'The titles your Friends recommend to you, and the ones you send them.',
+    line: 'Already on the phone app.',
+  },
+  library: libraryEn,
+  entryActions: entryActionsEn,
+  yourEntry: yourEntryEn,
+  lastWatched: lastWatchedEn,
+  notFound: {
+    title: 'Page not found',
+    home: 'Back to Home',
+  },
+  toast: toastEn,
+  mark: markEn,
 };
 
 export const webResources = {

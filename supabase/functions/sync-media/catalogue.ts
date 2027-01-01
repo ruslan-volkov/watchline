@@ -101,3 +101,7 @@ export interface MediaDetailsSnapshot extends MediaSummarySnapshot {
 export interface CatalogueDetails {
   details(ref: CatalogueRef, language: Language): Promise<MediaDetailsSnapshot>;
 }
+
+export interface CatalogueSimilar {
+  similar(ref: CatalogueRef, language: Language): Promise<MediaSummarySnapshot[]>;
+}

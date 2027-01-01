@@ -58,7 +58,7 @@ async function renderAt(
     container,
     sent: supabase.sent,
     heading: () => container.querySelector('h1'),
-    form: () => container.querySelector<HTMLElement>('section'),
+    form: () => container.querySelector<HTMLElement>('main section'),
     status: () => container.querySelector('[role="status"]')?.textContent ?? '',
   };
 }

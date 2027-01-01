@@ -17,16 +17,16 @@
   const themes = {
     light: {
       background: '#FBFAF8',
-      ink: '#1F1B16',
-      secondary: '#5E574E',
-      border: '#ECE7E0',
+      ink: '#2B1433',
+      secondary: '#5E4A66',
+      border: '#857089',
       logo: '/logo-on-light-amber-small.svg',
     },
     dark: {
-      background: '#141210',
-      ink: '#F5F1EB',
-      secondary: '#B8B0A6',
-      border: '#332E29',
+      background: '#2B1433',
+      ink: '#FBFAF8',
+      secondary: '#CDBDD3',
+      border: '#9A7FA5',
       logo: '/logo-on-dark-transparent-small.svg',
     },
   };
@@ -84,9 +84,10 @@
     const button = element(
       'button',
       {
-        padding: '8px 12px',
-        border: `1px solid ${border}`,
-        borderRadius: '16px',
+        minHeight: '40px',
+        padding: '6px 16px',
+        border: `2px solid ${border}`,
+        borderRadius: '999px',
         background: 'transparent',
         color: ink,
         font: `600 16px/1.5 ${FONT}`,
@@ -100,7 +101,7 @@
       'div',
       { maxWidth: '28rem' },
       image,
-      element('h1', { margin: '0 0 8px', font: `700 24px/1.33 ${FONT}` }, text.title),
+      element('h1', { margin: '0 0 8px', font: `800 26px/1.25 ${FONT}` }, text.title),
       element('p', { margin: '0 0 8px', color: secondary, font: `16px/1.5 ${FONT}` }, text.body),
       button,
     );

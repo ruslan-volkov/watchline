@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type MediaDetails, releaseLine } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { Overview } from './Overview';
 import { type DetailsFacts, detailsFacts } from './detailsFacts';
 
 function useFactsLine(facts: DetailsFacts): string {
@@ -33,45 +34,44 @@ export function MediaHeader({
   const genres = (details.genres ?? []).slice(0, 3);
 
   return (
-    <section className="flex flex-col gap-md sm:flex-row sm:items-start">
-      {details.posterPath ? (
-        <img
-          src={details.posterPath}
-          alt=""
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-surfaceAlt object-cover sm:w-40"
-        />
-      ) : (
-        <div
-          aria-hidden="true"
-          className="aspect-[2/3] w-28 shrink-0 rounded-poster bg-surfaceAlt sm:w-40"
-        />
-      )}
-      <div className="flex min-w-0 flex-col gap-xs">
-        <h1 className="text-2xl font-bold break-words text-textPrimary">{details.title}</h1>
-        <p className="text-sm font-semibold text-textMeta">{facts}</p>
+    <section className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-4 gap-y-4 min-[600px]:gap-x-7">
+      <MediaPoster details={details} />
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="text-[26px] leading-tight font-extrabold break-words text-foreground">
+          {details.title}
+        </h1>
+        <p className="text-sm font-semibold text-muted-foreground">{facts}</p>
         {release ? (
           <p
-            className={`text-sm font-semibold ${release.upcoming ? 'text-accentInk' : 'text-textSecondary'}`}
+            className={`text-sm font-semibold ${release.upcoming ? 'text-link' : 'text-muted-foreground'}`}
           >
             {shared(`release.${release.kind}`, release)}
           </p>
         ) : null}
         {genres.length > 0 ? (
-          <ul className="flex flex-wrap gap-xs">
+          <ul className="flex flex-wrap gap-1">
             {genres.map((genre) => (
               <li
                 key={genre}
-                className="rounded-full bg-surfaceAlt px-sm py-xs text-xs font-semibold text-textSecondary"
+                className="rounded-full bg-card px-3 py-1 text-sm font-semibold text-muted-foreground ring-1 ring-border ring-inset"
               >
                 {genre}
               </li>
             ))}
           </ul>
         ) : null}
-        {details.overview ? (
-          <p className="mt-sm leading-relaxed text-textSecondary">{details.overview}</p>
-        ) : null}
       </div>
+      {details.overview ? <Overview key={details.overview} overview={details.overview} /> : null}
     </section>
+  );
+}
+
+function MediaPoster({ details }: { details: MediaDetails }) {
+  const className =
+    'aspect-[2/3] w-28 self-start rounded-poster bg-muted object-cover min-[600px]:row-span-2 min-[600px]:w-37 min-[1100px]:w-45';
+  return details.posterPath ? (
+    <img src={details.posterPath} alt="" className={className} />
+  ) : (
+    <div aria-hidden="true" className={className} />
   );
 }

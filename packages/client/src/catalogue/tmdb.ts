@@ -174,6 +174,15 @@ export function createTmdbMediaProvider(
         .filter((s): s is MediaSummary => s !== null);
     },
 
+    async similar(tmdbId: number, mediaType: MediaType): Promise<MediaSummary[]> {
+      const data = await nullWhenUnknown(
+        tmdb(Results, `/${mediaType}/${tmdbId}/recommendations`, { page: '1' }),
+      );
+      return (data?.results ?? [])
+        .map((r) => toSummary(r, language, mediaType))
+        .filter((s): s is MediaSummary => s !== null);
+    },
+
     async getTvdbId(tmdbId: number): Promise<number | null> {
       const ids = await tmdb(ExternalIds, `/tv/${tmdbId}/external_ids`);
       return ids.tvdb_id ?? null;

@@ -2,14 +2,15 @@ import { type ErrorComponentProps, useRouterState } from '@tanstack/react-router
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '#components/ui/button';
 import { useAuth } from '@watchline/client';
+import { Announcer } from '../announce/Announcer';
 import { FeedbackPanelContent } from '../feedback/FeedbackPanelContent';
 import { webFeedbackContext } from '../feedback/webFeedbackContext';
 import { WEB_NAMESPACE } from '../i18n/messages';
 import type { WebBuild } from '../lib/webBuild';
+import { PageTitle, StandaloneCard, StandalonePage } from '../standalone/StandalonePage';
 import { Toaster } from '../toast/Toaster';
-
-const button = 'rounded border border-border px-md py-sm font-semibold';
 
 export function CrashPage({
   reset,
@@ -34,32 +35,31 @@ export function CrashPage({
 
   return (
     <>
-      <main className="flex min-h-dvh items-center justify-center p-screenPadding">
-        <div className="flex w-full max-w-[28rem] flex-col items-start gap-sm">
-          <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
+      <StandalonePage>
+        <StandaloneCard className="items-start gap-3">
+          <PageTitle ref={heading} tabIndex={-1} className="outline-none">
             {t('crash.title')}
-          </h1>
-          <p className="text-textSecondary">{t('crash.body')}</p>
-          <div className="flex flex-wrap gap-sm">
-            <button type="button" onClick={reset} className={button}>
+          </PageTitle>
+          <p className="text-muted-foreground">{t('crash.body')}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="outline" onClick={reset}>
               {t('crash.retry')}
-            </button>
-            <button
+            </Button>
+            <Button
               ref={tellUs}
-              type="button"
+              variant="outline"
               aria-expanded={telling}
               aria-controls={telling ? formId : undefined}
               onClick={() => (telling ? closeForm() : setTelling(true))}
-              className={button}
             >
               {t('crash.tellUs')}
-            </button>
+            </Button>
           </div>
           {telling ? (
             <section
               id={formId}
               aria-labelledby={`${formId}-title`}
-              className="mt-md flex w-full flex-col gap-md rounded border border-border bg-surface p-md text-textPrimary"
+              className="mt-2 flex w-full flex-col gap-3 border-border border-t-2 pt-5"
             >
               <FeedbackPanelContent
                 titleId={`${formId}-title`}
@@ -69,8 +69,9 @@ export function CrashPage({
               />
             </section>
           ) : null}
-        </div>
-      </main>
+        </StandaloneCard>
+      </StandalonePage>
+      <Announcer />
       <Toaster />
     </>
   );

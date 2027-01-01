@@ -4,6 +4,7 @@ import {
   nowWatchingCard,
   type SeriesCopy,
 } from '@watchline/domain';
+import { marks } from './markFakes';
 
 const TODAY = '2026-12-01';
 
@@ -29,9 +30,6 @@ const twoSeasons: SeriesCopy = {
   ],
 };
 
-const marks = (...refs: [number, number][]) =>
-  refs.map(([seasonNumber, episodeNumber]) => ({ seasonNumber, episodeNumber }));
-
 describe('nowWatchingCard', () => {
   it('shows the Next Episode after the furthest Mark, and Progress against the copy', () => {
     const card = nowWatchingCard(twoSeasons, marks([1, 1], [1, 3], [9, 9]), TODAY);
@@ -50,6 +48,23 @@ describe('nowWatchingCard', () => {
       expect(nowWatchingCard(twoSeasons, given, TODAY).nextEpisodeAired).toBe(aired);
     },
   );
+
+  it('counts the Season of the Next Episode, or the whole Series once caught up', () => {
+    expect(nowWatchingCard(twoSeasons, marks([1, 1], [1, 3]), TODAY).seasonProgress).toEqual({
+      season: 2,
+      watched: 0,
+      total: 3,
+    });
+    expect(nowWatchingCard(twoSeasons, marks([2, 3]), TODAY).seasonProgress).toEqual({
+      season: null,
+      watched: 1,
+      total: 6,
+    });
+  });
+
+  it('has no Season Progress without a copy of the Series', () => {
+    expect(nowWatchingCard(null, marks([1, 1]), TODAY).seasonProgress).toBeNull();
+  });
 
   it('is waiting for a date when the Next Episode has none', () => {
     const card = nowWatchingCard(twoSeasons, marks([2, 2]), TODAY);

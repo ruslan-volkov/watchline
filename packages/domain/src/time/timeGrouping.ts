@@ -83,3 +83,9 @@ export function countdownWhen(isoDate: string, now: Date): CountdownWhen {
   if (d < 7) return { kind: 'inDays', days: d };
   return { kind: 'inWeeks', weeks: Math.round(d / 7) };
 }
+
+export const countOf = (code: TimelineGroup | CountdownWhen | AirDate) =>
+  'days' in code ? { count: code.days } : 'weeks' in code ? { count: code.weeks } : {};
+
+export const countdownMessage = ({ when, subject }: Countdown) =>
+  [`countdown.${subject.kind}`, { ...subject, ...countOf(when), context: when.kind }] as const;

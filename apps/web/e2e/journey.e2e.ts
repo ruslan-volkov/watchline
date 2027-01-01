@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { searchHighTide } from './searchHighTide';
+import { answerLater, pickStatusOnMedia } from './mediaPage';
+import { bilge, HIGH_TIDE_PAGE, searchHighTide, theShore } from './searchHighTide';
 import { seedUser } from './seedUser';
 import { submitSignIn } from './signIn';
 
@@ -31,23 +32,22 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await expectNoSidewaysScroll(page);
   await highTide.click();
 
-  await expect(page).toHaveURL(/\/media\/tv\/200001$/);
+  await expect(page).toHaveURL(HIGH_TIDE_PAGE);
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
   await expect(page.getByText('A coastal squad faces a string of disappearances.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Watching' }).click();
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
 
-  const third = page.getByRole('checkbox', { name: /^3\. Bilge/ });
+  const third = page.getByRole('checkbox', { name: bilge });
   await third.click();
   const cascade = page.getByRole('dialog', { name: 'Earlier episodes not watched' });
   await expect(cascade).toContainText('2 episodes before S1E3 aren’t watched.');
   await cascade.getByRole('button', { name: 'This one + the earlier ones' }).click();
-  await expect(page.getByRole('status').getByText('3 episodes marked watched')).toBeVisible();
-  await expect(page.getByText('Next: S1E4')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Notifications' }).getByText('3 episodes marked watched'),
+  ).toBeVisible();
+  await expect(page.getByText('S1 E4 · Slack Water')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await expect(page.getByText(/2 seasons/)).toBeVisible();
@@ -57,21 +57,18 @@ test('sign in, search, Track a Series, Mark with a Cascade and a Special, then r
   await page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ }).click();
   await expect(page.getByRole('checkbox', { name: 'Unmark the specials' })).toBeChecked();
   await expect(cascade).toBeHidden();
-  await expect(page.getByText('Next: S1E4')).toBeVisible();
+  await expect(page.getByText('S1 E4 · Slack Water')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   await page.reload();
 
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  for (const episode of [/^1\. The Shore/, /^2\. Undertow/, /^3\. Bilge/]) {
+  await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+  for (const episode of [theShore, /^2\. Undertow/, bilge]) {
     await expect(page.getByRole('checkbox', { name: episode })).toBeChecked();
   }
   await expect(page.getByRole('checkbox', { name: /^4\. Slack Water/ })).not.toBeChecked();
-  await expect(page.getByText('Next: S1E4')).toBeVisible();
+  await expect(page.getByText('S1 E4 · Slack Water')).toBeVisible();
   await page.getByRole('button', { name: 'Specials', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /^1\. Behind the Scenes/ })).toBeChecked();
 });
@@ -92,22 +89,16 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await expect(banner).toBeHidden();
 
   const tracked = page.waitForResponse((response) => response.url().includes('/rpc/track_media'));
-  await page.getByRole('button', { name: 'Watching' }).click();
+  await pickStatusOnMedia(page, 'High Tide', 'Watching');
+  await answerLater(page);
   expect((await tracked).ok()).toBe(true);
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
   await expect(banner).toBeVisible();
-  await expect(page).toHaveURL(/\/media\/tv\/200001$/);
+  await expect(page).toHaveURL(HIGH_TIDE_PAGE);
   expect(guests).toHaveLength(1);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('checkbox', { name: /^1\. The Shore/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Status of High Tide' })).toHaveText('Watching');
+  await expect(page.getByRole('checkbox', { name: theShore })).toBeVisible();
   await expect(accept).toBeHidden();
   await expect(banner).toBeVisible();
   await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible();
@@ -120,10 +111,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Watching' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(page.getByRole('combobox', { name: 'Track High Tide as…' })).toHaveText(/Track/);
   await expect(banner).toBeHidden();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
@@ -157,7 +145,9 @@ test('send Feedback with no session, and become a Guest by sending it', async ({
   await panel.getByRole('button', { name: 'Send' }).click();
   expect((await sent).ok()).toBe(true);
 
-  const thanks = page.getByRole('status').getByText("Thanks, it's sent. Every message gets read.");
+  const thanks = page
+    .getByRole('region', { name: 'Notifications' })
+    .getByText("Thanks, it's sent. Every message gets read.");
   await expect(thanks).toBeVisible();
   await expect(panel).toBeHidden();
   const [toast, button] = [await thanks.boundingBox(), await corner.boundingBox()];

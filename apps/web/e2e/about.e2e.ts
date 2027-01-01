@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { answerLater, pickStatusOnMedia } from './mediaPage';
 import { seedUser } from './seedUser';
 import { signInOnFirstVisit } from './signIn';
 
@@ -18,7 +19,7 @@ const french = {
 
 async function expectCreditInMenu(page: Page, menu: string, credit: typeof english) {
   await page.getByRole('banner').getByRole('button', { name: menu, exact: true }).click();
-  const panel = page.getByRole('banner');
+  const panel = page.getByRole('dialog', { name: menu });
   await expect(panel.getByText(credit.notice)).toHaveCount(0);
   const about = panel.getByRole('button', { name: credit.title, exact: true, expanded: false });
   await about.focus();
@@ -46,7 +47,8 @@ test.describe('on a small phone, the header’s menu credits TMDB', () => {
   test('to a Guest', async ({ page }) => {
     await page.goto('/media/tv/200001');
     await page.getByRole('button', { name: 'Refuse', exact: true }).click();
-    await page.getByRole('button', { name: 'Watching' }).click();
+    await pickStatusOnMedia(page, 'High Tide', 'Watching');
+    await answerLater(page);
     await expect(page.getByText('You’re trying Ostensibly as a guest.')).toBeVisible();
     await expectCreditInMenu(page, 'Guest', english);
   });

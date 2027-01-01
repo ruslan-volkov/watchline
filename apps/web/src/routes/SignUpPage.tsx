@@ -1,17 +1,20 @@
 import { Link } from '@tanstack/react-router';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { Button } from '#components/ui/button';
 
 import { signUp, useAnalytics, useAuth, useLanguage } from '@watchline/client';
 import { isGuest, isLongEnoughPassword, MIN_PASSWORD_LENGTH } from '@watchline/domain';
 import { confirmationUrl, paths } from '../auth/guard';
-import { authFieldClass } from '../auth/authForm';
 import { type SignUpErrorKey, signUpErrorKey } from '../auth/signUpError';
+import { announce } from '../announce/announcements';
 import { Logo } from '../brand/Logo';
 import { AnalyticsField } from '../lib/AnalyticsField';
 import { analytics } from '../lib/webAnalytics';
 import { client } from '../lib/supabase';
 import { PrivacyLink } from '../privacy/PrivacyLink';
+import { PageTitle, StandaloneCard, StandalonePage, TextField } from '../standalone/StandalonePage';
 
 export function SignUpPage() {
   const { t } = useTranslation();
@@ -24,6 +27,10 @@ export function SignUpPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<SignUpErrorKey | null>(null);
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (sent) announce(t('signUp.checkEmail'));
+  }, [sent, t]);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,22 +50,18 @@ export function SignUpPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[24rem] flex-col justify-center p-screenPadding">
-      <div className="mb-md">
-        <Logo place="page" />
-      </div>
-      <h1 className="mb-md text-2xl font-bold">{t('signUp.title')}</h1>
-      {sent ? (
-        <p role="status" className="text-textSecondary">
-          {t('signUp.checkEmail')}
-        </p>
-      ) : (
-        <>
-          {guest ? <p className="mb-md text-textSecondary">{t('signUp.guestHint')}</p> : null}
-          <form onSubmit={onSubmit} className="mt-md flex flex-col gap-md" noValidate>
-            <label className="flex flex-col gap-xs">
-              <span className="text-sm text-textSecondary">{t('signUp.email')}</span>
-              <input
+    <StandalonePage>
+      <Logo place="page" />
+      <StandaloneCard className="gap-5">
+        <PageTitle>{t('signUp.title')}</PageTitle>
+        {sent ? (
+          <p className="text-muted-foreground">{t('signUp.checkEmail')}</p>
+        ) : (
+          <>
+            {guest ? <p className="text-muted-foreground">{t('signUp.guestHint')}</p> : null}
+            <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+              <TextField
+                label={t('signUp.email')}
                 type="email"
                 name="email"
                 autoComplete="email"
@@ -66,12 +69,9 @@ export function SignUpPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder={t('signIn.emailPlaceholder')}
-                className={authFieldClass}
               />
-            </label>
-            <label className="flex flex-col gap-xs">
-              <span className="text-sm text-textSecondary">{t('signUp.password')}</span>
-              <input
+              <TextField
+                label={t('signUp.password')}
                 type="password"
                 name="password"
                 autoComplete="new-password"
@@ -80,46 +80,45 @@ export function SignUpPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={t('signUp.passwordHint')}
-                className={authFieldClass}
               />
-            </label>
-            {error ? (
-              <div role="alert" className="flex flex-col gap-xs text-sm">
-                <p className="text-danger">{t(error)}</p>
-                {error === 'signUp.error.accountExists' ? (
-                  <>
-                    {guest ? (
-                      <p className="text-textSecondary">{t('signUp.guestDropsTrial')}</p>
-                    ) : null}
-                    <Link to={paths.signIn} className="font-semibold text-accentInk">
-                      {t('signUp.signIn')}
-                    </Link>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-            <button
-              type="submit"
-              disabled={!email || !isLongEnoughPassword(password) || submitting}
-              className="rounded bg-accent px-md py-sm font-bold text-accentText disabled:opacity-50"
-            >
-              {submitting ? t('signUp.submitting') : t('signUp.submit')}
-            </button>
-          </form>
-          <div className="mt-lg">
+              {error ? (
+                <div role="alert" className="flex flex-col gap-1 text-sm">
+                  <p className="text-destructive">{t(error)}</p>
+                  {error === 'signUp.error.accountExists' ? (
+                    <>
+                      {guest ? (
+                        <p className="text-muted-foreground">{t('signUp.guestDropsTrial')}</p>
+                      ) : null}
+                      <Link to={paths.signIn} className="font-semibold text-link">
+                        {t('signUp.signIn')}
+                      </Link>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+              <Button
+                type="submit"
+                size="lg"
+                disabled={!email || !isLongEnoughPassword(password) || submitting}
+              >
+                {submitting ? t('signUp.submitting') : t('signUp.submit')}
+              </Button>
+            </form>
             <AnalyticsField />
-          </div>
-          <p className="mt-lg flex flex-wrap justify-center gap-x-xs text-sm text-textSecondary">
-            {t('signUp.haveAccount')}
-            <Link to={paths.signIn} className="font-semibold text-accentInk">
-              {t('signUp.signIn')}
-            </Link>
-          </p>
-        </>
+          </>
+        )}
+      </StandaloneCard>
+      {sent ? null : (
+        <p className="flex flex-wrap justify-center gap-x-1 text-sm text-muted-foreground">
+          {t('signUp.haveAccount')}
+          <Link to={paths.signIn} className="font-semibold text-link">
+            {t('signUp.signIn')}
+          </Link>
+        </p>
       )}
-      <p className="mt-md text-center text-sm">
+      <p className="text-center text-sm">
         <PrivacyLink />
       </p>
-    </main>
+    </StandalonePage>
   );
 }

@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,14 +11,17 @@ import {
 } from '@watchline/client';
 import { Constants, feedbackMessageLength, storedFeedbackMessage } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { Button } from '#components/ui/button';
+import { SegmentTrack, Switch } from '#components/ui/controls';
 import { PrivacyLink } from '../privacy/PrivacyLink';
 
 const KINDS = Constants.public.Enums.feedback_kind;
 
-const field = 'w-full rounded border border-controlBorder bg-bg px-sm py-sm text-textPrimary';
-const label = 'text-sm font-semibold text-textSecondary';
-const hint = 'text-sm text-textMeta';
-const problem = 'text-sm font-semibold text-danger';
+const field =
+  'w-full border-2 border-input bg-background px-4 py-2 text-foreground aria-invalid:border-destructive';
+const label = 'text-sm font-semibold text-muted-foreground';
+const hint = 'text-sm text-muted-foreground';
+const problem = 'text-sm font-semibold text-destructive';
 
 const describedBy = (...ids: (string | false)[]) => ids.filter(Boolean).join(' ') || undefined;
 
@@ -45,22 +49,22 @@ function Message({
     ? t(`feedback.placeholder_${draft.kind}`)
     : t('feedback.placeholder');
   return (
-    <div className="flex flex-col gap-xs">
+    <div className="flex flex-col gap-1">
       <label htmlFor={id} className={label}>
         {t('feedback.messageLabel')}
       </label>
       <textarea
         ref={messageRef}
         id={id}
-        rows={6}
+        rows={5}
         value={draft.message}
         onChange={(event) => form.update({ message: event.target.value })}
         placeholder={placeholder}
         aria-invalid={errors.message ? true : undefined}
         aria-describedby={describedBy(errors.message ? `${id}-error` : false, `${id}-count`)}
-        className={`${field} resize-y placeholder:text-textMeta`}
+        className={cn(field, 'resize-y rounded-[1.25rem] placeholder:text-muted-foreground')}
       />
-      <div className="flex justify-between gap-sm">
+      <div className="flex justify-between gap-2">
         {errors.message ? (
           <p id={`${id}-error`} className={problem}>
             {errors.message === 'missing' ? t('feedback.noMessage') : t('feedback.tooLong')}
@@ -87,24 +91,17 @@ function Kind({
   const name = useId();
   const { draft, errors } = form;
   return (
-    <fieldset className="flex flex-col gap-xs">
-      <legend className={label}>{t('feedback.kindLabel')}</legend>
-      <div className="flex flex-wrap gap-x-lg gap-y-xs">
-        {KINDS.map((kind, index) => (
-          <label key={kind} className="flex items-center gap-sm">
-            <input
-              ref={index === 0 ? kindRef : undefined}
-              type="radio"
-              name={name}
-              checked={draft.kind === kind}
-              aria-invalid={errors.kind ? true : undefined}
-              aria-describedby={errors.kind ? `${name}-error` : undefined}
-              onChange={() => form.update({ kind })}
-            />
-            {t(`feedback.kind_${kind}`)}
-          </label>
-        ))}
-      </div>
+    <fieldset className="flex flex-col gap-1">
+      <legend className={cn(label, 'mb-1')}>{t('feedback.kindLabel')}</legend>
+      <SegmentTrack
+        wide
+        name={name}
+        firstRef={kindRef}
+        options={KINDS.map((kind) => ({ value: kind, label: t(`feedback.kind_${kind}`) }))}
+        value={draft.kind}
+        onChoose={(kind) => form.update({ kind })}
+        errorId={errors.kind ? `${name}-error` : undefined}
+      />
       {errors.kind ? (
         <p id={`${name}-error`} className={problem}>
           {t('feedback.noKind')}
@@ -126,22 +123,24 @@ function Reply({
   const { draft, errors, reply } = form;
   if (reply.control === 'accountEmail') {
     return (
-      <label className="flex items-start gap-sm">
-        <input
-          type="checkbox"
-          className="mt-1"
+      <label
+        htmlFor={id}
+        className="flex cursor-pointer items-center justify-between gap-3 rounded-menu-line bg-accent px-3.5 py-2.5"
+      >
+        <span className="min-w-0 leading-snug font-semibold">
+          {t('feedback.replyByAccountEmail')}
+          <span className={cn(hint, 'block font-medium break-words')}>{reply.accountEmail}</span>
+        </span>
+        <Switch
+          id={id}
           checked={draft.wantsReply}
           onChange={(event) => form.update({ wantsReply: event.target.checked })}
         />
-        <span>
-          {t('feedback.replyByAccountEmail')}
-          <span className={`block ${hint}`}>{reply.accountEmail}</span>
-        </span>
       </label>
     );
   }
   return (
-    <div className="flex flex-col gap-xs">
+    <div className="flex flex-col gap-1">
       <label htmlFor={id} className={label}>
         {t('feedback.emailLabel')}
       </label>
@@ -154,7 +153,7 @@ function Reply({
         onChange={(event) => form.update({ email: event.target.value })}
         aria-invalid={errors.email ? true : undefined}
         aria-describedby={describedBy(errors.email ? `${id}-error` : false, `${id}-hint`)}
-        className={field}
+        className={cn(field, 'rounded-full')}
       />
       {errors.email ? (
         <p id={`${id}-error`} className={problem}>
@@ -189,12 +188,15 @@ export function FeedbackForm({
 
   useEffect(() => messageRef.current?.focus(), []);
 
-  const invalid = firstInvalid(form.errors);
+  const invalid = useRef<Field | null>(null);
+  invalid.current = firstInvalid(form.errors);
   useEffect(() => {
     if (refused === 0) return;
-    const target = { message: messageRef, kind: kindRef, email: emailRef }[invalid ?? 'message'];
-    (invalid ? target.current : sendRef.current)?.focus();
-  }, [refused, invalid]);
+    const target = { message: messageRef, kind: kindRef, email: emailRef }[
+      invalid.current ?? 'message'
+    ];
+    (invalid.current ? target.current : sendRef.current)?.focus();
+  }, [refused]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -203,7 +205,7 @@ export function FeedbackForm({
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-md">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <Message form={form} messageRef={messageRef} />
       <Kind form={form} kindRef={kindRef} />
       <Reply form={form} emailRef={emailRef} />
@@ -219,16 +221,11 @@ export function FeedbackForm({
         </p>
       ) : null}
       {form.reply.control === 'typedEmail' && form.reply.sentAsGuest ? (
-        <p className="text-sm text-textSecondary">{t('feedback.sentAsGuest')}</p>
+        <p className="text-sm text-muted-foreground">{t('feedback.sentAsGuest')}</p>
       ) : null}
-      <button
-        ref={sendRef}
-        type="submit"
-        disabled={sending}
-        className="rounded bg-accent px-md py-sm font-bold text-accentText disabled:opacity-50"
-      >
+      <Button ref={sendRef} type="submit" size="lg" disabled={sending} className="w-full font-bold">
         {sending ? t('feedback.sending') : t('feedback.send')}
-      </button>
+      </Button>
     </form>
   );
 }

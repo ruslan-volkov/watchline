@@ -155,6 +155,23 @@ describe('markFlow: a whole Season', () => {
     expect(writes).toEqual([{ kind: 'mark', episodes: ['S1E1', 'S1E2', 'S1E3'], mode: 'manual' }]);
   });
 
+  it('counts the unwatched Episodes of the Seasons before it, and none before the Specials', () => {
+    const { flow } = seriesWithMarks([[1, 2]]);
+    expect(flow.earlierThanSeason(2)).toBe(2);
+    expect(flow.earlierThanSeason(1)).toBe(0);
+    expect(flow.earlierThanSeason(0)).toBe(0);
+  });
+
+  it('marks the Season with the earlier unwatched Episodes, and Undo takes back only those', async () => {
+    const { flow, writes } = seriesWithMarks([[1, 2]]);
+    const marked = await flow.markSeasonWithEarlier(2);
+    await marked.undo();
+    expect(writes.slice(0, 2)).toEqual([
+      { kind: 'mark', episodes: ['S1E1', 'S1E3', 'S2E1'], mode: 'cascade' },
+      { kind: 'unmark', episodes: ['S1E1', 'S1E3', 'S2E1'] },
+    ]);
+  });
+
   it('leaves out the Episodes that have not Aired', async () => {
     const { flow, writes } = seriesWithMarks([]);
     await flow.markSeason(2);

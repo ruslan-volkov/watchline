@@ -111,6 +111,11 @@ export function createCatalogueFunctionProvider({
 
     getDetails,
 
+    async similar(tmdbId, mediaType) {
+      const body = await get(`/media/${mediaType}/${tmdbId}/similar`);
+      return body === null ? [] : decodeCatalogueReply(List, body);
+    },
+
     async getShowStatus(tmdbId) {
       const details = await getDetails(tmdbId, 'tv');
       if (!details) return null;

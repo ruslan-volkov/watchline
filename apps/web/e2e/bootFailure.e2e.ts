@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { colorTokens } from '@watchline/tokens';
+import { webColorTokens } from '@watchline/tokens';
 
 async function answer404ForBundle(page: Page, times: number): Promise<() => number> {
   let asked = 0;
@@ -52,19 +52,19 @@ const looks = [
   {
     chosen: 'dark',
     browser: 'light',
-    colors: colorTokens.dark,
+    colors: webColorTokens.dark,
     logo: 'logo-on-dark-transparent-small',
   },
   {
     chosen: 'light',
     browser: 'dark',
-    colors: colorTokens.light,
+    colors: webColorTokens.light,
     logo: 'logo-on-light-amber-small',
   },
   {
     chosen: null,
     browser: 'dark',
-    colors: colorTokens.dark,
+    colors: webColorTokens.dark,
     logo: 'logo-on-dark-transparent-small',
   },
 ] as const;
@@ -92,15 +92,15 @@ for (const { chosen, browser, colors, logo } of looks) {
     await expect
       .poll(() => image.evaluate((shown) => (shown as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
-    await expect(page.locator('body')).toHaveCSS('background-color', rgb(colors.bg));
-    await expect(page.getByRole('heading')).toHaveCSS('color', rgb(colors.textPrimary));
+    await expect(page.locator('body')).toHaveCSS('background-color', rgb(colors.background));
+    await expect(page.getByRole('heading')).toHaveCSS('color', rgb(colors.foreground));
     await expect(page.getByText('Check your connection')).toHaveCSS(
       'color',
-      rgb(colors.textSecondary),
+      rgb(colors.mutedForeground),
     );
     await expect(page.getByRole('button', { name: 'Reload' })).toHaveCSS(
       'border-top-color',
-      rgb(colors.border),
+      rgb(colors.input),
     );
   });
 }

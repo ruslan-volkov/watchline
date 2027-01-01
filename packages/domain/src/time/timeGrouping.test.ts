@@ -1,4 +1,4 @@
-import { airDate } from '@watchline/domain';
+import { airDate, countdownMessage } from '@watchline/domain';
 import { countdownWhen, daysUntil, timelineGroup } from './timeGrouping';
 
 /** The moment the tests run at: local noon, so UTC and DST never flip the day. */
@@ -67,6 +67,24 @@ describe('timeGrouping', () => {
       { kind: 'inWeeks', weeks: 1 },
       { kind: 'inWeeks', weeks: 2 },
       { kind: 'inWeeks', weeks: 9 },
+    ]);
+  });
+});
+
+describe('countdownMessage', () => {
+  it('names the shared countdown text, with its count and its moment as the context', () => {
+    expect(
+      countdownMessage({
+        when: { kind: 'inDays', days: 3 },
+        subject: { kind: 'episode', season: 2, episode: 5 },
+      }),
+    ).toEqual([
+      'countdown.episode',
+      { kind: 'episode', season: 2, episode: 5, count: 3, context: 'inDays' },
+    ]);
+    expect(countdownMessage({ when: { kind: 'today' }, subject: { kind: 'movie' } })).toEqual([
+      'countdown.movie',
+      { kind: 'movie', context: 'today' },
     ]);
   });
 });
