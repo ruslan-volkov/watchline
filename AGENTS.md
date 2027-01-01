@@ -41,6 +41,17 @@ A pull request goes ready without a full `npm run test:e2e`: the full suite runs
 
 A pull request that changes what a screen looks like also gets before/after screenshots, posted on it with the `screenshots` skill, before it is marked ready.
 
+## pstack
+
+The pstack plugin is on in `.claude/settings.json`: `/pstack:poteto-mode` and its playbooks. Where one of its rules differs from this repo's, this repo's wins:
+
+- **Pull request body:** the `pr` skill, not the playbook's headings.
+- **Pull request title and commit subject:** a plain sentence that says what changes for the user or the reader. No `type(scope):` prefix.
+- **Follow-up work:** a spec's tickets go onto its `agent/spec-<n>` branch, as `/implement-spec` does. Don't stack pull requests on each other.
+- **Draft or ready:** a pull request that changes what a screen looks like stays a draft until its screenshots are posted.
+- **Worktrees and checks:** the two sections of this file.
+- **A skill that exists both in `.claude/skills/` and in the plugin:** use the one in `.claude/skills/`. See its README for why both exist.
+
 ## Packages
 
 Packages are deep modules: read `packages/README.md` before you add a package, import one, or export something new from one.

@@ -55,11 +55,13 @@ Left out on purpose: Emil's web-only or overlapping skills (`mobile-native`, `fi
 
 From [cursor/plugins](https://github.com/cursor/plugins) `pstack/skills/<name>`, installed from `main` with the same CLI and options. `skills-lock.json` records `ref: main` and the commit installed, so `npx skills check` and `npx skills update` cover them like the UI skills. MIT licensed: see `LICENSE-pstack`. Upstream makes all of them user-invoked only (`disable-model-invocation: true`). We removed that line from six, so Claude and other skills can invoke them: `how`, `why`, `unslop`, `principle-type-system-discipline`, `principle-boundary-discipline` and `typescript-best-practices`. The rest stay user-invoked only. With the line gone, the `paths` field of `typescript-best-practices` works: Claude loads the skill when it works with `.ts` or `.tsx` files.
 
+The whole pstack plugin is also on, in `.claude/settings.json`, for `/pstack:poteto-mode` and the skills it routes to. The copies stay: they load in a session that has no plugin, such as a cloud run or an agent workflow, and six of them carry the change above. The plugin's skills have the `pstack:` prefix, so the names don't clash. `AGENTS.md` says which rule wins where the plugin and this repo differ.
+
 `skills-lock.json` keeps the upstream commit and hash for those six, so `npx skills check` lists them as "has local changes"; that is expected. When `npx skills update` takes a new upstream version it overwrites the change, and `npx skills install --force` does too: remove the line from the six again afterwards.
 
 | Skill | Changed here |
 | --- | --- |
-| blast-radius | no (on trial; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skill `arena`, which we don't have) |
+| blast-radius | no (on trial; complements `code-review`: that one checks standards and spec, this one looks for breakage outside the diff; it mentions the pstack skill `arena`, which only the plugin has) |
 | bro | no |
 | correct | no |
 | how | removed `disable-model-invocation` so teach can run it (its "Task subagent `generalPurpose`" is Cursor's name for a read-only general-purpose agent) |
