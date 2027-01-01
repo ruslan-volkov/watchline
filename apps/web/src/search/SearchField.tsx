@@ -77,7 +77,7 @@ export function SearchField() {
           onChange={(event) => setTyped(event.target.value)}
           placeholder={t('search.placeholder')}
           aria-keyshortcuts={shortcuts ? '/' : undefined}
-          className={`h-11 w-full min-w-0 rounded-full border-2 border-input bg-card px-4 font-semibold text-ellipsis text-foreground placeholder:text-muted-foreground placeholder-shown:[&::-webkit-search-cancel-button]:hidden max-[599px]:px-3 ${shortcuts ? 'min-[600px]:pr-11' : ''}`}
+          className={`h-11 w-full min-w-0 rounded-full border-2 border-input bg-card px-4 font-semibold text-foreground placeholder-shown:text-ellipsis placeholder:text-muted-foreground placeholder-shown:[&::-webkit-search-cancel-button]:hidden max-[599px]:px-3 ${shortcuts ? 'min-[600px]:pr-11' : ''}`}
         />
         {shortcuts ? (
           <span
