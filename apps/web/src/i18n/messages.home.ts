@@ -25,6 +25,10 @@ export type HomeMessages = {
   failed: string;
   retry: string;
   invitation: string;
+  added: string;
+  addedCount_one: string;
+  addedCount_other: string;
+  open: string;
   yesterday: string;
   daysAgo_one: string;
   daysAgo_other: string;
@@ -74,6 +78,10 @@ export const homeFr: HomeMessages = {
   loading: 'Chargement de ton accueil…',
   failed: 'Ton accueil n’a pas pu être chargé.',
   retry: 'Réessayer',
+  added: '{{title}} est dans ton suivi',
+  addedCount_one: '{{count}} titre dans ton suivi',
+  addedCount_other: '{{count}} titres dans ton suivi',
+  open: 'Voir mon accueil',
   invitation: 'Ajoute ce que tu regardes, et cette page se remplit de la suite.',
   yesterday: 'Hier',
   daysAgo_one: 'Il y a {{count}} jour',
@@ -124,6 +132,10 @@ export const homeEn: HomeMessages = {
   loading: 'Loading your Home…',
   failed: 'Your Home couldn’t be loaded.',
   retry: 'Try again',
+  added: 'You’re tracking {{title}}',
+  addedCount_one: 'You’re tracking {{count}} title',
+  addedCount_other: 'You’re tracking {{count}} titles',
+  open: 'See my Home',
   invitation: 'Add what you’re watching, and this page fills with what’s next.',
   yesterday: 'Yesterday',
   daysAgo_one: '{{count}} day ago',

@@ -89,6 +89,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Home by month (web): year line from 900px, six months at a time                 | —                                                    | `home.e2e.ts`                      |
 | Home by month (web): shelves under 900px, earlier months behind a button        | —                                                    | `home.e2e.ts`                      |
 | Home: empty, with an invitation and Trending to add from (web)                  | —                                                    | `home.e2e.ts`, `navigation.e2e.ts` |
+| Home: Trending stays after a first title, with "See my Home" (web)              | —                                                    | `home.e2e.ts`                      |
 | Home: pinch the calendar to change its columns                                  | none                                                 | —                                  |
 | Watchlist: Watching and Planned sections                                        | `onboarding-add-title.yaml`, `now-watching.yaml`     | —                                  |
 | Watchlist: filter by Movies or Series                                           | none                                                 | —                                  |
@@ -168,6 +169,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Feature                                                                                                               | Mobile e2e | Web e2e                                       |
 | --------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------- |
 | Page links: the pill from 900px, the bottom bar under it, the current page marked                                     | —          | `navigation.e2e.ts`                           |
+| The top row leaves on the way down, back on the way up (web, phone)                                                   | —          | `navigation.e2e.ts`                           |
 | The pill fits on one line at 900px in French; the bottom bar holds the names at 320px                                 | —          | `navigation.e2e.ts`                           |
 | Every page of the main layout opens with or without a session, and never makes a Guest                                | —          | `navigation.e2e.ts`                           |
 | Friends and Recommendations: the "coming to the web" page                                                             | —          | `navigation.e2e.ts`                           |

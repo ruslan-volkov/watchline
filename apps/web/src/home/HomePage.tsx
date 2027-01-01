@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -28,6 +28,7 @@ import { Today } from './Today';
 import { Undated } from './Undated';
 import { ViewSwitch } from './ViewSwitch';
 
+const TITLE_ID = 'home-today';
 const SKELETON_ROWS = ['a', 'b', 'c'];
 
 interface ViewProps {
@@ -43,7 +44,7 @@ function PageHead({ today, count, view, onView }: ViewProps & { today: string; c
         <p className="mb-1 font-accent text-muted-foreground italic">
           {longDate(i18n.language, today)}
         </p>
-        <PageTitle id="home-today" className="flex items-center gap-2">
+        <PageTitle id={TITLE_ID} tabIndex={-1} className="flex items-center gap-2">
           {view === 'month' ? t('home.byMonth') : t('home.today')}
           {count ? (
             <Count
@@ -126,7 +127,7 @@ function Timeline({ view, onView }: ViewProps) {
       </main>
     );
   }
-  if (!hasHomeContent(entries.data)) return <EmptyHome />;
+  if (!hasHomeContent(entries.data)) return null;
 
   const { catchUp, undated, byMonth } = grouped;
   const onlyUndated = grouped.timeline.length === 0 && catchUp.length === 0;
@@ -184,11 +185,50 @@ function Timeline({ view, onView }: ViewProps) {
   );
 }
 
-export function HomePage({ view, onView }: ViewProps) {
+function useEmptyHome() {
+  const session = useSession();
+  const { data } = useWatchEntries();
+  const empty = !session || (data !== undefined && !hasHomeContent(data));
+  const [kept, setKept] = useState(empty);
+  if (empty && !kept) setKept(true);
+  const added = session && data ? data.filter((e) => e.status !== 'dropped') : [];
+  return { kept, added: added.map((e) => e.media.title), leave: () => setKept(false) };
+}
+
+export function HomePage({ view, onView, visit = 0 }: ViewProps & { visit?: number }) {
   const track = useAnalytics();
-  const switchView = (next: HomeView) => {
-    track('view_changed', { page: 'home', view: next });
-    onView(next);
-  };
-  return useSession() ? <Timeline view={view} onView={switchView} /> : <EmptyHome />;
+  const { kept, added, leave } = useEmptyHome();
+  const [lastVisit, setLastVisit] = useState(visit);
+  const opened = useRef(false);
+  if (visit !== lastVisit) {
+    setLastVisit(visit);
+    leave();
+  }
+  useEffect(() => {
+    if (kept || !opened.current) return;
+    opened.current = false;
+    window.scrollTo(0, 0);
+    document.getElementById(TITLE_ID)?.focus();
+  }, [kept]);
+
+  if (kept) {
+    return (
+      <EmptyHome
+        added={added}
+        onOpenHome={() => {
+          opened.current = true;
+          leave();
+        }}
+      />
+    );
+  }
+  return (
+    <Timeline
+      view={view}
+      onView={(next) => {
+        track('view_changed', { page: 'home', view: next });
+        onView(next);
+      }}
+    />
+  );
 }

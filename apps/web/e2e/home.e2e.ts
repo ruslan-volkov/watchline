@@ -148,7 +148,15 @@ test('an empty Home for a visitor with no session, and Adding a Trending title f
 
   await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
 
+  await expect(page.getByRole('combobox', { name: 'Status of Echoes of Silence' })).toBeFocused();
+  await expect(page.getByText('You’re tracking Echoes of Silence')).toBeVisible();
+  await pickWithKeys(page, 'Track Comet as…', 0);
+  await expect(page.getByText('You’re tracking 2 titles')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'See my Home' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
   await expect(page.getByText('You’re trying Ostensibly as a guest.')).toBeVisible();
   expect(guests).toHaveLength(1);
@@ -163,6 +171,7 @@ test('switch Home to months with the keyboard, reload, and still see them', asyn
   await page.goto('/');
   await refuseStatistics(page);
   await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
+  await page.getByRole('button', { name: 'See my Home' }).click();
   await expect(page.getByRole('link', { name: 'Echoes of Silence, Out today' })).toBeVisible();
 
   const months = page.getByRole('group', { name: 'Show Home as' }).getByRole('button', {
@@ -216,6 +225,7 @@ test('open Trending from Home, search from it, and clearing the search comes bac
   await page.goto('/');
   await refuseStatistics(page);
   await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
+  await page.getByRole('button', { name: 'See my Home' }).click();
   const field = page.getByRole('searchbox', { name: 'Search' });
   const today = page.getByRole('heading', { level: 1, name: /^Today/ });
   const trending = page.getByRole('heading', { level: 1, name: 'Trending this week' });
@@ -239,4 +249,19 @@ test('open Trending from Home, search from it, and clearing the search comes bac
   await field.fill('');
   await expect(today).toBeVisible();
   await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('the Home link opens Home after a first title is added from its Trending', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await refuseStatistics(page);
+  await pickWithKeys(page, 'Track Echoes of Silence as…', 0);
+  await expect(page.getByText('You’re tracking Echoes of Silence')).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
 });

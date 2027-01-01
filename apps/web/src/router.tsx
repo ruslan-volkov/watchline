@@ -1,4 +1,5 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, useRouter } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 
 import { CONFIRM_PATH, MEDIA_PATH, pagePaths, paths, PRIVACY_PATH } from './auth/guard';
 import { reportRenderErrors } from './lib/renderErrors';
@@ -66,14 +67,23 @@ const mainRoute = createRoute({
   component: MainLayout,
 });
 
+function useVisits() {
+  const { subscribe } = useRouter();
+  const [visits, setVisits] = useState(0);
+  useEffect(() => subscribe('onBeforeNavigate', () => setVisits((n) => n + 1)), [subscribe]);
+  return visits;
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => mainRoute,
   path: paths.home,
   validateSearch: homeParams,
   component: function Home() {
     const navigate = homeRoute.useNavigate();
+    const visit = useVisits();
     return (
       <HomePage
+        visit={visit}
         view={homeRoute.useSearch().view ?? 'list'}
         onView={(view) => void navigate({ search: homeSearch(view) })}
       />

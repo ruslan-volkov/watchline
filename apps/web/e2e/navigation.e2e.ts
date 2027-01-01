@@ -254,3 +254,30 @@ test('the navigation, its pages and the Feedback panel open under the policy', a
   await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test('on a phone the top row leaves on the way down and is back on the way up', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/search');
+  await refuseStatistics(page);
+  await expect(page.locator('[data-status="add"]').first()).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  const scrollBy = (by: number) => page.evaluate((y) => window.scrollBy(0, y), by);
+
+  await scrollBy(500);
+  if (testInfo.project.name === 'desktop') {
+    await expect(search).toBeInViewport();
+    return;
+  }
+  await expect(search).not.toBeInViewport();
+  await expect(bottomBar(page)).toBeInViewport();
+  await scrollBy(-40);
+  await expect(search).toBeInViewport();
+
+  await scrollBy(200);
+  await expect(search).not.toBeInViewport();
+  await page.keyboard.press('/');
+  await expect(search).toBeInViewport();
+  await scrollBy(200);
+  await expect(search).toBeInViewport();
+});
