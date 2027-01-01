@@ -13,6 +13,7 @@ import { SeriesPanel } from './SeriesPanel';
 import { useMediaPage } from './useMediaPage';
 import { usePanelHeight } from './usePanelHeight';
 import { YourEntry } from './YourEntry';
+import { FailedWithRetry } from '../lib/FailedWithRetry';
 
 export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
   const { t } = useTranslation();
@@ -31,18 +32,7 @@ export function MediaDetailsView({ media: ref }: { media: MediaRef }) {
     );
   }
   if (details.isError) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-muted-foreground">{t('media.failed')}</p>
-        <button
-          type="button"
-          onClick={() => void details.refetch()}
-          className="rounded border border-border px-3 py-2 font-semibold"
-        >
-          {t('search.retry')}
-        </button>
-      </div>
-    );
+    return <FailedWithRetry message={t('media.failed')} onRetry={() => void details.refetch()} />;
   }
   if (!details.data) return <MediaNotFound />;
 
@@ -136,7 +126,7 @@ export function MediaNotFound() {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-start gap-2">
-      <h1 className="text-lg font-bold">{t('media.notFound')}</h1>
+      <h1 className="text-[26px] font-bold">{t('media.notFound')}</h1>
       <Link to="/search" className="font-semibold text-link">
         {t('media.back')}
       </Link>

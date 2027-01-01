@@ -7,6 +7,7 @@ import { PageTitle } from '../standalone/StandalonePage';
 import { TrendingPosters } from '../trending/TrendingPosters';
 import { ResultRow } from './ResultRow';
 import { trackedByMedia } from './resultLine';
+import { FailedWithRetry } from '../lib/FailedWithRetry';
 
 function useSearchPerformed(query: string, results: readonly unknown[] | undefined) {
   const track = useAnalytics();
@@ -38,18 +39,7 @@ function Results({ query }: { query: string }) {
 
   if (search.isPending) return <p className="text-muted-foreground">{t('search.loading')}</p>;
   if (search.isError) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="text-muted-foreground">{t('search.failed')}</p>
-        <button
-          type="button"
-          onClick={() => void search.refetch()}
-          className="min-h-10 rounded-full border-2 border-input px-4 font-semibold hover:bg-accent"
-        >
-          {t('search.retry')}
-        </button>
-      </div>
-    );
+    return <FailedWithRetry message={t('search.failed')} onRetry={() => void search.refetch()} />;
   }
   if (search.data.length === 0) {
     return (

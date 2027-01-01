@@ -6,6 +6,7 @@ import { useAnnouncement } from '../announce/useAnnouncement';
 import { MediaLink } from '../media/MediaLink';
 import { releaseYear, type TrackedMedia, trackedByMedia } from '../search/resultLine';
 import { TitleStatus } from '../status/TitleStatus';
+import { FailedWithRetry } from '../lib/FailedWithRetry';
 
 const SKELETON_TILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const gridClasses =
@@ -83,16 +84,10 @@ export function TrendingPosters() {
   if (trending.isPending) return <Skeleton />;
   if (trending.isError) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p className="text-muted-foreground">{t('search.trendingFailed')}</p>
-        <button
-          type="button"
-          onClick={() => void trending.refetch()}
-          className="min-h-10 rounded-full border-2 border-input px-4 font-semibold hover:bg-accent"
-        >
-          {t('search.retry')}
-        </button>
-      </div>
+      <FailedWithRetry
+        message={t('search.trendingFailed')}
+        onRetry={() => void trending.refetch()}
+      />
     );
   }
   if (trending.data.length === 0) {
