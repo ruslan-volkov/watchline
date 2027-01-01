@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
-  type HostInstance,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { useSeasonConfetti } from '@/components/Confetti';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressBar } from '@/components/ProgressBar';
 import { RatingSheet } from '@/components/RatingSheet';
@@ -28,7 +26,6 @@ import { useNasConfig } from '@/features/nas/NasConfigContext';
 import { describeDownloadError, downloadOutcomeMessage } from '@/features/nas/arrCopy';
 import { RecommendSheet } from '@/features/recommendations/RecommendSheet';
 import {
-  type EntryChange,
   type ChooseProfile,
   type DownloadScope,
   useDownloads,
@@ -37,7 +34,6 @@ import {
   useMediaDetails,
 } from '@watchline/client';
 import {
-  type CopyEpisode,
   type MediaType,
   numberedSeasons,
   seriesProgressLine,
@@ -49,8 +45,9 @@ import { LastWatchedPicker, startsUnmarked } from '@/features/watch/LastWatchedP
 import { SeasonSection } from '@/features/watch/SeasonSection';
 import { StatusSegments } from '@/features/watch/StatusSegments';
 import { usePendingStatus } from '@/features/watch/usePendingStatus';
+import { useEpisodeMarking } from '@/features/watch/useEpisodeMarking';
 import { useRatingOffer } from '@/features/watch/useRatingOffer';
-import { alertEpisodesNotSaved, alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
+import { alertStatusNotSaved, askQualityProfile } from '@/lib/alerts';
 import { successHaptic, tapHaptic } from '@/lib/haptics';
 import { MediaHero } from '@/features/media/MediaHero';
 import { progressCounts, progressText } from '@/lib/i18n';
@@ -112,73 +109,10 @@ export default function MediaDetail() {
     rating.close();
   };
 
-  const saveMarks = async (save: Promise<EntryChange>) => {
-    try {
-      rating.offer(await save, title);
-    } catch (e) {
-      alertEpisodesNotSaved(e);
-    }
-  };
-
-  const seasonConfetti = useSeasonConfetti();
-
-  const markWithEarlier = async (ref: CopyEpisode, check: HostInstance | null) => {
-    tapHaptic();
-    seasonConfetti(check, marking.completesSeason(ref, { withEarlier: true }));
-    try {
-      const marked = await marking.mark(ref, { withEarlier: true });
-      rating.offer(marked.change, title);
-      setToast(episodesMarkedToast(marked));
-    } catch (e) {
-      alertEpisodesNotSaved(e);
-    }
-  };
-
-  const toggleEpisode = async (ref: CopyEpisode, check: HostInstance | null) => {
-    const tap = marking.tap(ref);
-    if (tap.kind === 'unaired') return;
-    if (tap.kind === 'unmark') {
-      await saveMarks(marking.unmark(ref));
-      return;
-    }
-    const markOne = async () => {
-      tapHaptic();
-      seasonConfetti(check, marking.completesSeason(ref));
-      await saveMarks(marking.mark(ref).then((marked) => marked.change));
-    };
-    if (tap.kind === 'mark') {
-      await markOne();
-      return;
-    }
-    const { earlier } = tap;
-    Alert.alert(
-      t('media.earlierTitle'),
-      t('media.earlierBody', {
-        count: earlier,
-        season: ref.seasonNumber,
-        episode: ref.episodeNumber,
-      }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('media.onlyThis'), onPress: () => void markOne() },
-        { text: t('media.withEarlier'), onPress: () => void markWithEarlier(ref, check) },
-      ],
-    );
-  };
-
-  const toggleSeason = async (
-    seasonNumber: number,
-    allMarked: boolean,
-    check: HostInstance | null,
-  ) => {
-    if (allMarked) {
-      await saveMarks(marking.unmarkSeason(seasonNumber));
-      return;
-    }
-    successHaptic();
-    seasonConfetti(check, marking.seasonCompletes(seasonNumber));
-    await saveMarks(marking.markSeason(seasonNumber));
-  };
+  const { toggleEpisode, toggleSeason } = useEpisodeMarking(marking, {
+    offer: (change) => rating.offer(change, title),
+    showToast: setToast,
+  });
 
   const chooseProfile: ChooseProfile = async (choice) => {
     const picked = await askQualityProfile(choice);
