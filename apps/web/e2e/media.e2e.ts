@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { answerLater, pickEntryAction, pickStatusOnMedia } from './mediaPage';
 import { refuseStatistics, sidewaysScroll } from './pageChecks';
@@ -244,6 +244,22 @@ test('Marking a Season asks about the earlier ones: Cancel, both, then Undo', as
   await expect(seasonOneDone).toHaveCount(0);
   await expect(seasonTwoDone).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('a coloured button darkens under the pointer, round or wide', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'a finger has no hover');
+  await trackHighTide(page, `hover${testInfo.project.name}`);
+  const undoable = page.getByRole('region', { name: 'Notifications' });
+  const darkens = async (button: Locator) => {
+    await button.hover();
+    await expect(button).toHaveCSS('filter', 'brightness(0.95)');
+  };
+
+  await darkens(page.getByRole('combobox', { name: 'Status of High Tide' }));
+  await darkens(yourEntry(page).getByRole('button', { name: 'Mark S1 E1' }));
+  await pickEntryAction(page, 'High Tide', 'Stop tracking');
+  await darkens(undoable.getByRole('button', { name: 'Undo' }));
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 

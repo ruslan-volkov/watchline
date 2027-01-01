@@ -50,7 +50,7 @@ export function Toaster() {
               <button
                 type="button"
                 onClick={() => toasts.act(toast.id)}
-                className={`${TOAST_BUTTON} border-aubergine bg-primary text-primary-foreground`}
+                className={`${TOAST_BUTTON} border-aubergine bg-primary text-primary-foreground hover:brightness-95`}
               >
                 {t(toast.action)}
               </button>

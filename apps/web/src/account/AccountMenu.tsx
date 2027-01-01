@@ -83,7 +83,7 @@ export function AccountMenu() {
         <div className="flex flex-col gap-0.5 border-b border-border pb-1.5">
           <Link
             to={paths.signUp}
-            className={`${panelLineClasses} border-2 border-primary-edge bg-primary font-bold text-primary-foreground`}
+            className={`${panelLineClasses} border-2 border-primary-edge bg-primary font-bold text-primary-foreground hover:brightness-95`}
           >
             {t('guest.signUp')}
           </Link>

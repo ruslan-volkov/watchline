@@ -84,7 +84,7 @@ export function StatusMenu({
             ? 'border-input bg-card text-link hover:bg-accent'
             : quiet
               ? 'border-input bg-card text-foreground hover:bg-accent'
-              : statusPillClasses[status],
+              : cn(statusPillClasses[status], 'not-aria-disabled:hover:brightness-95'),
           wide ? 'w-full justify-center' : compact ? 'w-full px-3.5' : 'min-[600px]:w-38',
         )}
       >
