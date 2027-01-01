@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { FeedbackContext, FeedbackSession } from '@watchline/client';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { isAMenuOpen } from '../lib/useMenu';
-import { toasts } from '../toast/appToasts';
-import { FeedbackForm } from './FeedbackForm';
 import { feedbackPanel } from './feedbackPanel';
+import { FeedbackPanelContent } from './FeedbackPanelContent';
 
 const BEFORE_A_MENU_CLOSES_ITSELF = { capture: true };
 
@@ -61,21 +60,11 @@ export function FeedbackCorner({
           aria-labelledby={`${panelId}-title`}
           className="fixed right-md bottom-[4.5rem] z-40 flex max-h-[calc(100dvh-11rem)] w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-md overflow-y-auto overscroll-contain rounded border border-border bg-surface p-md text-textPrimary shadow-lg sm:max-h-[calc(100dvh-6rem)]"
         >
-          <div className="flex items-center justify-between gap-sm">
-            <h2 id={`${panelId}-title`} className="font-bold">
-              {t('feedback.title')}
-            </h2>
-            <button type="button" onClick={close} className="font-semibold text-accentInk">
-              {t('feedback.close')}
-            </button>
-          </div>
-          <FeedbackForm
+          <FeedbackPanelContent
+            titleId={`${panelId}-title`}
             context={context}
             session={session}
-            onSent={() => {
-              close();
-              toasts.feedbackSent();
-            }}
+            onClose={close}
           />
         </section>
       ) : null}

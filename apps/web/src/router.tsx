@@ -2,7 +2,7 @@ import { createRootRoute, createRoute, createRouter } from '@tanstack/react-rout
 
 import { CONFIRM_PATH, MEDIA_PATH, paths, PRIVACY_PATH } from './auth/guard';
 import { reportRenderErrors } from './lib/renderErrors';
-import { analytics, followRoute } from './lib/webAnalytics';
+import { analytics, followRoute, webBuild } from './lib/webAnalytics';
 import { policyLanguage } from './privacy/policyLanguage';
 import { PrivacyPage } from './privacy/PrivacyPage';
 import { AccountSetupPage } from './routes/AccountSetupPage';
@@ -18,7 +18,7 @@ import { readSearch, SEARCH_PATH, searchParams, writeSearch } from './search/sea
 
 const rootRoute = createRootRoute({
   component: Root,
-  ...reportRenderErrors((error) => analytics.reportError(error)),
+  ...reportRenderErrors((error) => analytics.reportError(error), webBuild),
 });
 
 const signInRoute = createRoute({

@@ -1,24 +1,20 @@
 /** @jest-environment jsdom */
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { I18nextProvider } from 'react-i18next';
 
-import {
-  type Client,
-  ClientProvider,
-  createClient,
-  type FeedbackContext,
-  type FeedbackSession,
-  type MediaProvider,
-  signIn,
-} from '@watchline/client';
-import { fakeFetch, jsonReply } from '@watchline/functions/_shared/fakeFetch';
+import type { FeedbackContext, FeedbackSession } from '@watchline/client';
 import { i18n } from '../i18n/i18n';
-import { browserStorage } from '../lib/browserStorage';
 import { useMenu } from '../lib/useMenu';
-import { Toaster } from '../toast/Toaster';
 import { toasts } from '../toast/appToasts';
+import { Toaster } from '../toast/Toaster';
 import { FeedbackCorner } from './FeedbackCorner';
+import {
+  fakeFeedbackSupabase,
+  feedbackQueries,
+  GUEST,
+  mountWithClient,
+  unmountAll,
+  USER,
+} from './feedbackFakes';
 
 const CONTEXT: FeedbackContext = {
   app: 'web',
@@ -28,66 +24,6 @@ const CONTEXT: FeedbackContext = {
   screen: '/media/:type/:tmdbId',
   appEnv: 'production',
 };
-
-const USER: FeedbackSession = { user: { id: 'u1', email: 'ana@example.com' } };
-const GUEST: FeedbackSession = { user: { id: 'guest', is_anonymous: true } };
-
-type Answer = 'ok' | 'limit' | 'offline' | 'hang';
-
-const realFetch = global.fetch;
-const clients: Client[] = [];
-
-const signedIn = ({ user }: FeedbackSession) => ({
-  access_token: `token-${user.id}`,
-  refresh_token: `refresh-${user.id}`,
-  token_type: 'bearer',
-  expires_in: 3600,
-  user: { aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '', ...user },
-});
-
-async function fakeSupabase(session: FeedbackSession | null) {
-  const calls: string[] = [];
-  const sent: unknown[] = [];
-  const answers: Answer[] = [];
-  let release = () => {};
-  const { fetch } = fakeFetch(async ({ url, method, body }) => {
-    switch (`${method} ${url.pathname}`) {
-      case 'POST /auth/v1/token':
-        return jsonReply(session && signedIn(session));
-      case 'POST /auth/v1/signup':
-        calls.push('guest');
-        return jsonReply(signedIn(GUEST));
-      case 'POST /rest/v1/rpc/send_feedback': {
-        calls.push('send_feedback');
-        const answer = answers.shift() ?? 'ok';
-        if (answer === 'hang') await new Promise<void>((resolve) => (release = resolve));
-        if (answer === 'limit') {
-          return jsonReply({ code: 'WL429', message: 'limit' }, { status: 400 });
-        }
-        if (answer === 'offline') throw new TypeError('Failed to fetch');
-        sent.push(body);
-        return new Response(null, { status: 204 });
-      }
-      default:
-        throw new Error(`Unexpected request ${method} ${url.pathname}`);
-    }
-  });
-  global.fetch = fetch;
-  const client = createClient({
-    storage: browserStorage,
-    url: 'http://localhost',
-    anonKey: 'anon-key',
-  });
-  clients.push(client);
-  if (session) await signIn(client, 'ana@example.com', 'password');
-  return {
-    client,
-    calls,
-    sent,
-    answer: (...next: Answer[]) => answers.push(...next),
-    release: () => release(),
-  };
-}
 
 function PageMenu() {
   const { open, menu, panelId, toggle } = useMenu();
@@ -105,102 +41,48 @@ function PageMenu() {
   );
 }
 
-const mounted: { root: Root; container: HTMLElement }[] = [];
-
 beforeEach(() => jest.useFakeTimers());
 afterEach(async () => {
-  for (const { root, container } of mounted.splice(0)) {
-    await act(async () => root.unmount());
-    container.remove();
-  }
-  for (const toast of toasts.getState()) toasts.dismiss(toast.id);
-  for (const client of clients.splice(0)) client.auth.stopAutoRefresh();
-  localStorage.clear();
-  global.fetch = realFetch;
+  await unmountAll();
   jest.useRealTimers();
-  await i18n.changeLanguage('en');
 });
 
 async function renderCorner(session: FeedbackSession | null) {
-  const supabase = await fakeSupabase(session);
-  const container = document.createElement('div');
-  document.body.append(container);
-  const root = createRoot(container);
-  mounted.push({ root, container });
-  await act(async () =>
-    root.render(
-      <I18nextProvider i18n={i18n}>
-        <ClientProvider
-          client={supabase.client}
-          supabaseUrl="http://localhost"
-          catalogue={{} as MediaProvider}
-          track={() => undefined}
-          session={null}
-          language="en"
-          welcomesGuests
-        >
-          <main>
-            <button type="button" aria-label="On the page" />
-            <PageMenu />
-            <button type="button" aria-label="Open section" aria-expanded="true" />
-          </main>
-          <FeedbackCorner session={session} context={CONTEXT} />
-          <Toaster />
-        </ClientProvider>
-      </I18nextProvider>,
-    ),
+  const supabase = await fakeFeedbackSupabase(session);
+  const container = await mountWithClient(
+    supabase.client,
+    <>
+      <main>
+        <button type="button" aria-label="On the page" />
+        <PageMenu />
+        <button type="button" aria-label="Open section" aria-expanded="true" />
+      </main>
+      <FeedbackCorner session={session} context={CONTEXT} />
+      <Toaster />
+    </>,
   );
 
   const query = <T extends Element>(selector: string) => container.querySelector<T>(selector);
-  const button = (name: string) =>
-    [...container.querySelectorAll('button')].find((found) => found.textContent === name) ?? null;
-  const labelled = <T extends HTMLElement>(name: string) => {
-    const label = [...container.querySelectorAll('label')].find((found) =>
-      found.textContent?.startsWith(name),
-    );
-    if (!label) return null;
-    return (label.control ?? null) as T | null;
-  };
+  const form = feedbackQueries(container);
   const panel = () => query<HTMLElement>('[role="dialog"]');
-  const message = () => labelled<HTMLTextAreaElement>('Your message');
   const describedBy = (element: Element | null) =>
     (element?.getAttribute('aria-describedby') ?? '')
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent)
       .filter(Boolean);
 
-  const setValue = (element: HTMLInputElement | HTMLTextAreaElement, value: string) => {
-    const prototype = Object.getPrototypeOf(element);
-    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, value);
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-
   return {
     ...supabase,
+    ...form,
     container,
     panel,
-    message,
-    labelled,
+    message: () => form.labelled<HTMLTextAreaElement>('Your message'),
     describedBy,
-    corner: () => button('Send feedback'),
-    button,
+    corner: () => form.button('Send feedback'),
     text: () => panel()?.textContent ?? '',
     alerts: () =>
       [...container.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent),
-    open: () => act(async () => button('Send feedback')?.click()),
-    click: (name: string) => act(async () => button(name)?.click()),
-    pick: (kind: 'A problem' | 'An idea') =>
-      act(async () => labelled<HTMLInputElement>(kind)?.click()),
-    write: (value: string) =>
-      act(async () => {
-        const field = message();
-        if (field) setValue(field, value);
-      }),
-    typeEmail: (value: string) =>
-      act(async () => {
-        const field = labelled<HTMLInputElement>('Email (optional)');
-        if (field) setValue(field, value);
-      }),
+    open: () => form.click('Send feedback'),
     press: (key: string) =>
       act(async () => {
         (document.activeElement ?? document.body).dispatchEvent(
@@ -208,7 +90,7 @@ async function renderCorner(session: FeedbackSession | null) {
         );
       }),
     toastClasses: () => (query<HTMLElement>('[role="status"]')?.className ?? '').split(/\s+/),
-    send: () => act(async () => button('Send')?.click()),
+    send: () => form.click('Send'),
   };
 }
 

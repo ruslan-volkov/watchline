@@ -62,6 +62,25 @@ async function askToDeleteAccount(page: Page) {
   if (await ask.isVisible()) await ask.click();
 }
 
+const breakMediaFactsLine = `{
+  const join = Array.prototype.join;
+  Array.prototype.join = function (separator) {
+    if (separator === ' · ') throw new Error('Crash for a screenshot');
+    return join.call(this, separator);
+  };
+}`;
+
+async function crashMedia(page: Page) {
+  await page.addInitScript(breakMediaFactsLine);
+  await page.goto(`${baseUrl}/media/tv/200001`);
+  await page.getByText('Something went wrong').waitFor({ timeout: 10_000 });
+}
+
+async function tellWhatHappened(page: Page) {
+  const button = page.getByRole('button', { name: 'Tell us what happened' });
+  if (await button.isVisible()) await button.click();
+}
+
 async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 },
@@ -102,6 +121,10 @@ async function capturePhone(browser: Browser, scheme: 'light' | 'dark') {
   await track(page, [['Comet', 'Plan to watch']]);
   await removeComet(page);
   await shot('09-toast');
+  await crashMedia(page);
+  await shot('10-crash');
+  await tellWhatHappened(page);
+  await shot('11-crash-feedback-open');
   await page.close();
 }
 
@@ -173,6 +196,10 @@ async function capture() {
     await shot('15-toast-feedback-open');
     await page.getByRole('button', { name: 'Undo' }).click();
     await page.getByRole('button', { name: 'Remove Comet from your lists' }).waitFor();
+    await crashMedia(page);
+    await shot('16-crash');
+    await tellWhatHappened(page);
+    await shot('17-crash-feedback-open');
     await page.close();
   }
   await browser.close();
