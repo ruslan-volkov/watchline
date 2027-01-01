@@ -77,7 +77,7 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await expect(statuses).toBeHidden();
 
   await page.goto('/media/movie/100005');
-  await page.getByRole('combobox', { name: 'Add Magnetic North as…' }).click();
+  await page.getByRole('combobox', { name: 'Track Magnetic North' }).click();
   await page.getByRole('option', { name: 'Completed', exact: true }).click();
   const rating = await expectADialog(page, 'Rate Magnetic North');
   await rating.getByRole('combobox', { name: 'Rating' }).click();
@@ -96,7 +96,7 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await cascade.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('checkbox', { name: bilge })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Remove from my lists' }).click();
+  await page.getByRole('button', { name: 'Stop tracking' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'Notifications' }).getByText('Removed from your lists'),

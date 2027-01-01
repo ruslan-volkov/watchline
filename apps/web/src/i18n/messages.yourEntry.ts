@@ -1,8 +1,6 @@
 export type YourEntryMessages = {
   heading: string;
-  notTracked: string;
   add: string;
-  addHint: string;
   ofEpisodes_one: string;
   ofEpisodes_other: string;
   nextEpisode: string;
@@ -24,9 +22,7 @@ export type YourEntryMessages = {
 
 export const yourEntryFr: YourEntryMessages = {
   heading: 'Ton suivi',
-  notTracked: 'Pas dans tes listes',
-  add: 'Ajouter à mes listes',
-  addHint: 'Choisis un statut et le titre rejoint tes listes. Tu peux le changer quand tu veux.',
+  add: 'Suivre',
   ofEpisodes_one: 'sur {{count}} épisode',
   ofEpisodes_other: 'sur {{count}} épisodes',
   nextEpisode: 'Prochain épisode',
@@ -48,9 +44,7 @@ export const yourEntryFr: YourEntryMessages = {
 
 export const yourEntryEn: YourEntryMessages = {
   heading: 'Your entry',
-  notTracked: 'Not on your lists',
-  add: 'Add to my lists',
-  addHint: 'Pick a status and it joins your lists. You can change it any time.',
+  add: 'Track',
   ofEpisodes_one: 'of {{count}} episode',
   ofEpisodes_other: 'of {{count}} episodes',
   nextEpisode: 'Next episode',

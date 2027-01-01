@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type MediaDetails, releaseLine } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
+import { Overview } from './Overview';
 import { type DetailsFacts, detailsFacts } from './detailsFacts';
 
 function useFactsLine(facts: DetailsFacts): string {
@@ -60,11 +61,7 @@ export function MediaHeader({
           </ul>
         ) : null}
       </div>
-      {details.overview ? (
-        <p className="col-span-2 max-w-[62ch] text-[17px] leading-relaxed text-pretty text-muted-foreground min-[600px]:col-span-1 min-[600px]:col-start-2">
-          {details.overview}
-        </p>
-      ) : null}
+      {details.overview ? <Overview key={details.overview} overview={details.overview} /> : null}
     </section>
   );
 }

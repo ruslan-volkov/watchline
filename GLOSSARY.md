@@ -77,7 +77,7 @@ A user's relationship to one **Media**: where they are with it and what they tho
 _Avoid_: List item, tracking, title
 
 **Track**:
-Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear.
+Putting a **Media** on the user's lists at a **Status**, which creates its **Watch Entry**; a Media already tracked keeps its Status. The Status shows only once the server has confirmed it. **Add to Watchlist** is a Track at **Plan to Watch** from a **Recommendation**. UI: « Ajouter à mon suivi » / "Add to my lists", or "Add" on a button whose context is clear; « Suivre » / "Track" on the web's Media page.
 _Avoid_: Add, follow, save
 
 **Status**:
@@ -133,7 +133,7 @@ Things from the **Watchlist** and **Now Watching** that came out more than 14 da
 _Avoid_: Backlog, overdue, missed
 
 **Untrack**:
-Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi » / "Remove from my lists".
+Taking a **Media** off the user's lists entirely, erasing its **Watch Entry** as if it had never been **Tracked**. Unlike **Dropped**, nothing is kept. UI: « Retirer de mon suivi » / "Remove from my lists"; « Ne plus suivre » / "Stop tracking" on the web.
 _Avoid_: Remove, delete
 
 ### Episodes

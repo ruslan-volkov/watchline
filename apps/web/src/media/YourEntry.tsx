@@ -15,20 +15,6 @@ const PAUSABLE: readonly WatchStatus[] = ['watching', 'plan_to_watch'];
 const actionClass =
   'inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-input bg-card px-3 text-sm font-bold whitespace-nowrap text-foreground hover:bg-accent aria-expanded:bg-accent';
 
-export function NotTrackedHeading() {
-  const { t } = useTranslation();
-  return (
-    <h2 className="font-accent text-[23px] leading-tight text-foreground italic">
-      {t('yourEntry.notTracked')}
-    </h2>
-  );
-}
-
-export function NotTrackedHint() {
-  const { t } = useTranslation();
-  return <p className="text-sm text-muted-foreground">{t('yourEntry.addHint')}</p>;
-}
-
 export function YourEntry({ page, title }: { page: MediaPageState; title: string }) {
   const { t } = useTranslation();
   const { entry } = page.media;
@@ -58,7 +44,6 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
 
   return (
     <div className="flex flex-col gap-4">
-      {tracked ? null : <NotTrackedHeading />}
       <StatusMenu
         title={title}
         status={page.status}
@@ -111,9 +96,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
             </button>
           </div>
         </>
-      ) : (
-        <NotTrackedHint />
-      )}
+      ) : null}
     </div>
   );
 }

@@ -137,7 +137,6 @@ export function MediaNotFound() {
   return (
     <div className="flex flex-col items-start gap-2">
       <h1 className="text-lg font-bold">{t('media.notFound')}</h1>
-      <p className="text-muted-foreground">{t('media.notFoundHint')}</p>
       <Link to="/search" className="font-semibold text-link">
         {t('media.back')}
       </Link>

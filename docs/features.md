@@ -62,7 +62,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Movie check (Mark a Movie watched)                                                   | none                                    | —                                  |
 | Mark celebrations (confetti, spray)                                                  | none                                    | —                                  |
 | Media page (web): "Your entry" sticky, scrollable to its end, one column under 900px | —                                       | `media.e2e.ts`                     |
-| Media page (web): "Add to my lists" with a Status when not tracked                   | —                                       | `popups.e2e.ts`, `about.e2e.ts`    |
+| Media page (web): "Track" with a Status when not tracked                             | —                                       | `popups.e2e.ts`, `about.e2e.ts`    |
 | Media page (web): Progress and Next Episode with "Mark S1 E4"                        | —                                       | journey: sign in…                  |
 | Media page (web): Rating as five stars with halves, set and cleared in place         | —                                       | `media.e2e.ts`                     |
 | Media page (web): notes opened in place, saved with a button                         | —                                       | `media.e2e.ts`                     |

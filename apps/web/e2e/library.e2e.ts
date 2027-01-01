@@ -148,7 +148,7 @@ test('change a Status, Pause and Remove from the Library, then Undo', async ({
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem').first()).toBeFocused();
   await page.keyboard.press('End');
-  await expect(page.getByRole('menuitem', { name: 'Remove from my lists' })).toBeFocused();
+  await expect(page.getByRole('menuitem', { name: 'Stop tracking' })).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('menuitem', { name: 'Pause' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -169,7 +169,7 @@ test('change a Status, Pause and Remove from the Library, then Undo', async ({
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   }
-  await page.getByRole('menuitem', { name: 'Remove from my lists' }).click();
+  await page.getByRole('menuitem', { name: 'Stop tracking' }).click();
   const toasts = page.getByRole('region', { name: 'Notifications' });
   await expect(toasts.getByText('Removed from your lists')).toBeVisible();
   await expect(tab(page, 'Everything', '1 title')).toBeVisible();

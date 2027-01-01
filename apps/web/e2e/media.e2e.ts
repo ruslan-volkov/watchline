@@ -41,10 +41,9 @@ test('Remove from the Media page, Undo, and the Marks and Rating are still there
   await rateWithTheKeyboard(page, 7);
   await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
 
-  await yourEntry(page).getByRole('button', { name: 'Remove from my lists' }).click();
+  await yourEntry(page).getByRole('button', { name: 'Stop tracking' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(yourEntry(page).getByRole('heading', { name: 'Not on your lists' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Add High Tide as…' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Track High Tide' })).toBeFocused();
   await expect(rating(page)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: theShore })).not.toBeChecked();
 
@@ -150,7 +149,7 @@ test('the sticky column taller than the window scrolls with the page to its end,
     await column.evaluate((aside) => aside.scrollHeight - aside.clientHeight),
     'the column has no scroll of its own',
   ).toBeLessThanOrEqual(0);
-  const remove = column.getByRole('button', { name: 'Remove from my lists' });
+  const remove = column.getByRole('button', { name: 'Stop tracking' });
   await page.mouse.move(900, 300);
   await page.mouse.wheel(0, 600);
   await expect(remove).toBeInViewport({ ratio: 1 });

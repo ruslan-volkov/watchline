@@ -110,7 +110,7 @@ test('Friends and Recommendations say they are coming, and not found leads Home'
 
   await page.goto('/friends');
   await expect(page.getByText('Coming to the web', { exact: true })).toBeVisible();
-  await expect(page.getByText('On the phone app for now, and coming to the web.')).toBeVisible();
+  await expect(page.getByText('Already on the phone app.')).toBeVisible();
   await expect(page.getByRole('main').getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
   await page

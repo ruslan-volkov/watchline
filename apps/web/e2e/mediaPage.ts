@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 export async function pickStatusOnMedia(page: Page, title: string, status: string) {
   const menu = page.getByRole('combobox', {
-    name: new RegExp(`^(Add ${title} as…|Status of ${title})$`),
+    name: new RegExp(`^(Track ${title}|Status of ${title})$`),
   });
   await menu.click();
   await page.getByRole('option', { name: status, exact: true }).click();

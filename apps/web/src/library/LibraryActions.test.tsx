@@ -293,7 +293,7 @@ describe('“…” in the Library', () => {
     await openMore('High Tide');
     expect(choices('menuitem').map((found) => found.textContent)).toEqual([
       'Pause',
-      'Remove from my lists',
+      'Stop tracking',
     ]);
     await press(choice('menuitem', 'Pause'));
 
@@ -321,13 +321,13 @@ describe('“…” in the Library', () => {
   it('offers no Pause on a Completed title', async () => {
     await show({ view: 'completed' });
     await openMore('Severance');
-    expect(choices('menuitem').map((found) => found.textContent)).toEqual(['Remove from my lists']);
+    expect(choices('menuitem').map((found) => found.textContent)).toEqual(['Stop tracking']);
   });
 
   it('Removes a title at once and holds it with an Undo toast that puts it back', async () => {
     await show();
     await openMore('High Tide');
-    await press(choice('menuitem', 'Remove'));
+    await press(choice('menuitem', 'Stop tracking'));
 
     expect(titles()).toEqual(['Comet']);
     expect(tab('Everything')).toBe('Everything3, 3 titles');
@@ -349,7 +349,7 @@ describe('“…” in the Library', () => {
     await settlePopups();
     expect(document.activeElement?.getAttribute('role')).toBe('menuitem');
     await pressKey('ArrowDown');
-    expect(document.activeElement?.textContent).toBe('Remove from my lists');
+    expect(document.activeElement?.textContent).toBe('Stop tracking');
     await pressKey('Escape');
     await settlePopups();
     expect(document.activeElement).toBe(named('More for Comet'));
@@ -368,7 +368,7 @@ describe('“…” in the Library', () => {
       'Move to CompletedNot all out yet',
       'Move to Dropped',
       'Pause',
-      'Remove from my lists',
+      'Stop tracking',
     ]);
     await press(choice('menuitem', 'Move to Dropped'));
     expect(setStatus).toHaveBeenCalledWith({ mediaId: 'media-High Tide', status: 'dropped' });
@@ -381,7 +381,7 @@ describe('“…” in the Library', () => {
     await press(named('Plus d’actions pour High Tide'));
     expect(choices('menuitem').map((found) => found.textContent)).toEqual([
       'Mettre en pause',
-      'Retirer de mes listes',
+      'Ne plus suivre',
     ]);
   });
 });

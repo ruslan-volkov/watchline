@@ -306,13 +306,12 @@ describe('the notes in "Your entry"', () => {
 });
 
 describe('Remove from "Your entry"', () => {
-  it('shows the Media as not tracked at once, with the focus on "Add to my lists"', async () => {
+  it('shows the Media as not tracked at once, with the focus on "Track"', async () => {
     await show();
 
-    await press(buttonNamed('Remove from my lists'));
+    await press(buttonNamed('Stop tracking'));
 
-    expect(yourEntry()?.textContent).toContain('Not on your lists');
-    expect(statusPill()?.textContent).toContain('Add to my lists');
+    expect(statusPill()?.textContent).toContain('Track');
     expect(document.activeElement).toBe(statusPill());
     expect(slider()).toBeNull();
     expect(shownToasts()).toEqual(['Removed from your lists']);
@@ -321,7 +320,7 @@ describe('Remove from "Your entry"', () => {
 
   it('comes back whole with Undo, the focus on its Status', async () => {
     await show();
-    await press(buttonNamed('Remove from my lists'));
+    await press(buttonNamed('Stop tracking'));
 
     await press(buttonNamed('Undo'));
 

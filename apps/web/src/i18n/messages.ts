@@ -93,7 +93,6 @@ export type WebMessages = {
   home: HomeMessages;
   media: {
     notFound: string;
-    notFoundHint: string;
     failed: string;
     back: string;
     runtime: string;
@@ -109,6 +108,8 @@ export type WebMessages = {
     notes: string;
     save: string;
     skip: string;
+    readMore: string;
+    readLess: string;
     similar: string;
     similarShowMore: string;
   };
@@ -183,7 +184,6 @@ export type WebMessages = {
   lastWatched: LastWatchedMessages;
   notFound: {
     title: string;
-    body: string;
     home: string;
   };
   toast: ToastMessages;
@@ -205,7 +205,7 @@ const fr: WebMessages = {
     noAccount: 'Pas encore de compte ?',
     signUp: 'Créer un compte',
     guestDropsTrial:
-      'Te connecter à un compte existant abandonne ta liste d’essai : elle n’est pas fusionnée. Pour la garder, crée plutôt un compte.',
+      'Te connecter à un compte existant abandonne ton suivi d’essai : il n’est pas fusionné. Pour le garder, crée plutôt un compte.',
     error: {
       wrongCredentials: 'E-mail ou mot de passe incorrect.',
       emailNotConfirmed: 'Confirme d’abord ton adresse e-mail avec le lien reçu.',
@@ -216,7 +216,7 @@ const fr: WebMessages = {
   },
   signUp: {
     title: 'Créer un compte',
-    guestHint: 'Ta liste d’essai est gardée : elle devient celle de ton compte.',
+    guestHint: 'Ton suivi d’essai est gardé : il devient celui de ton compte.',
     email: 'E-mail',
     password: 'Mot de passe',
     passwordHint: '6 caractères minimum',
@@ -235,7 +235,7 @@ const fr: WebMessages = {
       unknown: 'La création du compte a échoué. Réessaie.',
     },
     guestDropsTrial:
-      'Te connecter à ce compte abandonne ta liste d’essai : elle n’est pas fusionnée.',
+      'Te connecter à ce compte abandonne ton suivi d’essai : il n’est pas fusionné.',
   },
   confirm: {
     signingIn: 'Connexion…',
@@ -257,7 +257,7 @@ const fr: WebMessages = {
   },
   profileUnavailable: {
     title: 'Profil indisponible',
-    body: 'Ton profil n’a pas pu être chargé. Vérifie ta connexion.',
+    body: 'Vérifie ta connexion.',
     retry: 'Réessayer',
   },
   crash: {
@@ -270,7 +270,6 @@ const fr: WebMessages = {
   home: homeFr,
   media: {
     notFound: 'Titre introuvable',
-    notFoundHint: 'Ce titre n’est pas au catalogue.',
     failed: 'La fiche de ce titre n’a pas pu être chargée.',
     back: 'Retour à la recherche',
     runtime: '{{hours}} h {{minutes}}',
@@ -286,6 +285,8 @@ const fr: WebMessages = {
     notes: 'Commentaire',
     save: 'Enregistrer',
     skip: 'Passer',
+    readMore: 'Lire la suite',
+    readLess: 'Réduire',
     similar: 'Dans le même genre',
     similarShowMore: 'Voir plus',
   },
@@ -327,12 +328,12 @@ const fr: WebMessages = {
     button: 'Supprimer mon compte',
     confirmTitle: 'Supprimer ton compte ?',
     confirmBody:
-      'Ton profil, ta liste, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
+      'Ton profil, ton suivi, tes notes, tes amis et tes recommandations seront effacés pour de bon. Rien ne pourra être récupéré.',
     cancel: 'Annuler',
     delete: 'Supprimer',
     deleting: 'Suppression…',
     failedTitle: 'Compte non supprimé',
-    failedBody: 'La suppression a échoué. Réessaie.',
+    failedBody: 'Réessaie.',
   },
   analytics: {
     share: 'Partager les statistiques d’usage',
@@ -346,7 +347,7 @@ const fr: WebMessages = {
   },
   guest: {
     name: 'Invité',
-    banner: 'Tu essaies Ostensibly en invité. Crée un compte pour garder ta liste.',
+    banner: 'Tu essaies Ostensibly en invité. Crée un compte pour garder ton suivi.',
     signIn: 'Se connecter',
     signUp: 'Créer un compte',
     endTrial: 'Quitter l’essai',
@@ -365,7 +366,7 @@ const fr: WebMessages = {
     eyebrow: 'Bientôt sur le web',
     friends: 'Vois ce que regardent tes amis et suis leur activité.',
     recommendations: 'Les titres que tes amis te recommandent, et ceux que tu leur envoies.',
-    line: 'Sur l’app mobile pour l’instant, et bientôt sur le web.',
+    line: 'Déjà sur l’app mobile.',
   },
   library: libraryFr,
   entryActions: entryActionsFr,
@@ -373,7 +374,6 @@ const fr: WebMessages = {
   lastWatched: lastWatchedFr,
   notFound: {
     title: 'Page introuvable',
-    body: 'Il n’y a rien à cette adresse.',
     home: 'Revenir à l’accueil',
   },
   toast: toastFr,
@@ -446,7 +446,7 @@ const en: WebMessages = {
   },
   profileUnavailable: {
     title: 'Profile unavailable',
-    body: 'Your profile couldn’t be loaded. Check your connection.',
+    body: 'Check your connection.',
     retry: 'Try again',
   },
   crash: {
@@ -459,7 +459,6 @@ const en: WebMessages = {
   home: homeEn,
   media: {
     notFound: 'Title not found',
-    notFoundHint: 'This title isn’t in the catalog.',
     failed: 'This title’s page couldn’t be loaded.',
     back: 'Back to search',
     runtime: '{{hours}}h {{minutes}}m',
@@ -475,6 +474,8 @@ const en: WebMessages = {
     notes: 'Notes',
     save: 'Save',
     skip: 'Skip',
+    readMore: 'Read more',
+    readLess: 'Show less',
     similar: 'More like this',
     similarShowMore: 'Show more',
   },
@@ -521,7 +522,7 @@ const en: WebMessages = {
     delete: 'Delete',
     deleting: 'Deleting…',
     failedTitle: 'Account not deleted',
-    failedBody: 'Deleting failed. Try again.',
+    failedBody: 'Try again.',
   },
   analytics: {
     share: 'Share usage statistics',
@@ -554,7 +555,7 @@ const en: WebMessages = {
     eyebrow: 'Coming to the web',
     friends: 'See what your Friends watch, and follow their activity.',
     recommendations: 'The titles your Friends recommend to you, and the ones you send them.',
-    line: 'On the phone app for now, and coming to the web.',
+    line: 'Already on the phone app.',
   },
   library: libraryEn,
   entryActions: entryActionsEn,
@@ -562,7 +563,6 @@ const en: WebMessages = {
   lastWatched: lastWatchedEn,
   notFound: {
     title: 'Page not found',
-    body: 'There’s nothing at this address.',
     home: 'Back to Home',
   },
   toast: toastEn,

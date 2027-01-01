@@ -76,7 +76,13 @@ export function StatusMenu({
     >
       <SelectPrimitive.Trigger
         ref={triggerRef}
-        aria-label={status ? t('search.statusOf', { title }) : t('search.trackAs', { title })}
+        aria-label={
+          status
+            ? t('search.statusOf', { title })
+            : addLabel
+              ? `${addLabel} ${title}`
+              : t('search.trackAs', { title })
+        }
         aria-disabled={busy}
         data-status={status ?? 'add'}
         data-quiet={(quiet && status !== null) || undefined}

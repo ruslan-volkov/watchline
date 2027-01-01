@@ -28,7 +28,6 @@ export function CatchUp({
       <SectionHeading id="home-catch-up" count={rows.length}>
         {t('home.catchUp')}
       </SectionHeading>
-      <p className="-mt-2 text-sm text-muted-foreground">{t('home.catchUpHint')}</p>
       <ul className="mt-2 divide-y-2 divide-dotted divide-input">
         {shown.map((row) => {
           const progress = progressOf(row);

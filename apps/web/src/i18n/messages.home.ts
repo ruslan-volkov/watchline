@@ -20,7 +20,6 @@ export type HomeMessages = {
   showMoreOfDay_other: string;
   undated: string;
   catchUp: string;
-  catchUpHint: string;
   showAll: string;
   loading: string;
   failed: string;
@@ -60,7 +59,7 @@ export const homeFr: HomeMessages = {
   alsoOutNow: 'Aussi sortis',
   outNow: 'Déjà sortis',
   comingUp: 'À venir',
-  nothingComing: 'Rien de daté à venir sur tes listes.',
+  nothingComing: 'Rien de daté à venir dans ton suivi.',
   trending: 'Tendances',
   later: 'Plus tard',
   laterCount_one: '{{count}} de plus',
@@ -71,7 +70,6 @@ export const homeFr: HomeMessages = {
   showMoreOfDay_other: 'Voir {{count}} titres de plus ce jour-là',
   undated: 'Pas encore daté',
   catchUp: 'À rattraper',
-  catchUpHint: 'Sortis depuis un moment, ils t’attendent.',
   showAll: 'Voir les {{count}}',
   loading: 'Chargement de ton accueil…',
   failed: 'Ton accueil n’a pas pu être chargé.',
@@ -91,7 +89,7 @@ export const homeFr: HomeMessages = {
   shownAsList: 'Accueil en liste',
   shownByMonth: 'Accueil par mois',
   byMonth: 'Mois par mois',
-  nothingDated: 'Rien n’est encore daté sur tes listes.',
+  nothingDated: 'Rien n’est encore daté dans ton suivi.',
   monthsBack: 'Six mois plus tôt',
   monthsOn: 'Six mois plus tard',
   monthRange: '{{from}} à {{to}}',
@@ -122,7 +120,6 @@ export const homeEn: HomeMessages = {
   showMoreOfDay_other: 'Show {{count}} more titles from this day',
   undated: 'Not dated yet',
   catchUp: 'Catch up',
-  catchUpHint: 'Out for a while, still waiting for you.',
   showAll: 'Show all {{count}}',
   loading: 'Loading your Home…',
   failed: 'Your Home couldn’t be loaded.',

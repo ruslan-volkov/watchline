@@ -111,9 +111,7 @@ test('search with no session, Track as a Guest, then clear the storage', async (
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('heading', { name: 'High Tide', level: 1 })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Add High Tide as…' })).toHaveText(
-    /Add to my lists/,
-  );
+  await expect(page.getByRole('combobox', { name: 'Track High Tide' })).toHaveText(/Track/);
   await expect(banner).toBeHidden();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
