@@ -95,7 +95,7 @@ export function SegmentTrack<Value extends string>({
             aria-invalid={errorId ? true : undefined}
             aria-describedby={errorId}
             onChange={() => onChoose(option.value)}
-            className="peer absolute inset-0 cursor-pointer appearance-none rounded-full checked:bg-primary"
+            className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-full checked:bg-primary"
           />
           <span className="pointer-events-none relative peer-checked:text-primary-foreground">
             {option.label}
