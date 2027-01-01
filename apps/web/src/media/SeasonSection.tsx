@@ -10,16 +10,17 @@ import type { MediaPageState } from './useMediaPage';
 
 const MOST_DOTS = 30;
 
-function EpisodeName({ episode }: { episode: CopyEpisode }) {
+function EpisodeLines({ episode, date }: { episode: CopyEpisode; date: string }) {
+  const { t } = useTranslation();
   return (
-    <>
-      {namedByNumber(episode) ? null : (
-        <span className="w-7 shrink-0 font-bold text-muted-foreground tabular-nums">
-          {episode.episodeNumber}
-        </span>
-      )}
-      <span className="min-w-0 flex-1 break-words">{episode.title}</span>
-    </>
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="font-semibold break-words">{episode.title}</span>
+      <span className="text-xs text-muted-foreground">
+        {namedByNumber(episode)
+          ? date
+          : `${t('series.numbered', { number: episode.episodeNumber })} · ${date}`}
+      </span>
+    </span>
   );
 }
 
@@ -111,22 +112,11 @@ export function SeasonSection({
               {box.enabled ? (
                 <label
                   htmlFor={`${panelId}-${episode.episodeNumber}`}
-                  className="flex min-h-13 cursor-pointer items-center gap-2 rounded-2xl py-1 pl-2 hover:bg-accent"
+                  className={`flex min-h-13 cursor-pointer items-center gap-2 rounded-2xl py-1 pl-2 hover:bg-accent ${
+                    box.state === 'marked' ? 'text-muted-foreground' : 'text-foreground'
+                  }`}
                 >
-                  <span
-                    className={`flex min-w-0 flex-1 flex-col ${
-                      box.state === 'marked' ? 'text-muted-foreground' : 'text-foreground'
-                    }`}
-                  >
-                    <span className="flex font-semibold">
-                      <EpisodeName episode={episode} />
-                    </span>
-                    <span
-                      className={`text-xs text-muted-foreground ${namedByNumber(episode) ? '' : 'pl-7'}`}
-                    >
-                      {date}
-                    </span>
-                  </span>
+                  <EpisodeLines episode={episode} date={date} />
                   <RoundCheck
                     id={`${panelId}-${episode.episodeNumber}`}
                     checked={box.state === 'marked'}
@@ -138,11 +128,8 @@ export function SeasonSection({
                   />
                 </label>
               ) : (
-                <div className="flex min-h-10 items-center gap-2 py-1 pr-1.5 pl-2 text-muted-foreground">
-                  <span className="flex min-w-0 flex-1">
-                    <EpisodeName episode={episode} />
-                  </span>
-                  <span className="shrink-0 text-xs">{date}</span>
+                <div className="flex min-h-13 items-center py-1 pr-1.5 pl-2 text-muted-foreground">
+                  <EpisodeLines episode={episode} date={date} />
                 </div>
               )}
             </li>

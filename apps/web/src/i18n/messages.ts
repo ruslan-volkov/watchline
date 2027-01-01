@@ -121,6 +121,7 @@ export type WebMessages = {
     episodesMissing: string;
     episodesLoading: string;
     episode: string;
+    numbered: string;
     airs: string;
     notDated: string;
     markSeason: string;
@@ -297,6 +298,7 @@ const fr: WebMessages = {
     episodesMissing: 'Épisodes indisponibles pour le moment.',
     episodesLoading: 'Chargement des épisodes…',
     episode: '{{number}}. {{title}}',
+    numbered: 'Épisode {{number}}',
     airs: '{{date, longDate}}',
     notDated: 'Pas encore daté',
     markSeason: 'Marquer {{season}} vue',
@@ -485,6 +487,7 @@ const en: WebMessages = {
     episodesMissing: 'Episodes aren’t available right now.',
     episodesLoading: 'Loading the episodes…',
     episode: '{{number}}. {{title}}',
+    numbered: 'Episode {{number}}',
     airs: '{{date, longDate}}',
     notDated: 'Not dated yet',
     markSeason: 'Mark {{season}} watched',

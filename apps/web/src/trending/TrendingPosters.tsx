@@ -26,15 +26,7 @@ function Skeleton() {
   );
 }
 
-function Tile({
-  item,
-  rank,
-  tracked,
-}: {
-  item: MediaSummary;
-  rank: number;
-  tracked: TrackedMedia | undefined;
-}) {
+function Tile({ item, tracked }: { item: MediaSummary; tracked: TrackedMedia | undefined }) {
   const { t } = useTranslation();
   const year = releaseYear(item.releaseDate);
   const kind = item.mediaType === 'tv' ? t('search.series') : t('search.movie');
@@ -45,29 +37,21 @@ function Tile({
         source="trending"
         className="group flex flex-col gap-1 rounded-[26px]"
       >
-        <span className="relative block">
-          {item.posterPath ? (
-            <img
-              src={item.posterPath}
-              alt=""
-              loading="lazy"
-              className="aspect-[2/3] w-full rounded-[26px] bg-muted object-cover"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="flex aspect-[2/3] w-full items-center justify-center rounded-[26px] bg-muted p-4 text-center font-heading text-lg font-extrabold text-muted-foreground"
-            >
-              {item.title}
-            </span>
-          )}
+        {item.posterPath ? (
+          <img
+            src={item.posterPath}
+            alt=""
+            loading="lazy"
+            className="aspect-[2/3] w-full rounded-[26px] bg-muted object-cover"
+          />
+        ) : (
           <span
             aria-hidden="true"
-            className="absolute top-2.5 left-2.5 grid size-9 place-items-center rounded-full bg-foreground font-heading font-black text-background"
+            className="flex aspect-[2/3] w-full items-center justify-center rounded-[26px] bg-muted p-4 text-center font-heading text-lg font-extrabold text-muted-foreground"
           >
-            {rank}
+            {item.title}
           </span>
-        </span>
+        )}
         <span className="mt-1 truncate font-bold text-foreground group-hover:underline group-hover:decoration-2 group-hover:underline-offset-3">
           {item.title}
         </span>
@@ -121,13 +105,8 @@ export function TrendingPosters() {
   }
   return (
     <ol className={gridClasses}>
-      {trending.data.map((item, n) => (
-        <Tile
-          key={`${item.mediaType}-${item.tmdbId}`}
-          item={item}
-          rank={n + 1}
-          tracked={tracked.get(item)}
-        />
+      {trending.data.map((item) => (
+        <Tile key={`${item.mediaType}-${item.tmdbId}`} item={item} tracked={tracked.get(item)} />
       ))}
     </ol>
   );

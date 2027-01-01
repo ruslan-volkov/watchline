@@ -31,7 +31,7 @@ const HIGH_TIDE: SeriesCopy & { id: string; mediaType: 'tv'; title: string } = {
   title: 'High Tide',
   run: 'running',
   seasons: [
-    season(0, [episode(0, 1)]),
+    season(0, [{ ...episode(0, 1), title: 'Episode 1' }]),
     season(1, [episode(1, 1), episode(1, 2)]),
     season(2, [episode(2, 1), episode(2, 2), episode(2, 3, '2026-07-01')]),
   ],
@@ -190,7 +190,15 @@ describe('the Seasons on the Media page', () => {
     expect(count('Season 2')).toBe('2/3');
     expect(checkbox('Unmark Season 2')?.checked).toBe(true);
     expect(checkbox('3. Tide 2.3')).toBeUndefined();
-    expect(document.body.textContent).toContain('Tide 2.3July 1, 2026');
+    expect(document.body.textContent).toContain('Tide 2.3Episode 3 · July 1, 2026');
+  });
+
+  it('say an Episode’s number under its title once, not again when the title is the number', async () => {
+    await show();
+    await press(buttonNamed('Open all'));
+
+    expect(document.body.textContent).toContain('Tide 1.2Episode 2 · January 1, 2026');
+    expect(document.body.textContent).toContain('Episode 1January 1, 2026');
   });
 
   it('stay as they are when the last Episode of the open Season is Marked', async () => {
