@@ -12,7 +12,9 @@ export function useSettleEntryChange() {
   return useCallback(
     (change: EntryChange, media?: MediaRow) => {
       pendingRemoval(qc).cancel(change.entry.media_id);
-      qc.setQueryData(watchKeys.progress(change.entry.id), change.marks);
+      const marks = watchKeys.progress(change.entry.id);
+      void qc.cancelQueries({ queryKey: marks, exact: true });
+      qc.setQueryData(marks, change.marks);
       qc.setQueryData<EntryWithMedia[]>(watchKeys.entries(), (list) =>
         withEntry(list, change.entry, media),
       );

@@ -75,7 +75,8 @@ export function useMarkEpisodes() {
         | undefined,
     ) => {
       if (!ctx) return;
-      qc.setQueryData(ctx.key, ctx.before);
+      if (ctx.before) qc.setQueryData(ctx.key, ctx.before);
+      else void qc.invalidateQueries({ queryKey: ctx.key, exact: true });
       if (ctx.timelineBefore) qc.setQueryData(watchKeys.timeline(), ctx.timelineBefore);
     },
     [qc],

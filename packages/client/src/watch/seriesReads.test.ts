@@ -3,7 +3,14 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { useNowWatching, useSeasonProgress, useSeriesMarks, watchKeys } from '@watchline/client';
+import {
+  useNowWatching,
+  useSeasonProgress,
+  useSeriesMarks,
+  useTrack,
+  watchKeys,
+} from '@watchline/client';
+import { type Answer, jsonReply } from '@watchline/functions/_shared/fakeFetch';
 import { renderWithSeededCache } from './cacheFakes';
 import { manySeries, seriesServer, watchingEntry } from './fakeSeriesServer';
 import type { EntryWithMedia, NowWatchingCardData, SeasonProgress } from '@watchline/domain';
@@ -12,10 +19,12 @@ let root: Root;
 let progress: ReadonlyMap<string, SeasonProgress>;
 let cards: NowWatchingCardData[];
 let counted: readonly unknown[];
+let setStatus: ReturnType<typeof useTrack>['setStatus'];
 
 function Library({ entries }: { entries: EntryWithMedia[] }) {
   counted = useSeriesMarks(entries);
   progress = useSeasonProgress(entries);
+  setStatus = useTrack('library').setStatus;
   return null;
 }
 
@@ -89,6 +98,43 @@ describe('the Library', () => {
     });
     expect(cache?.getQueryData(watchKeys.progress('e2'))).toHaveLength(2);
   });
+
+  it('keeps the Marks of a Status change settled while the Marks are loading', async () => {
+    const series = manySeries(3);
+    let release = () => {};
+    const server = seriesServer(
+      series,
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const completed = Array.from({ length: 8 }, (_, i) => ({
+      id: `done-${i + 1}`,
+      entry_id: 'e1',
+      season_number: 1,
+      episode_number: i + 1,
+      watched_at: '2026-06-15',
+    }));
+    const answer: Answer = (request) =>
+      request.url.pathname.endsWith('/rpc/set_status')
+        ? jsonReply({
+            entry: { ...watchingEntry(series[0]), status: 'completed' },
+            marks: completed,
+            previous_status: 'watching',
+          })
+        : server.answer(request);
+    const entries = series.map(watchingEntry);
+    await renderWithSeededCache(root, createElement(Library, { entries }), () => {}, answer);
+    await letRepliesLand();
+
+    await act(async () => {
+      await setStatus({ mediaId: 'm-1', status: 'completed' });
+    });
+    release();
+    await letRepliesLand();
+
+    expect(counted).toHaveLength(8 + 2 + 2);
+  });
 });
 
 describe('Home', () => {
@@ -131,5 +177,32 @@ describe('Home', () => {
     await letRepliesLand();
     expect(cards[0].nextEpisode).toMatchObject({ episodeNumber: 2 });
     expect(cards[1].nextEpisode).toMatchObject({ episodeNumber: 3 });
+  });
+
+  it('reads the Marks again when a Mark made while they were loading fails', async () => {
+    const series = manySeries(3);
+    let release = () => {};
+    const server = seriesServer(
+      series,
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const answer: Answer = (request) =>
+      request.url.pathname.endsWith('/rpc/mark_episodes')
+        ? jsonReply({ message: 'down' }, { status: 500 })
+        : server.answer(request);
+    const seed = (qc: QueryClient) =>
+      qc.setQueryData(watchKeys.entries(), series.map(watchingEntry));
+    await renderWithSeededCache(root, createElement(Home), seed, answer);
+    await letRepliesLand();
+
+    await act(async () => {
+      await cards[0].markNext?.().catch(() => {});
+    });
+    release();
+    await letRepliesLand();
+
+    expect(cards[0].nextEpisode).toMatchObject({ episodeNumber: 3 });
   });
 });
