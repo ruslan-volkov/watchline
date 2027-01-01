@@ -137,6 +137,7 @@ export { useProgressForEntries } from './watch/useProgressForEntries';
 export { useRemoveWithUndo, type HeldRemove } from './watch/useRemoveWithUndo';
 export { useEntryOutlook, type EntryOutlook } from './watch/useEntryOutlook';
 export { useSeasonProgress } from './watch/useSeasonProgress';
+export { useSeriesMarks } from './watch/useSeriesMarks';
 export { useTimelineItems } from './watch/useTimelineItems';
 export { useToday } from './watch/useToday';
 export { useTrack } from './watch/useTrack';

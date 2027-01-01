@@ -8,9 +8,9 @@ import {
   useEntryMutations,
   useEntryOutlook,
   useMarkEpisodes,
-  useProgressForEntries,
   useWatchEntries,
   useRemoveWithUndo,
+  useSeriesMarks,
   useTrack,
 } from '@watchline/client';
 import { EntryError, type WatchStatus } from '@watchline/domain';
@@ -81,7 +81,7 @@ jest.mock('@watchline/client', () => ({
   useAnalytics: () => jest.fn(),
   useSession: () => ({ userId: 'user-1' }),
   useWatchEntries: jest.fn(),
-  useProgressForEntries: jest.fn(),
+  useSeriesMarks: jest.fn(),
   useSeasonProgress: () => new Map(),
   useEntryOutlook: jest.fn(),
   useTrack: jest.fn(),
@@ -131,7 +131,7 @@ beforeEach(async () => {
   jest
     .mocked(useWatchEntries)
     .mockImplementation(() => loaded(useSyncExternalStore(store.subscribe, store.get)) as never);
-  jest.mocked(useProgressForEntries).mockReturnValue(loaded([]) as never);
+  jest.mocked(useSeriesMarks).mockReturnValue([]);
   jest.mocked(useTrack).mockReturnValue({ add: jest.fn(), setStatus } as never);
   jest
     .mocked(useEntryMutations)

@@ -1,11 +1,10 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
-import { fetchProgress } from '../episodes/api';
 import { syncMedia } from '../media/syncMedia';
-import { fetchMediaCopy } from './api';
 import { watchKeys } from './watchKeys';
-import { useClient, useLanguage } from '../clientContext';
+import { useClient } from '../clientContext';
+import { useSeriesQueries } from './useSeriesQueries';
 import { useWatchEntries } from './useWatchEntries';
 
 /** Each query's data, in order, and whether any is still loading the first time. Kept
@@ -25,7 +24,7 @@ function dataOf<T>(results: { data: T | undefined; isLoading: boolean }[]) {
  */
 export function useWatchingSeries() {
   const client = useClient();
-  const language = useLanguage();
+  const query = useSeriesQueries();
   const { data: entries } = useWatchEntries();
   const qc = useQueryClient();
 
@@ -38,17 +37,11 @@ export function useWatchingSeries() {
   );
 
   const copies = useQueries({
-    queries: watching.map((e) => ({
-      queryKey: watchKeys.media('tv', e.media.tmdb_id),
-      queryFn: () => fetchMediaCopy(client, { mediaType: 'tv', tmdbId: e.media.tmdb_id }, language),
-    })),
+    queries: watching.map(query.copy),
     combine: dataOf,
   });
   const marks = useQueries({
-    queries: watching.map((e) => ({
-      queryKey: watchKeys.progress(e.id),
-      queryFn: () => fetchProgress(client, e.id),
-    })),
+    queries: watching.map(query.marks),
     combine: dataOf,
   });
 

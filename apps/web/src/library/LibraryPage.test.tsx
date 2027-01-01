@@ -3,12 +3,7 @@ import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
-import {
-  useProgressForEntries,
-  useSeasonProgress,
-  useSession,
-  useWatchEntries,
-} from '@watchline/client';
+import { useSeasonProgress, useSeriesMarks, useSession, useWatchEntries } from '@watchline/client';
 import type { MediaType, SeasonProgress, WatchStatus } from '@watchline/domain';
 import { Announcer } from '../announce/Announcer';
 import { i18n } from '../i18n/i18n';
@@ -23,7 +18,7 @@ jest.mock('@watchline/client', () => ({
   useAnalytics: () => mockTrack,
   useSession: jest.fn(),
   useWatchEntries: jest.fn(),
-  useProgressForEntries: jest.fn(),
+  useSeriesMarks: jest.fn(),
   useSeasonProgress: jest.fn(),
   useEntryOutlook: () => new Map(),
   useTrack: () => ({}),
@@ -101,7 +96,7 @@ beforeEach(async () => {
   progress = new Map([['entry-High Tide', { season: 1, watched: 2, total: 8 }]]);
   jest.mocked(useSession).mockReturnValue({ userId: 'user-1' } as never);
   jest.mocked(useWatchEntries).mockReturnValue(loaded(LIBRARY) as never);
-  jest.mocked(useProgressForEntries).mockReturnValue(loaded([{}, {}, {}]) as never);
+  jest.mocked(useSeriesMarks).mockReturnValue([{}, {}, {}] as never);
   jest.mocked(useSeasonProgress).mockImplementation(() => progress);
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });

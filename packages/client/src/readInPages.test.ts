@@ -1,4 +1,4 @@
-import { readInPages } from './readInPages';
+import { readInBatches, readInPages } from './readInPages';
 
 function rows(count: number) {
   const all = Array.from({ length: count }, (_, i) => i);
@@ -54,5 +54,35 @@ describe('readInPages', () => {
         throw new Error('timeout');
       }),
     ).rejects.toThrow('timeout');
+  });
+});
+
+describe('readInBatches', () => {
+  it('asks for at most 50 ids a read, and pages each read', async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => i);
+    const asked: [number, number, number][] = [];
+    const readPage = async (batch: number[], from: number, to: number) => {
+      asked.push([batch.length, from, to]);
+      return batch.slice(from, to + 1);
+    };
+
+    const all = await readInBatches(ids, readPage, 30);
+
+    expect([...all].sort((a, b) => a - b)).toEqual(ids);
+    expect(asked).toEqual(
+      expect.arrayContaining([
+        [50, 0, 29],
+        [50, 30, 59],
+        [20, 0, 29],
+      ]),
+    );
+    expect(asked).toHaveLength(2 * 2 + 1);
+  });
+
+  it('reads nothing for no ids', async () => {
+    const readPage = jest.fn(async () => []);
+
+    await expect(readInBatches([], readPage)).resolves.toEqual([]);
+    expect(readPage).not.toHaveBeenCalled();
   });
 });
