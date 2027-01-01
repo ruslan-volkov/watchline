@@ -1,8 +1,7 @@
 import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
 import type { QueryData } from '@supabase/supabase-js';
 import type { Client } from '../createClient';
-import { inBatches } from '../inBatches';
-import { READ_PAGE_SIZE, readInPages } from '../readInPages';
+import { READ_PAGE_SIZE, readInBatches, readInPages } from '../readInPages';
 import { inLanguage, type Language, mediaInLanguage } from '../language/inLanguage';
 import {
   type Database,
@@ -231,20 +230,16 @@ export async function fetchSeriesCopies(
   tmdbIds: readonly number[],
   language: Language,
 ): Promise<MediaCopy[]> {
-  const batches = await Promise.all(
-    inBatches(tmdbIds).map((batch) =>
-      readInPages(async (from, to) => {
-        const { data, error } = await selectCopies(client)
-          .eq('media_type', 'tv')
-          .in('tmdb_id', batch)
-          .order('id')
-          .range(from, to);
-        if (error) throw error;
-        return data;
-      }),
-    ),
-  );
-  return batches.flat().map((row) => toCopy(row, language));
+  const rows = await readInBatches(tmdbIds, async (batch, from, to) => {
+    const { data, error } = await selectCopies(client)
+      .eq('media_type', 'tv')
+      .in('tmdb_id', batch)
+      .order('id')
+      .range(from, to);
+    if (error) throw error;
+    return data;
+  });
+  return rows.map((row) => toCopy(row, language));
 }
 
 type GeneratedTimelineItemRow =
