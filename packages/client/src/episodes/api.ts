@@ -1,4 +1,5 @@
 import type { Client } from '../createClient';
+import { inBatches } from '../inBatches';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import type { Tables } from '@watchline/domain';
 
@@ -23,18 +24,22 @@ export async function fetchProgress(
 
 export async function fetchProgressForEntries(
   client: Client,
-  entryIds: string[],
+  entryIds: readonly string[],
   pageSize = READ_PAGE_SIZE,
 ): Promise<EpisodeProgressRow[]> {
-  if (entryIds.length === 0) return [];
-  return readInPages(async (from, to) => {
-    const { data, error } = await client
-      .from('episode_progress')
-      .select('*')
-      .in('entry_id', entryIds)
-      .order('id')
-      .range(from, to);
-    if (error) throw error;
-    return data;
-  }, pageSize);
+  const batches = await Promise.all(
+    inBatches(entryIds).map((batch) =>
+      readInPages(async (from, to) => {
+        const { data, error } = await client
+          .from('episode_progress')
+          .select('*')
+          .in('entry_id', batch)
+          .order('id')
+          .range(from, to);
+        if (error) throw error;
+        return data;
+      }, pageSize),
+    ),
+  );
+  return batches.flat();
 }

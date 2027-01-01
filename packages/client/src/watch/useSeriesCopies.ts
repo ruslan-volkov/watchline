@@ -1,10 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { fetchProgress } from '../episodes/api';
-import { fetchMediaCopy } from './api';
-import { watchKeys } from './watchKeys';
-import { useClient, useLanguage } from '../clientContext';
+import { useSeriesQueries } from './useSeriesQueries';
 import type { EntryWithMedia, MarkRef, SeriesCopy } from '@watchline/domain';
 
 const dataOf = <T>(results: { data: T | undefined }[]) => results.map((r) => r.data);
@@ -16,22 +13,15 @@ export interface SeriesWithMarks {
 }
 
 export function useSeriesCopies(entries: readonly EntryWithMedia[]): SeriesWithMarks[] {
-  const client = useClient();
-  const language = useLanguage();
+  const query = useSeriesQueries();
   const series = useMemo(() => entries.filter((e) => e.media.media_type === 'tv'), [entries]);
 
   const copies = useQueries({
-    queries: series.map((e) => ({
-      queryKey: watchKeys.media('tv', e.media.tmdb_id),
-      queryFn: () => fetchMediaCopy(client, { mediaType: 'tv', tmdbId: e.media.tmdb_id }, language),
-    })),
+    queries: series.map(query.copy),
     combine: dataOf,
   });
   const marks = useQueries({
-    queries: series.map((e) => ({
-      queryKey: watchKeys.progress(e.id),
-      queryFn: () => fetchProgress(client, e.id),
-    })),
+    queries: series.map(query.marks),
     combine: dataOf,
   });
 

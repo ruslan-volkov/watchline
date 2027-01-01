@@ -59,6 +59,22 @@ describe('fetchProgressForEntries', () => {
     expect(decodeURIComponent(requests[0].path)).toContain('entry_id=in.(e1,e2)');
   });
 
+  it('asks for at most 50 Watch Entries a read, and reads a Series of 1,200 Marks whole', async () => {
+    const entryIds = Array.from({ length: 120 }, (_, i) => `e${i}`);
+    const rows = Array.from({ length: 1200 }, (_, i) =>
+      markRow(`p${String(i).padStart(4, '0')}`, 'e0', i + 1),
+    );
+    const requests = answerWith(({ path }) => ({
+      body: readRows(path.includes('e0%2C') ? rows : [], path),
+    }));
+
+    const marks = await fetchProgressForEntries(client(), entryIds);
+
+    expect(marks).toHaveLength(1200);
+    const asked = requests.map((r) => new URL(r.path, 'http://fake').searchParams.get('entry_id'));
+    expect(asked.map((list) => list?.split(',').length).sort()).toEqual([20, 50, 50, 50, 50]);
+  });
+
   it('reads nothing for no Watch Entries', async () => {
     const requests = answerWith(() => ({ body: [] }));
 

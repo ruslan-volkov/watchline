@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import {
   useAnalytics,
   useEntryOutlook,
-  useProgressForEntries,
   useSeasonProgress,
+  useSeriesMarks,
   useSession,
   useWatchEntries,
 } from '@watchline/client';
@@ -85,9 +85,8 @@ function EmptyLibrary() {
 function Shelf({ entries, choice, onChoice }: ChoiceProps & { entries: EntryWithMedia[] }) {
   const { t, i18n } = useTranslation();
   const { view, filter, sort, layout } = choice;
-  const ids = useMemo(() => entries.map((e) => e.id), [entries]);
-  const marks = useProgressForEntries(ids);
-  const counters = useMemo(() => libraryCounters(entries, marks.data ?? []), [entries, marks.data]);
+  const marks = useSeriesMarks(entries);
+  const counters = useMemo(() => libraryCounters(entries, marks), [entries, marks]);
   const shown = useMemo(
     () => library(entries, { view, filter, sort }, i18n.language),
     [entries, view, filter, sort, i18n.language],

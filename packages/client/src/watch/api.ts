@@ -1,5 +1,7 @@
 import type { CatalogueRef } from '@watchline/functions/sync-media/catalogue';
+import type { QueryData } from '@supabase/supabase-js';
 import type { Client } from '../createClient';
+import { inBatches } from '../inBatches';
 import { READ_PAGE_SIZE, readInPages } from '../readInPages';
 import { inLanguage, type Language, mediaInLanguage } from '../language/inLanguage';
 import {
@@ -177,20 +179,12 @@ export async function removeEntry(client: Client, mediaId: string): Promise<void
 const COPY_SELECT =
   '*, seasons(season_number, name, name_en, episodes(episode_number, title, title_en, air_date))';
 
-export async function fetchMediaCopy(
-  client: Client,
-  ref: CatalogueRef,
-  language: Language,
-): Promise<MediaCopy | null> {
+const selectCopies = (client: Client) => client.from('media').select(COPY_SELECT);
+
+type CopyRow = QueryData<ReturnType<typeof selectCopies>>[number];
+
+function toCopy(data: CopyRow, language: Language): MediaCopy {
   const read = (french: string, english: string | null) => inLanguage(language, french, english);
-  const { data, error } = await client
-    .from('media')
-    .select(COPY_SELECT)
-    .eq('tmdb_id', ref.tmdbId)
-    .eq('media_type', ref.mediaType)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
   return {
     id: data.id,
     tmdbId: data.tmdb_id,
@@ -217,6 +211,40 @@ export async function fetchMediaCopy(
       }))
       .sort((a, b) => a.seasonNumber - b.seasonNumber),
   };
+}
+
+export async function fetchMediaCopy(
+  client: Client,
+  ref: CatalogueRef,
+  language: Language,
+): Promise<MediaCopy | null> {
+  const { data, error } = await selectCopies(client)
+    .eq('tmdb_id', ref.tmdbId)
+    .eq('media_type', ref.mediaType)
+    .maybeSingle();
+  if (error) throw error;
+  return data && toCopy(data, language);
+}
+
+export async function fetchSeriesCopies(
+  client: Client,
+  tmdbIds: readonly number[],
+  language: Language,
+): Promise<MediaCopy[]> {
+  const batches = await Promise.all(
+    inBatches(tmdbIds).map((batch) =>
+      readInPages(async (from, to) => {
+        const { data, error } = await selectCopies(client)
+          .eq('media_type', 'tv')
+          .in('tmdb_id', batch)
+          .order('id')
+          .range(from, to);
+        if (error) throw error;
+        return data;
+      }),
+    ),
+  );
+  return batches.flat().map((row) => toCopy(row, language));
 }
 
 type GeneratedTimelineItemRow =
