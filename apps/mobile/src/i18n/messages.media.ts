@@ -55,6 +55,10 @@ export type MediaMessages = {
     earlierBody_other: string;
     onlyThis: string;
     withEarlier: string;
+    earlierSeasonBody_one: string;
+    earlierSeasonBody_other: string;
+    onlyThisSeason: string;
+    seasonWithEarlier: string;
     recommendedTo: string;
     recommendationSent: string;
   };
@@ -145,6 +149,12 @@ export const mediaFr: MediaMessages = {
       '{{count}} épisodes avant S{{season}}E{{episode}} ne sont pas vus. Que veux-tu marquer ?',
     onlyThis: 'Seulement celui-ci',
     withEarlier: 'Celui-ci + les précédents',
+    earlierSeasonBody_one:
+      '{{count}} épisode avant la saison {{season}} n’est pas vu. Que veux-tu marquer ?',
+    earlierSeasonBody_other:
+      '{{count}} épisodes avant la saison {{season}} ne sont pas vus. Que veux-tu marquer ?',
+    onlyThisSeason: 'Seulement cette saison',
+    seasonWithEarlier: 'Cette saison + les précédents',
     recommendedTo: 'Recommandé à {{friends}} amis',
     recommendationSent: 'Recommandation envoyée',
   },
@@ -235,6 +245,12 @@ export const mediaEn: MediaMessages = {
       '{{count}} episodes before S{{season}}E{{episode}} aren’t watched. What do you want to mark?',
     onlyThis: 'Only this one',
     withEarlier: 'This one + the earlier ones',
+    earlierSeasonBody_one:
+      '{{count}} episode before Season {{season}} isn’t watched. What do you want to mark?',
+    earlierSeasonBody_other:
+      '{{count}} episodes before Season {{season}} aren’t watched. What do you want to mark?',
+    onlyThisSeason: 'Only this season',
+    seasonWithEarlier: 'This season + the earlier ones',
     recommendedTo: 'Recommended to {{friends}} friends',
     recommendationSent: 'Recommendation sent',
   },

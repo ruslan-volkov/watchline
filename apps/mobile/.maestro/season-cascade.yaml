@@ -1,0 +1,72 @@
+appId: com.rvolkov.watchline.dev
+name: Marking Season 2 of "High Tide" asks about the 8 unwatched Episodes of Season 1, then Undo takes them back
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      USERNAME: maestro
+
+- tapOn:
+    id: search-input
+- inputText: High Tide
+- tapOn:
+    id: search-result-tv-200001-untracked
+- extendedWaitUntil:
+    visible:
+      id: media-season-1
+    timeout: 20000
+- tapOn:
+    id: media-status-plan-to-watch-idle
+- extendedWaitUntil:
+    visible:
+      id: media-status-plan-to-watch-selected
+    timeout: 10000
+
+- scrollUntilVisible:
+    element:
+      id: media-season-2
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: media-season-2
+    point: 97%,50%
+- assertVisible: (8 épisodes avant la saison 2 ne sont pas vus\. Que veux-tu marquer \?|8 episodes before Season 2 aren’t watched\. What do you want to mark\?)
+- tapOn: Annuler|Cancel
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 0 marks
+
+- tapOn:
+    id: media-season-2
+    point: 97%,50%
+- takeScreenshot: season-cascade
+- tapOn: Cette saison \+ les précédents|This season \+ the earlier ones
+- extendedWaitUntil:
+    visible:
+      id: toast-undo
+    timeout: 10000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 9 marks
+
+- tapOn:
+    id: toast-undo
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/check-list.js
+          env:
+            EXPECTED: 1 entries, 0 marks
+- scrollUntilVisible:
+    element:
+      id: media-status-plan-to-watch-selected
+    direction: UP
