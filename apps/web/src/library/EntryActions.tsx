@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '#components/ui/dropdown-menu';
-import { Constants, type EntryWithMedia, type WatchStatus } from '@watchline/domain';
+import { Constants, canPause, type EntryWithMedia } from '@watchline/domain';
 import { SHARED_NAMESPACE } from '@watchline/i18n';
 import { Icon } from '../icons/Icon';
 import { useNarrow } from '../lib/useNarrow';
@@ -15,7 +15,6 @@ import { StatusMenu } from '../status/StatusMenu';
 import type { EntryActions } from './useEntryActions';
 
 const EVERY_STATUS = Constants.public.Enums.watch_status;
-const PAUSABLE: readonly WatchStatus[] = ['watching', 'plan_to_watch'];
 
 interface ActionsProps {
   entry: EntryWithMedia;
@@ -58,7 +57,7 @@ export function MoreMenu({ entry, actions, moves = false }: ActionsProps & { mov
     after.current = act;
   };
   const { status, unavailable, busy } = actions;
-  const canPause = entry.paused || PAUSABLE.includes(entry.status);
+  const pausable = canPause(entry);
 
   return (
     <DropdownMenu
@@ -90,7 +89,7 @@ export function MoreMenu({ entry, actions, moves = false }: ActionsProps & { mov
               </DropdownMenuItem>
             ))
           : null}
-        {canPause ? (
+        {pausable ? (
           <DropdownMenuItem onClick={once(() => actions.pause(from()))}>
             <Icon name={entry.paused ? 'play' : 'pause'} className="size-4" />
             {entry.paused ? t('entryActions.resume') : t('entryActions.pause')}

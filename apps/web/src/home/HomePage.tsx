@@ -78,7 +78,7 @@ function Skeleton() {
   );
 }
 
-function useSeasonProgress() {
+function useSeasonProgressByRow() {
   const { cards } = useNowWatching();
   return useMemo(() => {
     const byMedia = new Map(cards.map((card) => [card.entry.media_id, card.seasonProgress]));
@@ -91,7 +91,7 @@ function Timeline({ view, onView }: ViewProps) {
   const today = useToday();
   const entries = useWatchEntries();
   const items = useTimelineItems();
-  const progressOf = useSeasonProgress();
+  const progressOf = useSeasonProgressByRow();
   const grouped = useMemo(() => groupTimeline(items.data ?? [], today), [items.data, today]);
   const list = useMemo(() => homeList(grouped.timeline, today), [grouped.timeline, today]);
   const loading = entries.isPending || items.isPending;

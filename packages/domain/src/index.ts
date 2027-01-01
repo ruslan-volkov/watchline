@@ -86,6 +86,7 @@ export {
   type MonthHeader,
   type ByMonthGroup,
 } from './watch/byMonth';
+export { canPause } from './watch/canPause';
 export { cascadeUndo, type CascadeUndo } from './watch/cascadeUndo';
 export type { MediaRow, WatchEntryRow, EntryWithMedia } from './watch/entry';
 export {

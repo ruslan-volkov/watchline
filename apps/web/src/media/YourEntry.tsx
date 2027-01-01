@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { WatchStatus } from '@watchline/domain';
+import { canPause } from '@watchline/domain';
 import { Icon } from '../icons/Icon';
 import { useNarrow } from '../lib/useNarrow';
 import { StatusMenu } from '../status/StatusMenu';
@@ -12,8 +12,6 @@ import { EntryMore, NextLine, RateButton } from './PhoneEntry';
 import { RatingStars } from './RatingStars';
 import { RefusedChange } from './RefusedChange';
 import type { MediaPageState } from './useMediaPage';
-
-const PAUSABLE: readonly WatchStatus[] = ['watching', 'plan_to_watch'];
 
 const actionClass =
   'inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-input bg-card px-3 text-sm font-bold whitespace-nowrap text-foreground hover:bg-accent aria-expanded:bg-accent';
@@ -46,7 +44,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
     });
   };
 
-  const canPause = entry !== null && (entry.paused || PAUSABLE.includes(entry.status));
+  const pausable = entry !== null && canPause(entry);
   const statusMenu = (
     <StatusMenu
       title={title}
@@ -87,7 +85,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
                 title={title}
                 paused={entry.paused}
                 onNotes={() => setNotesOpen(true)}
-                onPause={canPause ? page.pause : null}
+                onPause={pausable ? page.pause : null}
                 onRemove={remove}
               />
             </>
@@ -123,7 +121,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
               <Icon name="notes" className="size-4" />
               {t('yourEntry.notes')}
             </button>
-            {canPause ? (
+            {pausable ? (
               <button type="button" onClick={page.pause} className={actionClass}>
                 <Icon name={entry.paused ? 'play' : 'pause'} className="size-4" />
                 {entry.paused ? t('entryActions.resume') : t('entryActions.pause')}
