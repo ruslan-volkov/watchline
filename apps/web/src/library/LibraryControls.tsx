@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '#components/ui/select';
+import { Icon } from '../icons/Icon';
 import type { LibraryLayout } from './libraryParams';
 
 const FILTERS: readonly LibraryFilter[] = ['all', ...Constants.public.Enums.media_type];
@@ -40,7 +41,7 @@ function Pressed<T extends string>({
             if (value !== chosen) onPick(value);
           }}
           className={cn(
-            'inline-flex min-h-10 items-center rounded-full px-3.5 text-[13.5px] font-bold',
+            'inline-flex min-h-10 items-center rounded-full px-3.5 text-[13.5px] font-bold max-[359px]:px-2.5',
             value === chosen ? 'bg-foreground text-background' : 'hover:bg-accent',
           )}
         >
@@ -67,9 +68,10 @@ export function LibraryControls({
   onLayout: (layout: LibraryLayout) => void;
 }) {
   const { t } = useTranslation();
+  const other = layout === 'posters' ? 'rows' : 'posters';
   const sorts = LIBRARY_SORTS.map((value) => ({ value, label: t(`library.sort.${value}`) }));
   return (
-    <div className="my-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className="my-5 flex flex-wrap items-center gap-x-4 gap-y-3 max-[599px]:my-3 max-[599px]:flex-nowrap max-[599px]:gap-x-2">
       <Pressed
         legend={t('library.filterLabel')}
         values={FILTERS}
@@ -84,13 +86,14 @@ export function LibraryControls({
           if (value) onSort(value);
         }}
       >
-        <div className="flex items-center gap-2">
-          <SelectLabel>{t('library.sortBy')}</SelectLabel>
-          <SelectTrigger className="w-auto min-w-48">
-            <SelectValue />
+        <div className="flex items-center gap-2 max-[599px]:ml-auto">
+          <SelectLabel className="max-[599px]:sr-only">{t('library.sortBy')}</SelectLabel>
+          <SelectTrigger className="w-auto min-w-48 max-[599px]:size-[46px] max-[599px]:min-w-0 max-[599px]:justify-center max-[599px]:px-0 max-[599px]:[&>[data-slot=select-arrow]]:hidden">
+            <Icon name="sort" className="size-5 min-[600px]:hidden" />
+            <SelectValue className="max-[599px]:sr-only" />
           </SelectTrigger>
         </div>
-        <SelectContent>
+        <SelectContent align="end" className="min-w-60">
           {sorts.map((item) => (
             <SelectItem key={item.value} value={item.value}>
               {item.label}
@@ -98,7 +101,15 @@ export function LibraryControls({
           ))}
         </SelectContent>
       </Select>
-      <div className="min-[600px]:ml-auto">
+      <button
+        type="button"
+        aria-label={t(`library.showAs.${other}`)}
+        onClick={() => onLayout(other)}
+        className="grid size-[46px] shrink-0 place-items-center rounded-full border-2 border-input hover:bg-accent min-[600px]:hidden"
+      >
+        <Icon name={other === 'rows' ? 'list' : 'posters'} />
+      </button>
+      <div className="ml-auto max-[599px]:hidden">
         <Pressed
           legend={t('library.layoutLabel')}
           values={LAYOUTS}

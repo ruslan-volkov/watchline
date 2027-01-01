@@ -106,6 +106,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Library (web): Pause, Resume and Remove from “…”, Remove with Undo              | —                                                    | `library.e2e.ts`                   |
 | Library (web): round Mark in Now watching, with Undo                            | —                                                    | `library.e2e.ts`                   |
 | Library (web): “…” holds the Status moves in rows at a phone's width            | —                                                    | `library.e2e.ts`                   |
+| Library (web): lists and filters in two rows at a phone's width                 | —                                                    | `library.e2e.ts`                   |
 | Paused list, resume from it                                                     | `pause-remove.yaml`                                  | —                                  |
 | Pull to refresh a list                                                          | `subflows/open-friends.yaml`, `recommendations.yaml` | —                                  |
 | State survives a reload                                                         | none                                                 | journey: sign in… (reload)         |

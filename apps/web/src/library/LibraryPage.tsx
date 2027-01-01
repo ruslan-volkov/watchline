@@ -29,6 +29,7 @@ import { Counters } from './Counters';
 import { LeavingFocus } from './LeavingFocus';
 import { LibraryControls } from './LibraryControls';
 import type { LibraryPageChoice } from './libraryParams';
+import { useTabInView } from './useTabInView';
 import { LibraryTitles } from './LibraryTitles';
 
 interface ChoiceProps {
@@ -103,20 +104,22 @@ function Shelf({ entries, choice, onChoice }: ChoiceProps & { entries: EntryWith
   // biome-ignore lint/correctness/useExhaustiveDependencies: announced when the view or filter changes, so an action's own announcement isn't replaced when its title leaves
   useEffect(() => announce(latestShown.current), [view, filter]);
 
+  const tabs = useTabInView(view);
   const change = (next: Partial<LibraryPageChoice>) => onChoice({ ...choice, ...next });
 
   return (
-    <>
+    <div className="flex flex-col">
       <Counters counters={counters} />
       <PageTitle>{t('library.title')}</PageTitle>
       <Tabs.Root
         value={view}
         onValueChange={(next: LibraryView) => change({ view: next, sort: 'changed' })}
-        className="mt-5"
+        className="mt-5 max-[599px]:mt-2"
       >
         <Tabs.List
+          ref={tabs}
           aria-label={t('library.views')}
-          className="flex flex-wrap gap-1 border-b-2 border-border pb-2"
+          className="flex gap-1 border-b-2 border-border pb-2 max-[599px]:no-scrollbar max-[599px]:-mx-(--page-pad) max-[599px]:overflow-x-auto max-[599px]:overscroll-x-contain max-[599px]:px-(--page-pad) max-[599px]:pt-1 min-[600px]:flex-wrap"
         >
           {LIBRARY_VIEWS.map((one) => (
             <Tabs.Tab
@@ -169,7 +172,7 @@ function Shelf({ entries, choice, onChoice }: ChoiceProps & { entries: EntryWith
           </section>
         </Tabs.Panel>
       </Tabs.Root>
-    </>
+    </div>
   );
 }
 

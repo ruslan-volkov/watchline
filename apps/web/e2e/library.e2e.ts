@@ -221,3 +221,25 @@ test('Mark the Next Episode from Now watching, then Undo', async ({ page }, test
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
+
+test('on a phone, the Library starts with titles and keeps the chosen view in sight', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'only the phone layout');
+  const user = await seedUser('libraryphone');
+  await signInOnFirstVisit(page, user);
+  await track(page, 'high tide', 'High Tide', 'Watching');
+  await answerLater(page);
+  await openLibrary(page);
+
+  await expect(titleItem(page, 'High Tide')).toBeVisible();
+  expect((await titleItem(page, 'High Tide').boundingBox())?.y).toBeLessThan(330);
+
+  await page.goto('/library?view=everything');
+  await expect(tab(page, 'Everything', '1 title')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('tab', { name: /^Now watching/ })).not.toBeInViewport({ ratio: 1 });
+
+  await page.getByRole('button', { name: 'Show as rows' }).click();
+  await expect(page.getByRole('button', { name: 'Show as posters' })).toBeFocused();
+  expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+});

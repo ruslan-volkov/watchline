@@ -36,18 +36,24 @@ function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigge
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon className="text-muted-foreground">
+      <SelectPrimitive.Icon data-slot="select-arrow" className="text-muted-foreground">
         <span aria-hidden="true" className="before:content-['▾']" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
 }
 
-function SelectContent({ className, children, ...props }: SelectPrimitive.Popup.Props) {
+function SelectContent({
+  className,
+  children,
+  align = 'center',
+  ...props
+}: SelectPrimitive.Popup.Props & Pick<SelectPrimitive.Positioner.Props, 'align'>) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         side="bottom"
+        align={align}
         sideOffset={6}
         alignItemWithTrigger={false}
         className="isolate z-50"

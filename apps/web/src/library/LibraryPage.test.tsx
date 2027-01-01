@@ -144,7 +144,7 @@ const shownTitles = () =>
   [...document.querySelectorAll('[data-layout] > li a')].map(
     (a) => a.querySelector('.font-bold')?.textContent,
   );
-const countersList = () => document.querySelector('main > ul');
+const countersList = () => document.querySelector('main > div > ul');
 const counters = () => countersList()?.textContent;
 const click = async (element: HTMLElement | undefined) => {
   await act(async () => element?.click());

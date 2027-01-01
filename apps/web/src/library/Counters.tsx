@@ -22,7 +22,7 @@ export function Counters({ counters }: { counters: LibraryCounters }) {
   return (
     <ul
       aria-label={t('library.counters')}
-      className="mb-1 flex flex-wrap gap-x-2 font-accent text-muted-foreground italic"
+      className="mb-1 flex max-[599px]:order-last max-[599px]:mt-7 max-[599px]:mb-0 flex-wrap gap-x-2 font-accent text-muted-foreground italic"
     >
       {parts.map((part, index) => (
         <li key={part} className="flex gap-x-2">

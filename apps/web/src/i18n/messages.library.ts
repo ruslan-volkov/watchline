@@ -12,6 +12,7 @@ export type LibraryMessages = {
   sort: Record<LibrarySort, string>;
   layoutLabel: string;
   layout: { posters: string; rows: string };
+  showAs: { posters: string; rows: string };
   counters: string;
   episodes_one: string;
   episodes_other: string;
@@ -63,6 +64,7 @@ export const libraryFr: LibraryMessages = {
   },
   layoutLabel: 'Afficher en',
   layout: { posters: 'Affiches', rows: 'Lignes' },
+  showAs: { posters: 'Afficher en affiches', rows: 'Afficher en lignes' },
   counters: 'Tes compteurs',
   episodes_one: '{{count}} épisode',
   episodes_other: '{{count}} épisodes',
@@ -130,6 +132,7 @@ export const libraryEn: LibraryMessages = {
   },
   layoutLabel: 'Show as',
   layout: { posters: 'Posters', rows: 'Rows' },
+  showAs: { posters: 'Show as posters', rows: 'Show as rows' },
   counters: 'Your counters',
   episodes_one: '{{count}} episode',
   episodes_other: '{{count}} episodes',
