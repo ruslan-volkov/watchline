@@ -1,11 +1,14 @@
+import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { WatchStatus } from '@watchline/domain';
 import { Icon } from '../icons/Icon';
+import { useNarrow } from '../lib/useNarrow';
 import { StatusMenu } from '../status/StatusMenu';
 import { EntryNext, EntryProgress } from './EntryProgress';
 import { EntryNotes } from './EntryNotes';
+import { EntryMore, NextLine, RateButton } from './PhoneEntry';
 import { RatingStars } from './RatingStars';
 import { RefusedChange } from './RefusedChange';
 import type { MediaPageState } from './useMediaPage';
@@ -23,6 +26,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
   const refocus = useRef(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const tracked = entry !== null;
+  const phone = useNarrow(900);
 
   useEffect(() => {
     if (!tracked) setNotesOpen(false);
@@ -42,36 +46,72 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
     });
   };
 
+  const canPause = entry !== null && (entry.paused || PAUSABLE.includes(entry.status));
+  const statusMenu = (
+    <StatusMenu
+      title={title}
+      status={page.status}
+      unavailable={{}}
+      busy={page.busy}
+      onPick={(status) => void page.pickStatus(status)}
+      wide
+      triggerRef={trigger}
+    />
+  );
+  const pausedMark = entry?.paused ? (
+    <p className="self-start rounded-full bg-muted px-2.5 py-1 text-sm font-bold text-muted-foreground">
+      {t('entryActions.paused')}
+    </p>
+  ) : null;
+  const notesField = entry ? (
+    <EntryNotes
+      key={entry.id}
+      title={title}
+      notes={entry.notes}
+      open={notesOpen}
+      onClose={closeNotes}
+      onSave={(notes) => page.media.edit({ notes })}
+    />
+  ) : null;
+
+  if (phone) {
+    return (
+      <div className={cn('flex flex-col gap-3', entry && 'border-b border-border pb-4')}>
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{statusMenu}</div>
+          {entry ? (
+            <>
+              <RateButton page={page} />
+              <EntryMore
+                ref={notesButton}
+                title={title}
+                paused={entry.paused}
+                onNotes={() => setNotesOpen(true)}
+                onPause={canPause ? page.pause : null}
+                onRemove={remove}
+              />
+            </>
+          ) : null}
+        </div>
+        {pausedMark}
+        <RefusedChange code={page.statusRefused} />
+        <NextLine page={page} />
+        {notesField}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <StatusMenu
-        title={title}
-        status={page.status}
-        unavailable={{}}
-        busy={page.busy}
-        onPick={(status) => void page.pickStatus(status)}
-        wide
-        triggerRef={trigger}
-      />
-      {entry?.paused ? (
-        <p className="self-start rounded-full bg-muted px-2.5 py-1 text-sm font-bold text-muted-foreground">
-          {t('entryActions.paused')}
-        </p>
-      ) : null}
+      {statusMenu}
+      {pausedMark}
       <RefusedChange code={page.statusRefused} />
       {entry ? (
         <>
           <EntryProgress page={page} />
           <EntryNext page={page} />
           <RatingStars rating={entry.rating} onRate={(rating) => page.media.edit({ rating })} />
-          <EntryNotes
-            key={entry.id}
-            title={title}
-            notes={entry.notes}
-            open={notesOpen}
-            onClose={closeNotes}
-            onSave={(notes) => page.media.edit({ notes })}
-          />
+          {notesField}
           <div className="flex flex-wrap gap-2">
             <button
               ref={notesButton}
@@ -83,7 +123,7 @@ export function YourEntry({ page, title }: { page: MediaPageState; title: string
               <Icon name="notes" className="size-4" />
               {t('yourEntry.notes')}
             </button>
-            {entry.paused || PAUSABLE.includes(entry.status) ? (
+            {canPause ? (
               <button type="button" onClick={page.pause} className={actionClass}>
                 <Icon name={entry.paused ? 'play' : 'pause'} className="size-4" />
                 {entry.paused ? t('entryActions.resume') : t('entryActions.pause')}

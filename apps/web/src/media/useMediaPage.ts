@@ -72,6 +72,9 @@ export function useMediaPage(ref: MediaRef, title: string) {
     statusRefused,
     marksRefused,
     rating,
+    openRating: () => {
+      if (media.entry) setRating({ entryId: media.entry.id });
+    },
     closeRating: () => setRating(null),
     rate: async (value: number | null, notes: string | null) => {
       try {

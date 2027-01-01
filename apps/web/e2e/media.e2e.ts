@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { answerLater, pickStatusOnMedia } from './mediaPage';
+import { answerLater, pickEntryAction, pickStatusOnMedia } from './mediaPage';
 import { refuseStatistics, sidewaysScroll } from './pageChecks';
 import { servedWithThePolicy, violations } from './policy';
 import { theShore } from './searchHighTide';
@@ -32,19 +32,36 @@ async function rateWithTheKeyboard(page: Page, steps: number) {
   await saved;
 }
 
+async function rateThreeAndAHalf(page: Page, onPhone: boolean) {
+  if (!onPhone) return rateWithTheKeyboard(page, 7);
+  const rate = yourEntry(page).getByRole('button', { name: 'Rate', exact: true });
+  await rate.click();
+  const dialog = page.getByRole('dialog', { name: 'Rate High Tide' });
+  await dialog.getByRole('combobox', { name: 'Rating' }).click();
+  await page.getByRole('option', { name: /^3\.5/ }).click();
+  const saved = entrySaved(page);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await saved;
+  await expect(dialog).toBeHidden();
+}
+
 test('Remove from the Media page, Undo, and the Marks and Rating are still there', async ({
   page,
 }, testInfo) => {
+  const onPhone = testInfo.project.name === 'phone';
+  const rated = onPhone
+    ? page.getByRole('button', { name: 'Your rating: 3.5 out of 5' })
+    : page.locator('input[type=range][aria-valuetext="3.5 out of 5"]');
   await trackHighTide(page, `media${testInfo.project.name}`);
   await page.getByRole('checkbox', { name: theShore }).click();
   await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
-  await rateWithTheKeyboard(page, 7);
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+  await rateThreeAndAHalf(page, onPhone);
+  await expect(rated).toBeAttached();
 
-  await yourEntry(page).getByRole('button', { name: 'Stop tracking' }).click();
+  await pickEntryAction(page, 'High Tide', 'Stop tracking');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Track High Tide as…' })).toBeFocused();
-  await expect(rating(page)).toHaveCount(0);
+  await expect(rated).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: theShore })).not.toBeChecked();
 
   await page
@@ -54,12 +71,12 @@ test('Remove from the Media page, Undo, and the Marks and Rating are still there
   const status = page.getByRole('combobox', { name: 'Status of High Tide' });
   await expect(status).toHaveText('Watching');
   await expect(status).toBeFocused();
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+  await expect(rated).toBeAttached();
   await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
 
   await page.reload();
   await expect(status).toHaveText('Watching');
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', '3.5 out of 5');
+  await expect(rated).toBeAttached();
   await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -69,15 +86,18 @@ test('a half Rating is cleared with the keyboard, and notes are saved in place',
   page,
 }, testInfo) => {
   await trackHighTide(page, `notes${testInfo.project.name}`);
-  await rateWithTheKeyboard(page, 1);
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', '0.5 out of 5');
-  const cleared = entrySaved(page);
-  await page.keyboard.press('Delete');
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
-  await expect(rating(page)).toBeFocused();
-  await cleared;
+  const onPhone = testInfo.project.name === 'phone';
+  if (!onPhone) {
+    await rateWithTheKeyboard(page, 1);
+    await expect(rating(page)).toHaveAttribute('aria-valuetext', '0.5 out of 5');
+    const cleared = entrySaved(page);
+    await page.keyboard.press('Delete');
+    await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
+    await expect(rating(page)).toBeFocused();
+    await cleared;
+  }
 
-  await yourEntry(page).getByRole('button', { name: 'Notes' }).click();
+  await pickEntryAction(page, 'High Tide', 'Notes');
   const notes = page.getByRole('textbox', { name: 'Notes on High Tide' });
   await expect(notes).toBeFocused();
   await notes.fill('The tide scenes are great');
@@ -88,7 +108,8 @@ test('a half Rating is cleared with the keyboard, and notes are saved in place',
 
   await page.reload();
   await expect(yourEntry(page).getByText('The tide scenes are great')).toBeVisible();
-  await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
+  if (onPhone) await expect(page.getByRole('button', { name: 'Rate', exact: true })).toBeVisible();
+  else await expect(rating(page)).toHaveAttribute('aria-valuetext', 'Not rated yet');
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
@@ -160,6 +181,36 @@ test('the sticky column taller than the window scrolls with the page to its end,
   }
   expect(await violations(page)).toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('the title comes first: beside the entry on a computer, just above it and the Seasons on a phone', async ({
+  page,
+}, testInfo) => {
+  await trackHighTide(page, `order${testInfo.project.name}`);
+  const title = page.getByRole('heading', { level: 1, name: 'High Tide' });
+  const seasons = page.getByRole('heading', { name: 'Seasons', exact: true });
+  const left = async (part: typeof title) => (await part.boundingBox())?.x ?? Number.NaN;
+  await expect(seasons).toBeVisible();
+
+  if (testInfo.project.name === 'desktop') {
+    expect(await left(title)).toBeLessThan(await left(yourEntry(page)));
+    expect(await left(seasons)).toBeLessThan(await left(yourEntry(page)));
+    return;
+  }
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(seasons).toBeInViewport({ ratio: 1 });
+  await expect(yourEntry(page).getByText('S1 E1 · The Shore')).toBeVisible();
+  await yourEntry(page).getByRole('button', { name: 'Mark S1 E1' }).click();
+  await expect(page.getByRole('checkbox', { name: theShore })).toBeChecked();
+  await expect(yourEntry(page).getByText('S1 E2 · Undertow')).toBeVisible();
+
+  await pickEntryAction(page, 'High Tide', 'Pause');
+  await expect(yourEntry(page).getByText('Paused', { exact: true })).toBeVisible();
+  await pickEntryAction(page, 'High Tide', 'Resume');
+  await expect(yourEntry(page).getByText('Paused', { exact: true })).toBeHidden();
+  await yourEntry(page).getByRole('button', { name: 'More for High Tide' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Notes', 'Pause', 'Stop tracking']);
+  expect(await violations(page)).toEqual([]);
 });
 
 const moreLikeThis = (page: Page) => page.getByRole('region', { name: 'More like this' });

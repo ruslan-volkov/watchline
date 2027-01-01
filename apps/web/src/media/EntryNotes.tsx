@@ -29,7 +29,9 @@ export function EntryNotes({
 
   if (!open) {
     return notes ? (
-      <p className="rounded-3xl bg-muted px-4 py-3 whitespace-pre-line text-foreground">{notes}</p>
+      <p className="rounded-3xl bg-muted px-4 py-3 whitespace-pre-line text-foreground max-[899px]:line-clamp-3">
+        {notes}
+      </p>
     ) : null;
   }
 

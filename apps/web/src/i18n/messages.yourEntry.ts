@@ -2,7 +2,10 @@ export type YourEntryMessages = {
   heading: string;
   ofEpisodes_one: string;
   ofEpisodes_other: string;
+  next: string;
   nextEpisode: string;
+  rate: string;
+  rated: string;
   episode: string;
   episodeTitled: string;
   upToDate: string;
@@ -23,7 +26,10 @@ export const yourEntryFr: YourEntryMessages = {
   heading: 'Ton suivi',
   ofEpisodes_one: 'sur {{count}} épisode',
   ofEpisodes_other: 'sur {{count}} épisodes',
+  next: 'Prochain :',
   nextEpisode: 'Prochain épisode',
+  rate: 'Noter',
+  rated: 'Ta note : {{rating}} sur 5',
   episode: 'S{{season}} E{{episode}}',
   episodeTitled: 'S{{season}} E{{episode}} · {{title}}',
   upToDate: 'À jour',
@@ -44,7 +50,10 @@ export const yourEntryEn: YourEntryMessages = {
   heading: 'Your entry',
   ofEpisodes_one: 'of {{count}} episode',
   ofEpisodes_other: 'of {{count}} episodes',
+  next: 'Next:',
   nextEpisode: 'Next episode',
+  rate: 'Rate',
+  rated: 'Your rating: {{rating}} out of 5',
   episode: 'S{{season}} E{{episode}}',
   episodeTitled: 'S{{season}} E{{episode}} · {{title}}',
   upToDate: 'Up to date',

@@ -77,16 +77,16 @@ function MediaLayout({
   const { t } = useTranslation();
   const panel = usePanelHeight();
   return (
-    <div className="grid items-start gap-5 min-[900px]:grid-cols-[304px_minmax(0,1fr)] min-[900px]:gap-x-10 min-[900px]:gap-y-8 min-[1100px]:grid-cols-[344px_minmax(0,1fr)] min-[1100px]:gap-x-12">
-      <div className="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1">{header}</div>
+    <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_304px] min-[900px]:gap-x-10 min-[900px]:gap-y-8 min-[1100px]:grid-cols-[minmax(0,1fr)_344px] min-[1100px]:gap-x-12">
+      <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1">{header}</div>
       <aside
         ref={panel}
         aria-label={t('yourEntry.heading')}
-        className="flex flex-col gap-4 rounded-[34px] bg-card p-5 ring-1 ring-border ring-inset min-[900px]:sticky min-[900px]:top-[min(var(--nav-top),calc(100dvh-var(--panel-height,0px)-1rem))] min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:rounded-[38px] min-[900px]:px-5.5 min-[900px]:py-6"
+        className="flex min-w-0 flex-col gap-4 min-[900px]:sticky min-[900px]:top-[min(var(--nav-top),calc(100dvh-var(--panel-height,0px)-1rem))] min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:rounded-[38px] min-[900px]:bg-card min-[900px]:ring-1 min-[900px]:ring-border min-[900px]:ring-inset min-[900px]:px-5.5 min-[900px]:py-6"
       >
         {entry}
       </aside>
-      <div className="flex min-w-0 flex-col gap-8 empty:hidden min-[900px]:col-start-2 min-[900px]:row-start-2">
+      <div className="flex min-w-0 flex-col gap-8 empty:hidden min-[900px]:col-start-1 min-[900px]:row-start-2">
         {children}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { answerLater, lastWatchedQuestion, pickStatusOnMedia } from './mediaPage';
+import { answerLater, lastWatchedQuestion, pickEntryAction, pickStatusOnMedia } from './mediaPage';
 import { servedWithThePolicy, violations } from './policy';
 import { bilge, searchHighTide, typeHighTide } from './searchHighTide';
 import { seedUser } from './seedUser';
@@ -96,7 +96,7 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await cascade.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('checkbox', { name: bilge })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Stop tracking' }).click();
+  await pickEntryAction(page, 'High Tide', 'Stop tracking');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'Notifications' }).getByText('Removed from your lists'),
