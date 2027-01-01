@@ -13,7 +13,7 @@ function byEntry(rows: readonly EpisodeProgressRow[]): Map<string, EpisodeProgre
   return marks;
 }
 
-const NO_MARKS: EpisodeProgressRow[] = [];
+export const NO_MARKS: EpisodeProgressRow[] = [];
 
 export function useSeriesQueries() {
   const client = useClient();
