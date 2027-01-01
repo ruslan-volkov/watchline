@@ -38,6 +38,7 @@ When a change adds a feature, add its row. When it adds or removes a flow, updat
 | Remove a result with its held Undo, focus back on "Add" (web)                         | —                                                                     | `popups.e2e.ts` (keyboard)                       |
 | Trending as posters with "Add": its own loading, failure and empty text (web)         | —                                                                     | `shortcuts.e2e.ts` (widths), `navigation.e2e.ts` |
 | Trending one click from Home; clearing a search goes back to the page before it (web) | —                                                                     | `home.e2e.ts`                                    |
+| The empty search field offers Trending, from any page (web)                           | —                                                                     | `home.e2e.ts`                                    |
 | Loading, the number of results and "Added as Watching" announced (web)                | —                                                                     | `popups.e2e.ts` (keyboard)                       |
 | Track a Media from its details, by picking a Status                                   | `status-by-hand.yaml`, `last-watched.yaml`                            | both journeys                                    |
 | Series set to Watching: pick the last Episode watched                                 | `last-watched.yaml`, `now-watching.yaml` (Later)                      | `home.e2e.ts`: picked by keyboard from search    |

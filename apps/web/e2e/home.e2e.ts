@@ -265,3 +265,35 @@ test('the Home link opens Home after a first title is added from its Trending', 
     .click();
   await expect(page.getByRole('heading', { level: 1, name: /^Today/ })).toBeVisible();
 });
+
+test('the empty search field offers Trending, by pointer and by keyboard', async ({ page }) => {
+  await page.goto('/library');
+  await refuseStatistics(page);
+  const field = page.getByRole('searchbox', { name: 'Search' });
+  const offer = page.getByRole('link', { name: 'Trending this week' });
+  const trending = page.getByRole('heading', { level: 1, name: 'Trending this week' });
+  await expect(offer).toBeHidden();
+
+  await field.click();
+  await expect(offer).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(offer).toBeHidden();
+  await expect(field).toBeFocused();
+
+  await field.click();
+  await offer.click();
+  await expect(trending).toBeVisible();
+  await expect(offer).toBeHidden();
+
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+  await page.keyboard.press('/');
+  await page.keyboard.press('ArrowDown');
+  await expect(offer).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(trending).toBeVisible();
+
+  await page.goBack();
+  await field.fill('comet');
+  await expect(offer).toBeHidden();
+});
