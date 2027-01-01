@@ -47,11 +47,11 @@ const stars = () => dialog()?.querySelector<HTMLInputElement>('input[type="range
 const press = pressKey;
 
 describe('the Rating dialog', () => {
-  it('is a dialog named by its title, with the focus inside', () => {
+  it('is a dialog named by its title, with the focus on the stars, so no keyboard opens on a phone', () => {
     const title = document.getElementById(dialog()?.getAttribute('aria-labelledby') ?? '');
 
     expect(title?.textContent).toBe('Rate High Tide');
-    expect(dialog()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(stars());
   });
 
   it('shows the current Rating as stars, and saves the star pressed', async () => {

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '#components/ui/button';
@@ -37,6 +37,7 @@ export function RatingDialog({
   const [notes, setNotes] = useState(initialNotes ?? '');
   const [saving, setSaving] = useState(false);
   const notesId = useId();
+  const stars = useRef<HTMLDivElement>(null);
 
   const save = async () => {
     setSaving(true);
@@ -51,9 +52,11 @@ export function RatingDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent finalFocus={finalFocus ?? true}>
+      <DialogContent
+        initialFocus={() => stars.current?.querySelector('input') ?? true}
+        finalFocus={finalFocus ?? true}
+      >
         <DialogTitle className="sr-only">{t('media.ratingTitle', { title })}</DialogTitle>
-        <RatingStars rating={rating} onRate={async (next) => setRating(next)} />
         <div className="flex flex-col gap-1">
           <label htmlFor={notesId} className="text-sm font-semibold text-muted-foreground">
             {t('media.notes')}
@@ -65,6 +68,9 @@ export function RatingDialog({
             onChange={(event) => setNotes(event.target.value)}
             className="rounded-[1.25rem] border-2 border-input bg-background px-4 py-2"
           />
+        </div>
+        <div ref={stars}>
+          <RatingStars rating={rating} onRate={async (next) => setRating(next)} />
         </div>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>{t('media.skip')}</DialogClose>

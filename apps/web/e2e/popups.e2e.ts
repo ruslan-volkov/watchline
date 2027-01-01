@@ -81,6 +81,10 @@ test('opens each menu, dialog and list in the look, with no Content-Security-Pol
   await page.getByRole('option', { name: 'Completed', exact: true }).click();
   const rating = await expectADialog(page, 'Rate Magnetic North');
   const stars = rating.getByRole('slider', { name: 'Your rating' });
+  await expect(stars).toBeFocused();
+  const notes = await rating.getByRole('textbox').boundingBox();
+  const star = await rating.locator('[data-value="3.5"]').boundingBox();
+  expect(star?.y, 'the stars sit under the notes').toBeGreaterThan(notes?.y ?? Number.NaN);
   await rating.locator('[data-value="3.5"]').click();
   await expect(stars).toHaveAttribute('aria-valuetext', '3.5 out of 5');
   await page.keyboard.press('Escape');
