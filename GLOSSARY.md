@@ -225,7 +225,7 @@ What a user's **Friends** see of their **Watch Entries**: the **Status**, **Rati
 _Avoid_: Feed, history, profile
 
 **Hidden Activity**:
-A user's choice to show none of their **Activity** to any **Friend**. It applies to all Friends at once. UI: « Activité masquée » / "Activity hidden".
+A user's choice to show none of their **Activity** to any **Friend**. It applies to all Friends at once. UI: « Activité masquée » / "Activity hidden" where a Friend would see it; the user's own switch says the opposite, « Activité visible » / "Visible activity".
 _Avoid_: Private mode, invisible
 
 **Username**:
